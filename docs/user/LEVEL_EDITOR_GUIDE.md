@@ -848,11 +848,11 @@ plays as the level it stands for.
 
 File and slot names are **slugs**: lower case, digits and dashes (*My River Village!* →
 `my-river-village`; a name without Latin letters or digits becomes `level-<hash>`). The shipped
-levels include `emberfall` and `brightwater-crossing`, whose JSON files can be edited directly.
-`starfall-vale`, `sample-hamlet`, `gildhaven` and `cinderwatch-pass` are generated: edit their
-`tools/make-*.mjs` source for lasting changes, or save a copy with a new name before editing.
-Re-running a generator replaces editor changes to its output. See the
-[level source table](../development/DEVELOPMENT_WORKFLOW.md#7-working-with-levels) for campaigns too.
+levels are `emberfall`, `starfall-vale` (generated — edit
+[`tools/make-starfall-vale.mjs`](../../tools/make-starfall-vale.mjs) instead for lasting changes),
+`brightwater-crossing` and `sample-hamlet` (also written by
+[`tools/make-sample-hamlet.mjs`](../../tools/make-sample-hamlet.mjs): re-running that script
+overwrites editor changes).
 
 ### 9.2 New level (Alt+N, Ctrl+N, File › New level…)
 
@@ -1083,9 +1083,6 @@ Press **1** to return to the split layout and look at your hamlet in 3D; try
 
 ## 14. Limits and known quirks
 
-Timing figures below are historical examples. Actual timings depend on scene content, browser,
-GPU and background load; see [performance](../architecture/PERFORMANCE.md).
-
 | Limit | Details |
 | --- | --- |
 | Level size | 8 to 128 tiles each way. Levels wider or deeper than 64 tiles use the big-level batching (in the game and in the preview). |
@@ -1093,7 +1090,7 @@ GPU and background load; see [performance](../architecture/PERFORMANCE.md).
 | Opening big levels | Levels with more than 72 × 72 = 5 184 tiles or more than 300 objects open under a loading overlay (`EditorApp._withLoading`); the page is blocked for about **0.6 s** (96 × 96) to **2 s** (128 × 128) while the terrain builds. |
 | Strokes on big levels | Measured on Starfall Vale in the split view: stroke frames p95 18–36 ms, max 36–54 ms (an earlier 128 × 128 stress test had 15–28 % of stroke frames at ~33 ms). Use the **2D only** layout for heavy terrain work. |
 | Placing a well | Placing a well costs one 66–83 ms frame (measured; not fixed). |
-| Enemies in the preview | Idle sprites without the game's hit flash, glow, health bars or attack markers; they do not move. Their start spots are the game's (props, villagers, bridge decks and water included); if WebGL is unavailable or the 3D view has not yet built the document, the 2D dots use a simpler placement test and can overlap some props. A hidden but initialised 3D view still supplies prop collisions in **2D only** mode. |
+| Enemies in the preview | Idle sprites without the game's hit flash, glow, health bars or attack markers; they do not move. Their start spots are the game's (props, villagers, bridge decks and water included); only in the **2D only** layout can a 2D dot sit inside a prop other than a chest or waystone, since that layout has no built props to test. |
 | Undo | 200 steps; cleared by New / Open. |
 | Browser storage | Shared per address and port (`127.0.0.1:5173` ≠ `localhost:5173`) and limited in size; keep important levels in the project folder or as files. |
 | Project saves | Dev server only; names are `a–z`, `0–9`, `-` (up to 60 characters); Windows device names such as `con` get a `-level` suffix; files up to 4 MB. |

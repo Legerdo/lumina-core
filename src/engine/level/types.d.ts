@@ -215,7 +215,10 @@ export interface LevelEnvironment
   timeOfDay: number;
   /** Does time advance while playing? Only `false` freezes the hour. */
   clock: boolean;
-  /** Starting weather: 'clear' | 'rain' | 'snow' (unknown names play as clear). */
+  /**
+   * Starting weather: 'clear' | 'rain' | 'snow' | 'frost' (a clear cold sky over settled snow, not
+   * in R's cycle — EVERMERE_CAMPAIGN.md §5.2; unknown names play as clear).
+   */
   weather: string;
   /** 'forest' scatters border trees on `T` tiles; anything else ('none') = no border trees. */
   border: string;
@@ -260,6 +263,104 @@ export interface LevelEnvironment
    * the last room after they leave (`LevelLook.isInterior`, CAMPAIGN_FORMAT.md).
    */
   interior?: boolean;
+  /**
+   * The level's climate (absent: temperate, as before): 'arid' — the arid sky keyframes, fog and
+   * dust (src/game/Climate.js), the border's and the outer scenery's arid kinds, the ground
+   * foliage of the arid textures (docs/contracts/DRAGON_CAMPAIGN.md §5.2). `normalizeLevel` drops
+   * any other value with a warning.
+   */
+  climate?: 'arid';
+  /**
+   * `false`: fallen foes never come back — a waystone rest only heals (combat; DRAGON_CAMPAIGN.md
+   * §5.2). Absent: they return as before. `normalizeLevel` drops any other value with a warning.
+   */
+  respawn?: false;
+  /**
+   * Music track names (`MUSIC_TRACKS`) for this level: exploring, a fight, the boss (absent: the
+   * game's `emberfall` / `battle` / `boss`; DRAGON_CAMPAIGN.md §5.2). `normalizeLevel` drops a
+   * value that is no object, and an entry of the three that is no non-empty string, with a warning.
+   */
+  soundtrack?: LevelSoundtrack;
+  /**
+   * The cinematic look's settings on this level (absent: the look's own; LEVEL_FORMAT.md §9.2):
+   * read only on a page with the cinematic look (src/game/CinematicLook.js `applyLevelLook`).
+   * `normalizeLevel` drops a value that is no object, and a `streaks` out of range, with a warning.
+   */
+  cinematic?: LevelCinematic;
+  /**
+   * The look under the frost (EVERMERE_CAMPAIGN.md §5.2): the outer scenery's tree kinds and ground,
+   * the ground growth, the particle tints; loads the season kit (src/engine/world/SeasonKit.js).
+   * Absent: today's temperate look. Orthogonal to `climate`. `normalizeLevel` drops any other value.
+   */
+  season?: 'spring' | 'summer' | 'autumn' | 'winter';
+  /**
+   * The level is frozen while `until` does not hold (a level without a story: always) — §5.2.
+   * `normalizeLevel` drops a value without `until`, and bad keys / patches, with a warning.
+   */
+  frost?: LevelFrost;
+  /**
+   * Overrides of the environment while each `when` holds (in order; the last holding wins per
+   * field), at most `MAX_LEVEL_STATES` (8) — §5.2; read where a story runs. Bad entries / keys dropped.
+   */
+  states?: LevelState[];
+  /** The aurora's strength at night, 0–1 (§5.2; absent: none). */
+  aurora?: number;
+}
+
+/** `environment.frost` (EVERMERE_CAMPAIGN.md §5.2). */
+export interface LevelFrost {
+  /** The story condition that releases the frost (the flag rule of `when`). */
+  until: string;
+  /** Snow cover while frozen, 0.2–1 (absent: 1). */
+  cover?: number;
+  /** Where a live thaw starts by default: [x, z] (the belfry). */
+  at?: XZ;
+  /** Water tiles iced (and walkable) while frozen. */
+  ice?: boolean;
+  /** Waterfalls frozen while frozen. */
+  falls?: boolean;
+  /** Local thaws in force while their `when` holds (at most `MAX_FROST_PATCHES`, 3). */
+  patches?: { when: string; at: XZ; r: number }[];
+}
+
+/** One `environment.states` entry (EVERMERE_CAMPAIGN.md §5.2). */
+export interface LevelState {
+  /** The story condition (the flag rule of `when`). */
+  when: string;
+  /** The hour (0–24), on a fixed-hour level too. */
+  time?: number;
+  /** 'clear' | 'rain' | 'snow' | 'frost'. */
+  weather?: string;
+  /** The tracks (as `environment.soundtrack`). */
+  soundtrack?: LevelSoundtrack;
+  /** The aurora's strength (0–1). */
+  aurora?: number;
+  /** The cinematic look's lens streaks (0–4, as `cinematic.streaks`). */
+  streaks?: number;
+  /**
+   * The settled snow the level keeps while the state holds (0–1): a thawed level's soft snow (the
+   * Bell Court's ≈ 0.35 at dawn) — up-facing surfaces, as the weather's snow lies; at arrival and
+   * Continue at once, on a live change as the thaw's front passes (src/game/thaw/LevelStates.js).
+   */
+  cover?: number;
+}
+
+/** `environment.cinematic`: the cinematic look's settings on a level (absent: the look's own). */
+export interface LevelCinematic {
+  /** The lens streaks' strength, 0–`MAX_LEVEL_STREAKS` (4); absent: the look's 2.2. */
+  streaks?: number;
+  /** The lens streaks' threshold on this level, 1.2–3 (EVERMERE_CAMPAIGN.md §5.2; absent: the look's). */
+  streakThreshold?: number;
+}
+
+/** `environment.soundtrack`: a music track name per part of play (absent: the game's default). */
+export interface LevelSoundtrack {
+  /** Exploring (default 'emberfall'). */
+  explore?: string;
+  /** A fight (default 'battle'). */
+  battle?: string;
+  /** The boss (default 'boss'). */
+  boss?: string;
 }
 
 /** `environment.camera` (LEVEL_FORMAT.md §9.3). */
@@ -339,6 +440,11 @@ export interface FoliageSettings {
   flowerAreas?: (Rect & { palette: number[] })[];
   /** Bush / fern chance per grass tile per zone (default 0.05). */
   shrubAreas?: (Rect & { chance: number })[];
+  /**
+   * Instanced crops on farmland (EVERMERE_CAMPAIGN.md §5.2; tile coordinates like the other zones):
+   * a field's corner (x, z), its size (w, h) and its crop.
+   */
+  cropAreas?: { x: number; z: number; w: number; h: number; kind: 'wheat' | 'stubble' }[];
 }
 
 /** `environment.scenery`. */
@@ -350,7 +456,8 @@ export interface ScenerySettings {
 /** `environment.forest`: tree kinds of the scattered forest by area (world units; first match wins). */
 export interface ForestSettings {
   /** Areas with relative kind weights; an area without a positive weight is dropped. */
-  areas?: (Rect & { kinds: { oak?: number; pine?: number; birch?: number; autumn?: number } })[];
+  areas?: (Rect & { kinds: { oak?: number; pine?: number; birch?: number; autumn?: number; juniper?: number; deadwood?: number; palm?: number; cypress?: number;
+    blossom?: number; maple?: number; goldbirch?: number; snowpine?: number; bare?: number } })[];
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -407,6 +514,18 @@ export interface ObjectTypeDef {
    * interiors demo's generator covers it.
    */
   interior?: boolean;
+  /**
+   * Set-piece type of Vanquish the Evil Dragon (fire, debris, crag, garland, skyDragon —
+   * docs/contracts/DRAGON_CAMPAIGN.md §5.3, `isSetpieceType`): Starfall Vale's and Cinderwatch
+   * Pass's coverage skip it, the dragon campaign's generator covers it.
+   */
+  setpiece?: boolean;
+  /**
+   * The campaign that owns the type (`evermere`: belfry, ship, monument, smithy — src/engine/level/
+   * Owners.js, docs/contracts/EVERMERE_CAMPAIGN.md §5.3): only that campaign's generator covers it,
+   * every other generator's coverage skips it.
+   */
+  owner?: string;
 }
 
 /** Placement styles of `ObjectTypeDef.placement`. */
@@ -553,6 +672,17 @@ export interface ObjectExtras {
       jetty?: number;
       /** Which side the chimney stands on (1 or -1; random when absent). */
       chimneySide?: number;
+      /**
+       * Damage (DRAGON_CAMPAIGN.md §5.3; absent = 0): 0 intact, 1 damaged (roof holes, cracked and
+       * charred walls, broken shutters), 2 gutted (roof mostly gone, a wall broken, beams).
+       */
+      ruin?: number;
+      /** 0–1: fire on the roof and in the windows (flames, a dark smoke column, embers, a fire light); absent = 0. */
+      burning?: number;
+      /** A flat adobe roof with a parapet and roof beams (vigas) instead of the gable. */
+      flatRoof?: boolean;
+      /** Cut-out icicles on the eaves while the level is frozen (EVERMERE_CAMPAIGN.md §5.3; absent = none). */
+      icicles?: boolean;
     };
   };
   windmill: {
@@ -592,12 +722,19 @@ export interface ObjectExtras {
       rotation?: number;
       /** Autumn trees: leaves around the foot (on unless false). */
       fallenLeaves?: boolean;
+      /** Burnt black (deadwood, juniper; DRAGON_CAMPAIGN.md §5.3). */
+      charred?: boolean;
     };
   };
   rock: {
     opts: {
       /** Flatter top (`buildRock` flatTop 0.3 instead of 0.12; world.md §4.2). */
       flat?: boolean;
+      /**
+       * 'sandstone' | 'redrock' | 'basalt' (absent or '': the mossy grey of old; DRAGON_CAMPAIGN.md
+       * §5.3), 'ice' | 'snow' (EVERMERE_CAMPAIGN.md §5.3).
+       */
+      stone?: string;
     };
   };
   haystack: {
@@ -698,6 +835,15 @@ export interface ObjectExtras {
     };
   };
   sacks: { opts: { /** Variation seed. */ seed?: number } };
+  // The Bells of Evermere's types (EVERMERE_CAMPAIGN.md §5.3): the options without a default
+  monument: {
+    opts: {
+      /** A brazier's fire (absent: 'warm' — a light and warmth; 'cold': a cyan light, no warmth; 'out'). */
+      fire?: 'warm' | 'cold' | 'out';
+      /** A lantern glows (emissive, no light). */
+      lit?: boolean;
+    };
+  };
   fence: {
     opts: {
       /** Fence height (0.95). */
@@ -821,7 +967,7 @@ export interface ObjectExtras {
     facing: 'down' | 'up' | 'left' | 'right';
   };
   enemy: {
-    /** Creatures (0–8, a golem group 0–1); null or '' = one per spot (`enemyStartPoints`). */
+    /** Creatures (0–8, a boss group 0–1); null or '' = one per spot (`enemyStartPoints`). */
     count: number | null | '';
     /** Exact start spots relative to x / z; the first creatures take them. */
     spotOffsets?: XZ[];
@@ -833,6 +979,13 @@ export interface ObjectExtras {
     arena?: Rect;
     /** The arena's gate segment [dx0, dz0, dx1, dz1] relative to x / z — required for a golem. */
     gate?: [number, number, number, number];
+    /**
+     * World point [x, z] or [x, z, r] the idle group attacks (a house) from a ring of radius r
+     * (default 2.6); its normal aggro still turns it on the party (DRAGON_CAMPAIGN.md §5.3).
+     */
+    besiege?: [number, number] | [number, number, number];
+    /** On appearing (or at load when present) the whole group wakes and rushes the party. */
+    swarm?: boolean;
   };
   chest: {
     opts?: {
@@ -845,6 +998,28 @@ export interface ObjectExtras {
       /** Variation seed. */
       seed?: number;
     };
+  };
+  // the set-piece types of Vanquish the Evil Dragon (DRAGON_CAMPAIGN.md §5.3): the builder options
+  // without an inspector field (their builders: props/SetPieces.js, props/Crags.js)
+  fire: {
+    opts: {
+      /** Light intensity (default by kind). */
+      intensity?: number;
+      /** Light range (default by kind). */
+      distance?: number;
+    };
+  };
+  garland: {
+    opts: {
+      /** Hang height of the ends above the ground (default 3.4: roof height). */
+      height?: number;
+    };
+  };
+  skyDragon: {
+    /** Seconds between volleys: [least, most]. */
+    interval: [number, number];
+    /** Where it flies off to when the story removes it. */
+    leave: 'N' | 'S' | 'E' | 'W';
   };
 }
 

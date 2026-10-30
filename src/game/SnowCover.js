@@ -16,9 +16,22 @@
 /** Shared uniform object (0 = no snow … 1 = full cover). */
 export const snowCover = { value: 0 };
 
+/**
+ * The frozen year's kit (src/game/thaw/ThawKit.js, a chunk of its own: the thaw variant of these
+ * patches, the ice, the frozen falls — EVERMERE_CAMPAIGN.md §6.1): loaded by World for a level with
+ * `environment.frost` (and by the editor's preview); null until then — no other level loads it.
+ * @type {typeof import('./thaw/ThawKit.js')|null}
+ */
+let kit = null;
+/** The thaw kit, loaded (once). @returns {Promise<typeof import('./thaw/ThawKit.js')>} */
+export const loadThawKit = async () => (kit ??= await import('./thaw/ThawKit.js'));
+/** The thaw kit if loaded, else null. */
+export const thawKit = () => kit;
+
 // Linear-space snow colour (a cool white), slightly shaded by the texel's own brightness so the
 // pixel texture still reads under the snow; up-facing (world normal) surfaces only.
-const GROUND_GLSL = /* glsl */ `
+// (exported: the thaw kit swaps these blocks for its own)
+export const GROUND_GLSL = /* glsl */ `
 	{
 		vec3 snowN = inverseTransformDirection( normal, viewMatrix );
 		float snowUp = smoothstep( 0.5, 0.86, snowN.y );
@@ -29,7 +42,7 @@ const GROUND_GLSL = /* glsl */ `
 `;
 
 // Sprites (upright quads): frost the upper part of each blade / flower / bush.
-const FOLIAGE_GLSL = /* glsl */ `
+export const FOLIAGE_GLSL = /* glsl */ `
 	{
 		float snowL = dot( diffuseColor.rgb, vec3( 0.299, 0.587, 0.114 ) );
 		float snowK = uSnowCover * smoothstep( 0.2, 0.95, vQuadUv.y ) * 0.72;

@@ -64,8 +64,50 @@ export class Weather {
      * haze.
      */
     this.zoomFog = 1;
+    /**
+     * A gust on top of the weather's wind (0 = none; 1 doubles the strength): a spell's storm
+     * (the ice mage's Blizzard, src/game/party/IceSpellFx.js) bends the grass, the trees and the flames harder for a while. Set
+     * the target; `update` eases toward it (in over ≈ 0.3 s, out over ≈ 1 s), lets it pulse a
+     * little and swings the wind's direction a few degrees to and fro (a swirl; the wind's speed,
+     * which sets the grass waves' pace, stays). 0 = exactly the weather's wind. A new world
+     * (`setWorld`) ends it.
+     */
+    this.gust = 0;
+    /** The gust as applied (eased toward `gust`). */
+    this._gust = 0;
     /** The level is a room (`environment.interior`): the weather is not shown (`shown`). */
     this.indoors = false;
+    /**
+     * A frozen level's frost (EVERMERE_CAMPAIGN.md §5.2, §6.1; the thaw package sets these at
+     * every arrival and story change — src/game/thaw/LevelStates.js): `frostCover` its snow cover
+     * (`frost.cover`; 0 on a level without one — the weather's snow settles as ever), `snowHold`
+     * that cover while the level is held frozen (and while a thaw front runs), null once released,
+     * `frostAmount` how frozen the level is as a whole (1 … 0: held at 1; released, it melts over
+     * ≈ 8 s unless a front thawed it). The frost's snow is the thaw patch's (it lies under the front
+     * and the patches); the weather's own snow (`snow`) still settles on top — `frost` weather
+     * settles none on such a level.
+     * @type {number|null}
+     */
+    this.snowHold = null;
+    this.frostCover = 0;
+    this.frostAmount = 0;
+    /**
+     * The snow the level keeps whatever the weather (0–1): a holding state's `cover` — a thawed
+     * level's soft snow (the Bell Court's ≈ 0.35 at dawn; src/game/thaw/LevelStates.js); 0 without.
+     */
+    this.snowFloor = 0;
+    /**
+     * The frozen year's per-frame work (the rings, the front, the uniforms: src/game/thaw/
+     * LevelStates.js), run at the end of `update`; null on a page that never had a frost.
+     * @type {{ update: (dt: number) => void }|null}
+     */
+    this.thaw = null;
+    /**
+     * Mist emitters of frozen waterfalls (`frost.falls`): no mist while frozen (the thaw kit adds
+     * and removes them).
+     * @type {Set<object>}
+     */
+    this.frozenMist = new Set();
     this.setWorld(world);
     snowCover.value = 0;
     this.weather = 'clear';
@@ -85,6 +127,9 @@ export class Weather {
    */
   setWorld(world) {
     this.world = world;
+    this.gust = this._gust = 0;
+    // (the frozen falls' mist is told again at the next level's arrival: the thaw kit)
+    this.frozenMist?.clear();
     /** @type {Partial<import('../engine/level/types.js').LevelEnvironment>} */
     this._env = world?.level?.environment ?? {};
     this.indoors = isInterior(this._env);
@@ -110,9 +155,17 @@ export class Weather {
   }
 
   get time() { return this.lighting.timeOfDay; }
-  /** Settled snow on the ground, 0..1 (builds up while it snows; settable for tests / the panel). */
-  get snowCover() { return snowCover.value; }
-  set snowCover(v) { snowCover.value = clamp(Number(v) || 0); }
+  /**
+   * Settled snow on the ground, 0..1 (builds up while it snows; settable for tests / the panel):
+   * the weather's, or a frozen level's frost (`frostCover` × `frostAmount`) where that is more —
+   * set on such a level, it sets how frozen the level is.
+   */
+  get snowCover() { return Math.max(snowCover.value, this.frostCover * this.frostAmount); }
+  set snowCover(v) {
+    v = clamp(Number(v) || 0);
+    if (this.frostCover > 0) this.frostAmount = clamp(v / this.frostCover);
+    else snowCover.value = v;
+  }
   get transitioning() { return !!this._transition; }
 
   /** Jump (or glide over `duration` seconds, always forward in time) to an hour. */
@@ -151,9 +204,23 @@ export class Weather {
     if (instant) {
       const shown = this.shown;
       Object.assign(this._w, WEATHER_PARAMS[shown]);
-      snowCover.value = settledSnowCover(shown);
+      snowCover.value = this._settled(shown);
     }
     return name;
+  }
+
+  /**
+   * The weather's own settled snow (a level with a frost: only falling snow settles), never under
+   * the level's `snowFloor`.
+   * @param {string} shown
+   */
+  _settled(shown) {
+    return Math.max(this.frostCover > 0 && shown === 'frost' ? 0 : settledSnowCover(shown), this.snowFloor);
+  }
+
+  /** The weather's own snow at its settled cover at once (a level's frost was just applied). */
+  settleSnow() {
+    snowCover.value = this._settled(this.shown);
   }
 
   cycleWeather() {
@@ -189,7 +256,10 @@ export class Weather {
     const L = this.lighting.settings;
     applyWeatherLighting(L, w, T);
     L.fogMul = T.fogMul * w.fog * this.zoomFog * this.levelFog;
-    applyWeatherWind(w, T.windStrength);
+    // (a spell's gust on top, eased: `gust`)
+    this._gust += (this.gust - this._gust) * damp(this.gust > this._gust ? 7 : 2.2, dt);
+    if (this._gust < 1e-3 && !this.gust) this._gust = 0;
+    applyWeatherWind(w, T.windStrength, this._gust);
     const g = this.postfx.settings.grade;
     applyWeatherGrade(g, w, T.gradeTemperature, T.gradeSaturation);
     // nights read blue but not neon: the grade gives back some of the saturation boost after dark
@@ -219,7 +289,7 @@ export class Weather {
       const e = pe[i];
       const p = e.preset ?? e.config?.preset;
       if (p === 'smoke') e.intensity = T.smoke;
-      else if (p === 'mist') e.intensity = T.mist;
+      else if (p === 'mist') e.intensity = this.frozenMist.has(e) ? 0 : T.mist;
     }
 
     // Lanterns and windows: lit at night — and, under an overcast (rain / snow) sky, glowing a
@@ -241,9 +311,14 @@ export class Weather {
     this.rain.intensity = precipitationIntensity(w.rain);
     this.snow.intensity = precipitationIntensity(w.snow);
     // snow settles over ~15 s of snowfall and melts a little faster once it stops (or it rains)
-    const settle = shown === 'snow' ? 1 : 0;
+    const settle = this._settled(shown);
     const rate = settle > snowCover.value ? 1 / 15 : 1 / 8;
     snowCover.value += clamp(settle - snowCover.value, -rate * dt, rate * dt);
+    // a frozen level's frost: held while frozen (frozen again, it settles back over ≈ 3 s);
+    // released, it melts over ≈ 8 s (a thaw front that passed over the whole level set it to 0)
+    if (this.snowHold !== null) this.frostAmount = Math.min(1, this.frostAmount + dt / 3);
+    else if (this.frostAmount > 0) this.frostAmount = Math.max(0, this.frostAmount - dt / 8);
+    this.thaw?.update(dt);
   }
 
   dispose() {

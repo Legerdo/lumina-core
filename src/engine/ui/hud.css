@@ -87,6 +87,24 @@
 .lu-root .lu-help .lu-keys { position: absolute; display: flex; justify-content: flex-end; align-items: center; }
 .lu-root .lu-help .lu-help__foot-keys { justify-content: flex-start; }
 
+/* The folded legend's tab (HUD.js `_renderHelpTab`): [H] Show controls at the bottom left while the
+   legend is hidden. It comes in once the legend has stepped aside and goes at once when the legend
+   opens; it steps aside wherever the legend does (dialogue, short windows; the cutscene, the title
+   and setHudVisible(false) hide every HUD panel; combat.css: the boss bar, results, death). */
+.lu-root .lu-hud .lu-help-tab {
+  transition: opacity 0.3s var(--lu-ease) 0.25s, translate 0.3s steps(6, jump-end) 0.25s, visibility 0s linear 0.25s;
+}
+.lu-root .lu-hud .lu-help-tab.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  translate: calc(var(--px) * -6) 0;
+  transition: opacity 0.15s var(--lu-ease), translate 0.15s steps(3, jump-end), visibility 0s linear 0.15s;
+}
+.lu-root .lu-hud .lu-help-tab.is-empty { display: none; }
+@media (max-height: 540px) { .lu-root .lu-hud .lu-help-tab { display: none; } }
+.lu-root.lu-root--dialog .lu-hud .lu-help-tab:not(.is-hidden) { opacity: 0; translate: calc(var(--px) * -6) 0; }
+.lu-root .lu-help-tab .lu-keys { position: absolute; display: flex; justify-content: flex-start; align-items: center; }
+
 /* UI.setHudVisible(false): the HUD panels step aside, the toasts (a sibling of .lu-hud) stay. */
 .lu-root--nohud .lu-hud > :not(.lu-toasts) {
   opacity: 0 !important;

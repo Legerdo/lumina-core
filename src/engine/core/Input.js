@@ -1,23 +1,17 @@
 /**
- * Input — keyboard, mouse wheel, pointer and gamepad state with named actions.
+ * Input — keyboard, mouse wheel and pointer state with named actions (keyboard and mouse only).
  *
  * Keyboard state is keyed by `KeyboardEvent.code` (layout independent, e.g. 'KeyW').
  * Edge sets (`wasPressed` / `wasReleased`) accumulate between frames and are cleared in
  * `endFrame()`, so a key tapped between two frames still registers on the next frame.
  *
- * Gamepad buttons (standard mapping) are exposed as virtual codes — 'GamepadA',
- * 'GamepadB', 'GamepadX', 'GamepadY', 'GamepadLB', 'GamepadRB', 'GamepadLT', 'GamepadRT',
- * 'GamepadBack', 'GamepadStart', 'GamepadLS', 'GamepadRS', 'GamepadDpadUp',
- * 'GamepadDpadDown', 'GamepadDpadLeft', 'GamepadDpadRight', 'GamepadHome' — so they work
- * with `isDown` / `wasPressed` and with `padBindings`.
- *
  * Opt-in (combat levels, COMBAT.md §5.3): `addBindings()` adds / replaces actions at runtime,
  * `enableMouseButtons(canvas)` reports mouse buttons on the canvas as the codes 'Mouse0' (left),
  * 'Mouse1' (middle) and 'Mouse2' (right), usable in `bindings` like key codes; `lastDevice` names
- * the device of the latest pressed edge ('keyboard' | 'mouse' | 'gamepad').
+ * the device of the latest pressed edge ('keyboard' | 'mouse').
  *
- * Frame protocol (the Engine does this for you): `update()` at the start of a frame
- * (polls gamepads), queries during the frame, `endFrame()` after rendering.
+ * Frame protocol (the Engine does this for you): queries during the frame, `endFrame()` after
+ * rendering.
  */
 
 /** @import { ExtraActions } from './types.js' */
@@ -26,7 +20,7 @@
  * An action name: one of the default bindings' or one a level adds with `addBindings` (declared in
  * ExtraActions by the module that adds it: combat/types.d.ts).
  * @typedef ActionName
- * @type {keyof typeof DEFAULT_BINDINGS | keyof typeof DEFAULT_PAD_BINDINGS | keyof ExtraActions}
+ * @type {keyof typeof DEFAULT_BINDINGS | keyof ExtraActions}
  */
 
 /** Default keyboard bindings, exactly as specified by the engine contract. */
@@ -37,6 +31,8 @@ export const DEFAULT_BINDINGS = Object.freeze({
   right: ['KeyD', 'ArrowRight'],
   run: ['ShiftLeft', 'ShiftRight'],
   confirm: ['Space', 'Enter', 'KeyF'],
+  // a dialog's answers are picked with F or Enter only: Space pages on but never answers
+  choose: ['Enter', 'KeyF'],
   cancel: ['Escape', 'Backspace'],
   camLeft: ['KeyQ'],
   camRight: ['KeyE'],
@@ -50,34 +46,6 @@ export const DEFAULT_BINDINGS = Object.freeze({
   music: ['KeyM'],
   map: ['KeyN', 'Tab'],
 });
-
-/** Default gamepad bindings (virtual gamepad codes, standard mapping). */
-export const DEFAULT_PAD_BINDINGS = Object.freeze({
-  confirm: ['GamepadA'],
-  cancel: ['GamepadB'],
-  camLeft: ['GamepadLB'],
-  camRight: ['GamepadRB'],
-  run: ['GamepadRT'],
-  up: ['GamepadDpadUp'],
-  down: ['GamepadDpadDown'],
-  left: ['GamepadDpadLeft'],
-  right: ['GamepadDpadRight'],
-  zoomIn: ['GamepadY'],
-  zoomOut: ['GamepadX'],
-  help: ['GamepadStart'],
-  // Back / View opens the world map (the usual map button); photo mode moved to the right stick click
-  map: ['GamepadBack'],
-  photo: ['GamepadRS'],
-});
-
-/** Standard-mapping button index → virtual code. */
-export const GAMEPAD_BUTTON_CODES = Object.freeze([
-  'GamepadA', 'GamepadB', 'GamepadX', 'GamepadY',
-  'GamepadLB', 'GamepadRB', 'GamepadLT', 'GamepadRT',
-  'GamepadBack', 'GamepadStart', 'GamepadLS', 'GamepadRS',
-  'GamepadDpadUp', 'GamepadDpadDown', 'GamepadDpadLeft', 'GamepadDpadRight',
-  'GamepadHome',
-]);
 
 const cloneBindings = (src) => Object.fromEntries(Object.entries(src).map(([k, v]) => [k, [...v]]));
 
@@ -98,8 +66,7 @@ function isEditable(el) {
 export class Input {
   /**
    * @param {EventTarget} [target=window] element (or window) keyboard/pointer/wheel listeners attach to
-   * @param {{ deadzone?: number, wheelIgnoreSelector?: string }} [opts]
-   *   - deadzone: radial stick deadzone (default 0.2)
+   * @param {{ wheelIgnoreSelector?: string }} [opts]
    *   - wheelIgnoreSelector: wheel events whose target matches (closest) are ignored
    *     (default: lil-gui panels, form fields and `[data-input-ignore]`)
    */
@@ -109,12 +76,6 @@ export class Input {
     this.enabled = true;
     /** Keyboard bindings: { [action]: KeyboardEvent.code[] } — editable. */
     this.bindings = cloneBindings(DEFAULT_BINDINGS);
-    /** Gamepad bindings: { [action]: virtual gamepad code[] } — editable. */
-    this.padBindings = cloneBindings(DEFAULT_PAD_BINDINGS);
-    /** Radial stick deadzone. */
-    this.deadzone = opts.deadzone ?? 0.2;
-    /** Analog trigger threshold for the virtual LT/RT buttons. */
-    this.triggerThreshold = 0.35;
     this.wheelIgnoreSelector = opts.wheelIgnoreSelector ?? '.lil-gui, input, textarea, select, [contenteditable], [data-input-ignore]';
 
     /** Accumulated mouse-wheel deltaY (px) since the last endFrame (stays 0 while `enabled` is false). */
@@ -122,30 +83,17 @@ export class Input {
     /** Pointer state in CSS px (client coordinates). */
     this.pointer = { x: 0, y: 0, down: false, buttons: 0, inside: false };
 
-    /** Gamepad info: connected flag, id, sticks (deadzoned) and raw triggers. */
-    this.gamepad = {
-      connected: false,
-      index: -1,
-      id: '',
-      leftStick: { x: 0, y: 0 },
-      rightStick: { x: 0, y: 0 },
-      leftTrigger: 0,
-      rightTrigger: 0,
-    };
-
     this._down = new Set();
     this._pressed = new Set();
     this._released = new Set();
-    this._padDown = new Set();
-    this._padKnown = 0; // number of gamepads seen via events (skip polling when none)
     this._move = { x: 0, y: 0 };
-    this._look = { x: 0, y: 0 };
     this._boundCodes = new Set();
     this._boundCacheKey = '';
     /**
-     * The device of the latest pressed edge: 'keyboard' | 'mouse' | 'gamepad' (COMBAT.md §5.3).
-     * Updated on every key press, mouse-button press (only after `enableMouseButtons`) and gamepad
-     * button press; sticks and the wheel do not change it.
+     * The device of the latest pressed edge: 'keyboard' | 'mouse' (COMBAT.md §5.3). Updated on
+     * every key press and mouse-button press (only after `enableMouseButtons`); the wheel does not
+     * change it.
+     * @type {'keyboard'|'mouse'}
      */
     this.lastDevice = 'keyboard';
     /** Canvas whose mouse buttons are reported as 'Mouse0' … 'Mouse2' (see enableMouseButtons). */
@@ -162,8 +110,6 @@ export class Input {
     this._onPointerDown = this._onPointerDown.bind(this);
     this._onPointerUp = this._onPointerUp.bind(this);
     this._onPointerLeave = this._onPointerLeave.bind(this);
-    this._onPadConnected = this._onPadConnected.bind(this);
-    this._onPadDisconnected = this._onPadDisconnected.bind(this);
 
     const t = target;
     t.addEventListener('keydown', this._onKeyDown);
@@ -175,8 +121,6 @@ export class Input {
     t.addEventListener('pointercancel', this._onPointerUp, { passive: true });
     if (typeof window !== 'undefined') {
       window.addEventListener('blur', this._onBlur);
-      window.addEventListener('gamepadconnected', this._onPadConnected);
-      window.addEventListener('gamepaddisconnected', this._onPadDisconnected);
       document.addEventListener('visibilitychange', this._onVisibility);
       document.documentElement.addEventListener('pointerleave', this._onPointerLeave);
     }
@@ -186,9 +130,9 @@ export class Input {
   // Raw key queries
   // ---------------------------------------------------------------------------
 
-  /** Is the key (KeyboardEvent.code or virtual gamepad code) currently held? */
+  /** Is the key (KeyboardEvent.code, or a 'Mouse*' code after `enableMouseButtons`) currently held? */
   isDown(code) {
-    return this.enabled && (this._down.has(code) || this._padDown.has(code));
+    return this.enabled && this._down.has(code);
   }
 
   /** Was the key pressed since the previous frame? */
@@ -201,7 +145,7 @@ export class Input {
     return this.enabled && this._released.has(code);
   }
 
-  /** True if any key / gamepad button was pressed since the previous frame. */
+  /** True if any key (or reported mouse button) was pressed since the previous frame. */
   anyPressed() {
     return this.enabled && this._pressed.size > 0;
   }
@@ -213,19 +157,19 @@ export class Input {
   /** Is any key bound to the action held? @param {ActionName} name */
   action(name) {
     if (!this.enabled) return false;
-    return this._anyOf(this.bindings[name], this._down, this._padDown) || this._anyOf(this.padBindings[name], this._padDown, null);
+    return this._anyOf(this.bindings[name], this._down);
   }
 
   /** Was any key bound to the action pressed since the previous frame? @param {ActionName} name */
   actionPressed(name) {
     if (!this.enabled) return false;
-    return this._anyOf(this.bindings[name], this._pressed, null) || this._anyOf(this.padBindings[name], this._pressed, null);
+    return this._anyOf(this.bindings[name], this._pressed);
   }
 
   /** Was any key bound to the action released since the previous frame? @param {ActionName} name */
   actionReleased(name) {
     if (!this.enabled) return false;
-    return this._anyOf(this.bindings[name], this._released, null) || this._anyOf(this.padBindings[name], this._released, null);
+    return this._anyOf(this.bindings[name], this._released);
   }
 
   /**
@@ -237,24 +181,19 @@ export class Input {
     const was = this.actionPressed(name);
     if (was) {
       const k = this.bindings[name];
-      const p = this.padBindings[name];
       if (k) for (let i = 0; i < k.length; i++) this._pressed.delete(k[i]);
-      if (p) for (let i = 0; i < p.length; i++) this._pressed.delete(p[i]);
     }
     return was;
   }
 
-  _anyOf(codes, setA, setB) {
+  _anyOf(codes, set) {
     if (!codes) return false;
-    for (let i = 0; i < codes.length; i++) {
-      const c = codes[i];
-      if (setA.has(c) || (setB !== null && setB.has(c))) return true;
-    }
+    for (let i = 0; i < codes.length; i++) if (set.has(codes[i])) return true;
     return false;
   }
 
   /**
-   * Movement vector from WASD/arrows (+ d-pad) and the left stick.
+   * Movement vector from WASD / the arrow keys.
    * x > 0 = right, y > 0 = up/forward (screen up). Length ≤ 1.
    * The returned object is reused between calls — copy it if you need to keep it.
    * @param {{x:number, y:number}} [out]
@@ -264,18 +203,17 @@ export class Input {
     out.x = 0;
     out.y = 0;
     if (!this.enabled) return out;
-    let kx = (this.action('right') ? 1 : 0) - (this.action('left') ? 1 : 0);
-    let ky = (this.action('up') ? 1 : 0) - (this.action('down') ? 1 : 0);
-    if (kx !== 0 && ky !== 0) {
-      kx *= Math.SQRT1_2;
-      ky *= Math.SQRT1_2;
-    }
-    let x = kx + this.gamepad.leftStick.x;
-    let y = ky + this.gamepad.leftStick.y;
-    const len = Math.hypot(x, y);
-    if (len > 1) {
-      x /= len;
-      y /= len;
+    let x = (this.action('right') ? 1 : 0) - (this.action('left') ? 1 : 0);
+    let y = (this.action('up') ? 1 : 0) - (this.action('down') ? 1 : 0);
+    if (x !== 0 && y !== 0) {
+      x *= Math.SQRT1_2;
+      y *= Math.SQRT1_2;
+      // a diagonal's length in doubles is 1.0000000000000002: scaled back to 1, as it always was
+      const len = Math.hypot(x, y);
+      if (len > 1) {
+        x /= len;
+        y /= len;
+      }
     }
     out.x = x;
     out.y = y;
@@ -283,26 +221,14 @@ export class Input {
   }
 
   /**
-   * Right-stick vector (deadzoned, y > 0 = up). Reused object — copy to keep.
-   * @param {{x:number, y:number}} [out]
-   */
-  getLookVector(out = this._look) {
-    out.x = this.enabled ? this.gamepad.rightStick.x : 0;
-    out.y = this.enabled ? this.gamepad.rightStick.y : 0;
-    return out;
-  }
-
-  /**
    * Add or replace action bindings at runtime (combat levels, COMBAT.md §5.2). For every action
-   * key of `keyboard` / `pad` the action's code list is replaced by a copy of the given one (an
-   * empty list unbinds it); other actions are untouched; new action names are allowed. Newly
-   * bound keyboard codes are preventDefault'ed from then on (unless Ctrl / Alt / Meta is held).
+   * key of `keyboard` the action's code list is replaced by a copy of the given one (an empty list
+   * unbinds it); other actions are untouched; new action names are allowed. Newly bound keyboard
+   * codes are preventDefault'ed from then on (unless Ctrl / Alt / Meta is held).
    * @param {Record<string, string[]>} [keyboard] action → KeyboardEvent.code[] (or 'Mouse0'…'Mouse2')
-   * @param {Record<string, string[]>} [pad] action → virtual gamepad code[]
    */
-  addBindings(keyboard = {}, pad = {}) {
+  addBindings(keyboard = {}) {
     for (const [action, codes] of Object.entries(keyboard ?? {})) this.bindings[action] = [...(codes ?? [])];
-    for (const [action, codes] of Object.entries(pad ?? {})) this.padBindings[action] = [...(codes ?? [])];
     this._boundCacheKey = ''; // rebuild the preventDefault set on the next key event
   }
 
@@ -338,21 +264,20 @@ export class Input {
   }
 
   /**
-   * A copy of the current keyboard and gamepad bindings, for `restoreBindings` (a level that adds
-   * bindings with `addBindings` and is left again: a campaign's combat level).
-   * @returns {{ keyboard: Record<string, string[]>, pad: Record<string, string[]> }}
+   * A copy of the current bindings, for `restoreBindings` (a level that adds bindings with
+   * `addBindings` and is left again: a campaign's combat level).
+   * @returns {{ keyboard: Record<string, string[]> }}
    */
   saveBindings() {
-    return { keyboard: cloneBindings(this.bindings), pad: cloneBindings(this.padBindings) };
+    return { keyboard: cloneBindings(this.bindings) };
   }
 
   /**
    * Put back bindings saved by `saveBindings` (actions added since are removed).
-   * @param {{ keyboard: Record<string, string[]>, pad: Record<string, string[]> }} saved
+   * @param {{ keyboard: Record<string, string[]> }} saved
    */
   restoreBindings(saved) {
     this.bindings = cloneBindings(saved.keyboard);
-    this.padBindings = cloneBindings(saved.pad);
     this._boundCacheKey = '';
   }
 
@@ -426,59 +351,6 @@ export class Input {
   // Frame protocol
   // ---------------------------------------------------------------------------
 
-  /** Call once at the start of a frame: polls gamepads. */
-  update() {
-    if (this._padKnown <= 0 && !this.gamepad.connected) return;
-    const nav = typeof navigator !== 'undefined' ? navigator : null;
-    if (!nav || typeof nav.getGamepads !== 'function') return;
-    let pads;
-    try {
-      pads = nav.getGamepads();
-    } catch {
-      return;
-    }
-    let pad = null;
-    for (let i = 0; i < pads.length; i++) {
-      const p = pads[i];
-      if (p && p.connected) {
-        pad = p;
-        break;
-      }
-    }
-    const gp = this.gamepad;
-    if (!pad) {
-      if (gp.connected) this._releasePad();
-      gp.connected = false;
-      gp.index = -1;
-      return;
-    }
-    gp.connected = true;
-    gp.index = pad.index;
-    gp.id = pad.id;
-
-    const standard = pad.mapping === 'standard';
-    const axes = pad.axes;
-    this._stick(gp.leftStick, axes[0] ?? 0, axes[1] ?? 0);
-    this._stick(gp.rightStick, axes[2] ?? 0, axes[3] ?? 0);
-
-    const buttons = pad.buttons;
-    const n = Math.min(buttons.length, GAMEPAD_BUTTON_CODES.length);
-    for (let i = 0; i < n; i++) {
-      const b = buttons[i];
-      let down;
-      if (i === 6 || i === 7) {
-        const v = b.value ?? (b.pressed ? 1 : 0);
-        if (i === 6) gp.leftTrigger = v;
-        else gp.rightTrigger = v;
-        down = v > this.triggerThreshold || (b.pressed && v === 0);
-      } else {
-        down = b.pressed;
-      }
-      if (!standard && i > 11) down = false; // d-pad indices only meaningful in standard mapping
-      this._setPad(GAMEPAD_BUTTON_CODES[i], down);
-    }
-  }
-
   /** Call once after rendering: clears per-frame edges and the wheel accumulator. */
   endFrame() {
     if (this._pressed.size) this._pressed.clear();
@@ -491,7 +363,6 @@ export class Input {
     for (const code of this._down) this._released.add(code);
     this._down.clear();
     this._mouseDown.clear();
-    this._releasePad();
     this.pointer.down = false;
     this.pointer.buttons = 0;
     this.wheelDelta = 0;
@@ -509,8 +380,6 @@ export class Input {
     t.removeEventListener('pointercancel', this._onPointerUp);
     if (typeof window !== 'undefined') {
       window.removeEventListener('blur', this._onBlur);
-      window.removeEventListener('gamepadconnected', this._onPadConnected);
-      window.removeEventListener('gamepaddisconnected', this._onPadDisconnected);
       document.removeEventListener('visibilitychange', this._onVisibility);
       document.documentElement.removeEventListener('pointerleave', this._onPointerLeave);
       this._disableMouseButtons();
@@ -519,7 +388,6 @@ export class Input {
     this._mouseDown.clear();
     this._pressed.clear();
     this._released.clear();
-    this._padDown.clear();
   }
 
   // ---------------------------------------------------------------------------
@@ -606,47 +474,5 @@ export class Input {
 
   _onPointerLeave() {
     this.pointer.inside = false;
-  }
-
-  _onPadConnected() {
-    this._padKnown++;
-  }
-
-  _onPadDisconnected() {
-    this._padKnown = Math.max(0, this._padKnown - 1);
-  }
-
-  _stick(out, ax, ay) {
-    const mag = Math.hypot(ax, ay);
-    const dz = this.deadzone;
-    if (mag <= dz) {
-      out.x = 0;
-      out.y = 0;
-      return;
-    }
-    const scaled = Math.min(1, (mag - dz) / (1 - dz)) / mag;
-    out.x = ax * scaled;
-    out.y = -ay * scaled; // gamepad +Y is down; we want +Y = up
-  }
-
-  _setPad(code, down) {
-    const was = this._padDown.has(code);
-    if (down === was) return;
-    if (down) {
-      this._padDown.add(code);
-      this._pressed.add(code);
-      this.lastDevice = 'gamepad';
-    } else {
-      this._padDown.delete(code);
-      this._released.add(code);
-    }
-  }
-
-  _releasePad() {
-    for (const code of this._padDown) this._released.add(code);
-    this._padDown.clear();
-    const gp = this.gamepad;
-    gp.leftStick.x = gp.leftStick.y = gp.rightStick.x = gp.rightStick.y = 0;
-    gp.leftTrigger = gp.rightTrigger = 0;
   }
 }

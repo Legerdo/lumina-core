@@ -1,11 +1,5 @@
 [
-  {"eval": "(async () => { await import('/sandbox/campaign_open_doors.js'); const r = await OD.ready(); const town = OD.townPrint(); sessionStorage.setItem('od.town', JSON.stringify(town)); CI.expect(r.level === 'emberfall', 'the campaign starts in the town'); return JSON.stringify({ ...r, town }); })()"},
-  {"goto": "game.html?autostart=1"},
-  {"wait": 1500},
-  {"eval": "(async () => { await import('/sandbox/campaign_open_doors.js'); CI.suite = 'campaign.open-doors'; const r = await OD.loaded(); const ember = OD.townPrint(); const town = JSON.parse(sessionStorage.getItem('od.town') ?? 'null'); CI.expect(town && JSON.stringify(town) === JSON.stringify(ember), 'the town is Emberfall: the same static scene, colliders, lights, emissives and build stats as public/levels/emberfall.json played on its own: ' + JSON.stringify([town, ember])); sessionStorage.removeItem('od.town'); return JSON.stringify({ programs: r.programs, drawCalls: r.drawCalls, ember, same: JSON.stringify(town) === JSON.stringify(ember), failed: CI.failed }); })()"},
-  {"goto": "game.html?campaign=emberfall-interiors&autostart=1&new=1"},
-  {"wait": 1500},
-  {"eval": "(async () => { await import('/sandbox/campaign_open_doors.js'); const r = await OD.ready(); await OD.sleep(1500); return JSON.stringify(r); })()"},
+  {"eval": "(async () => { await import('/sandbox/campaign_open_doors.js'); const r = await OD.ready(); CI.expect(r.level === 'emberfall', 'the campaign starts in the town'); await OD.sleep(1500); return JSON.stringify(r); })()"},
   {"press": "KeyH"},
   {"wait": 600},
   {"shot": "00-town"},

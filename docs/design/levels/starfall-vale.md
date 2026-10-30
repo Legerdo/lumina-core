@@ -15,7 +15,7 @@ script; this page documents what the script builds and how to change it.
 | --- | --- |
 | **Audience** | Designers and AI agents extending or testing the big level; anyone writing a level generator. |
 | **Source of truth** | [`tools/make-starfall-vale.mjs`](../../../tools/make-starfall-vale.mjs) (the generator — edit this), [`public/levels/starfall-vale.json`](../../../public/levels/starfall-vale.json) (its output — never hand-edit) |
-| **Related docs** | [Level design guide](../LEVEL_DESIGN_GUIDE.md) (most of its rules come from this level's reviews) · [Performance](../../architecture/PERFORMANCE.md) (big-level batching) · [Level format](../../specs/LEVEL_FORMAT.md) · [Architecture overview](../../architecture/OVERVIEW.md) · other levels: [Emberfall](emberfall.md), [Brightwater Crossing](brightwater-crossing.md), [Willowmere](sample-hamlet.md), [Cinderwatch Pass](cinderwatch-pass.md) (the combat demo) |
+| **Related docs** | [Level design guide](../LEVEL_DESIGN_GUIDE.md) (most of its rules come from this level's reviews) · [Performance](../../architecture/PERFORMANCE.md) (big-level batching) · [Level format](../../specs/LEVEL_FORMAT.md) · other levels: [Emberfall](emberfall.md), [Brightwater Crossing](brightwater-crossing.md), [Willowmere](sample-hamlet.md), [Cinderwatch Pass](cinderwatch-pass.md) (the combat demo) |
 
 ```bash
 node tools/make-starfall-vale.mjs              # regenerate (≈ 0.8 s); refuses to write if a check fails
@@ -433,8 +433,11 @@ On this big level, areas whose box is more than 34 units from the camera focus a
 
 ## How it was made
 
-Starfall Vale exercises the large-level systems: `LightPool`, spatial batching and culling,
-shadow proxies, the collider grid, the shore worker, and the minimap and world map.
+Starfall Vale was built in phase 4 of the project:
+a scalability engineer made big levels affordable (`LightPool`, spatial batching and culling,
+shadow proxies, the collider grid, the shore worker, the minimap and world map) while a level designer
+wrote the generator; an integration and art pass followed; four reviewers (explorer, art, perf, data)
+filed 50 findings, all fixed, and a verifier toured the result with real input.
 
 The generator ([`tools/make-starfall-vale.mjs`](../../../tools/make-starfall-vale.mjs), ~2400 lines)
 runs these steps in order, all seeded (`RNG`, `fbm2`, `hash2` — never `Math.random`):

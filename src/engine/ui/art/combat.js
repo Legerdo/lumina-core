@@ -2,8 +2,8 @@
  * The pixel UI's combat-only art (docs/specs/PIXEL_UI.md §2), ported from mockup G's art: the boss
  * bar and the lock-on brackets, and the pieces the combat HUD keeps live (CombatHUD, BossBar,
  * DeathScreen): the boss bar in layers (its fill and chip band are DOM `scaleX` layers over the
- * painted rims), the skill slots' cooldown veil, the locked slot's level plate, the pad's combo
- * plus, the loot feed's small icons and the death screen's ember vignette. Listed in COMBAT_PURE
+ * painted rims), the skill slots' cooldown veil, the locked slot's level plate, the loot feed's
+ * small icons and the death screen's ember vignette. Listed in COMBAT_PURE
  * (vite.config.js): only the combat chunk imports it, a peaceful level never loads it.
  */
 import { pal, GEMS } from './palette.js';
@@ -166,15 +166,6 @@ export function readyFlash(s = 16) {
 export function lockPlate(bw) {
   const k = pal();
   return art(bw, 10, (p) => { p.rect(1, 0, bw - 2, 10, k.ink0); p.rect(0, 1, bw, 8, k.ink0); p.rect(1, 1, bw - 2, 8, k.plate1); p.hline(2, 1, bw - 4, k.dm1); });
-}
-
-/**
- * The plus between the pad's combo keycaps ("LT + X"): 5 × 5, a cream cross in an ink outline.
- * @returns {HTMLCanvasElement}
- */
-export function comboPlus() {
-  const k = pal();
-  return art(5, 5, (p) => p.rows(0, 0, ['.ooo.', 'ooWoo', 'oWWWo', 'ooWoo', '.ooo.'], { o: k.ink0, W: k.kf1 }));
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -414,7 +414,7 @@ export function levelSettingsDialog(app) {
   v.backdropColor = bdColor0;
   const ctl = {
     clock: boolControl({ value: !!v.env.clock, onChange: (x) => { v.env.clock = x; updRoom(); } }),
-    weather: selectControl({ value: v.env.weather, options: [{ value: 'clear', label: 'Clear' }, { value: 'rain', label: 'Rain' }, { value: 'snow', label: 'Snow' }], onChange: (x) => { v.env.weather = x; } }),
+    weather: selectControl({ value: v.env.weather, options: [{ value: 'clear', label: 'Clear' }, { value: 'rain', label: 'Rain' }, { value: 'snow', label: 'Snow' }, { value: 'frost', label: 'Frost' }], onChange: (x) => { v.env.weather = x; } }),
     border: selectControl({ value: v.env.border, options: [{ value: 'forest', label: 'Forest (trees on blocked grass)' }, { value: 'none', label: 'None' }], onChange: (x) => { v.env.border = x; updRoom(); } }),
     outerScenery: boolControl({ value: !!v.env.outerScenery, onChange: (x) => { v.env.outerScenery = x; updRoom(); } }),
     godRays: boolControl({ value: !!v.env.godRays, onChange: (x) => { v.env.godRays = x; updRoom(); } }),

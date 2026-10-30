@@ -37,6 +37,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { execSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseLevel } from '../../src/engine/level/LevelFormat.js';
 import { normalizeCampaign, levelFile, levelVariants } from '../../src/game/campaign/CampaignFormat.js';
@@ -73,6 +74,7 @@ export const UI_FEATURE_ROOT = 'src/game';
 export const UI_FEATURE_FILES = Object.freeze([
   'src/engine/i18n/strings/worldfx.js', 'src/engine/i18n/strings/story-ui.js', 'src/game/combat/strings.js',
   'src/game/party/strings.js', 'src/game/story/strings.js', 'src/game/campaign/strings.js',
+  'src/game/siege/strings.js',
 ]);
 /** The reader of `common` that is no table: the code (its `loc('<code key>', …)` units, the common terms). */
 export const CODE_READER = '(code)';
@@ -310,6 +312,24 @@ export async function shippedLevels(root = ROOT) {
   } catch (e) {
     return { levels: [], error: e.message };
   }
+}
+
+/**
+ * The campaigns of a tree that get tables: those in git (a user's untracked campaign gets none
+ * unless asked — `also`, the names a --table option gives); in a tree that is not this repository
+ * (the self-test's fixtures) or without git, every campaign folder.
+ * @param {string} [root]
+ * @param {string[]} [also]
+ * @returns {string[]}
+ */
+export function trackedCampaigns(root = ROOT, also = []) {
+  const dir = path.join(root, 'public', 'campaigns');
+  const all = fs.existsSync(dir) ? fs.readdirSync(dir).filter((n) => fs.existsSync(path.join(dir, n, 'campaign.json'))) : [];
+  let tracked = null;
+  try {
+    if (root === ROOT) tracked = new Set(execSync('git ls-files public/campaigns', { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }).toString().split('\n').map((l) => l.split('/')[2]).filter(Boolean));
+  } catch { /* no git: every campaign folder */ }
+  return all.filter((n) => !tracked || tracked.has(n) || also.includes(n)).sort();
 }
 
 /**
@@ -588,7 +608,7 @@ export function entryHomes(sources, closure) {
 // =================================================================================================
 
 /** A key hint inside a gold span: one key's name (`{T}`, `{~}`, `{Space}`) or a code slot (`{${attack}}`). */
-const KEY_HINT = /^(?:[A-Z0-9~`!@#%^&*\-+=[\];',./\\|<>?]|Space|Esc|Enter|Tab|Shift|Ctrl|Alt|Backspace|F\d{1,2}|[←→↑↓]|LT|RT|LB|RB|LS|RS|\$\{[A-Za-z0-9_]+\})$/;
+const KEY_HINT = /^(?:[A-Z0-9~`!@#%^&*\-+=[\];',./\\|<>?]|Space|Esc|Enter|Tab|Shift|Ctrl|Alt|Backspace|F\d{1,2}|[←→↑↓]|\$\{[A-Za-z0-9_]+\})$/;
 /** Arrow glyphs kept as written (signs). */
 const ARROWS = /[←↑→↓↖↗↘↙⇐⇑⇒⇓➜➔▲▼◀▶]/g;
 
@@ -689,7 +709,8 @@ export function markupIssues(en, tr, o = {}) {
   if (a.gold !== b.gold) warnings.push(`gold spans: ${a.gold} in English, ${b.gold} here`);
   if (a.newlines !== b.newlines) warnings.push(`line breaks: ${a.newlines} in English, ${b.newlines} here`);
   if (!sameList(a.arrows, b.arrows)) warnings.push(`arrows differ: ${a.arrows.join('') || 'none'} → ${b.arrows.join('') || 'none'}`);
-  if (tr === en) (o.name ? info : warnings).push('the same as the English');
+  // (a name, or a unit with no letter — a hummed ♪, ……: either may be its own translation)
+  if (tr === en) (o.name || !/\p{L}/u.test(en) ? info : warnings).push('the same as the English');
   return { errors, warnings, info };
 }
 

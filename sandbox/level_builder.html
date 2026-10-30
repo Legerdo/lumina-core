@@ -7,6 +7,10 @@ import { TextureLibrary } from '../src/engine/pixel/Textures.js';
 import { createEmptyLevel, addObject, setTile, setHeightLevel } from '../src/engine/level/LevelFormat.js';
 import { OBJECT_TYPES } from '../src/engine/level/ObjectCatalog.js';
 import { LevelObjectBuilder, buildLevelTerrain } from '../src/engine/level/ObjectBuilder.js';
+// (every catalog type, the set pieces too: the set-piece kit, as the editor registers it)
+import '../src/engine/world/SetPieceKitParts.js';
+// (and The Bells of Evermere's types: the season kit)
+import '../src/engine/world/SeasonKitParts.js';
 
 const level = createEmptyLevel({ name: 'Smoke', width: 24, depth: 18 });
 for (let j = 0; j < 18; j++) { setTile(level, 12, j, '~'); setHeightLevel(level, 12, j, 1); setTile(level, 13, j, '~'); setHeightLevel(level, 13, j, 1); }

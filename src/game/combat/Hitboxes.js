@@ -5,7 +5,8 @@
  *
  * HitSpec `{ shape: 'circle'|'sector'|'lane'|'ring', x, y (attacker ground), z, r = 1, rInner = 0,
  *   dirX = 0, dirZ = 1, halfAngle = 60 (deg), len = 1, width = 1, dy = 0.6, mv, kb, poise = 0,
- *   knockdown = false, flat = 0, thin = false, tag, fromX?, fromZ? }`.
+ *   knockdown = false, flat = 0, thin = false, tag, fromX?, fromZ?, chill = 0, slow = 0, freeze = 0,
+ *   stun = 0, feel = null }` (the last five: a player-side hit's status effects and feel, §29).
  * Overlap vs a target circle (tx, tz, tr = thin ? 0 : hurt radius): circle d < r + tr; sector
  * d < r + tr and the angle within halfAngle + asin(min(1, tr / d)); lane 0 ≤ t ≤ len and
  * |perp| < width / 2 + tr; ring rInner − tr < d < r + tr; plus |ty − y| ≤ dy with ty the target's
@@ -91,12 +92,14 @@ export function hitOverlaps(spec, tx, ty, tz, tr) {
 }
 
 /**
- * Every HitSpec field with its default (the pool resets records to these).
+ * Every HitSpec field with its default (the pool resets records to these): the status effects and
+ * the feel of a player-side hit (COMBAT.md §29 V5, V6) and its resonance marks (§30.4) are none.
  * @type {Required<HitSpec>}
  */
 const DEFAULTS = {
   shape: 'circle', x: 0, y: 0, z: 0, r: 1, rInner: 0, dirX: 0, dirZ: 1, halfAngle: 60, len: 1, width: 1,
   dy: 0.6, mv: 1, kb: 0, poise: 0, knockdown: false, flat: 0, thin: false, tag: 0, fromX: NaN, fromZ: NaN,
+  chill: 0, slow: 0, freeze: 0, stun: 0, mark: 0, consume: 0, feel: null,
 };
 const KEYS = Object.keys(DEFAULTS);
 

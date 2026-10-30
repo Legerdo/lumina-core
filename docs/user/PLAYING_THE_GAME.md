@@ -3,15 +3,18 @@
 > **Purpose** — The complete player's guide to the Luminati demo game: how a session flows, every
 > control, the HUD and maps, talking to villagers, time of day and weather, photo mode, music, the
 > debug panel, the shipped levels, guided tours of **Emberfall** and **Starfall Vale**, combat and
-> companions on **Cinderwatch Pass**, and the demo campaign **The Ferryman's Lantern** (several
-> levels, one story, saved games).
+> companions on **Cinderwatch Pass**, the demo campaign **The Ferryman's Lantern** (several
+> levels, one story, saved games), *Emberfall — Open Doors*, the cinematic campaign **Vanquish
+> the Evil Dragon** (the swordmaster, three hero companions, a dragon) and the second cinematic
+> campaign **The Bells of Evermere** (the bellwarden's hammer, a frozen valley, a thaw per bell).
 >
 > **Audience** — Players, level designers checking their levels, and AI agents that need to know
 > what the game does from the player's side.
 >
 > **Source of truth** — [`src/game/Game.js`](../../src/game/Game.js) (flow, shortcuts, interaction,
-> `CONTROLS`), [`src/engine/core/Input.js`](../../src/engine/core/Input.js) (`DEFAULT_BINDINGS`,
-> `DEFAULT_PAD_BINDINGS`), [`src/engine/core/CameraRig.js`](../../src/engine/core/CameraRig.js),
+> `CONTROLS`), [`src/engine/core/Input.js`](../../src/engine/core/Input.js) (`DEFAULT_BINDINGS`),
+> [`src/engine/ui/DialogBox.js`](../../src/engine/ui/DialogBox.js) (the answers),
+> [`src/engine/core/CameraRig.js`](../../src/engine/core/CameraRig.js),
 > [`src/game/config.js`](../../src/game/config.js) (`CAMERA`, `TIME_SPEED`),
 > [`src/game/Weather.js`](../../src/game/Weather.js) (`TIME_PRESETS`, `WEATHERS`),
 > [`src/game/dialogue.js`](../../src/game/dialogue.js), [`src/game/DebugControls.js`](../../src/game/DebugControls.js),
@@ -26,6 +29,8 @@
 > [Starfall Vale](../design/levels/starfall-vale.md), [Brightwater Crossing](../design/levels/brightwater-crossing.md),
 > [Willowmere](../design/levels/sample-hamlet.md), [Cinderwatch Pass](../design/levels/cinderwatch-pass.md) ·
 > [Combat contract](../contracts/COMBAT.md) · [The Ferryman's Lantern](../design/campaigns/ferrymans-lantern.md) ·
+> [Vanquish the Evil Dragon](../design/campaigns/vanquish-the-evil-dragon.md) ·
+> [The Bells of Evermere](../design/campaigns/bells-of-evermere.md) ·
 > [Campaign format](../specs/CAMPAIGN_FORMAT.md)
 
 ![Emberfall's village square at golden hour: the place plate, the clock and the minimap, the controls legend and the arrival banner, all in the pixel-art UI](../assets/screenshots/emberfall-golden-hour.jpg)
@@ -42,7 +47,7 @@ stateDiagram-v2
   [*] --> Loading
   Loading --> Title: level built (normal start)
   Loading --> Play: ?autostart=1 or an editor play-test
-  Title --> Play: any key, click or gamepad button
+  Title --> Play: any key or click
   Play --> Talking: Space near a villager, sign, door or well
   Talking --> Play: last page read
   Play --> WorldMap: N or Tab
@@ -59,7 +64,7 @@ stateDiagram-v2
    while the camera drifts slowly over the level; the language row (EN · 日本語 · 中文) sits bottom
    right ([§17](#17-languages)). The clock is paused. Any key (except Shift, Ctrl,
    Alt, the Windows / Cmd key, Tab, Caps Lock, F5, F11, F12 — `IGNORED_KEYS` in
-   [`TitleScreen.js`](../../src/engine/ui/TitleScreen.js)), a click or any gamepad button starts
+   [`TitleScreen.js`](../../src/engine/ui/TitleScreen.js)) or a click starts
    the game; that same press unlocks audio and starts the music (unless the level has its music
    switched off).
 3. **Play** — the camera glides to the traveler, an **arrival banner** shows the level name and
@@ -75,7 +80,9 @@ stateDiagram-v2
 ## 2. Controls
 
 The game binds **physical key positions** (`KeyboardEvent.code`), so on AZERTY / QWERTZ keyboards
-use the keys that sit where the US letters are. Printable version: [shortcuts.html](shortcuts.html).
+use the keys that sit where the US letters are. The game is played with the keyboard and the
+mouse; a gamepad does nothing (gamepad support was removed on 2026-10-14). Printable version:
+[shortcuts.html](shortcuts.html).
 
 ### 2.1 Keyboard and mouse
 
@@ -84,7 +91,8 @@ use the keys that sit where the US letters are. Printable version: [shortcuts.ht
 | Move | **W A S D** or **arrow keys** | Relative to the camera: W is "up the screen" whatever the camera angle. |
 | Run | hold **Shift** | Walk 3.2, run 5.6 world units per second. |
 | Talk / examine / advance text | **Space**, **Enter** or **F** | Also: click the dialogue window. |
-| Choose a dialogue answer | **↑ / ↓** or **W / S** | Or hover and click an answer. |
+| Move between dialogue answers | **↑ / ↓** or **W / S** | Or move the mouse over an answer. |
+| Answer (pick the answer under the gem) | **F** or **Enter** | Or click an answer. **Space never answers** — see [§5](#5-talking-examining-and-choices). |
 | Finish the typing line at once | **Esc** or **Backspace** | Space / Enter / F do the same while text is typing. |
 | Rotate the camera | hold **Q** / **E** | Up to 60° either side of north. |
 | Zoom in / out | hold **Z** / **X**, or **=** / **−**, or the **mouse wheel** | Camera distance 18–42, 30 by default (`CAMERA` in [`config.js`](../../src/game/config.js); a level's `environment.camera.distance` can change the default and widens the range to include it). |
@@ -93,28 +101,9 @@ use the keys that sit where the US letters are. Printable version: [shortcuts.ht
 | Next weather | **R** | Clear → Rain → Snow → Clear. |
 | Photo mode | **P** | **P** or **Esc** (or Backspace) returns. |
 | Music on / off | **M** | |
-| Controls legend on / off | **H** | |
+| Controls legend on / off | **H** | Hidden, it leaves a small *[H] Show controls* tab in the corner. |
 | Party tactics | **G** | Once a companion has joined you ([§15.7](#157-companions)); **G** or **Esc** closes it. |
 | Debug panel | **`** (backquote, the key left of 1) or **F1** | The legend shows it as **~**. |
-
-### 2.2 Gamepad (standard mapping)
-
-| Action | Button |
-| --- | --- |
-| Move | **Left stick** or **D-pad** |
-| Rotate the camera | **Right stick** (left / right), or **LB** / **RB** |
-| Run | **RT** |
-| Talk / confirm | **A** |
-| Cancel (finish typing, close the map, leave photo mode) | **B** |
-| Zoom in / out | **Y** / **X** |
-| Dialogue answers | **D-pad up / down** |
-| World map | **Back / View** |
-| Controls legend | **Start / Menu** |
-| Photo mode | **Right stick click** |
-
-Time of day, weather, music and the debug panel have no gamepad buttons; nor does the party's
-tactics panel — talk to a companion (**A**) and pick *Tactics…*. Any gamepad button dismisses the
-title screen — except **LB / RB** there, which pick the language ([§17](#17-languages)).
 
 ---
 
@@ -125,7 +114,7 @@ title screen — except **LB / RB** there, which pick the language ([§17](#17-l
 | **Place plate** | top-left | The region you are in and its subtitle (e.g. *VILLAGE SQUARE · Emberfall*). Between regions the last one stays. |
 | **Clock** | top-right | 24-hour time with the phase's pixel icon and its name (table below). |
 | **Minimap** | under the clock | A pixel-art map of the level, north up, about 34 world units across: the level's tiles and buildings, your arrow and the camera's view wedge, villagers, signs, doors, wells and campfires as small gems and dots. A level can switch it off (`environment.minimap: false`). |
-| **Controls legend** | bottom-left | The keys as keycaps; toggle with **H**. Tucked away during conversations. |
+| **Controls legend** | bottom-left | The keys as keycaps; toggle with **H**. Hidden, it folds into a small *[H] Show controls* tab. Tucked away during conversations. |
 | **Toasts** | top | Short messages on a gold band: the new time or weather, *Obtained: …*, *♪ Music on*; keys in them are drawn as keycaps. They keep clear of the other panels and the banner. |
 | **Interaction prompt** | above the target | *Talk*, *Read*, *Knock* or *Look* with the **Space** key cap, under a little speech bubble. |
 | **Arrival banner** | upper centre | The level name when play starts, and a region's name and banner line the first time you enter a region that has one. |
@@ -179,8 +168,8 @@ drawn north-up.
 
 ## 5. Talking, examining and choices
 
-Walk up to someone or something and face it; when the prompt appears, press **Space** (Enter, F,
-gamepad A).
+Walk up to someone or something and face it; when the prompt appears, press **Space** (Enter or
+F).
 
 | Target | Prompt | Reach |
 | --- | --- | --- |
@@ -192,7 +181,8 @@ gamepad A).
 Doors, signposts and wells are only interactive when the level gives them text (a house's *Text
 when knocking*, a sign's *Sign text*, a well's *Text when examined*).
 
-The target must be roughly in front of you and at about your height. A villager stops, turns to
+The target must be roughly in front of you and at about your height — except a door out of a
+room (or a story's spot to examine): standing anywhere on it offers it, whichever way you face. A villager stops, turns to
 you and carries on afterwards.
 
 **The dialogue window** (bottom left) shows the speaker's portrait, the name on a plate — with a
@@ -205,12 +195,20 @@ question may stand under the speech, with the answers in a small window above.
   it turns the page. The bobbing **▼** means "more"; the last page ends with a diamond.
 - **Esc / Backspace** while typing also completes the page. A conversation cannot be skipped
   entirely.
-- **Choices** appear in a small window with a gold gem cursor: **↑ / ↓** (or W / S, D-pad) and confirm, or
-  click one. For a quarter of a second after the choices appear input is ignored, so mashing
-  through the text never picks one by accident — and in the built-in questions (rest, shop, music,
-  Emberfall's conversations) the **first answer is the non-committal one** ("Not yet", "Just
-  looking").
-- After a conversation, confirm is ignored for 0.8 s so it does not start a new one.
+- **Answers** appear in a small window above the dialogue, at first without a highlight. Once
+  you have stopped pressing keys for a moment (0.4 s) — or right after **↑ / ↓** (W / S) — the
+  gold band, the gem cursor and an **F** key show on the selected answer, and **F** or **Enter**
+  picks it: the answers are ready about 0.6 s after your last press (at once after ↑ / ↓). The
+  highlight shows a moment before a key can answer — a press just as it appears (you were still
+  tapping) hides it again, and the answers wait for another quiet moment. **Space only turns
+  pages and never answers**, so tapping Space through the text can never pick one by accident (a
+  Space on ready answers only makes the F key hop). A click on an answer picks it at once; moving
+  the mouse over one moves the gem (answers that appear under a resting mouse pointer do not). In
+  the built-in questions (rest, shop, music, Emberfall's conversations) the **first answer is the
+  non-committal one** ("Not yet", "Just looking"), so the answer an early F or Enter takes is the
+  harmless one.
+- After a conversation, confirm is ignored for 0.8 s so it does not start a new one; if you keep
+  pressing it during that time, the next conversation waits until you have paused for 0.4 s.
 
 **What villagers can do for you**
 
@@ -258,10 +256,10 @@ whether to keep playing (or starts the music again if it is silent).
 
 ## 7. Photo mode
 
-**P** (gamepad: right stick click) shows *Photo mode · P or Esc to return* and hides the whole UI
+**P** shows *Photo mode · P or Esc to return* and hides the whole UI
 after a moment. You can still walk, rotate and zoom the camera, and change the time (**T**),
 weather (**R**) and music (**M**); talking is off. Photo mode cannot start during a conversation or
-while the world map is open. **P**, **Esc**, **Backspace** or gamepad **B** bring the UI back.
+while the world map is open. **P**, **Esc** or **Backspace** bring the UI back.
 
 For more freedom, set up the camera in the debug panel before entering photo mode (the panel is
 hidden with the rest of the UI): **Camera › free yaw** lets the camera turn all the way round, and
@@ -285,11 +283,10 @@ first key press or click (browser rule).
 
 ## 9. The world map
 
-**N** or **Tab** (gamepad **Back / View**) opens a gilded window with a map of the whole level:
+**N** or **Tab** opens a gilded window with a map of the whole level:
 region names, your arrow, villagers, signs, doors and wells, campfires, buildings, roads, water and
 forest, with a legend and *You are in …*. You stand still while it is open — the clock and the
-villagers carry on. Close it with **N**, **Tab**, **Esc** or **Backspace** (gamepad **B** or
-**Back**). It does not open during a conversation or in photo mode.
+villagers carry on. Close it with **N**, **Tab**, **Esc** or **Backspace**. It does not open during a conversation or in photo mode.
 
 ![The world map of Starfall Vale](../assets/screenshots/starfall-world-map.jpg)
 
@@ -308,7 +305,7 @@ Changes are live and are not saved.
 | **Time & Weather** | time of day (0–24), *speed (h / s)* (0–2 game hours per real second in 0.01 steps; the default is 1/90 ≈ 0.011, shown as 0.01), paused, weather, *next preset (T)* | Freeze or scrub the clock. |
 | **Post FX** | *post-processing* on / off; **Depth of field** (enabled, CoC debug view, autofocus and autofocus speed, focus distance / range, max blur, near / far scale, tilt-shift amount / centre / width / feather, bokeh boost / threshold / sprites); **Bloom** (enabled, strength, radius, threshold, knee, warmth); **Grade** (enabled, exposure, contrast, saturation, temperature, tint, vignette and its softness / roundness, grain and grain size, chromatic aberration, sharpen, dither; split-toning and vignette colour) | Tune or switch off the 2.5D pixel-art look. |
 | **Lighting** | sun, ambient, fog, exposure and point-light multipliers; shadows; lantern flicker; shadow extent; cliff bounce | Adjust the light on top of the time-of-day palette. |
-| **Camera** | fov, pitch, distance, yaw, free yaw, look-ahead, follow speed, reset | Frame screenshots; *reset* restores the level's framing. The pitch slider changes the active ground or high-ground pitch until reset or the next level. |
+| **Camera** | fov, pitch, distance, yaw, free yaw, look-ahead, follow speed, reset | Frame screenshots; *reset* restores the level's framing. The game re-applies its pitch every frame during play, so the pitch slider does not stick. |
 | **Atmosphere** | god rays, dust motes, fireflies, falling leaves, petals, chimney smoke, waterfall mist, wind, snow cover | Thin out or boost the particles. |
 | **Render** | render scale (0.5–1), dynamic resolution, show stats, *photo mode (P)* | Trade sharpness for speed ([performance tips](GETTING_STARTED.md#63-performance-tips)). |
 
@@ -321,10 +318,9 @@ Every knob is explained from the engine side in [architecture/RENDER_PIPELINE.md
 
 | Level | URL | Size | Starts | What is there |
 | --- | --- | --- | --- | --- |
-| **Emberfall** — *Riverside Village* | `/game.html` | 48 × 40 | 17:12, clear | The original demo: a village square, Windmill Hill, two waterfalls, a river and bridge, a farm, an autumn grove with a pond and a campfire meadow. 8 villagers, 6 houses, 137 objects, 7 regions. |
-| **Starfall Vale** — *Where the Stars Come Home* | `/game.html?level=starfall-vale` | 128 × 128 | 17:24, clear | The flagship: the night of the Starfall Festival across a whole vale. 29 villagers, 27 houses, 875 objects, 31 regions, 5 waterfalls, 10 bridges and piers. |
+| **Emberfall** — *Riverside Village* | `/game.html` | 48 × 40 | 17:12, clear | The original demo: a village square, Windmill Hill, two waterfalls, a river and bridge, a farm, an autumn grove with a pond and a campfire meadow. 8 villagers, 6 houses, 136 objects, 7 regions. |
+| **Starfall Vale** — *Where the Stars Come Home* | `/game.html?level=starfall-vale` | 128 × 128 | 17:24, clear | The flagship: the night of the Starfall Festival across a whole vale. 29 villagers, 27 houses, 874 objects, 31 regions, 5 waterfalls, 10 bridges and piers. |
 | **Brightwater Crossing** — *A Riverside Hamlet* | `/game.html?level=brightwater-crossing` | 36 × 28 | 16:48, clear | A hamlet built entirely in the level editor: Miller's Hill with a windmill, a waterfall into a plunge pool, a river and bridge, the inn, a farm and a lily pond. 4 villagers, 68 objects. |
-| **Gildhaven** — *Market Day on the River Gild* | `/game.html?level=gildhaven` | 128 × 128 | 16:36, clear | A walled river town with a market, quays, bridges, an abbey and farms; 68 villagers and 53 houses. |
 | **Willowmere** — *A Hamlet by the Pond* | `/game.html?level=sample-hamlet` | 28 × 22 | 16:48, clear | The small example level: a green, an orchard terrace and a mirror pond. 3 villagers, 38 objects. |
 | **Cinderwatch Pass** — *Where the Old Fires Wake* | `/game.html?level=cinderwatch-pass` | 96 × 120 | 16:48, clear, clock stopped | The **combat** level ([§15](#15-combat-cinderwatch-pass)): a camp with training dummies, a glade of slimes, the Bramble Ruins or the Hollow Mire, the Cinder Quarry and the boss Cinderheart in its caldera. 58 enemies in 24 groups, 6 chests, 3 waystones, 7 villagers — three of them join your party; the pass is balanced for a party of four ([§15.7](#157-companions)). |
 
@@ -335,14 +331,17 @@ Add `&autostart=1` to skip the title. Any other file in `public/levels/` plays w
 editor) — [Getting started › The launcher](GETTING_STARTED.md#44-the-launcher). How the levels
 were designed: [Emberfall](../design/levels/emberfall.md), [Starfall Vale](../design/levels/starfall-vale.md),
 [Brightwater Crossing](../design/levels/brightwater-crossing.md),
-[Willowmere](../design/levels/sample-hamlet.md), [Gildhaven](../design/levels/gildhaven.md),
-[Cinderwatch Pass](../design/levels/cinderwatch-pass.md).
+[Willowmere](../design/levels/sample-hamlet.md), [Cinderwatch Pass](../design/levels/cinderwatch-pass.md).
 
 A **campaign** joins several levels into one story you walk through without a reload — the demo
 is *The Ferryman's Lantern*, `/game.html?campaign=ferrymans-lantern`
 ([§16](#16-campaigns-the-ferrymans-lantern)); *Emberfall — Open Doors*,
 `/game.html?campaign=emberfall-interiors`, opens every door of Emberfall
-([§16.5](#165-emberfall--open-doors)).
+([§16.5](#165-emberfall--open-doors)); *Vanquish the Evil Dragon*,
+`/game.html?campaign=vanquish-the-evil-dragon`, is the cinematic one — a burning village, a
+mountain climb and a dragon, with a party of four heroes ([§16.6](#166-vanquish-the-evil-dragon));
+*The Bells of Evermere*, `/game.html?campaign=bells-of-evermere`, is a second — a valley frozen for
+seven years, its regions thawing one bell at a time ([§16.7](#167-the-bells-of-evermere)).
 
 ![Brightwater Crossing at golden hour](../assets/screenshots/brightwater-golden-hour.jpg)
 
@@ -467,29 +466,30 @@ glade); then `__game.setTime(22)`.
 ## 15. Combat (Cinderwatch Pass)
 
 Levels with enemies — the shipped one is **Cinderwatch Pass**
-(`/game.html?level=cinderwatch-pass`) — add real-time action combat. Everything above still works
+(`/game.html?level=cinderwatch-pass`; the campaigns' fights too: the Old Quarry of
+[§16.4](#164-a-walk-through-the-tale-light-spoilers), Sunhallow and the Wyrmspine of
+[§16.6](#166-vanquish-the-evil-dragon), the regions of [§16.7](#167-the-bells-of-evermere)) — add real-time action combat. Everything above still works
 there; the combat keys below do nothing on the other levels. The title screen shows a level row:
-**← / →** (or the d-pad) choose a level and **Enter / A** travels there; any other key starts the
+**← / →** choose a level and **Enter** travels there; any other key starts the
 current level.
 
 ![The Waystone Camp at golden hour: the lodge, the campfire square, three straw training dummies and the waystone, with the combat HUD — level, HP, MP and SP under the location plate, the skill bar bottom right](../assets/screenshots/cinderwatch-camp.jpg)
 
 ### 15.1 Combat controls
 
-| Action | Keyboard · mouse | Gamepad |
-| --- | --- | --- |
-| Attack — press again as the blade comes back for a 3-hit combo (the third is a thrust) | **J** · left button | **X** |
-| Dodge roll (with a direction; without one a short backstep) — invulnerable for a moment; roll just as a blow lands for a **Perfect!** dodge that slows the enemies | **K** · right button | **B** |
-| Whirl Slash (Lv 1) · Ember Bolt (Lv 2) · Radiant Nova (Lv 4) | **U / I / O** or **1 / 2 / 3** | hold **LT** + **X / Y / B** |
-| Healing Draught (40 % of max HP) | **C** or **4** | **Y** |
-| Lock on / next target (hold to release) | **L** · middle button | **right stick click** |
-| Talk, open a chest, rest at a waystone | **Space**, **Enter**, **F** | **A** |
-| Zoom | **Z / X**, wheel | **right stick up / down** |
-| Photo mode (refused while foes are near) | **P** | **left stick click** |
+| Action | Keyboard · mouse |
+| --- | --- |
+| Attack — press again as the blade comes back for a 3-hit combo (the third is a thrust) | **J** · left button |
+| Dodge roll (with a direction; without one a short backstep) — invulnerable for a moment; roll just as a blow lands for a **Perfect!** dodge that slows the enemies | **K** · right button |
+| Whirl Slash (Lv 1) · Ember Bolt (Lv 2) · Radiant Nova (Lv 4) | **U / I / O** or **1 / 2 / 3** |
+| Healing Draught (40 % of max HP) | **C** or **4** |
+| Lock on / next target (hold to release) | **L** · middle button |
+| Talk, open a chest, rest at a waystone | **Space**, **Enter**, **F** |
+| Answer (a shop's menu, a companion's offer) | **F** or **Enter** once the answers show their highlight · click an answer |
+| Zoom | **Z / X**, wheel |
+| Photo mode (refused while foes are near) | **P** |
 
-The controls legend and the skill keycaps follow the last device you used; the first gamepad
-press shows a one-time hint. Captain Maren in the camp explains the keys (in the device you are
-using) and rewards a full combo on a dummy plus one roll with two draughts.
+The controls legend lists these keys. Captain Maren in the camp explains them and rewards a full combo on a dummy plus one roll with two draughts.
 
 ### 15.2 The combat HUD
 
@@ -523,7 +523,7 @@ pulse while that foe winds up). The boss has a bar at the bottom centre with its
 - **Shops**: **Bram** at the camp stall and **Odo** at the Quarry Waystone sell Healing Draughts
   (25 gold) and three things you can buy once each: a **Whetstone** (attack +2, 120 gold), an
   **Ironbark Tonic** (max HP +15, 90 gold) and a **Warding Charm** (defence +3, 150 gold). Talk to
-  them and pick from the list — *Nothing more* is first, so mashing Space never buys anything, and
+  them and pick from the list with **F** or **Enter** — Space never buys anything, *Nothing more* is first, and
   a ware you cannot afford says *(not enough)*. What you buy stays bought when you fall. Nobody
   trades while enemies are on your heels. Odo's advice about the boss is behind *Tell me again*
   after your first visit.
@@ -606,12 +606,13 @@ Three villagers of the pass will fight beside you — a party holds three, so al
 
 All three can heal (*Mend*) when their tactic says so; Ilse's mends the most.
 
-- **Recruiting.** Talk to one and answer *Walk with me* (*Not yet* keeps the offer for later). A
+- **Recruiting.** Talk to one and answer *Walk with me* with **F** or **Enter** (*Not yet* keeps
+  the offer for later; Space never answers, so tapping through the talk leaves the offer open). A
   toast says who joined.
 - **On the road** companions walk in your footsteps. Their frames sit under your vitals — name,
   level, class, tactic, HP and MP — and they show as dots on the minimap and the world map.
 - **Tactics.** In a fight each one fights on its own, by its tactic. **G** opens the tactics panel
-  (on a gamepad: talk to a companion and pick *Tactics…*): **Q / E** (LB / RB) switch companion,
+  (or talk to a companion and pick *Tactics…*): **Q / E** switch companion,
   the six presets — *Balanced*, *All-Out*, *Guard Me*, *Support*, *Hunt Casters*, *Hold Back* — or
   the seven rules under them set how it fights. Play waits while the panel is open; **G** or
   **Esc** closes it. On the way up a companion sometimes changes its own tactic (a toast says so).
@@ -630,7 +631,7 @@ All three can heal (*Mend*) when their tactic says so; Ilse's mends the most.
 
 A campaign is a story told across several levels: you walk off the end of a road into the next
 place, open a door into a cellar, and the game remembers what you have done. It switches levels in
-the running page — the screen fades, the next place loads and fades back in —
+the running page — the screen fades, the next place loads (about a second) and fades back in —
 and it keeps your clock, weather, experience, gold and potions on the way. The demo campaign is
 **The Ferryman's Lantern**: `/game.html?campaign=ferrymans-lantern`.
 
@@ -641,7 +642,7 @@ and it keeps your clock, weather, experience, gold and potions on the way. The d
 | Way | How it works |
 | --- | --- |
 | **Off the edge** | Where a road leaves the map into the next place, just keep walking: you arrive on the same road on the other side. Walking back takes you back. |
-| **Doors** (**Space**) | A door, a ladder or a cellar hatch that leads somewhere shows a prompt (*Space · Enter*, *Space · Climb up*) when you stand in front of it. Press **Space** (pad **A**) to go through. |
+| **Doors** (**Space**) | A door, a ladder or a cellar hatch that leads somewhere shows a prompt (*Space · Enter*, *Space · Climb up*) when you stand in front of it. Press **Space** to go through. |
 | **Locked ways** | A way that needs something first says so when you try it ("The cellar door is locked …"); someone in the story can open it. |
 
 Interiors keep their own hour and weather: the campaign clock stops while you are inside and goes
@@ -675,8 +676,7 @@ is kept as a backup). A cutscene or conversation is saved as a whole: closing th
 middle of one brings you back to just before it. The title screen then offers **Continue** (back
 where you were, with the story, quests, items, the clock, your level, gold and the chests you
 opened) or **New journey** (the start, nothing remembered). `&new=1` in the URL also starts over;
-`&autostart=1` skips the title. Saves stay in the current browser and site address; clearing site
-data removes them, and another browser, port or device has its own progress.
+`&autostart=1` skips the title.
 
 ### 16.4 A walk through the tale (light spoilers)
 
@@ -701,9 +701,8 @@ every door open. Walk up to any house — the inn, the elder's cottage, the rive
 thatched cottage, the woodcutter's lodge, Tobin's barn, even the windmill on the hill — and press
 **Space** at *Enter*. Inside is a furnished room with new people to talk to; *Go out* is at the gap in the
 low wall nearest you, and the inn, the windmill and the barn have a floor above (*Go upstairs* at
-the foot of the stairs, *Go downstairs* at the stairwell). The game keeps the village and the
-last room ready to speed up return visits; a first visit may need extra loading time. Each room
-keeps its own hour, and the
+the foot of the stairs, *Go downstairs* at the stairwell). A door takes no longer than its fade:
+the village waits for you outside just as you left it. Each room keeps its own hour, and the
 weather stays outside.
 
 ![The Ember & Oak's taproom](../assets/screenshots/emberfall-interiors-taproom.jpg)
@@ -713,6 +712,183 @@ How the campaign is built and how to make your own:
 [the campaign format](../specs/CAMPAIGN_FORMAT.md) and the
 [level design guide §17](../design/LEVEL_DESIGN_GUIDE.md#17-campaigns-several-levels-one-story).
 
+### 16.6 Vanquish the Evil Dragon
+
+A third campaign, `/game.html?campaign=vanquish-the-evil-dragon`, is a short cinematic adventure in
+an arid mountain land: you are **Aldric**, a swordmaster, and with three companions you defend the
+burning village of **Sunhallow** from a monster siege while a dragon's shadow rains fire from the
+sky, climb **the Wyrmspine** at golden hour through six waves of the dragon's brood, bring down
+**Vorthrax, the Ashen Tyrant**, on his caldera throne — and end the night at the village's bonfire.
+`&new=1` starts over and `&autostart=1` skips the title, as in every campaign; the game saves by
+itself ([§16.3](#163-saving-and-continuing)).
+
+| Chapter | Where | What happens |
+| --- | --- | --- |
+| **One — Fire over Sunhallow** | Sunhallow at noon | Seven packs of the dragon's servants besiege the houses; the villagers run and cry out; rout every pack. |
+| **Two — Into the Wyrmspine** | the mountain road at golden hour | The climb: wave after wave rushes down at you, waystones on the way. |
+| **Three — The Bonfire** | Sunhallow at night | The festival. |
+
+**What is different here.**
+
+- **It plays like a film.** Cutscenes direct the camera (close-ups, cranes, slow motion, title
+  cards); hold **Esc** to skip one. The page wears the **cinematic look** (lens streaks, oval
+  bokeh, a film grade — [the cinematic look](../design/CINEMATIC_LOOK.md)); add `&look=diorama` to
+  the address for the plain diorama look. The music is the campaign's own score.
+- **T and R do nothing**: each place keeps its own hour and clear sky, and the controls legend
+  leaves the two keys out. M, H, N / Tab, B (the journal) and G work as everywhere.
+- **You start strong**: level 10 (the highest) with five Healing Draughts, 208 HP and 85 MP; all
+  three skills are open from the start.
+- **Nothing comes back.** A foe you defeat stays gone — a waystone rest only heals, and a reload
+  keeps them gone. The waystones (in Sunhallow's square, at the old watchtower, below the throne)
+  are your checkpoints.
+- **The dragon's shadow** flies over Sunhallow and the mountain. In a fight its fireballs fall on red circles that
+  fill up — step out; outside a fight they set the village burning around you but never hit you.
+
+**The swordmaster's controls** (the other combat keys as in [§15.1](#151-combat-controls)):
+
+| Action | Keyboard · mouse | What it does |
+| --- | --- | --- |
+| Attack — press again as the blade comes back for a 3-hit combo | **J** · left button | The traveler's combo; your swings leave wind-blade trails. |
+| Dodge roll | **K** · right button | As everywhere: roll just as a blow lands for a **Perfect!** dodge. |
+| **Tempest Edge** (16 MP, 6 s) | **U** or **1** | A storm of spectral blades round you: three hits on every foe within reach, the last one throwing them back. You spin in place (steer it slowly) and blows do not stagger you. |
+| **Dragonfang Wave** (12 MP, 3.5 s) | **I** or **2** | A crescent wave runs 10 units ahead, through every foe in its lane; it aims at a foe in front of you, like Ember Bolt. |
+| **Skyfall Judgement** (30 MP, 15 s) | **O** or **3** | A leap toward a foe up to 7 units away and a giant spectral sword driven into the ground: a heavy blow on everything round the landing that knocks them down (not the boss). Nothing hurts you in the air. |
+| Healing Draught | **C** or **4** | 40 % of your max HP. |
+| Lock on / next target | **L** · middle button | |
+
+MP comes back by itself (1.5 a second) besides what your sword strikes give; the skill bar shows
+the three skills and their cooldowns.
+
+**Your companions** join in the opening — the party is full from the first fight:
+
+| Who | Fights as | How | Starts on |
+| --- | --- | --- | --- |
+| **Sister Seraphine** | **Cleric** (holy staff) | Holy Bolt (orbs of light that home in), Judgement (pillars of light on a pack), Sanctuary (a circle that heals everyone in it and wards the party), Mend — and she raises a fallen companion. | *Support* |
+| **Lyra** | **Ice Mage** (ice staff) | Frost Lance (chills a foe), Blizzard (a storm over a pack), Glacial Tomb (ice spikes that freeze foes solid). | *Balanced* |
+| **Brannoc** | **Greatshield** (tower shield and mace) | Shield bash and mace, Bulwark (a war cry that draws the foes to him and wards the party), Earthshatter (a slam that knocks foes down). Blows that do not knock him down never stagger him. | *Balanced* |
+
+**G** opens the tactics panel, as on Cinderwatch Pass ([§15.7](#157-companions)); talking to a
+companion offers *Tactics…* or *Lead on*. A companion who falls gets up when the fight is over — in
+a long fight after 25 seconds down at the latest, or sooner when Seraphine raises them.
+
+**Who you meet:**
+
+| Foe | Handle it by |
+| --- | --- |
+| **Drakeborn Ravager** | A dragonkin brute with a greatcleaver: a wide cleave (sometimes a backhand after it), a ground slam with a shockwave ring, a charging gore down a lane. Slow — roll out of the markers and punish. |
+| **Ashen Hellhound** | Fast; circles you and darts in with bite combos, pounces onto a marked circle, breathes fire in a cone. Packs of four or five. |
+| **Wyrmcult Pyromancer** | Keeps its distance: lobbed fireballs onto a circle, three pillars of fire under you one after another, and a blink away when you close in (it leaves a fire circle behind). Kill it first. |
+| **Scalekin Skirmisher** | Small spear-lizards in big packs that surround you and take turns: quick jabs and lunges along short lanes. |
+| **Ashwing Whelp** | A hopping dragonling: hop-bites and a fire spit along a lane. |
+| **Ember Imp** | A flier circling over the fight: fire orbs along a lane and a diving burst onto a circle. |
+| **Vorthrax, the Ashen Tyrant** | The boss, below. |
+
+**Vorthrax** waits in the caldera at the top of the Wyrmspine; stepping into his arena closes it
+behind you. He claws, bites (a long recovery after it: hit him then), sweeps his tail at anyone
+behind or beside him, stomps with shockwave rings, and breathes fire across a cone, leaving
+burning patches. At 65 % HP he roars, three whelps join, and from then on he beats a wind gust and
+**takes to the sky**: his shadow circles the arena while fireballs fall on marked circles, then he
+dives along a lane through you — roll out of it and he crashes and lies **stunned** for three
+seconds. At 30 % he is enraged: faster, more rings and fireballs, lava pools opening in the floor.
+
+**For testers.** Start presets put a new game further on: `&new=1&story=wyrmspine` (the foot of the
+climb), `&new=1&story=lair` (below the Ashen Throne), `&new=1&story=festival` (the bonfire). How
+the campaign is built: [its design page](../design/campaigns/vanquish-the-evil-dragon.md).
+
+### 16.7 The Bells of Evermere
+
+A fourth campaign, `/game.html?campaign=bells-of-evermere` — *a tale of the year that stopped*.
+Seven winters ago the bells of the valley of Evermere fell silent and the year stopped turning. You
+are **Linnet Halloway**, a bell-founder's apprentice of seventeen, with her grandfather's hammer; the
+journey opens on black in the Halloway Forge and steps out into **Evermere**, the town on its frozen
+lake, held at the blue hour of that last night with the snow still falling. The four Season Bells
+stand at the edges of the valley; ring them in order and find out who stopped them, and why.
+`&new=1` starts over and `&autostart=1` skips the title, as in every campaign; the game saves by
+itself ([§16.3](#163-saving-and-continuing)).
+
+| Chapter | Where | What happens |
+| --- | --- | --- |
+| **Prologue — The Year That Stopped** | the Halloway Forge, Evermere at the blue hour | The forge, the town, the square's frozen bell — and the first fight, on the quay. |
+| **One — The Bell of Waking** | the Blossomwood, a spring morning under the frost | Corin the poacher joins; the wayside chimes; Rimehart on the shrine hill. |
+| **Two — The Bell of Tides** | Saltcombe, a summer coast with its bay iced over | Captain Wenna Gale joins; ship to ship across the bay ice; Old Gullet under it. |
+| **Three — The Bell of Harvest** | Amberfield, autumn fields at golden hour | Brother Fallow's abbey, the frozen windmills, the Harvest Mawkin; Tin joins. |
+| **Four — The Bell of Rest** | Rimeholt, the ice citadel under the aurora, and the Bell Court | The climb under the Hush Bell's toll; the Hushed King. |
+| **Epilogue — Day One** | Evermere in spring | The town you know, thawed. |
+
+**What is different here.**
+
+- **The Thaw.** Every region is frozen — snow on every roof, branch and stone, ice on the water, the
+  colour drained — until you defeat its guardian and ring its bell (walk to the belfry at the north
+  end and press **Space** at *Ring*). Then a melt front rolls out from the belfry across the whole
+  level toward you: the snow melts off roofs and trees, the water breaks free, falls burst,
+  windmills start, the season's colour floods back. You can move again while it is still rolling;
+  walk down through the thawed land. Frost creatures still standing shatter as it passes, and the
+  region stays thawed (Continue and travel too). Evermere itself thaws only at the very end.
+- **Each region has its own trick.** In the Blossomwood, strike the **wayside chimes** (Space at
+  *Strike*): each thaws the ground around it, and the three struck in the order of the song — Wake,
+  then Turn, then Gold — open the shrine gate (Corin hums it if you are stuck). At Saltcombe the way
+  runs from ship to ship over decks and gangplanks and across the bay ice. In Amberfield, strike a
+  frozen windmill's hub (Space at *Strike the hub*): its sails start, and its gust blows away a bank
+  of rime fog hiding a lane — and what waits in it.
+- **The Hush Bell's toll** (Rimeholt and the Bell Court). Every so often the black bell up the
+  mountain tolls three beats and a dark ring rolls down across the level. Outside a fight it does
+  nothing but show you the safe places; **in a fight, anyone it reaches outside a brazier's warmth
+  takes a heavy blow and is knocked down**. Stand by a lit brazier (relight a cold one with Space at
+  *Light*) or inside the ring of your own Toll bell.
+- **It plays like a film** in the cinematic look (`&look=diorama` for the plain look); hold **Esc**
+  to skip a cutscene. **T and R do nothing**: each place keeps its own hour and weather, and the hour
+  moves only with the story.
+- **You start at level 3** with three Healing Draughts; your skills open at levels 3, 5 and 8 as you
+  climb toward level 10 for the last fight. **Nothing comes back**: a foe you defeat stays gone, and
+  a waystone rest only heals. Each region has two waystones and its chests; Saltcombe and Amberfield
+  have a shopkeeper.
+
+**The bellwarden's controls** (Linnet's hammer; the other combat keys as in [§15.1](#151-combat-controls)):
+
+| Action | Keyboard · mouse | What it does |
+| --- | --- | --- |
+| Hammer combo — press again as the hammer comes back for three blows | **J** · left button | Heavy, slower blows that break a guard twice as fast as a sword; the third is an overhead slam that also rings round where it lands. Each blow leaves a gold **resonance mark** on the foe (up to 3; they fade after 6 seconds). |
+| Dodge roll | **K** · right button | As everywhere: roll just as a blow lands for a **Perfect!** dodge. |
+| **Peal** (Lv 3; 8 MP, 3 s) | **U** or **1** | A cone of sound ahead of you (5 units): every foe in it is struck and pushed away, and each mark on it is spent for +50 % damage. The way to crack a Hushguard's armour. |
+| **Toll** (Lv 5; 16 MP, 9 s) | **I** or **2** | Plants a spectral bell up to 6 units away for 6 seconds. It tolls every 1.5 s — a ring that pulls foes in and marks them — and at once when your hammer strikes it; while it stands its ring is **warmth** against the Hush Bell. |
+| **Carillon** (Lv 8; 30 MP, 18 s) | **O** or **3** | Nothing staggers you while four bells drop round you on the four notes of the bell song; their chord detonates every mark within 8 units and stuns every foe that is not a boss. A boss carrying 3 marks takes a crushing blow to its poise. |
+| Healing Draught | **C** or **4** | 40 % of your max HP. |
+| Lock on / next target | **L** · middle button | |
+
+MP comes back by itself (1 a second) besides what your blows give; the skill bar shows the three
+skills and their cooldowns. Marks are the kit's rhythm: hammer a foe (or plant Toll among a pack),
+then spend the marks with Peal or Carillon.
+
+**Your companions** join one per chapter; **G** opens the tactics panel, as on Cinderwatch Pass
+([§15.7](#157-companions)):
+
+| Who | Fights as | Joins |
+| --- | --- | --- |
+| **Corin Ashby**, a poacher and guide who embroiders everything | **Ranger** (bow) | in the Blossomwood |
+| **Captain Morwenna "Wenna" Gale**, Saltcombe's harbour master | **Greatshield** (the harbour office's door) | at Saltcombe |
+| **Tin**, the silent knight that stood at the forge door | **Warden** | in Amberfield |
+
+**Who you meet:**
+
+| Foe | Handle it by |
+| --- | --- |
+| **Hushguard** | Empty belfry armour full of frost, with sword and shield or a halberd. Blows on the plates do little until its guard breaks (Peal, the hammer's slam); then its **frost core** shows for 3 seconds and it takes much more — finish it then, or the plates close again. |
+| **Frost Wolf** | Packs that circle you, bite, pounce along a marked lane and breathe frost in a cone; one howl pulls the whole pack in. |
+| **Rime Crow** | A flier wheeling over the fight: dives at a marked circle and spits shards of ice along a lane. |
+| **Hush Cantor** | Rings a handbell every few seconds: a broken Hushguard near it seals again and is warded. Fragile — interrupt or kill it first. |
+| **Rimehart**, the Stag of the Waking Wood | The Blossomwood's guardian. Bait its antler charge into one of the glade's trunks: it stands stunned. Later frost leaps and a blizzard bellow. |
+| **Old Gullet**, the Thing under the Bay | Saltcombe's guardian, under the ice: tentacles slam down cracking lanes, ice bursts leave holes (standing in one hurts and throws you out). After its arms are hurt it surfaces at a hole that glints gold — strike it then. |
+| **The Harvest Mawkin** | Amberfield's scarecrow guardian: wide reaps, crow volleys, sinking into the furrows and rising at the gold mark, the North Wind's gusts and, at the end, frost stalks erupting row by row. |
+| **The Hushed King** | Rimeholt's master, in the Bell Court: first your own kit in black (a peal, a black bell whose rings you must stand outside, a leaping slam), then his knights and the Hush Bell putting out the braziers, at last the Crown — every brazier dark, your Toll bell the only warmth — and a kneel after his own Carillon. |
+
+The guardians are not killed: each is freed from the frost when it falls.
+
+**For testers.** Start presets put a new game further on: `&new=1&story=waking` (the Blossomwood),
+`tides` (Saltcombe), `harvest` (Amberfield), `rest` (Rimeholt), `court` (the Bell Court), `spring`
+(the epilogue), and the hub between the chapters `hub-tides`, `hub-harvest`, `hub-rest`; each sets the
+combat level the real journey reaches there. How the campaign is built:
+[its design page](../design/campaigns/bells-of-evermere.md).
+
 ---
 
 ## 17. Languages
@@ -721,17 +897,17 @@ The game plays in **English**, **Japanese** (日本語) and **Simplified Chinese
 of the UI, and everything the levels, campaigns and stories show — names, signs, dialogue, quests,
 banners and title screens.
 
-- **On the title screen:** press **L** (gamepad **LB** or **RB**) — the language row in the
-  bottom-right corner lights the current language; **← / →** (or L / LB / RB again) choose,
-  **Enter** (gamepad **A**) switches, **Esc** / **Backspace** (gamepad **B**) goes back. A click on
+- **On the title screen:** press **L** — the language row in the bottom-right corner lights the
+  current language; **← / →** (or L again) choose, **Enter** switches, **Esc** / **Backspace** goes
+  back. A click on
   a language switches at once. The page reloads in that language (a campaign's saved game is the
   same in every language; play since the last save is lost) and remembers the choice in this
   browser.
 - **In the address:** `?lang=ja`, `?lang=zh` or `?lang=en` plays that language for one load
   without saving it. The game never follows the browser's own language.
 - **Fonts:** the pixel fonts load from Google Fonts first and, when that fails, from the copies
-  that come with the game, so a locally served build can play without internet access; the first
-  load after a failure may take a few seconds longer.
+  that come with the game, so it also plays offline; the first load after a failure may take a
+  few seconds longer.
 - HP, MP, SP, Lv, G, key names and numbers stay in Latin letters in every language, as in Japanese
   and Chinese RPGs. The level editor and the debug panel stay English.
 - A level you made yourself, or a line of a shipped level edited since it was translated, shows

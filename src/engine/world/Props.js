@@ -17,6 +17,9 @@ import {
   buildHaystack, buildFlowerbox,
 } from './props/SmallProps.js';
 import { buildChest, buildWaystone } from './props/CombatProps.js';
+import { needSetPieceKit } from './SetPieceKit.js';
+import { needSeasonKit, SEASON_TREE_KINDS } from './SeasonKit.js';
+import { ownerOf } from '../level/Owners.js';
 import {
   buildBed, buildTable, buildChair, buildShelf, buildHearth, buildCounter, buildRug, buildStaircase, buildWardrobe,
   buildWallWindow, buildSacks,
@@ -63,7 +66,7 @@ import {
  *   `rotation`; add it at the scene root (colliders, lights, … are computed in world space)
  * @property {Collider[]} colliders world-space circles / AABBs for TileMap.addCollider ([] when none)
  * @property {{ position: THREE.Vector3, color?: THREE.ColorRepresentation, intensity?: number,
- *   distance?: number, flicker?: number, nightOnly?: boolean }[]} lights
+ *   distance?: number, flicker?: number, nightOnly?: boolean, fire?: boolean }[]} lights
  *   point-light descriptors for LightingSystem.addPointLight / a LightPool ([] when none)
  * @property {{ material: THREE.Material, day?: number, night?: number }[]} emissives
  *   for LightingSystem.registerEmissive, deduplicated per result (library materials are shared)
@@ -85,8 +88,18 @@ import {
  *   a waystone's `setAttuned(on)` / `attuned` (COMBAT.md §14.3)
  * @property {THREE.Group} [lid] chests: the lid group `update` swings open
  * @property {THREE.Group} [crystal] waystones: the floating crystal `update` bobs and spins
+ * @property {Bell} [bell] belfries and wayside chimes: the bell the story's `toll` and the king's
+ *   toll ring (World collects them: `world.bells`; EVERMERE_CAMPAIGN.md §7.2)
+ * @property {{ at: [number, number], r: number }} [warmth] a warm brazier: the Hush Bell's safe zone
+ *   (World collects them: `world.warmth`)
  * @property {() => void} dispose frees the prop's own geometries, flame materials and per-instance
  *   materials and removes the object (after `mergeStatic`, not the merged parts)
+ */
+/**
+ * A bell of a prop (EVERMERE_CAMPAIGN.md §7.2): `ring(power = 1)` swings it (the caller plays the
+ * sound: by `kind` — the belfry's kind, or 'chime' for a wayside chime), `mouth` is where its toll
+ * ring starts (world space).
+ * @typedef {{ ring: (power?: number) => void, mouth: [number, number, number], kind: string }} Bell
  */
 /**
  * What a prop builder hands `PropFactory.result()`: any PropResult fields (the rest default to
@@ -165,6 +178,8 @@ export class PropFactory {
    * @returns {PropResult}
    */
   tree(x, y, z, { kind = 'oak', height = 4.5, seed, ...rest } = {}) {
+    // (The Bells of Evermere's kinds: the season kit's builders, ./SeasonKit.js)
+    if (SEASON_TREE_KINDS.includes(kind)) return needSeasonKit(`a "${kind}" tree`).buildSeasonTree(this, x, y, z, { kind, height, seed, ...rest });
     return buildTree(this, x, y, z, { kind, height, seed, ...rest });
   }
 
@@ -229,11 +244,16 @@ export class PropFactory {
    * @param {number} x
    * @param {number} y
    * @param {number} z
-   * @param {{ size?: number, flat?: boolean, rotation?: number, seed?: number, id?: string }} [opts]
-   *   size (1), flat (false), rotation (random)
+   * @param {{ size?: number, flat?: boolean, stone?: string, rotation?: number, seed?: number, id?: string }} [opts]
+   *   size (1), flat (false), stone (the mossy grey; the arid stones; The Bells of Evermere's `ice`,
+   *   `snow`), rotation (random)
    * @returns {PropResult}
    */
-  rock(x, y, z, { size = 1, ...rest } = {}) { return buildRock(this, x, y, z, { size, ...rest }); }
+  rock(x, y, z, { size = 1, ...rest } = {}) {
+    // (The Bells of Evermere's stones — `ice`, `snow` drifts: the season kit's, ./SeasonKit.js)
+    if (typeof rest.stone === 'string' && ownerOf('stones', rest.stone)) return needSeasonKit(`a rock of ${rest.stone}`).buildSeasonRock(this, x, y, z, { size, ...rest });
+    return buildRock(this, x, y, z, { size, ...rest });
+  }
 
   /** Bench. opts: { rotation, length, back } */
   bench(x, y, z, opts = {}) { return buildBench(this, x, y, z, opts); }
@@ -260,6 +280,52 @@ export class PropFactory {
    * attuned }` changes the crystal's emissive colour. No light descriptors. opts: { id, seed }
    */
   waystone(x, y, z, opts = {}) { return buildWaystone(this, x, y, z, opts); }
+
+  // ---- the set-piece types of Vanquish the Evil Dragon (the catalog's `setpiece: true` props,
+  // docs/contracts/DRAGON_CAMPAIGN.md §5.3): props/SetPieces.js (siege) and props/Crags.js (arid),
+  // the set-piece kit's (./SetPieceKit.js) — loaded for a level that has them; else these throw
+
+  /**
+   * A set-piece fire: a blaze, the festival bonfire (collider), a stone brazier or embers; flame,
+   * smoke, embers and one light day and night.
+   * @param {number} x @param {number} y ground height @param {number} z
+   * @param {Parameters<typeof import('./props/SetPieces.js').buildFire>[4]} [opts] kind ('blaze'), size (1.5), smoke (true), light
+   *   (true), intensity, distance, seed
+   * @returns {PropResult}
+   */
+  fire(x, y, z, opts = {}) { return needSetPieceKit('a fire').buildFire(this, x, y, z, opts); }
+
+  /**
+   * Set-piece wreckage: rubble, an overturned cart, timbers, a broken wall, a torn awning, bones, a
+   * barricade.
+   * @param {number} x @param {number} y ground height @param {number} z
+   * @param {Parameters<typeof import('./props/SetPieces.js').buildDebris>[4]} [opts] kind ('rubble'), size (1), charred, rotation, seed
+   * @returns {PropResult}
+   */
+  debris(x, y, z, opts = {}) { return needSetPieceKit('debris').buildDebris(this, x, y, z, opts); }
+
+  /**
+   * A rock formation: spire, mesa, arch, pillar, boulders or hoodoo of sandstone, red rock or basalt.
+   * @param {number} x @param {number} y ground height @param {number} z
+   * @param {Parameters<typeof import('./props/Crags.js').buildCrag>[4]} [opts] kind ('spire'), stone ('sandstone'), height (6),
+   *   width (2.5), rotation, seed
+   * @returns {PropResult}
+   */
+  crag(x, y, z, opts = {}) {
+    // (an `ice` crag — The Bells of Evermere's stone — from the season kit: Crags.js is in both)
+    if (typeof opts.stone === 'string' && ownerOf('stones', opts.stone)) return needSeasonKit('an ice crag').buildCrag(this, x, y, z, opts);
+    return needSetPieceKit('a crag').buildCrag(this, x, y, z, opts);
+  }
+
+  /**
+   * A garland of pennants and / or lanterns between two points at roof height (like `fence`).
+   * @param {number} x0 @param {number} z0 @param {number} x1 @param {number} z1
+   * @param {number} y ground height at the midpoint
+   * @param {Parameters<typeof import('./props/SetPieces.js').buildGarland>[6]} [opts] kind ('pennants'), sag (0.5), posts (true),
+   *   height (3.4), seed
+   * @returns {PropResult}
+   */
+  garland(x0, z0, x1, z1, y, opts = {}) { return needSetPieceKit('a garland').buildGarland(this, x0, z0, x1, z1, y, opts); }
 
   // ---- interior furniture (props/Furniture.js; the catalog's `interior: true` types). (x, y, z):
   // the footprint's centre on the floor (a wall window: the wall face); front = local +Z, a wall
@@ -358,6 +424,22 @@ export class PropFactory {
    * @returns {PropResult}
    */
   sacks(x, y, z, opts = {}) { return buildSacks(this, x, y, z, opts); }
+
+  // ---- The Bells of Evermere's types (the catalog's `owner: 'evermere'` props, EVERMERE_CAMPAIGN.md
+  // §5.3): props/Belfry.js, Ships.js, Monuments.js, Smithy.js — the season kit's (./SeasonKit.js),
+  // loaded for a level that has them; else these throw. Their options: the builders' typedefs.
+
+  /** A bell tower whose bell swings when rung (`result.bell`, §7.2). @returns {PropResult} */
+  belfry(x, y, z, opts = {}) { return needSeasonKit('a belfry').buildBelfry(this, x, y, z, opts); }
+
+  /** A ship (y: the water surface), its deck walkable (`walkRects`). @returns {PropResult} */
+  ship(x, y, z, opts = {}) { return needSeasonKit('a ship').buildShip(this, x, y, z, opts); }
+
+  /** A grave, statue, cairn, chime (`result.bell`), brazier (`result.warmth`) or lantern. @returns {PropResult} */
+  monument(x, y, z, opts = {}) { return needSeasonKit('a monument').buildMonument(this, x, y, z, opts); }
+
+  /** The bell-founder's furniture: forge, anvil, bellows, mould, rack, bell blank. @returns {PropResult} */
+  smithy(x, y, z, opts = {}) { return needSeasonKit('smithy furniture').buildSmithy(this, x, y, z, opts); }
 
   /** Dispose every geometry, material and texture this factory created (not the TextureLibrary's). */
   dispose() {

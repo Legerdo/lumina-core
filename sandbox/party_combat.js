@@ -23,6 +23,9 @@
  * @import { MarkerSpec } from '../src/game/combat/types.js'
  */
 
+import { ALLY } from '../src/game/party/rules.js';
+import { ENGAGE } from '../src/game/combat/rules.js';
+
 const G = () => window.__game;
 const C = () => window.__game.combat;
 const SYS = () => window.__game.game.combat;
@@ -161,6 +164,17 @@ export function fresh(gid, { level = 3, d = 6, wake = true, god = true } = {}) {
 
 /** A digest of the companions, the enemies and the player (determinism). */
 export function digest() {
+  let h = 2166136261;
+  const s = digestParts().join('|');
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return h.toString(16).padStart(8, '0');
+}
+
+/** What `digest()` hashes, one line per actor. @returns {string[]} */
+export function digestParts() {
   const sys = SYS();
   const p = sys.player.position;
   const parts = [`p ${p.x.toFixed(4)} ${p.z.toFixed(4)} ${sys.pc.hp.toFixed(3)} ${sys.pc.xp} ${sys.kills}`];
@@ -170,13 +184,7 @@ export function digest() {
   }
   // (the foes within 30 u: far packs asleep out of the fight do not matter)
   for (const e of sys.enemies) if (e.alive && Math.hypot(e.position.x - p.x, e.position.z - p.z) < 30) parts.push(`e ${e.uid} ${e.position.x.toFixed(4)} ${e.position.z.toFixed(4)} ${e.hp} ${e.target?.id ?? '-'}`);
-  let h = 2166136261;
-  const s = parts.join('|');
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 16777619) >>> 0;
-  }
-  return h.toString(16).padStart(8, '0');
+  return parts;
 }
 
 // =============================================================================================
@@ -437,10 +445,274 @@ export async function downAndUp() {
     return upAt >= 0;
   });
   check(upAt >= 0, `down: never got up (${n} frames; engaged ${sys.engaged})`);
+  // (ALLY.calm s after the fight — not after the combat's linger on top of it: PC27)
+  check(upAt <= Math.round(ALLY.calm * 60) + 6, `down: got up ${upAt} frames after the fight (ALLY.calm ${ALLY.calm} s)`);
   check(Math.abs(upHp - Math.round(a.hpMax * 0.3)) <= 1, `down: got up with ${upHp} HP, not 30 % of ${a.hpMax}`);
+  // up again (the get-up done) while the combat still lingers: it can be talked to
+  await run(120, () => a.action === null);
+  check(!a.active && sys.engaged && !sys.fightOn(), `down: up and out of the fight, in the linger (active ${a.active}, engaged ${sys.engaged})`);
+  check(G().talkTo(ID) === true, 'down: up again after the fight, it cannot be talked to in the linger');
+  await endTalk();
   await run(720);
   check(a.hp >= a.hpMax - 0.5, `down: no regeneration to full after the fight (${a.hp} / ${a.hpMax})`);
   return { targetedBefore: targeted, upAfterFrames: upAt, upHp, hpMax: a.hpMax, hpLater: Math.round(a.hp), active: a.active };
+}
+
+// =============================================================================================
+// Talk after a fight (PARTY.md §11 PC27; KNOWN_ISSUES PARTY-17)
+// =============================================================================================
+
+/** Pip's party actor (PartyMember). */
+function actor() {
+  return G().game.party.find(ID);
+}
+
+/**
+ * Page through the conversation open now (each typing line completed, each page clicked on) and
+ * pick *Carry on* (the party conversation's last choice): frame by frame, as the dialog runs.
+ * @param {number} [frames]
+ */
+async function endTalk(frames = 900) {
+  const g = G().game;
+  const d = g.ui.dialog;
+  /** @type {string[]} */
+  const offered = [];
+  for (let i = 0; i < frames && (g.busy || d.isOpen); i++) {
+    if (d.isOpen && !d._closing) {
+      if (d.isTyping) d.skip();
+      else if (d.isChoosing) {
+        if (d._guard <= 0 && d._choiceEls.length) {
+          offered.push(d._choiceEls.map((li) => li.textContent.trim()).join(' / '));
+          d._choiceEls[d._choiceEls.length - 1].click();
+        }
+      } else d._clickQueued = true;
+    }
+    await run(1);
+    // (the window closes on a timer)
+    await tick();
+  }
+  check(!g.busy && !d.isOpen, `talk: the conversation did not end (busy ${g.busy}, open ${d.isOpen}; offered ${JSON.stringify(offered)})`);
+  return offered;
+}
+
+/** Can the player talk to Pip now (`Game.talkTo`'s member gate: busy, the dialog, play, the member)? */
+function talkable() {
+  const g = G().game;
+  const m = actor();
+  return !!m && !g.busy && !g.ui.dialog.isOpen && g.mode === 'play' && !g.photoMode && !m.talking && !m.directed && !m.combat?.active;
+}
+
+/**
+ * A fight on, Pip in it: `cls` / `preset` (evade off), the group `gid` woken, the companion
+ * unhurtable; run until the fight has settled — the foes the group's wake and sight bring in have
+ * joined (the notice beat over, the same foes in the fight for two sense ticks) — and Pip's AI
+ * drives it (not `idle`) with no action running. A talk is refused then (the fight is on); then the
+ * player and Pip are filled up (no Mend due). The talk cooldown the step before left is cleared:
+ * the setup does not depend on it.
+ * @param {'warden'|'ranger'|'mystic'} cls
+ * @param {string} preset
+ * @param {string} gid
+ * @param {{ d?: number, fill?: boolean }} [o]
+ */
+async function inFight(cls, preset, gid, { d = 6, fill = true } = {}) {
+  await member(cls, preset);
+  G().party.set(ID, 'evade', 'off');
+  fresh(gid, { d });
+  const c = C();
+  const sys = SYS();
+  const g = G().game;
+  const a = ally();
+  c.allyGod(true);
+  g._talkCooldown = 0;
+  let key = '';
+  let same = 0;
+  const n = await run(900, (i) => {
+    const k = aggroed().map((e) => e.uid).join(',');
+    same = k === key ? same + 1 : 0;
+    key = k;
+    return i >= 21 && same >= 12 && a.active && sys.fightOn() && a.mode !== 'idle' && a.action === null;
+  });
+  check(a.active && sys.fightOn() && a.action === null && a.mode !== 'idle' && same >= 12, `talk: Pip is not in a settled fight (${n} frames; ${JSON.stringify(a.info())})`);
+  check(G().talkTo(ID) === false && !actor().talking, 'talk: Pip was talked to while a fight is on');
+  if (fill) {
+    c.setPlayer({ hp: sys.pc.hpMax });
+    c.allySet(ID, { hp: a.hpMax, mp: a.mpMax });
+  }
+  return { frames: n, mode: a.mode, foes: aggroed().length };
+}
+
+/** The foes in the fight now (alive and aggroed). */
+function aggroed() {
+  return SYS().enemies.filter((e) => e.alive && e.aggro);
+}
+
+/**
+ * PARTY-17: when a fight ends a companion nobody fights is the follow's again and can be talked to
+ * at once — the combat's linger after its last foe (`engaged` for `ENGAGE.linger` s of free play:
+ * the music, the look, the HUD, the rest and shop refusals) no longer holds it (PC27).
+ * - `kill`: Pip (Hold Back) holds beside the player in a settled fight; every foe in it killed (the
+ *   hook) → `talkTo` on the next frame (the linger running, then paused by the talk);
+ * - `home`: the foes give up and walk home (with the game's give-up calm) → the same;
+ * - `space`: a pace from before the fight is dropped while the combat holds Pip; the foes killed,
+ *   the player turns to him where the fight left him → the Talk prompt within 30 frames, and a
+ *   real Space talks;
+ * each then checks that the fight stays over (no foe in it 30 frames after the talk);
+ * - `natural`: Pip (a warden, Balanced) fights the slimes to the end (the last foe in the fight
+ *   dies) → talkable within 30 frames (0.5 s) of that death;
+ * - `mend`: Pip (a mystic, Support) with a Mend due when the last foe falls casts it first (the
+ *   linger keeps a healer for that one Mend), then is talkable;
+ * - `far`: the last foe aggroed but 20 u away (frozen): the fight is still on, Pip stays in it for
+ *   the linger (≈ 180 frames) and is talkable when it ends.
+ * @param {'kill'|'home'|'space'|'natural'|'mend'|'far'} variant
+ */
+export async function talkAfterFight(variant) {
+  const c = C();
+  const sys = SYS();
+  const g = G().game;
+  const res = /** @type {Record<string, any>} */ ({ variant });
+  if (variant === 'kill' || variant === 'home' || variant === 'space') {
+    Object.assign(res, await inFight('warden', 'passive', GROUPS.slimesN));
+    const a = ally();
+    const m = actor();
+    if (variant === 'space') {
+      // (a member that ran into the fight: the combat's hold drops the follow's pace — it hid the
+      // Talk prompt after the fight, "on the move")
+      m.follow.speed = 3;
+      await run(1);
+      check(m.follow.held === 'combat' && m.follow.speed === 0, `space: the combat's hold kept the follow's pace (held '${m.follow.held}', speed ${m.follow.speed})`);
+    }
+    const foes = aggroed();
+    if (variant === 'home') {
+      // (with the give-up calm the game gives a foe that leaves a fight, Enemy CALM_S)
+      for (const e of foes) {
+        sys._sendHome(e, false);
+        e._calmT = 6;
+      }
+      check(foes.every((e) => e.state === 'return' && !e.aggro), `home: the foes do not walk home (${foes.map((e) => `${e.uid} ${e.state}`).join(', ')})`);
+    } else for (const e of foes) c.kill(e.uid);
+    await run(1);
+    res.linger = +sys._engageLinger.toFixed(3);
+    check(sys.engaged && !sys.fightOn() && sys._engageLinger > ENGAGE.linger - 0.1, `${variant}: not in the combat's linger after the fight (engaged ${sys.engaged}, linger ${res.linger})`);
+    check(!a.active && a.mode === 'idle' && m.follow.held === '', `${variant}: Pip is still held by the combat after the fight (${JSON.stringify(a.info())}, held '${m.follow.held}')`);
+    if (variant === 'space') {
+      // (the player, standing where the fight left them, turns to Pip: the prompt within 0.5 s)
+      const P = g.player.position;
+      let t = null;
+      let k = 0;
+      for (; k < 30; k++) {
+        g.player.faceTowards(m.position.x, m.position.z);
+        await run(1);
+        t = g._findInteractable();
+        if (t?.npc === m) break;
+      }
+      res.promptAfter = k + 1;
+      res.dist = +Math.hypot(m.position.x - P.x, m.position.z - P.z).toFixed(2);
+      res.speed = +m.follow.speed.toFixed(3);
+      check(t?.npc === m, `space: no Talk prompt on Pip within 30 frames of the fight's end (${t ? t.npc?.id ?? t.it?.id : 'none'}; ${res.dist} u, speed ${res.speed}, active ${a.active}, engaged ${sys.engaged})`);
+      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', key: ' ', bubbles: true }));
+      await run(1);
+      window.dispatchEvent(new KeyboardEvent('keyup', { code: 'Space', key: ' ', bubbles: true }));
+      await run(1);
+      check(m.talking && g.busy, `space: Space did not talk to Pip (talking ${m.talking}, busy ${g.busy})`);
+    } else {
+      check(G().talkTo(ID) === true && m.talking && g.busy, `${variant}: Pip cannot be talked to on the frame after the fight (${JSON.stringify(a.info())})`);
+      // (the talk holds play: the linger waits, the presentation's — music, look, HUD — untouched)
+      const L0 = sys._engageLinger;
+      await run(60);
+      check(sys._engageLinger === L0 && sys.engaged, `${variant}: the linger ran during the talk (${L0} → ${sys._engageLinger})`);
+    }
+    res.offered = await endTalk();
+    res.after = { active: a.active, engaged: sys.engaged, mode: a.mode };
+    // (the fight stayed over: the premise of "after a fight")
+    await run(30);
+    check(aggroed().length === 0, `${variant}: foes back in the fight after it (${aggroed().map((e) => `${e.uid} ${e.state}`).join(', ')})`);
+    return res;
+  }
+  if (variant === 'natural') {
+    await member('warden', 'balanced');
+    G().party.set(ID, 'evade', 'off');
+    fresh(GROUPS.slimesN);
+    c.allyGod(true);
+    const a = ally();
+    const kills0 = a.kills;
+    // (the fight ends when the last foe in it dies: the slimes the group's wake brought in too)
+    let kills = sys.kills;
+    let byKill = false;
+    const n = await run(3600, () => {
+      byKill = sys.kills > kills;
+      kills = sys.kills;
+      return aggroed().length === 0;
+    });
+    check(aggroed().length === 0 && byKill, `natural: the fight did not end with a kill in ${n} frames (${aggroed().map((e) => `${e.uid} ${e.state}`).join(', ')})`);
+    res.frames = n;
+    res.kills = a.kills - kills0;
+    res.action = a.action;
+    res.stop = +sys.stop.toFixed(3);
+    // frames from the last foe's death until Pip can be talked to
+    let k = 0;
+    while (!talkable() && k < 300) {
+      await run(1);
+      k++;
+    }
+    res.talkableAfter = k;
+    check(k <= 30, `natural: Pip could be talked to only ${k} frames after the last slime died (action ${res.action}, hit-stop ${res.stop}; ${JSON.stringify(a.info())})`);
+    check(G().talkTo(ID) === true, 'natural: talkTo refused');
+    res.offered = await endTalk();
+    return res;
+  }
+  if (variant === 'mend') {
+    Object.assign(res, await inFight('mystic', 'support', GROUPS.slimesW, { d: 9, fill: false }));
+    const a = ally();
+    // Mend ready when the fight ends, the player hurt below Support's threshold
+    c.allySet(ID, { hp: a.hpMax, mp: a.mpMax });
+    a.healCd = 0;
+    for (const e of aggroed()) c.kill(e.uid);
+    c.setPlayer({ hp: Math.round(sys.pc.hpMax * 0.4) });
+    const heals0 = a.counts.heals;
+    await run(1);
+    // (the Mend begins on that frame: the action holds it from then on)
+    check(sys.engaged && !sys.fightOn() && a.active && a.action === 'mend', `mend: Pip is not kept for a Mend due in the linger (${JSON.stringify(a.info())})`);
+    check(G().talkTo(ID) === false, 'mend: Pip was talked to with a Mend due');
+    const n = await run(150, () => a.counts.heals > heals0 && a.action === null);
+    res.mendFrames = n;
+    check(a.counts.heals === heals0 + 1, `mend: ${a.counts.heals - heals0} Mends in the linger (${JSON.stringify(a.info())})`);
+    check(!a.active && sys.engaged, `mend: Pip is still held after the Mend (${JSON.stringify(a.info())}, engaged ${sys.engaged})`);
+    check(G().talkTo(ID) === true, 'mend: talkTo refused after the Mend');
+    res.offered = await endTalk();
+    return res;
+  }
+  if (variant === 'far') {
+    Object.assign(res, await inFight('warden', 'passive', GROUPS.slimesN));
+    const a = ally();
+    c.freezeAI(true);
+    const foes = aggroed();
+    const last = foes[foes.length - 1];
+    // (the far foe's home goes back where it was: later scenarios reset the group there)
+    const restore = keepHomes([last.uid]);
+    try {
+      for (const e of foes) if (e !== last) c.kill(e.uid);
+      const P = g.player.position;
+      const [x, z] = spotNear(P.x, P.z, 20);
+      c.place(last.uid, x, z);
+      res.far = +Math.hypot(last.position.x - P.x, last.position.z - P.z).toFixed(2);
+      let held = 0;
+      await run(400, () => {
+        if (!a.active) return true;
+        held++;
+        check(sys.fightOn(), 'far: the fight is off with a foe aggroed');
+      });
+      res.heldFrames = held;
+      check(held >= 175 && held <= 185 && !sys.engaged, `far: Pip held ${held} frames by a far foe (the linger: ${ENGAGE.linger} s; engaged ${sys.engaged})`);
+      check(G().talkTo(ID) === true, 'far: talkTo refused after the linger');
+      res.offered = await endTalk();
+      c.kill(last.uid);
+    } finally {
+      restore();
+      c.freezeAI(false);
+    }
+    return res;
+  }
+  fail(`talkAfterFight: unknown variant ${variant}`);
 }
 
 /** A waystone rest and the story's heal (`healAllies`) refill it; the player's death stops it; the respawn refills it. */
@@ -913,7 +1185,10 @@ export async function arena(variant) {
   return res;
 }
 
-/** The boss dies (the hook): the arena opens; the companion leaves the fight after the linger. */
+/**
+ * The boss dies (the hook): the arena opens; the companion leaves the fight once the boss's slow
+ * motion is over and its running action ends — not after the combat's linger (PC27).
+ */
 export async function arenaOpen() {
   const c = C();
   const sys = SYS();
@@ -925,6 +1200,7 @@ export async function arenaOpen() {
   await run(600, () => !a.active);
   check(a.mode !== 'wait', 'arena: the companion still waits at the open gate');
   check(!a.active, `arena: the companion still fights after the boss (${a.mode}, engaged ${sys.engaged})`);
+  check(sys.engaged && !sys.fightOn(), `arena: the companion waited for the linger after the boss (engaged ${sys.engaged})`);
   const P = sys.player.position;
   const aggro = sys.enemies.filter((e) => e.alive && e.aggro).map((e) => `${e.uid} ${e.state} ${Math.hypot(e.position.x - P.x, e.position.z - P.z).toFixed(1)}`);
   return { open: !boss.arena.active, active: a.active, mode: a.mode, engaged: sys.engaged, aggro, targeted: sys.targetedBy(a), down: a.down, action: a.action };

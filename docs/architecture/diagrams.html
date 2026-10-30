@@ -308,7 +308,7 @@
   <p class="hint">Scroll the figure sideways on a narrow screen.</p>
   <figure>
     <div class="scroll">
-      <svg class="dg" viewBox="0 0 960 380" role="img" aria-label="Eight steps per frame: tick and input; LightingSystem update writes uNight, uSunDirection, uSunColor and uFogColor; Game.update moves the player, NPCs and camera rig and writes uCameraYaw, uCameraPosition, uWind and uWindStrength; AudioSystem update; late update re-centres the shadow frustum and updates the UI; uTime is written; the render function runs PostFX; after render the debug stats update and input ends the frame.">
+      <svg class="dg" viewBox="0 0 960 380" role="img" aria-label="Eight steps per frame: the tick (key and pointer edges come from DOM events between frames); LightingSystem update writes uNight, uSunDirection, uSunColor and uFogColor; Game.update moves the player, NPCs and camera rig and writes uCameraYaw, uCameraPosition, uWind and uWindStrength; AudioSystem update; late update re-centres the shadow frustum and updates the UI; uTime is written; the render function runs PostFX; after render the debug stats update and input ends the frame.">
         <defs>
           <marker id="m2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk"/></marker>
         </defs>
@@ -320,7 +320,7 @@
         <text class="t" x="32" y="68">1 · Tick</text>
         <text class="s" x="32" y="88">dt = min(realDt, 1/20)</text>
         <text class="s" x="32" y="104">     × time.timeScale</text>
-        <text class="c" x="32" y="124">input.update()</text>
+        <text class="s" x="32" y="124">(key edges: DOM events)</text>
 
         <rect class="n" x="255" y="44" width="210" height="104" rx="8"/>
         <text class="t" x="267" y="68">2 · LightingSystem (−10)</text>
@@ -915,7 +915,7 @@
 <footer class="bottom">
   <div class="ornament"><i></i></div>
   <p>Part of the Luminati documentation · <a href="../README.md">docs index</a> · <a href="OVERVIEW.md">architecture overview</a> ·
-    <a href="../index.html">docs home</a></p>
+    <a href="../INTRODUCTION.md">introduction</a></p>
 </footer>
 
 </div>

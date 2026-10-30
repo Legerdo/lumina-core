@@ -33,6 +33,24 @@
  * starts. A dialog line carries its speaker's character sheet (`sheet`: the villager's, the
  * member's or the story actor's look) so the dialog draws a portrait (docs/specs/PIXEL_UI.md §8.1).
  *
+ * Set-piece direction (docs/specs/STORY_SCRIPT.md; built for Vanquish the Evil Dragon,
+ * docs/contracts/DRAGON_CAMPAIGN.md §5.5, §6.10): `shot` frames the camera (CameraRig `setFraming` /
+ * `orbit` / `resetFraming`, `on` a look target like `camera`; a move waits unless `nowait`, a cut
+ * cuts), `slowmo` eases the engine's time scale, `flash` and the big effects' glare are a
+ * ScreenFlash, `title` a TitleCard the run waits for, `pose` plays sheet frames on an actor,
+ * `effect` plays Effects.js (its burst pools primed when a level is attached), `fade out … white`
+ * fades to G's white. The story's own clocks — waits, camera moves, slow motion's easing, the title
+ * card, the skip hold — run in real time (a slow motion does not stretch them); walks, poses and
+ * effects are in the world's (slowed) time. The run's end gives everything back: the camera eases
+ * back to the game's framing (cut when skipped), the time scale is 1 again, poses end; a travel
+ * (`detachLevel`) cuts them all. An `arrive` cutscene that fades in before anything else
+ * (`openingRun`) lets the game open on black (Game.enterGameplay). Around the scene
+ * (docs/specs/STORY_SCRIPT.md §9.2): a cut puts the depth of field in focus on the next frame
+ * (`focusCut`, read by Game's render); an area banner raised just before `cutscene` is taken down
+ * and comes after the run (`_retractRegionBanner`); the villagers keep their own barks to
+ * themselves under a title card or the end card (`cardUp`, `_hush`); `shot on <boss group>` after
+ * the kill follows the fallen boss's body while it is seen (`_groupFoe`).
+ *
  * Created by the Game only when there is a story — a campaign, or a level with events / talk
  * scripts (ObjectCatalog.levelHasStory) — and imported lazily, so a level without one loads none of
  * it. It belongs to the game's persistent half: a run goes on across a campaign's travel (actors
@@ -49,12 +67,29 @@ import { ownValue } from '../../engine/utils/own.js';
 import { t, registerStrings } from '../../engine/i18n/I18n.js';
 import { loc, term, quietly } from '../../engine/i18n/ContentText.js';
 import { textKeyOf } from '../../engine/i18n/ContentKeys.js';
-import { createCharacterSheet } from '../../engine/pixel/CharacterSprites.js';
+import { createCharacterSheet, CHARACTER_PRESETS } from '../../engine/pixel/CharacterSprites.js';
 import { CONVERSATIONS, levelConversation } from '../dialogue.js';
 import { Nav } from '../combat/Nav.js';
 import { titleCase } from '../campaign/StoryFormat.js';
 import { storyReader } from './StoryState.js';
+import { play as playEffect, tick as tickEffects, clear as clearEffects, prime as primeEffects, pending as pendingEffects } from './Effects.js';
+import { DIRECTIONS } from '../../engine/constants.js';
 import storyStrings from './strings.js';
+/**
+ * The thaw's door (src/game/thaw/Frost.js), fetched by the first `thaw` / `wait thaw`: a story without
+ * one never loads it. Kept once in, so a `thaw` starts its front in the frame its line runs (an
+ * `import()` of a loaded chunk still resolves a task later: a frame late); a frozen level primes it
+ * at `attachLevel` (LevelStates.js imports it: nothing fetched).
+ * @type {typeof import('../thaw/Frost.js')|null}
+ */
+let frostMod = null;
+const frostApi = () => frostMod ?? import('../thaw/Frost.js').then((m) => (frostMod = m));
+/**
+ * The Bells of Evermere's audio pack (src/engine/audio/EvermereAudio.js, the chunk AudioSystem
+ * fetches on the first Evermere sound): a `toll` reads its bells' notes there (`BELL_PITCH`,
+ * `CHIME_PITCH`). Only a `toll` asks — a story without bells never loads it.
+ */
+const evAudio = () => import('../../engine/audio/EvermereAudio.js');
 
 // (the game creates a single level's story state from the same lazily loaded module)
 export { StoryState, journeySeed } from './StoryState.js';
@@ -73,6 +108,13 @@ export { StoryState, journeySeed } from './StoryState.js';
  * Who a script talks to or directs besides the player: a villager of the level, or a member of the
  * player's party (docs/specs/PARTY.md §7.4 — it has the members the story uses on an `Npc`).
  * @typedef {Npc|PartyMember} StoryActor
+ */
+
+/**
+ * What the director's camera looks at (`camera`, `shot`): a point on the ground, an object it
+ * follows (an actor's sprite), or an enemy group's foe — `group` the group's id, `foe` the foe
+ * followed (its live boss, else its first living foe: the next one when it falls).
+ * @typedef {{ x?: number, z?: number, object?: THREE.Object3D, group?: string, foe?: { alive: boolean, sprite: THREE.Object3D, uid: string } }} CamTarget
  */
 
 /**
@@ -96,8 +138,66 @@ const SKIP_HOLD = 0.6;
 const WALK_STUCK = 3;
 /** The trace keeps this many executed lines. */
 const TRACE = 60;
-/** Commands that close a held dialog window before they run (they take time or move the view). */
-const CLOSES_DIALOG = new Set(['wait', 'walk', 'camera', 'fade', 'travel', 'rest', 'ending', 'builtin', 'shop', 'cutscene', 'teleport', 'emote', 'banner', 'shake']);
+/**
+ * Commands that close a held dialog window before they run (they take time or move the view). Of
+ * the set-piece direction (DRAGON_CAMPAIGN.md §5.5) `shot` (it moves the view) and `title` (a card
+ * over the screen) do; `slowmo`, `flash`, `pose` and `effect` take no time and leave the window up
+ * (a villager bows, fireworks burst while it talks).
+ */
+const CLOSES_DIALOG = new Set([
+  'wait', 'walk', 'camera', 'fade', 'travel', 'rest', 'ending', 'builtin', 'shop', 'cutscene', 'teleport', 'emote', 'banner', 'shake',
+  'shot', 'title',
+]);
+/** Seconds the camera eases back to the game's framing when a run that framed it ends (skipped: a cut). */
+const RESTORE_EASE = 0.6;
+/** Seconds a `flash … hold` still up at the end of its run fades back over (skipped: off at once). */
+const HOLD_RELEASE = 0.6;
+/**
+ * A title card's length where there is no card to wait for (a stub game, tests): in, held, out —
+ * TitleCard.js TITLE_IN + TITLE_HOLD + TITLE_OUT (not imported: it pulls the UI into a Node test).
+ */
+const TITLE_SECONDS = 4.5;
+/** G's white, for `fade out … white` (the fader is in the UI root: the palette's token, PIXEL_UI.md §1.3). */
+const FADE_WHITE = 'var(--g-kf0)';
+/** The words of `shot` that frame the camera → CameraRig framing fields. */
+const SHOT_FRAMING = Object.freeze([['yaw', 'yaw'], ['pitch', 'pitch'], ['dist', 'distance'], ['fov', 'fov'], ['lift', 'lift']]);
+/**
+ * How each `pose` is played on an actor's sheet (docs/specs/STORY_SCRIPT.md), alternatives in
+ * order — the first the sheet has wins: `anim` a sheet animation by its base name (`cheer_<dir>`,
+ * the festival sheet's), `cols` columns of the sheet's `poses` map played at `fps` (looped, or held
+ * on the last), as a combat sheet has them (COMBAT_POSE_NAMES and the plain `idle0` …) and the
+ * festival sheet (`cower`, `kneel`, `bow` …). The player and party members use their combat sheet's
+ * frames: `cast` raises both hands (and the weapon) — the victory's last frame and a cheer's —,
+ * `wind` is the guard of a strike (ready), `tuck` the crouch (kneel, cower, bow).
+ * @type {Readonly<Record<string, readonly ({ anim: string } | { cols: readonly string[], fps?: number, loop?: boolean })[]>>}
+ */
+const POSE_PLAYS = Object.freeze({
+  cheer: [{ anim: 'cheer' }, { cols: ['cast', 'idle0'], fps: 3, loop: true }],
+  dance: [{ anim: 'dance' }, { cols: ['spin', 'cast', 'spin', 'idle0'], fps: 3, loop: true }],
+  cower: [{ cols: ['cower'] }, { cols: ['tuck'] }],
+  kneel: [{ cols: ['kneel'] }, { cols: ['tuck'] }],
+  bow: [{ cols: ['bow'] }, { cols: ['tuck'] }],
+  victory: [{ cols: ['wind', 'cast'], fps: 6, loop: false }, { anim: 'cheer' }],
+  ready: [{ cols: ['wind'] }],
+  cast: [{ cols: ['cast'] }],
+});
+/**
+ * Effect names a script line starts (`effect <name> …`, also as an alternative of a `cycle` / `seq` /
+ * `pick`: `* effect …`), for priming a story file's scripts by their text (they are parsed when
+ * they run).
+ */
+const EFFECT_LINE = /^\s*(?:\*\s+)?effect\s+([a-z]+)/;
+/** A story file's `toll` line (it plays the `toll` effect: its pool primed at attach too). */
+const TOLL_LINE = /^\s*(?:\*\s+)?toll\s/;
+/** Seconds the scene and the music fade out after the end card is dismissed (`ending`), before the title. */
+const ENDING_FADE = 1;
+/** Seconds the director's look eases from a fallen foe to its group's next (`shot on <group>`). */
+const GROUP_REFOCUS = 0.8;
+/**
+ * An area banner raised this many game seconds before a `cutscene` is taken down for the scene
+ * (`_retractRegionBanner`) and shown again after it (the region's step started the scene).
+ */
+const REGION_BANNER_RECENT = 1.5;
 /** Facings by name (`face`, markers, entrances): a world direction on the ground. */
 const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 /** Runs one event may start within `TRIGGER_WINDOW` seconds before it is held back (events that set each other off forever). */
@@ -109,6 +209,11 @@ const MARGIN = 2;
 const MAX_BG = 8;
 /** Legs a walk re-plans when its path ended short of the goal (the search's cell cap on a long way). */
 const MAX_LEGS = 8;
+/**
+ * The longest an opening on black waits for its music's renders before it goes on (s; the music
+ * then comes in when they are done — AudioSystem `startMusic` waits for them).
+ */
+const MUSIC_WAIT_MAX = 12;
 /** Grid rows per step of the story's walk grid built ahead (≈ 0.3 ms on a 128 × 128 level). */
 const NAV_ROWS_PER_STEP = 4;
 /** The most of an idle period the walk grid built ahead takes (ms). */
@@ -142,6 +247,8 @@ const quietIf = (quiet, fn) => (quiet ? quietly(fn) : fn());
  * @property {boolean} [background]  a background run (`background: true`): it holds nobody
  * @property {boolean} [stopped]  a background run the main lane (or a travel) stopped
  * @property {Set<any>} [actors]  the villagers a background run directs
+ * @property {boolean} [onBlack]  the opening (`openingRun`) before its first `fade`: a `music` line
+ *   waits for its track's renders, so the music starts with the line
  */
 
 /**
@@ -195,8 +302,42 @@ export class StoryRunner {
     this._resumeTalk = '';
     /** Background runs whose next line waits for the player to be free. @type {(() => void)[]} */
     this._bgWaiters = [];
-    /** The director's camera (`camera` command), or null: the game's own. */
+    /**
+     * The director's camera (`camera`, `shot`), or null: the game's own. `proxy` the look target the
+     * rig follows once a script names one (null: the rig keeps its target — a `shot` that only
+     * frames); the move of the proxy (`from` → `to` over `dur`); what the rig had (`saved`).
+     * @type {null | { proxy: THREE.Object3D|null, from: THREE.Vector3, to: CamTarget|null,
+     *   t: number, dur: number, resetting: boolean, resolve: (() => void)|null, saved: { lookAhead: number, bounds: any }, up: number }}
+     */
     this._cam = null;
+    /**
+     * The set-piece direction's UI (the title card, the screen flash) on the UI root, made on its
+     * first use (`_cineNow` / `_cineUI`); null before and without a document (the Node tests).
+     * @type {{ title: import('../../engine/ui/TitleCard.js').TitleCard, flash: import('../../engine/ui/ScreenFlash.js').ScreenFlash }|null}
+     */
+    this._cine = null;
+    /**
+     * The classes of that UI (storyUI.js `cineUIClasses`, the story chunk), fetched at a level's
+     * attach — no DOM until a script shows a title or a flash.
+     * @type {ReturnType<typeof import('./storyUI.js').cineUIClasses>|null}
+     */
+    this._cineKit = null;
+    /** @type {Promise<StoryRunner['_cineKit']>|null} */
+    this._cineLoad = null;
+    /**
+     * Slow motion going on (`slowmo`): the engine's time scale eased from `from` to `to` over `dur`
+     * real seconds; `base` the scale before the story slowed it (given back at the run's end).
+     * @type {{ base: number, from: number, to: number, t: number, dur: number }|null}
+     */
+    this._slow = null;
+    /**
+     * Poses being played (`pose`), by actor: the frames (`plan`), the time in it, the seconds left
+     * (Infinity: held until `pose … none`, a walk or its run's end), the run that posed it.
+     * @type {Map<any, { name: string, plan: { anim?: string, cols?: number[], fps: number, loop: boolean }, t: number, left: number, run: Run }>}
+     */
+    this._poses = new Map();
+    /** Pose warnings already given (`<sheet>:<pose>`: once each). @type {Set<string>} */
+    this._poseWarned = new Set();
     /** Executed lines, newest last (`__game.story.trace()`). @type {string[]} */
     this._trace = [];
     /**
@@ -207,6 +348,10 @@ export class StoryRunner {
     this._src = new WeakMap();
     /** Story actors' looks by preset, for the portraits of actors who are not here (`_actorSheet`). @type {Map<string, HTMLCanvasElement|null>} */
     this._actorSheets = new Map();
+    /** When (performance.now, ms) the last title card came up — a chapter banner waits some time after one (CampaignRuntime). */
+    this.cardShownAt = -Infinity;
+    /** The story's last sound and when it played (`_sfx`: one sound asked twice at once plays once). */
+    this._lastSfx = { name: '', at: -Infinity };
     /** Script errors so far (counted for the tests). */
     this.errors = 0;
     /** Automatic answers for tests (`__game.story.auto`): null = the player answers. @type {number[]|null} */
@@ -234,6 +379,24 @@ export class StoryRunner {
     /** @type {Map<string, { t: number, n: number }>} recent runs per event (`TRIGGER_BURST`) */
     this._bursts = new Map();
     this._now = 0;
+    /**
+     * A `shot` cut since the last frame drawn (no seconds; `shot reset 0` too): the game's render
+     * puts the depth of field in focus at once on the next frame (Game.js) and clears it.
+     */
+    this.focusCut = false;
+    /**
+     * Whether the game is past its load (`game.warmedUp`; a game without one — the tests' — is from
+     * the start). While it loads, or a travel builds the next level, `_primeMusic` renders only
+     * what is wanted first and keeps the rest here (`_musicLater`) for the first frame of play
+     * after it: their renders do not run inside the load's long tasks.
+     */
+    this._loaded = !game.warmedUp;
+    /** @type {string[]} */
+    this._musicLater = [];
+    game.warmedUp?.then(() => {
+      this._loaded = true;
+      if (!this._loading()) this._primeLater();
+    });
     /** The values conditions read (StoryState.storyReader: the same rules as at boot). */
     this.reader = storyReader(() => this.state, {
       story,
@@ -485,6 +648,7 @@ export class StoryRunner {
           kind: 'event',
           prompt: new THREE.Vector3(cx, y + 1.6, cz),
           lookSpan: null,
+          area: { minX: ev.minX, maxX: ev.maxX, minZ: ev.minZ, maxZ: ev.maxZ },
           text: { speaker: '', lines: [] },
           // (its label is shown by the key the event holds: Game.js `promptLabel`)
           object: ev,
@@ -536,6 +700,90 @@ export class StoryRunner {
     this._prevTime ??= now;
     this._dropNav();
     this._prepareNav();
+    // set-piece direction: the burst pools of the effects this level's scripts and the story files
+    // name, before the game's warm-up compiles the scene (no program mid-cutscene); the classes of
+    // the title card and the flash on their way (their DOM is made on first use)
+    const fx = this._effectNames();
+    if (fx.size) primeEffects(g, fx);
+    void this._loadCineKit();
+    // a frozen level: the thaw's door in before a `thaw` line runs (a skipped toll thaws on its frame)
+    if (g.thaw) void frostApi();
+  }
+
+  /**
+   * The effects (`effect <name> …`) the scripts that can run here name: the level's events and
+   * villagers' talk (parsed), the story files' scripts (by their text — they are parsed when they
+   * run).
+   * @returns {Set<string>}
+   */
+  _effectNames() {
+    /** @type {Set<string>} */
+    const out = new Set();
+    const look = (nodes) => {
+      if (nodes) walkNodes(nodes, (n) => {
+        if (n.t === 'cmd' && n.op === 'effect' && typeof n.args?.name === 'string') out.add(n.args.name);
+        // (a `toll` plays the `toll` effect at the bell's mouth)
+        else if (n.t === 'cmd' && n.op === 'toll') out.add('toll');
+      });
+    };
+    for (const le of this.events) look(le.nodes);
+    for (const npc of this.game.npcs ?? []) look(npc.storyTalk);
+    const scripts = this.story?.scripts ?? {};
+    for (const id of Object.keys(scripts)) {
+      const sc = ownValue(scripts, id);
+      if (!sc) continue;
+      for (const l of scriptLines(sc.lines)) {
+        const m = EFFECT_LINE.exec(l);
+        if (m) out.add(m[1]);
+        else if (TOLL_LINE.test(l)) out.add('toll');
+      }
+    }
+    return out;
+  }
+
+  /**
+   * The classes of the title card and the screen flash (src/game/story/storyUI.js
+   * `cineUIClasses`, the story chunk — already in when the runner is), fetched once; null without
+   * a document or a UI root (the Node tests).
+   * @returns {Promise<StoryRunner['_cineKit']>}
+   */
+  _loadCineKit() {
+    if (this._cineKit) return Promise.resolve(this._cineKit);
+    if (typeof document === 'undefined' || !this.game.ui?.root) return Promise.resolve(null);
+    this._cineLoad ??= import('./storyUI.js').then(({ cineUIClasses }) => {
+      this._cineKit = cineUIClasses();
+      return this._cineKit;
+    }, (err) => {
+      console.warn('[Luminati] story: the title card and the flash could not be made:', err);
+      this._cineLoad = null;
+      return null;
+    });
+    return this._cineLoad;
+  }
+
+  /**
+   * The title card and the screen flash on the UI root, made now if their classes are in (the
+   * first `title` / `flash` / big effect of the level's scripts); null while they load and without
+   * a UI (the Node tests).
+   * @returns {StoryRunner['_cine']}
+   */
+  _cineNow() {
+    if (this._cine) return this._cine;
+    const root = this.game.ui?.root;
+    if (!this._cineKit || !root) {
+      void this._loadCineKit();
+      return null;
+    }
+    const { TitleCard, ScreenFlash } = this._cineKit;
+    this._cine = { title: new TitleCard(root), flash: new ScreenFlash(root) };
+    return this._cine;
+  }
+
+  /** `_cineNow`, waiting for the classes if they are still on their way. @returns {Promise<StoryRunner['_cine']>} */
+  async _cineUI() {
+    if (this._cine) return this._cine;
+    await this._loadCineKit();
+    return this._cineNow();
   }
 
   /**
@@ -549,7 +797,15 @@ export class StoryRunner {
     for (const [actor, job] of this.walks) this._endWalk(actor, job, true);
     this.walks.clear();
     this._endUntils();
+    // (the set-piece direction ends with the level, in a cut: the camera's framing, slow motion,
+    // poses, the effects still to come, a flash; behind the travel's fader)
     if (this._cam) this._cameraRestore();
+    if (this.game.rig?.framed) this.game.rig.endFraming();
+    this._endSlowmo();
+    this._endPoses(null);
+    clearEffects(this.game);
+    this._cine?.flash.clear();
+    if (this._cine?.title.active) this._cine.title.skip();
     this.queue = this.queue.filter((q) => q.kind === 'story' || q.kind === 'test');
     // background runs belong to their level (a story file's queued ones go on in the next)
     for (const r of [...this.bgRuns]) this._stopBg(r);
@@ -571,19 +827,24 @@ export class StoryRunner {
   applyPresence({ instant = false } = {}) {
     const g = this.game;
     let npcsChanged = false;
+    // (what a running thaw front has not reached yet keeps its old presence: the thaw's gate —
+    // EVERMERE_CAMPAIGN.md §6.1, staged presence)
+    const present = !instant && g.thaw ? g.thaw.gate(g, this.present) : this.present;
     for (const npc of g.npcs) {
       // (a villager the party holds stays hidden: its member walks with the player)
-      const on = (!npc.storyObj || this.present(npc.storyObj)) && !this.partyHolds(npc);
+      const on = (!npc.storyObj || present(npc.storyObj)) && !this.partyHolds(npc);
       if (on !== npc.present) {
         npc.setPresent(on);
         npcsChanged = true;
       }
     }
+    // the level's frost and states first (EVERMERE_CAMPAIGN.md §7.3: a thaw stages what follows)
+    g.levelStatesChanged?.();
     const { rect, mapChanged } = g.world.applyStory({ instant });
     // critters: an absent group hidden and still, one that comes back at its start points
     g.critters?.applyStory(this.present);
     // combat: absent enemy groups, chests and waystones out of play, present ones back
-    g.combat?.applyPresence(this.present);
+    g.combat?.applyPresence(present, { instant });
     // (the painted maps only when something they show came or went — not a lamp)
     if (mapChanged && !instant) g.repaintLevelMap();
     if (rect) {
@@ -698,15 +959,25 @@ export class StoryRunner {
   update(dt) {
     const g = this.game;
     if (g.mode !== 'play') return;
+    if (this._musicLater.length && this._loaded) this._primeLater();
     this._now += dt;
+    // the story's own clocks run in real time (a slow motion does not stretch a wait, a camera move,
+    // the title card or the skip hold); the world's — walks, poses, effects — in the game's
+    const ts = g.engine?.time?.timeScale;
+    const real = ts > 0 && ts !== 1 ? dt / ts : dt;
     // (background runs stand still while the player is held: walks, waits)
     const bgPaused = this._bgPaused();
     if (this.walks.size) this._updateWalks(dt, bgPaused);
-    if (this.timers.length) this._updateTimers(dt, bgPaused);
+    if (this.timers.length) this._updateTimers(real, bgPaused);
     if (this._untils.length) this._updateUntils();
-    if (this._cam) this._updateCamera(dt);
+    if (this._slow) this._stepSlow(real);
+    if (this._cam) this._updateCamera(real);
+    if (this._poses.size) this._updatePoses(dt);
+    tickEffects(g, dt);
+    const card = this._cine?.title;
+    if (card?.active) card.update(real, g.engine?.input ?? null);
     const run = this.run;
-    if (run?.cutscene && !run.fast) this._updateSkip(dt);
+    if (run?.cutscene && !run.fast) this._updateSkip(real);
     // the clock: a new day at midnight; `time` events (a jump of 12 h or more is the game setting
     // the clock, not time passing — the `time` command counts its own: `_advanceClock`)
     const now = this._clock();
@@ -924,6 +1195,8 @@ export class StoryRunner {
       });
       const i = this.bgRuns.indexOf(run);
       if (i >= 0) this.bgRuns.splice(i, 1);
+      // (its poses end with it: held ones were held until the run's end)
+      this._endPoses(run);
       for (const a of run.actors) if (a.directed && !this.walks.get(a)?.orphan && !this._heldElsewhere(a, null)) a.release();
       if (run.onceKey && !run.stopped) this.state.markDone(run.onceKey);
     }
@@ -953,6 +1226,7 @@ export class StoryRunner {
       t.resolve();
       return false;
     });
+    this._endPoses(run);
   }
 
   /**
@@ -976,13 +1250,18 @@ export class StoryRunner {
     // (an orphan walk: a finished background run's `nowait` walk)
     const job = this.walks.get(actor);
     if (job?.run?.background) this._endWalk(actor, job, false);
+    // (a background run's pose of it ends: the main lane directs it now)
+    const pose = this._poses.get(actor);
+    if (pose?.run.background) this._endPose(actor);
   }
 
   _next() {
+    // (the opening: the run queued first fades in before anything else — it starts on black)
+    const opening = !!this.openingRun();
     const spec = this.queue.shift();
     if (!spec) return;
     if (spec.onceKey && this.state.isDone(spec.onceKey)) return;
-    this._exec(spec, { ownBusy: true });
+    this._exec(spec, { ownBusy: true, opening });
   }
 
   /**
@@ -1037,16 +1316,23 @@ export class StoryRunner {
   /**
    * @param {{ kind: string, key: string, nodes: ScriptNode[], self?: StoryActor|null, onceKey?: string, visits?: number,
    *   visitKey?: string }} spec
-   * @param {{ ownBusy: boolean }} opts ownBusy: the run holds the player itself
+   * @param {{ ownBusy: boolean, opening?: boolean }} opts ownBusy: the run holds the player itself;
+   *   opening: it is the opening (`openingRun`: on black until its first fade)
    */
-  async _exec(spec, { ownBusy }) {
+  async _exec(spec, { ownBusy, opening = false }) {
     const g = this.game;
     /** @type {Run} */
     const run = {
       kind: spec.kind, key: spec.key, nodes: spec.nodes, self: spec.self ?? null, visits: spec.visits ?? 0,
       visitKey: spec.visitKey ?? '', onceKey: spec.onceKey ?? '', steps: 0, fast: false, cutscene: false, calls: 0,
+      onBlack: opening,
     };
     this.run = run;
+    // its music renders from now on (Vanquish's score tracks: seconds of lead before its lines),
+    // kept for the story until a later run with music lines — while the game loads, the opening's
+    // own (it waits on black for them) and the rest after the load
+    const music = this.musicOf(run.nodes);
+    if (music.length) this._primeMusic(music, opening ? this._blackMusic(run.nodes) : []);
     if (ownBusy) g.busy = true;
     g.ui.prompt.hide();
     // a save taken while the run goes on writes the game as it was when the run began (runs are
@@ -1089,12 +1375,24 @@ export class StoryRunner {
       t.resolve();
       return false;
     });
-    if (this._cam) this._cameraRestore();
+    // the set-piece direction given back: the camera eases back to the game's framing (a cut when
+    // skipped), the time runs at its own speed again, the run's poses end, a card still up goes
+    if (this._cam) this._cameraRestore({ ease: run.fast ? 0 : RESTORE_EASE });
+    else if (g.rig?.framed && run.fast) g.rig.endFraming();
+    this._endSlowmo();
+    this._endPoses(run);
+    if (this._cine?.title.active) this._cine.title.skip();
+    // (a held flash the run did not release fades back; off at once when skipped)
+    const held = this._cine?.flash.held ? this._cine.flash : null;
+    if (held && run.fast) held.clear();
+    else held?.flash(held.color, HOLD_RELEASE, 1);
     if (run.cutscene) {
       g.ui.setCutscene?.(false);
       g.ui.setSkipHint?.(false, 0);
     }
-    if (g.ui.fader.opacity > 0 && !g.campaign?.traveling && !this.state.ending) g.ui.fader.fadeIn(0.4);
+    // (the screen stays covered when the run queued next opens on black itself: a travel's arrival
+    // cutscene that fades in — `openingRun`)
+    if (g.ui.fader.opacity > 0 && !g.campaign?.traveling && !this.state.ending && !this.openingRun()) g.ui.fader.fadeIn(0.4);
     for (const npc of g.npcs) if (npc.directed && !this.bgRuns.some((r) => r.actors.has(npc))) npc.release();
     // (party members the run directed go back to the follow)
     for (const m of g.party?.members ?? []) if (m.directed && !this.bgRuns.some((r) => r.actors.has(m))) m.release();
@@ -1321,13 +1619,17 @@ export class StoryRunner {
    * @returns {{ name: string, plate: string, color: string, sheet: HTMLCanvasElement|null, title?: string }|null}
    */
   _speaker(s) {
+    // the speaker `player` in a campaign that names its hero (campaign.json `player.name`, a term:
+    // DRAGON_CAMPAIGN.md §5.1) — with the player's portrait; without a name, as written (as before)
+    const hero = isPlayerName(s) ? this.game.playerName : '';
+    if (hero) return { name: hero, plate: term(hero), color: '', sheet: this._sheetOf(/** @type {any} */ (this.game.player)) };
     const npc = this._npc(s);
     if (npc) return { name: npc.name, plate: this._plateOf(npc), color: npc.def.portraitColor, sheet: this._sheetOf(npc), title: this._titleOf(npc) };
     const actors = this.story?.actors;
     if (actors) {
       const low = s.toLowerCase();
       for (const [id, a] of Object.entries(actors)) {
-        if (id.toLowerCase() === low || a.name.toLowerCase() === low) return { name: a.name, plate: term(a.name), color: a.portraitColor, sheet: this._actorSheet(a.preset) };
+        if (id.toLowerCase() === low || a.name.toLowerCase() === low) return { name: a.name, plate: term(a.name), color: a.portraitColor, sheet: this._actorSheet(a.preset, a.spec) };
       }
     }
     return null;
@@ -1389,21 +1691,24 @@ export class StoryRunner {
    * sheet, made once per preset (a canvas; its texture is never uploaded). null without a document
    * (the Node tests) or a preset.
    * @param {string} preset
+   * @param {Record<string, any>} [spec] the actor's sheet fields over the preset (a villager's look)
    * @returns {HTMLCanvasElement|null}
    */
-  _actorSheet(preset) {
-    if (!preset || typeof document === 'undefined') return null;
-    let c = this._actorSheets.get(preset);
+  _actorSheet(preset, spec) {
+    if ((!preset && !spec) || typeof document === 'undefined') return null;
+    const look = preset || 'villager';
+    const key = spec ? `${look}|${JSON.stringify(spec)}` : look;
+    let c = this._actorSheets.get(key);
     if (c === undefined) {
       c = null;
       try {
-        const sheet = createCharacterSheet(preset);
+        const sheet = createCharacterSheet(spec ? { ...CHARACTER_PRESETS[look], preset: look, ...spec } : look);
         c = sheet.canvas;
         sheet.dispose();
       } catch (err) {
-        console.warn(`[Luminati] story: no portrait for the look "${preset}":`, err);
+        console.warn(`[Luminati] story: no portrait for the look "${look}":`, err);
       }
-      this._actorSheets.set(preset, c);
+      this._actorSheets.set(key, c);
     }
     return c;
   }
@@ -1436,7 +1741,9 @@ export class StoryRunner {
         return sig === 'stop' ? 'stop' : '';
       }
       case 'wait':
-        if (a.who) {
+        // (`wait thaw`: the running front's end — src/game/thaw/Frost.js; at once when none runs)
+        if (a.thaw) await (await frostApi()).whenThawed();
+        else if (a.who) {
           const actor = this._actor(a.who);
           const job = actor ? this.walks.get(actor) : null;
           // (the main run waiting for a villager a background run walks: the main lane takes it —
@@ -1468,7 +1775,62 @@ export class StoryRunner {
         s.version++;
         return '';
       }
-      case 'time': this._advanceClock(a.hour); return '';
+      case 'time': {
+        // `time <h>`: the story's clock (a fixed-hour level's shown hour stays). With seconds the
+        // shown hour glides there too — a fixed-hour level's as well (EVERMERE_CAMPAIGN.md §5.6;
+        // its `states` keep it on arrival) — and the line waits for it. `time` events run once:
+        // a campaign's hour on a fixed-hour level moves at once (`_passTime` below), a running
+        // clock passes them as it glides (the frame's clock check)
+        if (a.seconds === undefined) {
+          this._advanceClock(a.hour);
+          return '';
+        }
+        const secs = run.fast ? 0 : Math.max(0, a.seconds);
+        const from = this._clock();
+        if (g.campaign) g.campaign.setStoryTime(a.hour, { seconds: secs });
+        else if (secs > 0 && typeof g.weather?.setTime === 'function') g.weather.setTime(a.hour, { duration: secs });
+        else g.setTime(a.hour);
+        const to = this._clock();
+        const d = (((to - from) % 24) + 24) % 24;
+        if (d > 0) this._passTime(from, d);
+        this._prevTime = to;
+        if (secs > 0) await this._wait(secs, run);
+        // (the shown hour's end state: at once on a skip, or after a slow motion held the glide back)
+        if (Math.abs(g.lighting.timeOfDay - (((a.hour % 24) + 24) % 24)) > 1e-3) g.setTime(a.hour);
+        return '';
+      }
+      // ---- The Bells of Evermere (EVERMERE_CAMPAIGN.md §5.6, §6.1): `thaw` starts the melt front
+      // (src/game/thaw/Frost.js → the frozen year's runtime, LevelStates.js `runFront`; a skip
+      // finishes it) and does not wait; `toll` swings a bell (World `bells`) and plays its toll —
+      // its sound and its note by the bell's object (`_tollVoice`), a gold ring of sound at its mouth
+      case 'thaw': {
+        const at = a.who !== undefined ? this._place(a.who) : a.x !== undefined ? this._onMapXZ(a.x, a.z) : null;
+        if (a.who !== undefined && !at) throw new Error(`line ${n.line}: "${a.who}" names no place here`);
+        this._trace.push('  [thaw]');
+        const { startThaw } = await frostApi();
+        if (run.stopped) return '';
+        startThaw(g, { at, seconds: a.seconds, wait: (secs) => this._wait(secs, run), run });
+        return '';
+      }
+      case 'toll': {
+        const bell = g.world.bells.get(a.id);
+        this._trace.push(`  [toll: ${a.id}]`);
+        if (!bell) {
+          this._warn(run, `line ${n.line}: "${a.id}" is no bell here (a belfry or a chime as the story stands) — nothing rings`);
+          return '';
+        }
+        if (run.fast) return '';
+        const power = a.strength ?? 1;
+        bell.ring(power);
+        playEffect(g, 'toll', bell.mouth[0], bell.mouth[1], bell.mouth[2], bell.kind === 'chime' ? 0.45 * power : power);
+        // (its note is the audio pack's — in already on a level with bells: the music's and the
+        // layers' — so the sound starts with the swing)
+        const voice = this._tollVoice(a.id, bell, await evAudio());
+        if (run.stopped) return '';
+        this._trace.push(`  [bell: ${voice.sound} ×${+voice.pitch.toFixed(3)}]`);
+        g.audio.playSfx(voice.sound, { volume: Math.min(1, 0.6 + 0.3 * power), pitch: voice.pitch });
+        return '';
+      }
       case 'weather': g.weather.setWeather(a.weather); return '';
       case 'travel':
         if (!g.campaign) throw new Error(`line ${n.line}: "travel" needs a campaign`);
@@ -1504,10 +1866,18 @@ export class StoryRunner {
         g.campaign?.holdSaves();
         // (a blank title: the UI's default — I18N.md §4.8; the subtitle is the campaign's or the
         // level's name, a term)
+        // (the card over the scene, which goes on under it — the last shot turning, the music —;
+        // dismissed, scene and music fade out under the card's fade and the title comes; the
+        // villagers' own cries off it and quiet under it: `_hush`, Npc `_bark`)
+        this._hush();
         await g.ui.endCard?.show({
           title: a.title ? interpolate(loc(n.tk, a.title, 'title'), this.reader) : t('story.ending.default'),
           subtitle: term(g.campaign?.campaign.name ?? g.level.name),
         });
+        if (g.ui.endCard) {
+          g.audio?.stopMusic?.({ fade: ENDING_FADE });
+          await g.ui.fader.fadeOut(ENDING_FADE);
+        }
         g.returnToTitle();
         return 'stop';
       }
@@ -1515,6 +1885,9 @@ export class StoryRunner {
         if (!run.cutscene) {
           run.cutscene = true;
           g.ui.setCutscene?.(true);
+          // (a combat lock-on lets go — its reticle and ring off the scene; Targeting.release)
+          g.combat?.targeting?.release();
+          this._retractRegionBanner();
         }
         return '';
       case 'walk': {
@@ -1573,20 +1946,561 @@ export class StoryRunner {
         return '';
       case 'shake': if (!run.fast) g.rig.shake(a.amount, 0.45); return '';
       case 'fade':
-        if (a.dir === 'out') await g.ui.fader.fadeOut(run.fast ? 0.05 : a.seconds);
+        run.onBlack = false;
+        // (`fade out … white`: to G's white — a travel's fade to black after it crossfades: Fader.js)
+        if (a.dir === 'out') await g.ui.fader.fadeOut(run.fast ? 0.05 : a.seconds, a.white ? FADE_WHITE : undefined);
         else await g.ui.fader.fadeIn(run.fast ? 0.05 : a.seconds);
         return '';
+      // ---- set-piece direction (DRAGON_CAMPAIGN.md §5.5) ----
+      case 'shot': return this._shot(n, run);
+      case 'slowmo': return this._slowmo(n, run);
+      case 'flash': return this._flash(n, run);
+      case 'title': return this._title(n, run);
+      case 'pose': return this._pose(n, run);
+      case 'effect': return this._effect(n, run);
       case 'banner': if (!run.fast) g.ui.banner.show(interpolate(loc(n.tks?.[0], a.title, 'title'), this.reader), interpolate(loc(n.tks?.[1], a.subtitle, 'title'), this.reader), { duration: 3.2 }); return '';
       case 'toast': g.ui.hud.toast(interpolate(loc(n.tk, a.text), this.reader), 2.4); return '';
-      case 'sfx': g.audio.playSfx(a.name, { volume: 0.7 }); return '';
+      case 'sfx': this._sfx(a.name, 0.7, a); return '';
       case 'music':
         if (a.track === 'off') g.audio.stopMusic();
         else if (a.track === 'on') g.setMusic(true);
-        else g.audio.startMusic({ track: a.track, fade: 2 });
+        else {
+          // (the opening on black waits for its music's renders: the music starts with the line,
+          // before the scene fades in — AudioSystem `startMusic` would otherwise wait for them)
+          if (run.onBlack && !run.fast) await this._musicRendered(a.track);
+          g.audio.startMusic({ track: a.track, fade: 2 });
+        }
         return '';
       default:
         throw new Error(`line ${n.line}: "${n.op}" cannot run here`);
     }
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Set-piece direction (DRAGON_CAMPAIGN.md §5.5, §6.10; docs/specs/STORY_SCRIPT.md): the commands.
+  // Each takes the parsed node (`n.args` as StoryScript.js `commandArgs` reads it) and the run,
+  // honours `run.fast` (a skipped cutscene reaches the same end state) and returns '' (or throws a
+  // `line <n>: …` error that stops the script, as `camera` does).
+  // ---------------------------------------------------------------------------------------------
+
+  /**
+   * `shot …` — args `{ reset: true, seconds }` or `{ reset: false, seconds, who?, x?, z?, yaw?,
+   * pitch?, dist?, fov?, lift?, orbit?, wait? }` (a word left out is absent and keeps what the
+   * camera has; numbers clamped to `SHOT_LIMITS`). `on` looks at an actor (followed) or a place as
+   * `camera` does; the framing words move the rig (CameraRig `setFraming`, the same seconds, a
+   * smooth ease); `orbit` turns the yaw on and on. A move with a length waits until the camera is
+   * there (both the look and the framing) unless `nowait` (`wait: false`); 0 is a cut — the focus
+   * too. `shot reset [s]` is `camera reset`: the look back on the player and the framing back to
+   * the game's, then the camera is the game's again. An unknown target stops the script before
+   * anything moves.
+   * @param {Extract<ScriptNode, { t: 'cmd' }>} n
+   * @param {Run} run
+   * @returns {Promise<''>}
+   */
+  async _shot(n, run) {
+    const a = n.args;
+    const rig = this.game.rig;
+    const secs = run.fast ? 0 : Math.max(0, Number(a.seconds) || 0);
+    if (a.reset) {
+      // (back at once: the depth of field in focus at once too)
+      if (secs === 0) this.focusCut = true;
+      await this._cameraReset(secs);
+      return '';
+    }
+    /** @type {CamTarget|null} */
+    let target = null;
+    if (a.who !== undefined || a.x !== undefined) {
+      target = a.who !== undefined ? this._placeTarget(a.who) : this._onMapXZ(a.x, a.z);
+      if (!target) throw new Error(`line ${n.line}: "${a.who}" names nothing to look at here`);
+    }
+    this._camSession();
+    /** @type {Promise<void>[]} */
+    const moves = [];
+    if (target) moves.push(this._cameraTo(target, secs, { chest: true }));
+    /** @type {import('../../engine/core/CameraRig.js').Framing} */
+    const framing = {};
+    for (const [word, field] of SHOT_FRAMING) if (typeof a[word] === 'number') framing[field] = a[word];
+    if (Object.keys(framing).length) moves.push(rig.setFraming(framing, secs));
+    if (typeof a.orbit === 'number') rig.orbit(a.orbit);
+    // a cut is a cut: the look there this frame as well — and the depth of field in focus on the
+    // frame drawn next (Game's render: `focusCut`), not easing in from the shot before
+    if (secs === 0 && target) rig.snap();
+    if (secs === 0 && moves.length) this.focusCut = true;
+    if (secs > 0 && a.wait !== false) await Promise.all(moves);
+    return '';
+  }
+
+  /**
+   * `slowmo <scale> [seconds]` — args `{ scale: 0.1–1, seconds }`: the whole game's time scale
+   * (the engine's: combat, walks, villagers, particles, the clock) eased to `scale` over the seconds
+   * of real time (0: at once). Never waited for. The scale the game had comes back at the end of
+   * the run (and on a travel); `slowmo 1` eases back sooner. The camera's framing moves keep real
+   * time meanwhile (CameraRig `framingRate`).
+   * @param {Extract<ScriptNode, { t: 'cmd' }>} n
+   * @param {Run} run
+   * @returns {''}
+   */
+  _slowmo(n, run) {
+    const time = this.game.engine?.time;
+    if (!time) return '';
+    const now = time.timeScale > 0 ? time.timeScale : 1;
+    const s = (this._slow ??= { base: now, from: now, to: now, t: 0, dur: 0 });
+    s.from = now;
+    s.to = Math.min(1, Math.max(0.1, Number(n.args.scale) || 1));
+    s.t = 0;
+    s.dur = run.fast ? 0 : Math.max(0, Number(n.args.seconds) || 0);
+    this._stepSlow(0);
+    return '';
+  }
+
+  /** Slow motion's easing (real seconds): the engine's time scale; done back at its base: over. @param {number} real */
+  _stepSlow(real) {
+    const s = this._slow;
+    if (!s) return;
+    s.t = Math.min(s.dur, s.t + Math.max(0, real));
+    const k = s.dur > 0 ? s.t / s.dur : 1;
+    this._setTimeScale(s.from + (s.to - s.from) * ((1 - Math.cos(Math.PI * k)) / 2));
+    if (k >= 1 && Math.abs(s.to - s.base) < 1e-6) this._endSlowmo();
+  }
+
+  /** The engine's time scale, the camera's framing kept in real time. @param {number} v */
+  _setTimeScale(v) {
+    const g = this.game;
+    if (!g.engine?.time) return;
+    g.engine.time.timeScale = v;
+    if (g.rig) g.rig.framingRate = v > 0 ? 1 / v : 1;
+  }
+
+  /** Slow motion over: the time scale it found, the framing at its own pace. */
+  _endSlowmo() {
+    const s = this._slow;
+    if (!s) return;
+    this._slow = null;
+    this._setTimeScale(s.base);
+    if (this.game.rig) this.game.rig.framingRate = 1;
+  }
+
+  /**
+   * `flash [white|gold|red] [seconds] [hold]` — args `{ color, seconds, hold? }`: a full-screen
+   * flash in G's palette (ScreenFlash) that fades back over the seconds; with `hold` the colour
+   * comes in over them (at once without) and stays — a memory over white, under the dialog — until
+   * the next `flash` fades it back from where it stands (the release), else the end of the run does
+   * (`HOLD_RELEASE`); a skip takes it off. Never waited for (a hold waits for the story UI's classes
+   * if they are still on their way: it must not be lost); skipping shows none.
+   * @param {Extract<ScriptNode, { t: 'cmd' }>} n
+   * @param {Run} run
+   * @returns {Promise<''>}
+   */
+  async _flash(n, run) {
+    if (run.fast) return '';
+    if (n.args.hold) {
+      const c = await this._cineUI();
+      if (!run.fast && !run.stopped) c?.flash.hold(n.args.color, n.args.seconds, 1);
+    } else this._cineNow()?.flash.flash(n.args.color, n.args.seconds, 1);
+    return '';
+  }
+
+  /**
+   * A big effect's faint glare (Effects.js): a full-screen flash, a colour of G's palette that
+   * fades back over `seconds` — none while a `flash … hold` is up (a glare never takes a memory's
+   * white away). Nothing before the story's UI is in (or without one: the Node tests).
+   * @param {string} color 'white' | 'gold' | 'red'
+   * @param {number} [seconds]
+   * @param {number} [strength] the peak, 0–1
+   */
+  screenFlash(color, seconds = 0.35, strength = 1) {
+    const f = this._cineNow()?.flash;
+    if (f && !f.held) f.flash(color, seconds, strength);
+  }
+
+  /**
+   * `title <text> [| subtitle]` — args `{ title, subtitle }`, keys `n.tks` (the line's tag and
+   * `<tag>.2`, as a banner's): the cinematic title card (TitleCard: in, held, out — about 4.5 s),
+   * translated at display; the run waits until it is gone. A `confirm` press after its guard ends
+   * it sooner, a skipped cutscene takes it off (and a skipped run shows none). Without the card (no
+   * UI: tests) the run waits the card's time.
+   * @param {Extract<ScriptNode, { t: 'cmd' }>} n
+   * @param {Run} run
+   * @returns {Promise<''>}
+   */
+  async _title(n, run) {
+    const a = n.args;
+    this._trace.push(`  [title: ${a.title}${a.subtitle ? ` | ${a.subtitle}` : ''}]`);
+    if (run.fast) return '';
+    const title = interpolate(loc(n.tks?.[0], a.title, 'title'), this.reader);
+    const sub = a.subtitle ? interpolate(loc(n.tks?.[1], a.subtitle, 'title'), this.reader) : '';
+    const ui = await this._cineUI();
+    if (run.fast || run.stopped) return '';
+    this.cardShownAt = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    // (the villagers' own cries off the card and quiet under it: `cardUp`, Npc `_bark`)
+    this._hush();
+    if (ui) await ui.title.show(title, sub);
+    else await this._wait(TITLE_SECONDS, run);
+    return '';
+  }
+
+  /**
+   * A title card is up (`title`): the villagers keep their own barks to themselves meanwhile (Npc
+   * `_bark`, as under a dialog window; the end card likewise). The story's `bark` lines still show.
+   */
+  get cardUp() {
+    return !!this._cine?.title.active;
+  }
+
+  /**
+   * A card comes up (`title`, `ending`): every villager's own bark still over its head pops out
+   * (Npc `hush`) — a cry from just before the card is not left on it.
+   */
+  _hush() {
+    const emotes = this.game.ui.emotes;
+    if (emotes) for (const npc of this.game.npcs ?? []) npc.hush?.(emotes);
+  }
+
+  /**
+   * A cutscene begins (`cutscene`): an area banner raised a moment ago (`REGION_BANNER_RECENT` s:
+   * the step into the region was the step that started the scene — Game `_updateRegion` records
+   * it as `_regionBanner`) is taken down at once (no fade-out over the first shot) and counted as
+   * not shown, so it comes again after the run if the player is still in the region; never over
+   * the scene's first shot.
+   */
+  _retractRegionBanner() {
+    const g = this.game;
+    const b = g._regionBanner;
+    if (!b) return;
+    g._regionBanner = null;
+    const banner = g.ui.banner;
+    if (g.engine.time.elapsed - b.at > REGION_BANNER_RECENT || !banner.visible || banner._titleText !== b.title) return;
+    banner.hide(true);
+    g._bannersShown.delete(b.name);
+  }
+
+  /**
+   * `pose <who> <pose> [seconds]` — args `{ who, pose: POSE_NAMES, seconds }`: the actor (the
+   * player, a party member, a villager) plays the pose (`POSE_PLAYS`: its sheet's frames, re-applied
+   * every frame over what its own update shows) for the seconds of game time, or — 0, the default —
+   * held until `pose <who> none`, a walk of it or the end of the run; never waited for. It stops the
+   * actor's walk, and directs a villager or a member (its behaviour or the follow waits) like
+   * `face`. A sheet without the pose's frames — a villager without the festival sheet, the player
+   * or a member on its festival sheet (a level without combat) asked to `ready` / `cast` — plays
+   * nothing (a warning, once per look and pose); an actor who is not here, a warning. A timed pose in a skipped cutscene is over before it shows.
+   * @param {Extract<ScriptNode, { t: 'cmd' }>} n
+   * @param {Run} run
+   * @returns {''}
+   */
+  _pose(n, run) {
+    const a = n.args;
+    const g = this.game;
+    const actor = this._actor(a.who);
+    if (!actor?.sprite) {
+      this._warn(run, `line ${n.line}: "${a.who}" is no villager, party member or "player" here — no pose`);
+      return '';
+    }
+    if (actor !== g.player) this._takeActor(actor, run);
+    const walking = this.walks.get(actor);
+    if (walking) this._endWalk(actor, walking, false);
+    this._endPose(actor);
+    this._trace.push(`  [pose: ${a.who} ${a.pose}]`);
+    if (a.pose === 'none' || (run.fast && a.seconds > 0)) return '';
+    const plan = this._posePlan(actor, a.pose);
+    if (!plan) {
+      const look = actor === g.player ? 'the player' : 'record' in actor ? 'a party member' : 'a villager';
+      const key = `${look}:${actor.sprite.sheet?.name ?? ''}:${a.pose}`;
+      if (!this._poseWarned.has(key)) {
+        this._poseWarned.add(key);
+        this._warn(run, `line ${n.line}: "${a.who}" has no "${a.pose}" pose on this level (${look === 'a villager' ? 'villagers pose on the festival sheet' : 'the player and party members pose on their combat sheet, on a level without enemies on the festival sheet: no ready / cast'}) — it stands as it is`);
+      }
+      return '';
+    }
+    if (actor !== g.player) actor.direct?.();
+    const job = { name: a.pose, plan, t: 0, left: a.seconds > 0 ? a.seconds : Infinity, run };
+    this._poses.set(actor, job);
+    this._applyPose(actor, job);
+    return '';
+  }
+
+  /**
+   * How an actor's sheet plays a pose (`POSE_PLAYS`: the first alternative it has the frames for),
+   * or null.
+   * @param {any} actor
+   * @param {string} pose
+   * @returns {{ anim?: string, cols?: number[], fps: number, loop: boolean }|null}
+   */
+  _posePlan(actor, pose) {
+    const sheet = /** @type {{ poses?: Record<string, number>, animations?: Record<string, { frames: { col: number }[], fps?: number, loop?: boolean }> }|undefined} */ (actor.sprite?.sheet);
+    if (!sheet) return null;
+    const poses = sheet.poses ?? null;
+    const anims = sheet.animations ?? {};
+    for (const alt of ownValue(POSE_PLAYS, pose) ?? []) {
+      if ('anim' in alt) {
+        const an = Object.hasOwn(anims, `${alt.anim}_down`) ? anims[`${alt.anim}_down`] : null;
+        if (an?.frames?.length) return { anim: alt.anim, fps: an.fps > 0 ? an.fps : 6, loop: an.loop !== false };
+      } else if (poses && alt.cols.every((c) => Object.hasOwn(poses, c))) {
+        return { cols: alt.cols.map((c) => poses[c]), fps: alt.fps ?? 4, loop: !!alt.loop };
+      }
+    }
+    return null;
+  }
+
+  /** Every frame: the poses' frames over what the actors' own updates showed; timed ones end. @param {number} dt game seconds */
+  _updatePoses(dt) {
+    for (const [actor, job] of this._poses) {
+      if (!actor.sprite) {
+        this._poses.delete(actor);
+        continue;
+      }
+      job.t += dt;
+      if (job.left !== Infinity) {
+        job.left -= dt;
+        if (job.left <= 0) {
+          this._endPose(actor);
+          continue;
+        }
+      }
+      this._applyPose(actor, job);
+    }
+  }
+
+  /**
+   * Show the pose's frame now, in the row of the actor's facing (`setFrame`: the sprite plays
+   * nothing of its own until the pose ends).
+   * @param {any} actor
+   * @param {{ plan: { anim?: string, cols?: number[], fps: number, loop: boolean }, t: number }} job
+   */
+  _applyPose(actor, job) {
+    const s = actor.sprite;
+    const p = job.plan;
+    const dir = DIRECTIONS.includes(s.direction) ? s.direction : 'down';
+    let row = Math.max(0, DIRECTIONS.indexOf(dir));
+    /** @type {number[]} */
+    let cols = p.cols ?? [];
+    if (p.anim) {
+      const anims = s.sheet.animations;
+      const an = Object.hasOwn(anims, `${p.anim}_${dir}`) ? anims[`${p.anim}_${dir}`] : anims[`${p.anim}_down`];
+      cols = an.frames.map((f) => f.col);
+      row = an.frames[0]?.row ?? row;
+    }
+    if (!cols.length) return;
+    const i = Math.floor(job.t * p.fps);
+    const col = cols[p.loop ? i % cols.length : Math.min(cols.length - 1, i)];
+    s.direction = dir;
+    s.setFrame(col, row);
+  }
+
+  /** An actor's pose ends (`none`, a walk, its time, its run's end): a villager or a member stands idle again. @param {any} actor */
+  _endPose(actor) {
+    if (!this._poses.delete(actor)) return;
+    if (actor !== this.game.player) actor.sprite?.play?.('idle', { restart: true });
+  }
+
+  /** The poses of a run end (null: every pose — the level goes). @param {Run|null} run */
+  _endPoses(run) {
+    for (const [actor, job] of [...this._poses]) if (!run || job.run === run) this._endPose(actor);
+  }
+
+  /**
+   * `effect <name> <who|place|x z> [scale]` — args `{ name: EFFECT_NAMES, who? | x?, z?, scale }`:
+   * the named effect there, on the ground (Effects.js `play`; its later layers in game time), never
+   * waited for, nobody hurt. A place that is not here stops the script (as `camera`'s). Skipping
+   * plays nothing.
+   * @param {Extract<ScriptNode, { t: 'cmd' }>} n
+   * @param {Run} run
+   * @returns {''}
+   */
+  _effect(n, run) {
+    const a = n.args;
+    const at = a.who !== undefined ? this._place(a.who) : this._onMapXZ(a.x, a.z);
+    if (!at) throw new Error(`line ${n.line}: "${a.who}" names no place here`);
+    this._trace.push(`  [effect: ${a.name}]`);
+    if (run.fast) return '';
+    const [x, z] = this._onMap(at.x, at.z);
+    playEffect(this.game, a.name, x, this.game.tileMap.getHeight(x, z), z, a.scale);
+    return '';
+  }
+
+  /**
+   * The run queued first opens on black: an `event` or a story file's event whose script's first
+   * `fade` — at its top, through the scripts it `call`s there, before any block (`if`, `loop`,
+   * `once`, `cycle` …, a `choice`) or a `travel` / `ending` / `rest` / `shop` / `builtin` / `stop`
+   * — is a `fade in` (everything before it happens on a black screen). Game.enterGameplay holds the
+   * screen black for it from the first frame — no frame of play, no level banner — and leaves the
+   * level's music to the script when it starts some before its fade in (`music`; `tracks` the
+   * tracks those lines name, in order: the run waits for their renders there). null when it does
+   * not.
+   * @returns {{ music: boolean, tracks: string[] }|null}
+   */
+  openingRun() {
+    const spec = this.queue[0];
+    if (!spec || (spec.kind !== 'event' && spec.kind !== 'story')) return null;
+    const seen = { music: false, tracks: [] };
+    return this._fadesInFirst(spec.nodes, seen, 0) === 'in' ? seen : null;
+  }
+
+  /**
+   * The music to render ahead when a level is built (Game._buildLevel, kept for the story): the
+   * tracks the opening of this level's arrival starts before it fades in (the `arrive` event
+   * `onArrive` would queue first, as `openingRun` reads it) — its lead is the build's rest and the
+   * title —, and those of a run still going on (a script that travels on). Reads, queues nothing.
+   * @returns {string[]}
+   */
+  openingMusic() {
+    const out = new Set(this.run ? this.musicOf(this.run.nodes) : []);
+    for (const t of this._arrivalMusic()) out.add(t);
+    return [...out];
+  }
+
+  /** The tracks the opening of this level's arrival starts on black (`openingMusic`'s own: none without one). */
+  _arrivalMusic() {
+    const first = this._arrivalFirst();
+    return first ? this._blackMusic(first) : [];
+  }
+
+  /**
+   * The tracks a script's `music` lines start before its first `fade in` at its top (through the
+   * scripts it `call`s there) — an opening's, played on black; none when it does not fade in first.
+   * @param {ScriptNode[]} nodes
+   * @returns {string[]}
+   */
+  _blackMusic(nodes) {
+    const seen = { music: false, tracks: [] };
+    return this._fadesInFirst(nodes, seen, 0) === 'in' ? seen.tracks : [];
+  }
+
+  /**
+   * Render ahead the music `openingMusic` names and keep it for the story instead of what it kept
+   * (Game._buildLevel, once the level is attached: a level's arrival) — the arrival's opening's
+   * tracks at once, a run's going on after the load.
+   */
+  primeMusicAhead() {
+    this._primeMusic(this.openingMusic(), this._arrivalMusic());
+  }
+
+  /**
+   * Keep `tracks` for the story (AudioSystem `retainMusic`: what it kept before is released) and
+   * render them (`primeMusic`; at once for a track that renders nothing) — while the game loads
+   * (or a travel builds the next level: `_loading`) only those in `first`, the others on the first
+   * frame of play after it (`_musicLater`; a later call replaces them, as it replaces what is kept).
+   * A track left for later that a `music` line starts meanwhile renders then anyway (AudioSystem
+   * `startMusic` waits for it).
+   * @param {string[]} tracks
+   * @param {readonly string[]} [first]
+   */
+  _primeMusic(tracks, first = tracks) {
+    const audio = this.game.audio;
+    audio.retainMusic('story', tracks);
+    this._musicLater = this._loading() ? tracks.filter((t) => !first.includes(t)) : [];
+    for (const track of tracks) if (!this._musicLater.includes(track)) audio.primeMusic(track);
+  }
+
+  /** Is the game loading — its first load, or a travel building the next level? */
+  _loading() {
+    return !this._loaded || this.game.mode === 'travel';
+  }
+
+  /** Render the tracks left for after the load (`_primeMusic`). */
+  _primeLater() {
+    const later = this._musicLater;
+    this._musicLater = [];
+    for (const track of later) this.game.audio.primeMusic(track);
+  }
+
+  /**
+   * The script of the `arrive` event the arrival would queue first (`onArrive`: the level's events,
+   * then the story files'; one that is not there, whose guard fails, done once already or running in
+   * the background is passed over), or null.
+   * @returns {ScriptNode[]|null}
+   */
+  _arrivalFirst() {
+    for (const le of this.events) {
+      const o = le.obj;
+      if (o.on !== 'arrive' || o.background === true || !this.present(o) || !this._eventGuard(le)) continue;
+      if (o.once && this.state.isDone(le.key)) continue;
+      return le.nodes;
+    }
+    for (const ge of this.globalEvents) {
+      const d = ge.def;
+      if (d.on !== 'arrive' || (d.level && d.level !== this.levelId) || d.background === true) continue;
+      if ((d.once && this.state.isDone(`story.${d.id}`)) || (d.if && !this.test(d.if))) continue;
+      const sc = this._script(d.run);
+      if (sc) return sc.nodes;
+    }
+    return null;
+  }
+
+  /**
+   * The tracks a script's `music` lines start (in its blocks and the scripts it `call`s; not `off`
+   * / `on`), in order — what a run's start renders ahead (`_exec`).
+   * @param {ScriptNode[]} nodes
+   * @returns {string[]}
+   */
+  musicOf(nodes) {
+    /** @type {Set<string>} */
+    const out = new Set();
+    const visit = (list, depth) => walkNodes(list, (n) => {
+      if (n.t !== 'cmd') return;
+      if (n.op === 'music') {
+        const track = n.args?.track;
+        if (typeof track === 'string' && track !== 'off' && track !== 'on') out.add(track);
+      } else if (n.op === 'call' && depth < MAX_CALLS) {
+        const sc = this._script(n.args?.script);
+        if (sc) visit(sc.nodes, depth + 1);
+      }
+    });
+    visit(nodes, 0);
+    return [...out];
+  }
+
+  /**
+   * Resolves when a track's renders are done (AudioSystem `primeMusic`; at once for a track that
+   * renders nothing), or after MUSIC_WAIT_MAX seconds.
+   * @param {string} track
+   * @returns {Promise<void>}
+   */
+  _musicRendered(track) {
+    return new Promise((resolve) => {
+      const timer = setTimeout(resolve, MUSIC_WAIT_MAX * 1000);
+      Promise.resolve(this.game.audio.primeMusic(track)).then(() => {
+        clearTimeout(timer);
+        resolve();
+      }, () => {
+        clearTimeout(timer);
+        resolve();
+      });
+    });
+  }
+
+  /**
+   * The first `fade` of a script's top: 'in' or 'out'; 'stop' at a block or a scene change first
+   * (or a call that cannot be followed); '' when it ends without one. `seen.music` notes a `music`
+   * line before it, `seen.tracks` the tracks such lines start.
+   * @param {ScriptNode[]} nodes
+   * @param {{ music: boolean, tracks: string[] }} seen
+   * @param {number} depth
+   * @returns {''|'in'|'out'|'stop'}
+   */
+  _fadesInFirst(nodes, seen, depth) {
+    for (const n of nodes) {
+      if (n.t === 'say') continue;
+      if (n.t !== 'cmd') return 'stop';
+      switch (n.op) {
+        case 'fade': return n.args.dir === 'in' ? 'in' : 'out';
+        case 'music': {
+          seen.music = true;
+          const track = n.args?.track;
+          if (typeof track === 'string' && track !== 'off' && track !== 'on' && !seen.tracks.includes(track)) seen.tracks.push(track);
+          break;
+        }
+        case 'call': {
+          const sc = depth < 4 ? this._script(n.args.script) : null;
+          if (!sc) return 'stop';
+          const r = this._fadesInFirst(sc.nodes, seen, depth + 1);
+          if (r) return r;
+          break;
+        }
+        case 'travel': case 'ending': case 'rest': case 'shop': case 'builtin': case 'stop': return 'stop';
+        default: break;
+      }
+    }
+    return '';
   }
 
   /**
@@ -1604,7 +2518,7 @@ export class StoryRunner {
         return g.ui.dialog.open(o);
       },
       toast: (t) => g.ui.hud.toast(t, 2.4),
-      sfx: (name) => g.audio.playSfx(name, { volume: 0.7 }),
+      sfx: (name) => this._sfx(name, 0.7),
       visits: run.visits,
       game: g,
       npc,
@@ -1631,7 +2545,51 @@ export class StoryRunner {
     const key = moved > 0 ? (count > 1 ? 'story.item.receivedCount' : 'story.item.received') : count > 1 ? 'story.item.givenCount' : 'story.item.given';
     // (the name looked up only when the toast shows it: a skipped cutscene's records no miss)
     if (!run.fast) g.ui.hud.toast(t(key, { item: term(this.itemName(id)), n: count }), 2.2, { kind: 'item' });
-    if (moved > 0) g.audio.playSfx('chime', { volume: 0.5 });
+    if (moved > 0) this._sfx('chime', 0.5);
+  }
+
+  /**
+   * A story sound: the same name asked again within 50 ms (a give and a quest line in one beat, two
+   * `sfx` lines) plays once. `sfx … pitch <semitones> pan <side>` plays it higher or lower and from
+   * a side (the Frost Gate's far Season Bells: each on its note, from its road).
+   * @param {string} name
+   * @param {number} volume
+   * @param {{ pitch?: number, pan?: number }} [at] `pitch` in semitones, `pan` −1 left … 1 right
+   */
+  _sfx(name, volume, at = {}) {
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (this._lastSfx.name === name && now - this._lastSfx.at < 50) return;
+    this._lastSfx = { name, at: now };
+    /** @type {{ volume: number, pitch?: number, pan?: number }} */
+    const o = { volume };
+    if (at.pitch !== undefined) o.pitch = 2 ** (at.pitch / 12);
+    if (at.pan !== undefined) o.pan = at.pan;
+    this.game.audio.playSfx(/** @type {any} */ (name), o);
+  }
+
+  /**
+   * A bell's toll (`toll`; EVERMERE_CAMPAIGN.md §5.6, §7.2), by the bell's object in the level: its
+   * sound by the bell's own metal — a belfry's `bell: 'black'` the Hush Bell's `bellTollBlack`,
+   * else the bronze `bellToll` (the bell blank's too) —, a wayside chime's `waysideChime`; its note
+   * the audio pack's (a playback ratio): a belfry on its kind's note of the motif (`BELL_PITCH`: the
+   * shrine's A, the lighthouse's F♯, the abbey's B, the town's, the citadel's and the Hush Bell's
+   * D), the bell blank on D, a chime on its place among the level's chimes in the objects' order
+   * (`CHIME_PITCH`: A, F♯, B — the Blossomwood lists them in the song's order, Wake, Turn, Gold).
+   * @param {string} id the bell's object id
+   * @param {import('../../engine/world/Props.js').Bell} bell
+   * @param {{ BELL_PITCH: Readonly<Record<string, number>>, CHIME_PITCH: readonly number[] }} ev the audio pack
+   * @returns {{ sound: 'bellToll' | 'bellTollBlack' | 'waysideChime', pitch: number }}
+   */
+  _tollVoice(id, bell, ev) {
+    const objs = this.game.level.objects;
+    if (bell.kind === 'chime') {
+      const chimes = objs.filter((o) => o.type === 'monument' && /** @type {any} */ (o).opts?.kind === 'chime');
+      const k = Math.max(0, chimes.findIndex((o) => o.id === id));
+      return { sound: 'waysideChime', pitch: ev.CHIME_PITCH[k % ev.CHIME_PITCH.length] };
+    }
+    const obj = /** @type {any} */ (objs.find((o) => o.id === id));
+    const black = obj?.type === 'belfry' && obj.opts?.bell === 'black';
+    return { sound: black ? 'bellTollBlack' : 'bellToll', pitch: ownValue(ev.BELL_PITCH, bell.kind) ?? 1 };
   }
 
   /**
@@ -1666,7 +2624,7 @@ export class StoryRunner {
     if (!what) return;
     const title = term(this.questTitle(a.id));
     this.game.ui.hud.toast(t(`story.quest.${what}`, { title }), 2.8, { kind: 'quest' });
-    this.game.audio.playSfx(what === 'fail' ? 'cancel' : 'chime', { volume: 0.55 });
+    this._sfx(what === 'fail' ? 'cancel' : 'chime', 0.55);
   }
 
   /**
@@ -1881,17 +2839,53 @@ export class StoryRunner {
     return null;
   }
 
-  /** What the camera looks at: an actor (followed) or a place. @param {string} s */
+  /**
+   * What the camera looks at: an actor (followed); an enemy group of the level by its id (its live
+   * boss followed, else its first living foe — the next when it falls; a group with none alive: its
+   * home); or a place.
+   * @param {string} s
+   * @returns {CamTarget|null}
+   */
   _placeTarget(s) {
     const actor = this._actor(s);
     if (actor) return { object: actor.sprite };
+    const foe = this._groupFoe(s);
+    if (foe) return { object: foe.sprite, group: s, foe };
     return this._place(s);
+  }
+
+  /**
+   * An enemy group's foe the camera follows: its boss while alive, else its first living foe (the
+   * combat's order) — of those in play: a foe out of it (its sprite hidden: a pooled add not
+   * spawned, a group the story has away) is nothing to look at; with none of the group alive, its
+   * fallen boss while the body is still seen (not faded out: a death scene's `shot on <boss group>`
+   * follows the body wherever the fight left it — the boss's pooled adds stay alive, hidden); null
+   * without combat or with nothing of the group to look at.
+   * @param {string} id the group's id (its `enemy` object's)
+   */
+  _groupFoe(id) {
+    const list = this.game.combat?.enemies;
+    if (!list || !id) return null;
+    let first = null;
+    let fallen = null;
+    for (const e of list) {
+      if (e.groupId !== id || !e.sprite.visible) continue;
+      if (!e.alive) {
+        if (e.boss && (e.sprite.opacity ?? 1) > 0) fallen ??= e;
+        continue;
+      }
+      if (e.boss) return e;
+      first ??= e;
+    }
+    return first ?? fallen;
   }
 
   _faceDir(actor, dir) {
     const v = ownValue(DIRS, dir);
     if (!v) return;
     if (actor === this.game.player) this.game.player.faceTowards(actor.position.x + v[0], actor.position.z + v[1]);
+    // (a villager keeps a world facing: its row follows the camera — Npc.faceWorld)
+    else if (typeof actor.faceWorld === 'function') actor.faceWorld(v[0], v[1]);
     else actor.sprite.setDirection(dir);
   }
 
@@ -1909,6 +2903,7 @@ export class StoryRunner {
 
   _faceTo(actor, x, z) {
     if (actor === this.game.player) this.game.player.faceTowards(x, z);
+    else if (typeof actor.faceWorld === 'function') actor.faceWorld(x - actor.position.x, z - actor.position.z);
     else actor.sprite.faceVector(x - actor.position.x, z - actor.position.z);
   }
 
@@ -2064,6 +3059,8 @@ export class StoryRunner {
     const prev = this.walks.get(actor);
     if (prev?.run?.background && prev.run !== run && !prev.orphan) this._stopBg(prev.run);
     else if (prev) this._endWalk(actor, prev, false);
+    // (a walk ends the actor's pose)
+    this._endPose(actor);
     if (run.fast) {
       this._teleport(actor, x, z);
       return Promise.resolve();
@@ -2193,7 +3190,14 @@ export class StoryRunner {
       return false;
     });
     for (const [actor, job] of this.walks) if (!job.run?.background) this._endWalk(actor, job, true);
+    // (the camera where its moves go, slow motion where it eases to, the title card off, the
+    // effects still to come dropped and those playing cut — a skipped `effect fireball` never lands)
     if (this._cam) this._cam.t = this._cam.dur;
+    g.rig?.completeFraming?.();
+    if (this._slow) this._slow.t = this._slow.dur;
+    if (this._cine?.title.active) this._cine.title.skip();
+    if (this._cine?.flash.held) this._cine.flash.clear();
+    clearEffects(g);
     if (g.ui.dialog.isOpen && !g.ui.dialog.isChoosing) g.ui.dialog.close();
     return true;
   }
@@ -2202,66 +3206,110 @@ export class StoryRunner {
   // The director's camera
   // ---------------------------------------------------------------------------------------------
 
-  /** Is the camera the story's (Game.update skips its play camera; DOF focuses on what it looks at)? */
+  /**
+   * Is the camera the story's (`camera`, `shot` — Game.update skips its play camera; DOF focuses on
+   * what it looks at: the rig's look-at point)?
+   */
   get ownsCamera() {
     return !!this._cam;
   }
 
   /**
-   * Look at a place or follow an object over `seconds` (the camera keeps it until `camera reset`
-   * or the end of the run).
-   * @param {{ x?: number, z?: number, object?: THREE.Object3D }} target
-   * @param {number} seconds
+   * The story takes the camera (the first `camera` or `shot` of a run): no look-ahead, the focus
+   * free over the whole level (4 u round it); what the rig had is kept for `_cameraRestore`.
    */
-  _cameraTo(target, seconds) {
+  _camSession() {
+    if (this._cam) return this._cam;
     const g = this.game;
     const rig = g.rig;
-    if (!this._cam) {
+    this._cam = {
+      proxy: null, from: new THREE.Vector3(), to: null, t: 0, dur: 0, resetting: false, resolve: null,
+      saved: { lookAhead: rig.lookAhead, bounds: { ...rig.bounds } }, up: 0.9,
+    };
+    rig.lookAhead = 0;
+    const W = g.level.width;
+    const D = g.level.depth;
+    rig.bounds = { minX: -4, maxX: W + 4, minZ: -4, maxZ: D + 4 };
+    return this._cam;
+  }
+
+  /**
+   * Look at a place or follow an object over `seconds` (the camera keeps it until `camera reset`
+   * or the end of the run): a look target (a proxy the rig and the shadow frustum follow) eased
+   * there.
+   * `shot` looks at an actor's chest (the rig's own `targetOffsetY` over its feet: `chest`) and
+   * takes the look over where the camera looks now; `camera` looks 0.9 u higher, as it always has.
+   * @param {CamTarget} target
+   * @param {number} seconds
+   * @param {{ chest?: boolean }} [opts]
+   * @returns {Promise<void>}
+   */
+  _cameraTo(target, seconds, { chest = false } = {}) {
+    const g = this.game;
+    const rig = g.rig;
+    const c = this._camSession();
+    if (!c.proxy) {
       const proxy = new THREE.Object3D();
       proxy.position.copy(rig.focusPoint);
-      this._cam = {
-        proxy, from: new THREE.Vector3(), to: null, t: 0, dur: 0, resetting: false, resolve: null,
-        saved: { lookAhead: rig.lookAhead, bounds: { ...rig.bounds } },
-      };
-      rig.lookAhead = 0;
-      const W = g.level.width;
-      const D = g.level.depth;
-      rig.bounds = { minX: -4, maxX: W + 4, minZ: -4, maxZ: D + 4 };
+      // (the rig adds its target offset over the proxy: a shot takes the look where it is)
+      if (chest) proxy.position.y -= rig.targetOffsetY ?? 0;
+      c.proxy = proxy;
       rig.setTarget(proxy);
       g.lighting.followTarget(proxy);
     }
-    const c = this._cam;
     c.resolve?.();
+    c.resolve = null;
     c.from.copy(c.proxy.position);
+    c.up = chest ? 0 : 0.9;
     c.to = target;
     c.t = 0;
     c.dur = Math.max(0, seconds);
     c.resetting = false;
-    if (c.dur === 0) this._updateCamera(0);
-    return /** @type {Promise<void>} */ (new Promise((resolve) => { c.resolve = () => resolve(); if (c.dur === 0) { c.resolve = null; resolve(); } }));
+    if (c.dur === 0) {
+      this._updateCamera(0);
+      return Promise.resolve();
+    }
+    return new Promise((resolve) => { c.resolve = () => resolve(); });
   }
 
-  /** Back to the player over `seconds`. */
+  /**
+   * Back to the game's camera over `seconds` (`camera reset`, `shot reset`): the look target eases
+   * to the player, the framing back to the game's (CameraRig `resetFraming`); then the camera is
+   * the game's again.
+   * @param {number} seconds
+   * @returns {Promise<void>}
+   */
   _cameraReset(seconds) {
-    if (!this._cam) return Promise.resolve();
     const c = this._cam;
+    if (!c) return Promise.resolve();
     c.resolve?.();
-    const p = this.game.player.position;
-    const b = c.saved.bounds;
-    // where the game's camera will look (its bounds clamp the focus): no jump at the hand-over
-    c.from.copy(c.proxy.position);
-    c.to = { x: Math.min(b.maxX, Math.max(b.minX, p.x)), z: Math.min(b.maxZ, Math.max(b.minZ, p.z)) };
+    c.resolve = null;
+    const dur = Math.max(0, seconds);
+    if (c.proxy) {
+      const p = this.game.player.position;
+      const b = c.saved.bounds;
+      // where the game's camera will look (its bounds clamp the focus): no jump at the hand-over
+      c.from.copy(c.proxy.position);
+      c.to = { x: Math.min(b.maxX, Math.max(b.minX, p.x)), z: Math.min(b.maxZ, Math.max(b.minZ, p.z)) };
+    } else c.to = null;
     c.t = 0;
-    c.dur = Math.max(0, seconds);
+    c.dur = dur;
     c.resetting = true;
+    const rig = this.game.rig;
+    if (rig.framed) void rig.resetFraming(dur);
     return new Promise((resolve) => {
       c.resolve = resolve;
-      if (c.dur === 0) this._updateCamera(0);
+      if (dur === 0) this._updateCamera(0);
     });
   }
 
-  /** The end of the run: the camera back to the game at once. */
-  _cameraRestore() {
+  /**
+   * The camera back to the game (the end of a run, a reset arrived, a travel): its look-ahead,
+   * bounds and target (the player; the shadow frustum too); a framing eases back over `ease` s
+   * (0: a cut).
+   * @param {{ ease?: number }} [opts]
+   */
+  _cameraRestore({ ease = 0 } = {}) {
     const c = this._cam;
     if (!c) return;
     const g = this.game;
@@ -2270,31 +3318,52 @@ export class StoryRunner {
     rig.bounds = { ...c.saved.bounds };
     rig.setTarget(g.player.sprite);
     g.lighting.followTarget(g.player.sprite);
+    if (rig.framed) {
+      if (ease > 0) void rig.resetFraming(ease);
+      else rig.endFraming();
+    }
     this._cam = null;
     c.resolve?.();
   }
 
+  /** The look target's move (real seconds); a reset that arrived gives the camera back. @param {number} dt */
   _updateCamera(dt) {
     const c = this._cam;
     if (!c) return;
+    const to = c.to;
+    // (an enemy group's foe fell: the look goes on to the group's next — eased when it had
+    // arrived; the group all down, it stays on the last — on a fallen boss, its body)
+    if (c.proxy && to?.foe && !to.foe.alive && to.group) {
+      const next = this._groupFoe(to.group);
+      if (next && next !== to.foe) {
+        to.foe = next;
+        to.object = next.sprite;
+        if (c.t >= c.dur) {
+          c.from.copy(c.proxy.position);
+          c.t = 0;
+          c.dur = GROUP_REFOCUS;
+        }
+      }
+    }
     c.t = Math.min(c.dur, c.t + dt);
     const k = c.dur > 0 ? c.t / c.dur : 1;
     const e = k * k * (3 - 2 * k);
-    const to = c.to;
-    let tx;
-    let ty;
-    let tz;
-    if (to.object) {
-      to.object.getWorldPosition(c.proxy.position);
-      tx = c.proxy.position.x;
-      ty = c.proxy.position.y + 0.9;
-      tz = c.proxy.position.z;
-    } else {
-      tx = to.x;
-      tz = to.z;
-      ty = this.game.tileMap.getHeight(to.x, to.z);
+    if (c.proxy && to) {
+      let tx;
+      let ty;
+      let tz;
+      if (to.object) {
+        to.object.getWorldPosition(c.proxy.position);
+        tx = c.proxy.position.x;
+        ty = c.proxy.position.y + c.up;
+        tz = c.proxy.position.z;
+      } else {
+        tx = to.x;
+        tz = to.z;
+        ty = this.game.tileMap.getHeight(to.x, to.z);
+      }
+      c.proxy.position.set(c.from.x + (tx - c.from.x) * e, c.from.y + (ty - c.from.y) * e, c.from.z + (tz - c.from.z) * e);
     }
-    c.proxy.position.set(c.from.x + (tx - c.from.x) * e, c.from.y + (ty - c.from.y) * e, c.from.z + (tz - c.from.z) * e);
     if (k >= 1) {
       const r = c.resolve;
       c.resolve = null;
@@ -2417,6 +3486,29 @@ export class StoryRunner {
       ownsCamera: this.ownsCamera,
       errors: this.errors,
       ending: this.state.ending,
+      cine: this.cineInfo(),
+    };
+  }
+
+  /**
+   * The set-piece direction now (`state().story.cine`, the tests): whether a framing owns the
+   * camera, its orbit (°/s), the engine's time scale (slow motion), the title card's phase and
+   * texts, the flash's colour ('' none), the poses played (`<who>:<pose>`), the effect jobs waiting,
+   * the enemy group foe the director's look follows (`shot on <group>`: its uid, '' none).
+   */
+  cineInfo() {
+    const g = this.game;
+    const card = this._cine?.title;
+    return {
+      framed: !!g.rig?.framed,
+      orbit: g.rig?.orbitRate ?? 0,
+      timeScale: g.engine?.time?.timeScale ?? 1,
+      title: card ? card.phase : 'gone',
+      titleTexts: card?.active ? card.texts : null,
+      flash: this._cine?.flash.color ?? '',
+      poses: [...this._poses].map(([a, j]) => `${a === g.player ? 'player' : a.id}:${j.name}`),
+      effects: pendingEffects(g),
+      follows: this._cam?.to?.foe?.uid ?? '',
     };
   }
 
@@ -2491,5 +3583,8 @@ export class StoryRunner {
     this.bgQueue.length = 0;
     this._cam = null;
     this._actorSheets.clear();
+    this._cine?.title.dispose();
+    this._cine?.flash.dispose();
+    this._cine = null;
   }
 }

@@ -3,7 +3,8 @@
 > **Purpose.** This is the reference for Luminati's post-processing stack and its shared shader
 > state. `PostFX` gives the 2.5D pixel-art look its signature: an MSAA HDR scene target, tilt-shift depth
 > of field with bokeh highlight scatter, soft-knee bloom, ACES tone mapping and a display-space
-> colour grade (vignette, grain, chromatic aberration, sharpen, dither). `globalUniforms` is the
+> colour grade (vignette, grain, chromatic aberration, sharpen, dither), plus an opt-in cinematic
+> stage (the film look of [CINEMATIC_LOOK.md](../../design/CINEMATIC_LOOK.md)). `globalUniforms` is the
 > one set of uniform objects every custom shader reads for time, night, wind, camera yaw and sun.
 > The page lists every setting with its default, the pass chain, the algorithms and the wiring
 > rules that avoid shader-compile hitches.
@@ -13,14 +14,13 @@
 > **Source of truth:** [`src/engine/render/PostFX.js`](../../../src/engine/render/PostFX.js),
 > [`src/engine/render/GlobalUniforms.js`](../../../src/engine/render/GlobalUniforms.js),
 > [`src/engine/render/shaders/`](../../../src/engine/render/shaders/)
-> (`PostCommon.js`, `DofShaders.js`, `BloomShaders.js`, `GradeShader.js`). Contract:
+> (`PostCommon.js`, `DofShaders.js`, `BloomShaders.js`, `GradeShader.js`, `CinematicShaders.js`). Contract:
 > [ARCHITECTURE.md §4.2](../../../ARCHITECTURE.md).
 >
 > **Related:** [RENDER_PIPELINE.md](../RENDER_PIPELINE.md) (the whole frame, scene to screen) ·
 > [PERFORMANCE.md](../PERFORMANCE.md) (budgets, ResolutionGovernor) ·
 > [VISUAL_DESIGN.md](../../design/VISUAL_DESIGN.md) (the look being targeted) · [core.md](core.md) ·
-> [lighting.md](lighting.md) (who writes the sun and night uniforms and the exposure) ·
-> [MODULE_NOTES.md](../../contracts/MODULE_NOTES.md#postfx)
+> [lighting.md](lighting.md) (who writes the sun and night uniforms and the exposure)
 
 ![PostFX sandbox: tilt-shift DOF, bokeh fireflies and lanterns, warm grade](../../assets/screenshots/module-postfx-sandbox.jpg)
 
@@ -185,12 +185,39 @@ renderer's own tone mapping. No DOF, bloom or grade.
 | `grainSize` *(extra)* | `1` | Grain cell size in px. |
 | `dither` *(extra)* | `1` | 8×8 Bayer dither amplitude in 8-bit LSBs (against banding in the vignette). |
 
+**`settings.cinematic`** *(extra; a film look, off by default — [§5.6](#56-the-cinematic-stage))*
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `enabled` | `false` | The stage on or off. Its streaks need `bloom` on (they start from its bright pass); everything else needs `grade` on (it is a variant of the grade pass). |
+| `streaks` | `1.0` | Anamorphic streak strength (`0` = none). |
+| `streakThreshold` | `1.0` | Energy above the bloom's threshold (it reads the bloom's bright-pass output) that streaks. |
+| `streakTint` / `streakTintMix` | `[0.25, 0.5, 1.0]` / `0.85` | The lens coating's colour; `0` = the light's own colour … `1` = the tint. |
+| `bokehSquash` | `1.6` | Oval bokeh: `1` round … upright ovals of the same energy (clamped 1–3). |
+| `tealOrange` | `0.3` | 0…1 pull of the hues toward the orange / steel-teal axis. |
+| `filmCurve` | `0.25` | 0…1 print S-curve around mid-grey. |
+| `black` / `white` | `[0.025, 0.035, 0.045]` / `[0.97, 0.955, 0.92]` | The print's black and white points (lifted, slightly teal blacks; a warm white). |
+| `grainChroma` | `0.3` | 0…1 colour in the film grain (the cinematic grade's grain: soft clumps of `grade.grainSize` px instead of pixel noise). |
+
 The demo game retunes these at load for every level (`Game._tunePost` in
-[`src/game/Game.js`](../../../src/game/Game.js)):
+[`src/game/Game.js`](../../../src/game/Game.js)) — the diorama look:
 
 - `dof`: `focusRange 6, maxBlur 13, nearScale 1.5, farScale 1.15, tiltShift 0.42, tiltCenter 0.5, tiltWidth 0.3, bokehBoost 1.6`
 - `bloom`: `strength 0.5, radius 0.58, threshold 1.05`
 - `grade`: `exposure 1.03, contrast 1.04, saturation 1.3, temperature 0.04, vignette 0.55, grain 0.03, shadowsTint [-0.04, 0.05, 0.15]`
+- `cinematic.enabled` stays `false`
+
+A page launched with `game.html?look=cinematic` — or a campaign whose `campaign.json` says
+`look: "cinematic"` (since 2026-10-15; *Vanquish the Evil Dragon* does) when the URL names no look,
+`?look=diorama` turning it off (`postLookFrom` returns null without a `look` in the query, and
+`src/main.js` then takes the campaign's) — gets the cinematic look on top of it
+(`applyCinematicLook`, `CINEMATIC_LOOK` in [`src/game/CinematicLook.js`](../../../src/game/CinematicLook.js),
+from `_tunePost`) — among others a stronger DOF, a wider, warmer bloom, `grain` 0.06 at
+`grainSize` 1.6 — and the stage on with `streaks` 2.2 (a level's own `environment.cinematic.streaks`
+instead where it has one: `applyLevelLook`, per level; likewise since 2026-10-22 its
+`cinematic.streakThreshold`, 1.2–3, else the look's 1.0 — *The Bells of Evermere*'s sunlit snow
+must not streak); every value and why:
+[CINEMATIC_LOOK.md §3](../../design/CINEMATIC_LOOK.md#3-the-ingredients).
 
 The editor's 3D preview has its own, slightly softer tuning (`Viewport3D._setPostFX` in
 [`src/editor/viewport3d/Viewport3D.js`](../../../src/editor/viewport3d/Viewport3D.js)): `dof`
@@ -205,16 +232,16 @@ grain 0.02`.
 | `render(dt = 1/60)` | One frame: scene → DOF → bloom → OutputPass → grade → canvas. `dt` (clamped 0..0.25) drives autofocus and grain. It re-syncs to `renderer.getDrawingBufferSize()` every frame, so resize, pixel-ratio and `renderScale` changes need no call. |
 | `setSize(width, height, pixelRatio = renderer.getPixelRatio())` | CSS px × ratio (floored). Optional; it matches the Engine `'resize'` payload. |
 | `setFocus(distance, immediate = false)` | Autofocus target (non-finite values are ignored). `immediate` jumps (use it after teleports). With `autoFocus` off, the value is stored and `focusDistance` stays manual. |
-| `warmup()` | Compiles every PostFX program up front by drawing each pass once into the **kind of target it uses at runtime**. That covers all gather variants ≤ `maxTaps`, prefilter, tent, composite, the debug view and grade to the screen, the copy, bokeh sprites, and the bloom and OutputPass programs. |
+| `warmup()` | Compiles every PostFX program up front by drawing each pass once into the **kind of target it uses at runtime**. That covers all gather variants ≤ `maxTaps`, prefilter, tent, composite, the debug view and grade to the screen, the copy, bokeh sprites, and the bloom and OutputPass programs — and, only while `settings.cinematic.enabled` is true, the cinematic stage's four (the streak prefilter, blur and composite, the cinematic grade). |
 | `depthTexture` | Resolved scene `DepthTexture` (valid after `render`). |
 | `sceneTarget` | The HDR scene `WebGLRenderTarget` (colour + depth). **Compile scene materials against it** (§6). |
 | `size` | `{ width, height, dofWidth, dofHeight }` in device px. |
 | `taps` | Current gather tap count. |
 | `sceneInfo` | `{ calls, triangles, points, lines }` of the last **scene pass (including the shadow pass)**. Use this, not `renderer.info`, which auto-resets on every post pass and would show ~1 call. |
 | `enableTimings(on = true)` | GPU stage timings via `EXT_disjoint_timer_query_webgl2`. Returns `false` if unsupported. |
-| `timings` / `timingsMin` | EMA ms and minimum ms per stage: `scene`, `dof`, `bloom`, `output`. |
+| `timings` / `timingsMin` | EMA ms and minimum ms per stage: `scene`, `dof`, `bloom`, `streaks` (the cinematic stage), `output`. |
 | `samples`, `dofScale`, `maxTaps`, `renderer`, `scene`, `camera` | Public fields. Treat `samples` and `dofScale` as read-only: the scene target's MSAA is fixed at construction and `dofScale` is only re-read when the targets are reallocated. Build a new PostFX to change them (the sandbox's `rebuild`). |
-| `dispose()` | Frees every target, material, geometry, pass and timer query. Five rebuild cycles leave texture, geometry and program counts unchanged. |
+| `dispose()` | Frees every target, material, geometry, pass and timer query (the cinematic stage's too, when it was made). Five rebuild cycles leave texture, geometry and program counts unchanged. |
 
 ---
 
@@ -234,7 +261,9 @@ flowchart TD
   CP --> BL["UnrealBloomPass (full-size, halves internally)<br/>custom soft-knee bright pass, additive into hdr"]
   Q -- "no, bloom off" --> O
   BL --> O["OutputPass: ACES tone map (renderer.toneMapping,<br/>toneMappingExposure) + sRGB → ldrRT"]
-  O --> GR["Grade → canvas<br/>(if grade off, OutputPass draws to the canvas)"]
+  BL -.->|"cinematic, streaks > 0"| ST["Streaks ¼ res: prefilter of the bloom's bright pass<br/>→ 4 horizontal blurs (steps 1, 3, 9, 27) → composite"]
+  ST -.->|tStreak| GR
+  O --> GR["Grade → canvas (cinematic: its CINEMATIC variant)<br/>(if grade off, OutputPass draws to the canvas)"]
 ```
 
 Passes are driven manually with a `FullScreenQuad` (no `EffectComposer`), so a disabled stage
@@ -249,6 +278,7 @@ costs nothing.
 | `nearBokehRT` | ½ | Near-field bokeh discs, composited on top. |
 | `hdrRT` | full | DOF composite, bloom input and output. |
 | `ldrRT` | full | OutputPass result, grade input. |
+| `PostFX.streak0` … `streak4` | ¼ | Cinematic stage only, made at its first use: `[0]` the prefilter, then the composite (the streaks the grade adds); `[1]`–`[4]` the four blur levels. |
 
 All post targets are HalfFloat RGBA, linear filtering, no mipmaps and no depth.
 
@@ -300,6 +330,8 @@ measured at 1600×900. The demo's tuning wants 96 at 1080p and is capped at 64 b
    - Far discs are added into the blurred layer, following the gather's visibility rule and
      attenuated by near coverage. Near discs go to their own layer on top.
    - This replaces the classic stippled disc of pure gathers, and doesn't pulse while panning.
+   - `uSquash` (the cinematic stage's `bokehSquash`; `1`, round, whenever the stage is off)
+     narrows the discs into upright ovals of the same energy.
 5. **Composite** (full res).
    - CoC from full-res depth. A CoC-aware bilinear upsample of the blurred layer.
    - For 0.3 < |CoC| < 4 px, a 12-tap full-res depth-aware disc blur makes the focus falloff
@@ -331,6 +363,9 @@ The order is:
 8. Film grain (hash noise, weighted to the mid-tones, re-seeded 24×/s).
 9. 8×8 Bayer dither.
 
+With `CINEMATIC` defined the grade is the cinematic stage's own variant ([§5.6](#56-the-cinematic-stage));
+without it, it computes exactly what it did before.
+
 ### 5.5 Robustness
 
 - `POST_COMMON_GLSL.pfxSafe` turns NaN, Inf and negative values into black and clamps to 6·10⁴
@@ -338,6 +373,23 @@ The order is:
   exponent bits because D3D fast-math may drop `isnan()`.
 - With DOF off and bloom on, the resolved MSAA scene is copied first, because three invalidates
   the MSAA colour buffer after the resolve.
+
+### 5.6 The cinematic stage
+
+`settings.cinematic` ([§3.2](#32-settings-read-live-every-frame)), off by default: the engine side
+of the game's film look. Design, values, order of operations and cost:
+[CINEMATIC_LOOK.md §4](../../design/CINEMATIC_LOOK.md#4-how-it-is-built).
+
+- **Streaks** ([`CinematicShaders.js`](../../../src/engine/render/shaders/CinematicShaders.js),
+  timer label `streaks`): from the bloom's bright pass, at ¼ res — a prefilter with a second
+  threshold, four horizontal blurs (steps 1, 3, 9, 27), a composite — added by the cinematic grade;
+  no full-resolution pass. They need bloom on.
+- **Oval bokeh:** the bokeh sprites' `uSquash` = `bokehSquash` ([§5.2](#52-depth-of-field-dofshadersjs)).
+- **The cinematic grade** (`GradeShader` with `defines: { CINEMATIC: 1 }`; needs `grade.enabled`):
+  orange & teal, a print curve with black / white points, film grain.
+- **Made on first use** by `_cinematic()` (four materials, five ¼-res targets), so a page that never
+  turns it on compiles and allocates nothing more; `warmup()` compiles its programs only while it
+  is enabled; `dispose()` frees them.
 
 ---
 
@@ -365,8 +417,9 @@ The order is:
    write depth. Additive glows and particles that don't write depth take the CoC of whatever is
    behind them. The sky dome leaves depth at 1 and is maximally blurred, which is correct.
 4. **Debug stats:** read `postfx.sceneInfo` for draw calls and triangles.
-5. **Budgets** (reference desktop GPU, 1600×900 sandbox, per-stage minimum GPU ms): scene ≈ 1.1, DOF chain
-   0.75–1.05 (bokeh sprites ≈ 0.25 of that), bloom 0.30, output + grade 0.25. In Emberfall, DOF
+5. **Budgets** (GTX 1060, 1600×900 sandbox, per-stage minimum GPU ms): scene ≈ 1.1, DOF chain
+   0.75–1.05 (bokeh sprites ≈ 0.25 of that), bloom 0.30, output + grade 0.25; the cinematic stage
+   adds ≈ 0.21 when on. In Emberfall, DOF
    off saves ≈ 1.25 ms, MSAA costs ≈ 0.9 ms at 1080p, and grade ≈ 0.15 ms. See
    [PERFORMANCE.md](../PERFORMANCE.md).
 
@@ -380,15 +433,16 @@ The order is:
 | `POST_COMMON_GLSL` | `PostCommon.js` | `pfxLuma`, `pfxNonFinite`, `pfxSafe`, `pfxBayer2/4/8`, `pfxIGN` (interleaved gradient noise), `pfxHash12`. |
 | `CopyShader` | `PostCommon.js` | `texelFetch` copy with `pfxSafe`. Uniform `tDiffuse`. |
 | `BloomBrightPassShader` | `BloomShaders.js` | Uniforms `tDiffuse`, `luminosityThreshold` (0.82), `smoothWidth` (0.35), `maxBrightness` (24). |
-| `GradeShader` | `GradeShader.js` | Uniforms `tDiffuse, uTexel, uAspect, uExposure, uContrast, uSaturation, uTemperature, uTint, uShadowsTint, uHighlightsTint, uVignette, uVignetteSoftness, uVignetteRoundness, uVignetteColor, uGrain, uGrainSize, uGrainSeed, uCA, uSharpen, uDither`. |
+| `GradeShader` | `GradeShader.js` | Uniforms `tDiffuse, uTexel, uAspect, uExposure, uContrast, uSaturation, uTemperature, uTint, uShadowsTint, uHighlightsTint, uVignette, uVignetteSoftness, uVignetteRoundness, uVignetteColor, uGrain, uGrainSize, uGrainSeed, uCA, uSharpen, uDither`; with `defines: { CINEMATIC: 1 }` also `uTealOrange, uFilmCurve, uBlack, uWhite, uGrainChroma, tStreak, uStreaks` ([§5.6](#56-the-cinematic-stage)). |
 | `createCocUniforms()` | `DofShaders.js` | Shared CoC uniforms `{ tDepth, uCamNear, uCamFar, uFocusDistance, uFocusRange, uNearScale, uFarScale, uMaxBlurPx, uTilt (vec3 strength, centre, width), uTiltFeather, uOrtho }`. |
 | `DOF_COC_GLSL` | `DofShaders.js` | `dofViewDepth(raw)`, `dofCoC(raw, uvY)` → signed full-res px. |
 | `DofPrefilterShader` | `DofShaders.js` | GLSL3 MRT prefilter. |
 | `goldenAngleKernel(n)` | `DofShaders.js` | `Float32Array` of `(x, y, r)` triplets with uniform area density. |
 | `createDofGatherShader(taps = 48)` | `DofShaders.js` | Gather shader with a baked kernel (`defines.TAPS`). |
 | `DofTentShader` | `DofShaders.js` | Uniforms `tBlur, tColorCoc, uSize`. |
-| `DofBokehSpriteShader` | `DofShaders.js` | Uniforms `tColorCoc, tHighlight, tGather, uSize, uMode (0 far / 1 near), uBoost, uMaxRadius, uMaxPointSize`. |
+| `DofBokehSpriteShader` | `DofShaders.js` | Uniforms `tColorCoc, tHighlight, tGather, uSize, uMode (0 far / 1 near), uBoost, uMaxRadius, uMaxPointSize, uSquash (1 round, > 1 upright ovals)`. |
 | `DofCompositeShader` | `DofShaders.js` | Full-res composite. `defines: { DEBUG: 1 }` gives the CoC view. |
+| `StreakPrefilterShader`, `StreakBlurShader`, `StreakCompositeShader` | `CinematicShaders.js` | The cinematic stage's streaks ([§5.6](#56-the-cinematic-stage)): uniforms `tBright, uThreshold` · `tSrc, uTexel, uStep` · `t1 … t4, uTint, uTintMix, uStrength, uExposure`. Not in the barrel: PostFX imports them from their file. |
 
 ---
 
@@ -419,9 +473,10 @@ The order is:
   sample.
 - `renderer.info` is useless for scene stats while PostFX drives the frame. Use `sceneInfo`.
 
-## 10. Design notes
+## 10. History and decisions
 
-- **Post-processing design:**
+- **Phase 1 build** (postfx builder + auditor). No contract names or signatures changed. Design
+  choices recorded by the builder:
   - `bokehBoost` is the gain of a highlight **scatter** pass (point sprites), not a weight
     inside the gather average. Weight-boosting gave stippled, over-exposed discs and flickered
     (a tile luminance second-difference of 5.9 vs a 0.8 baseline).
@@ -430,7 +485,7 @@ The order is:
   - The bloom pass is sized to the full buffer. The gather tap count steps 48 → 64 → 96.
   - The composite adds a 12-tap full-res blur for small CoCs.
   - With DOF off and bloom on, the scene is copied out of the MSAA target first.
-- **Audit fixes**:
+- **Audit fixes** (Phase 1):
   - *Temporal bokeh flicker while panning.* Highlights are gated by `smoothstep(2, 4, |CoC|)`,
     the sprite energy is box-filtered (energy-conserving) and isolation is measured per pixel.
     The worst second-difference dropped from 5.9–7.2 to 2.29, matching the no-sprite baseline.
@@ -438,12 +493,26 @@ The order is:
     1/max(CoC, 2)², and CoC rejection relaxes where both sides are already blurred.
   - `warmup()` also compiles the bloom and OutputPass programs.
   - `sceneInfo` was added, because `renderer.info` showed ~1 call under PostFX.
-- **Emberfall review, major finding:** the load-time warm-up compiled the wrong program
+- **Phase 2 (Emberfall review, major finding):** the load-time warm-up compiled the wrong program
   variants. The game now compiles with `postfx.sceneTarget` bound, and `warmup()` draws grade and
   the debug view to the screen. Programs dropped from 84 to 57 and the first frame from 3.2 s to
   ~0.4 s. Measured per-feature costs at 1080p: DOF ≈ 1.25 ms, bokeh sprites 0.2 ms, grade
   0.15 ms, MSAA ≈ 0.9 ms. `renderScale` 0.75 cuts total GPU time by about 30 %. Hence the demo's
   `maxTaps: 64` and `samples: 2` above 1.8 MP.
-- **Integration:** the demo's `ResolutionGovernor` drives `engine.renderScale`. A no-reallocation
+- **Phase 4:** the demo's `ResolutionGovernor` drives `engine.renderScale`. A no-reallocation
   (viewport/scissor) PostFX redesign was considered and **not done**, so each scale step still
   reallocates the targets.
+- **2026-10-15, the cinematic stage**:
+  `settings.cinematic`, opt-in and made on first use, for the game's film look
+  (`game.html?look=cinematic`). The streaks are ¼ res, added in the grade: a full-resolution
+  additive pass, tried first, cost 0.36 ms at 1600 × 900, the ¼-res composite 0.06 ms.
+- **2026-10-22, The Bells of Evermere** ([EVERMERE_CAMPAIGN.md](../../contracts/EVERMERE_CAMPAIGN.md)
+  §5.2, §6.2): nothing in this module changed. The campaign plays under the cinematic look; a level
+  may lift the streaks' threshold (`environment.cinematic.streakThreshold`, written into
+  `settings.cinematic.streakThreshold` by the game's `applyLevelLook` and put back to the look's 1.0
+  on the next level; the shipped levels set 2–3). A level state's `streaks`
+  (`environment.states[].streaks`) is folded into `game.envNow.cinematic.streaks` and written into
+  `settings.cinematic.streaks` by the game's `applyStateLook` (its `'env'` listener; 2026-10-28,
+  KNOWN_ISSUES EVM-24) at an arrival and on a live change; Rimeholt's morning state uses it (0.6). The seasons package measured
+  the snow against the look: lit snow's 95th-percentile scene value ≤ 0.89 with the lamps > 2.5
+  ([SEASONS_LOOK.md §9](../../design/SEASONS_LOOK.md#9-snow-streaks-and-cost)).

@@ -24,7 +24,7 @@
  *
  * The plan walks the whole level: the drillmaster's lesson on the camp dummies (and her reward),
  * the party — Rook and Sister Ilse at the camp, Sela at the Crossroads Waystone join by their talk
- * scripts (the level is balanced for that party of four, ADR-056; `party: false`: alone) —,
+ * scripts (the level is balanced for that party of four, COMBAT.md §27.24; `party: false`: alone) —,
  * the camp's secret chest, the glade, the glade chest, the Crossroads Waystone (attune and rest),
  * the Bramble Ruins (gate goblins, court, shaman, both ledge archer groups up the stair, the ledge
  * chest and the ridge-pocket chest), the quarry lip (Quarry Waystone; Odo's stores: the Whetstone
@@ -79,7 +79,7 @@ const SQ2 = Math.SQRT2;
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 const KEY_NAMES = {
   KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd', KeyJ: 'j', KeyK: 'k', KeyL: 'l', KeyU: 'u', KeyI: 'i', KeyO: 'o',
-  KeyC: 'c', Space: ' ', ShiftLeft: 'Shift', ArrowDown: 'ArrowDown', ArrowUp: 'ArrowUp', Enter: 'Enter',
+  KeyC: 'c', KeyF: 'f', Space: ' ', ShiftLeft: 'Shift', ArrowDown: 'ArrowDown', ArrowUp: 'ArrowUp', Enter: 'Enter',
 };
 /** The 8 key chords and their input vectors (x = right, y = forward). */
 const CHORDS = [
@@ -679,7 +679,7 @@ const PLAN_START = [
   { do: 'talk', npc: 'maren', why: 'the drillmaster explains the controls', zone: 'camp' },
   { do: 'drill', zone: 'camp' },
   { do: 'talk', npc: 'maren', why: 'the drill reward', zone: 'camp' },
-  // the party (the level is balanced for four, ADR-056): Rook beside the sparring yard, Ilse by the fire
+  // the party (the level is balanced for four, COMBAT.md §27.24): Rook beside the sparring yard, Ilse by the fire
   { do: 'join', npc: 'rook', zone: 'camp', party: true },
   { do: 'join', npc: 'ilse', zone: 'camp', party: true },
   { do: 'open', chest: 'chest_camp_secret', zone: 'camp' },
@@ -1062,16 +1062,22 @@ class Bot {
       if (this.frame % 20 === 0) this.keys.tap('KeyJ');
       return;
     }
-    // dialogs: advance with Space (the first choice is always fine, unless a task picks one:
-    // the shop menu — the cursor moves with ArrowDown)
+    // dialogs: page on with Space; the answers with F, as a player does (the first answer is always
+    // fine, unless a task picks one: the shop menu, a companion's offer — the cursor moves with
+    // ArrowDown, which arms the list). Space never answers, and while the answers are locked no
+    // confirm key is pressed at all: each press would start their quiet over (DialogBox.choiceQuiet)
     if (ui.dialog.isOpen) {
       const dlg = ui.dialog;
-      if (dlg.isChoosing && this._chooser) {
-        const labels = dlg._choiceEls.map((li) => li.querySelector('.lu-choice__label')?.textContent ?? li.textContent ?? '');
-        const want = Math.max(0, Math.min(labels.length - 1, this._chooser(labels) | 0));
-        if (dlg._choiceIndex !== want) {
-          if (this.frame % 6 === 0) this.keys.tap('ArrowDown');
-        } else if (this.frame % 14 === 0) this.keys.tap('Space');
+      if (dlg.isChoosing) {
+        if (this._chooser) {
+          const labels = dlg._choiceEls.map((li) => li.querySelector('.lu-choice__label')?.textContent ?? li.textContent ?? '');
+          const want = Math.max(0, Math.min(labels.length - 1, this._chooser(labels) | 0));
+          if (dlg._choiceIndex !== want) {
+            if (this.frame % 6 === 0) this.keys.tap('ArrowDown');
+            return;
+          }
+        }
+        if (dlg.isChoiceReady && this.frame % 14 === 0) this.keys.tap('KeyF');
         return;
       }
       if (this.frame % 14 === 0) this.keys.tap('Space');
@@ -1086,6 +1092,8 @@ class Bot {
       // (a party held back for the planned fall gets its rules back, as after the respawn)
       for (const [id, rule] of task.held ?? []) window.__game.party.rule(id, rule);
       this._next();
+      // (a planned fall that never came: no respawn to check either, as in _do_die's skip)
+      if (task.do === 'die' && task.planned && this.task.do === 'respawn' && this.task.planned) this._next();
       return;
     }
     const handler = this[`_do_${task.do}`];
@@ -1523,7 +1531,9 @@ class Bot {
     let bd = range;
     for (const it of this.sys.pickups.items) {
       if (!it.alive || it.t < 0.5) continue;
-      if (it.kind === 'draught' && this.sys.pc.potions >= 5) continue;
+      // (as a player would: not a heart at full HP, a mote at full MP, a draught at the cap — the
+      // game leaves those on the ground, and standing on one would hold the task till it fades)
+      if (!this.sys.wantsPickup(it.kind)) continue;
       const d = hyp(it.x - p.x, it.z - p.z);
       if (d < bd) { bd = d; best = it; }
     }
@@ -1823,13 +1833,18 @@ class Bot {
       if (this.task.do === 'respawn' && this.task.planned) this._next();
       return;
     }
-    // with the party: its members hold back while the player falls (the test hook — a player would
-    // pick Hold Back in the tactics panel); _do_respawn gives them their rules back
+    // with the party: its members hold back while the player falls, and heal no one (the test
+    // hooks — a player would pick Hold Back and Heal: Never in the tactics panel; Hold Back alone
+    // heals at half HP, and a healer could keep the player standing beside one foe for good);
+    // _do_respawn gives them their rules back
     const party = window.__game.party;
     if (!task.held && this.game.party?.count) {
       task.held = party.info().members.map((m) => [m.id, m.rule]);
-      for (const [id] of task.held) party.rule(id, 'passive');
-      this.note(`the party holds back (${task.held.map(([id]) => id).join(', ')})`);
+      for (const [id] of task.held) {
+        party.rule(id, 'passive');
+        party.set(id, 'heal', 'never');
+      }
+      this.note(`the party holds back, no heals (${task.held.map(([id]) => id).join(', ')})`);
     }
     const d = hyp(e.position.x - this.p.x, e.position.z - this.p.z);
     if (d > 2.5 && !e.aggro) this.goTo(e.position.x, e.position.z, { run: true, within: 2, near: 2.5 });

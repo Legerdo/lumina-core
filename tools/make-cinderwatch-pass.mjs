@@ -23,7 +23,7 @@
  * join the player's party when asked (docs/specs/PARTY.md §9): Sister Ilse (a mystic, the healer)
  * and Rook (a ranger) at the Waystone Camp, Sela (a warden) at the Crossroads Waystone — their talk
  * scripts and four background events are the level's story. The enemies are balanced for that full
- * party of four (ADR-056): alone the pass is hard.
+ * party of four (COMBAT.md §27.24): alone the pass is hard.
  *
  * Passes (each one function below, run in this order):
  *   relief → water → paths → stairs → ground → border → zones (camp, glade, crossroads, ruins,
@@ -48,7 +48,9 @@ import {
 } from '../src/engine/level/LevelFormat.js';
 import {
   OBJECT_TYPES, ENEMY_KINDS, ENEMY_INFO, CHEST_UPGRADES, EMITTER_PRESETS, CHARACTER_PRESET_NAMES, critterStartPoints, enemyStartPoints,
+  isSetpieceType,
 } from '../src/engine/level/ObjectCatalog.js';
+import { ownerOf } from '../src/engine/level/Owners.js';
 import { RNG, fbm2, hash2, clamp } from '../src/engine/utils/math.js';
 // (pure data, node-safe: the aggro ranges of rules 5 and 19)
 import { ENEMY_DEFS } from '../src/game/combat/defs.js';
@@ -926,7 +928,7 @@ const ROOK_RUINS = { minX: 4, maxX: 41, minZ: 44, maxZ: 71.5 };
 
 /**
  * [id, kind, count, level, x, z, radius, extra] — positions are the design (§15.3). Counts and levels
- * are balanced for the party of four (ADR-056: the player with Rook and Ilse from the camp, Sela from
+ * are balanced for the party of four (COMBAT.md §27.24: the player with Rook and Ilse from the camp, Sela from
  * the crossroads): the glade for three, a pack more each and Lv 2; the Ruins (the harder branch) Lv
  * 7–8 with a third goblin in the court, the Mire Lv 6–7, the quarry Lv 8 — measured with the
  * play-through bot (`sandbox/combat_play.js`, its human model beside the party). More foes than these
@@ -1954,14 +1956,17 @@ function coverage(level) {
   const lines = (v) => (Array.isArray(v) ? v.filter((l) => typeof l === 'string') : []);
   const emitters = new Set(level.objects.filter((o) => o.type === 'emitter').map((o) => o.preset));
   const env = level.environment;
-  const combatTypes = Object.keys(OBJECT_TYPES).filter((t) => OBJECT_TYPES[t].combat);
+  // (the set-piece types and kinds are Vanquish the Evil Dragon's: its generator covers them)
+  // (names another campaign owns — src/engine/level/Owners.js — are its generator's to cover)
+  const combatTypes = Object.keys(OBJECT_TYPES).filter((t) => OBJECT_TYPES[t].combat && !isSetpieceType(t) && !ownerOf('types', t));
+  const passKinds = ENEMY_KINDS.filter((k) => !ENEMY_INFO[k].setpiece && !ownerOf('kinds', k));
   const golems = enemies.filter((o) => o.kind === 'golem');
   const upgrades = CHEST_UPGRADES.filter((u) => u !== 'none');
   const needEmit = ['mist', 'fireflies', 'embers', 'smoke', 'dust', 'leaves', 'petals'];
   const envKeys = ['timeOfDay', 'clock', 'weather', 'border', 'outerScenery', 'godRays', 'dust', 'music', 'camera', 'highGround', 'title', 'titleCamera', 'godRayAreas', 'foliage', 'forest', 'scenery'];
   return [
     ['every combat OBJECT_TYPES type', combatTypes.every((t) => byType[t]), combatTypes.map((t) => `${t}×${byType[t] ?? 0}`).join(' ')],
-    ['every ENEMY_KINDS kind', ENEMY_KINDS.every((k) => enemies.some((e) => e.kind === k)), ENEMY_KINDS.filter((k) => !enemies.some((e) => e.kind === k)).join(' ') || `${ENEMY_KINDS.length} kinds`],
+    ['every ENEMY_KINDS kind but the set-piece ones', passKinds.every((k) => enemies.some((e) => e.kind === k)), passKinds.filter((k) => !enemies.some((e) => e.kind === k)).join(' ') || `${passKinds.length} kinds`],
     ['exactly one golem with arena and gate', golems.length === 1 && golems.every((o) => o.arena && Array.isArray(o.gate)), `${golems.length}`],
     ['≥ 1 elite', enemies.some((e) => e.elite), `${enemies.filter((e) => e.elite).map((e) => e.id).join(' ')}`],
     ['every CHEST_UPGRADES value but none, and a gold-only chest', upgrades.every((u) => chests.some((c) => c.upgrade === u)) && chests.some((c) => c.upgrade === 'none' && c.gold > 0 && !c.potions),
@@ -1982,7 +1987,7 @@ function coverage(level) {
       npcs.filter((n) => lines(n.talk).some((l) => /^\s*party join /.test(l))).map((n) => n.id).join(' ')],
     ['a background event that sets a member\'s rule (`party rule`)', events.some((e) => e.background === true && lines(e.run).some((l) => /^\s*party rule /.test(l))),
       events.filter((e) => lines(e.run).some((l) => /^\s*party rule /.test(l))).map((e) => e.id).join(' ')],
-    // the full party of four the enemies are balanced for (ADR-056): a villager joins as each class
+    // the full party of four the enemies are balanced for (COMBAT.md §27.24): a villager joins as each class
     ...['warden', 'ranger', 'mystic'].map((cls) => {
       const joins = (n) => lines(n.talk).some((l) => new RegExp(`^\\s*party join \\S+ as ${cls}\\b`).test(l));
       return [`a villager who joins as a ${cls} (\`party join … as ${cls}\`)`, npcs.some(joins), npcs.filter(joins).map((n) => n.id).join(' ')];

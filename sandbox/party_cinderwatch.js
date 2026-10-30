@@ -172,10 +172,19 @@ const PC = {
       const sys = g.combat;
       const P = g.player.position;
       const foes = sys?.enemies.filter((e) => e.alive && e.aggro).map((e) => `${e.uid}:${e.kind}:${e.state}@${r3(Math.hypot(e.position.x - P.x, e.position.z - P.z))}`);
-      return { talking: m.talking, directed: m.directed, active: !!m.combat?.active, mode: m.combat?.mode, action: m.combat?.action ?? null, engaged: sys?.engaged ?? null, linger: r3(sys?._engageLinger), foes };
+      const a = m.combat;
+      return {
+        talking: m.talking, directed: m.directed, active: !!a?.active, mode: a?.mode, action: a?.action ?? null, down: !!a?.down,
+        targetedBy: a ? sys.targetedBy(a) : 0, mendDue: a ? a._mendDue() : false, sealed: !!sys?.sealedArena(), playerUp: sys ? sys.pc.alive : true,
+        engaged: sys?.engaged ?? null, fightOn: sys ? sys.fightOn() : null, linger: r3(sys?._engageLinger), foes,
+      };
     };
     const t0 = performance.now();
     const m0 = busy(PC.memberOf(id)) ? look(PC.memberOf(id)) : null;
+    // (PARTY-17: a member nobody fights is talked to at once after a fight — never a wait for the
+    // combat's linger alone, which only the music, the look and the HUD follow)
+    const lingerOnly = m0 && m0.active && m0.engaged && !m0.fightOn && !m0.action && !m0.down && !m0.targetedBy && !m0.mendDue && !m0.sealed && m0.playerUp;
+    PC.expect(!lingerOnly, `talking to ${id}: the talk waited for the combat's linger alone (${JSON.stringify(m0)})`);
     const freed = await until(() => !g.busy && !d.isOpen && g._talkCooldown <= 0 && !busy(PC.memberOf(id)), 8000);
     const ok = G().talkTo(id);
     PC._conv = { id, ok, speaker: '', title: '', pages: [], asks: [], offered: [], picked: [] };
@@ -227,7 +236,8 @@ const PC = {
         await sleep(200);
         continue;
       }
-      // (a page with choices waits for them — a Space would pick the first one)
+      // (a page with choices waits for them: they are clicked — a Space never answers, it would
+      // only keep them locked)
       const line = d._lines?.[d._index];
       if (Array.isArray(line?.choices) && line.choices.length) continue;
       await press('Space', ' ');
@@ -583,6 +593,30 @@ const PC = {
     const f = PC._fight;
     const group = PC.foes(f.gid);
     const P = g.player.position;
+    // (PARTY-17: each drawn frame, the combat clock when the last foe in the fight dies — it ended
+    // with a kill —, when the action Sela was in then ends, when the combat lets her go)
+    f.talk = { on: true, dead: -1, byKill: false, act: /** @type {string|null} */ (null), actEnd: -1, free: -1, engaged: /** @type {boolean|null} */ (null), kills: sys.kills };
+    const probe = () => {
+      const tk = f.talk;
+      if (!tk.on) return;
+      const clock = sys.clock;
+      if (tk.dead < 0) {
+        if (!sys.enemies.some((e) => e.alive && e.aggro)) {
+          tk.dead = clock;
+          tk.byKill = sys.kills > tk.kills;
+          tk.act = a.action;
+          tk.engaged = sys.engaged;
+        }
+        tk.kills = sys.kills;
+      }
+      if (tk.dead >= 0) {
+        if (tk.actEnd < 0 && a.action === null) tk.actEnd = clock;
+        if (tk.free < 0 && !a.active) tk.free = clock;
+        if (tk.free >= 0) tk.on = false;
+      }
+      if (tk.on) requestAnimationFrame(probe);
+    };
+    requestAnimationFrame(probe);
     const over = await until(() => {
       if (a.active) {
         f.active++;
@@ -601,6 +635,23 @@ const PC = {
     PC.expect(over, `the fight with ${f.gid} ended (${JSON.stringify(out)})`);
     PC.expect(out.kills >= 1 && out.hits >= 1, `Sela's own kills and hits (the player never attacks): ${JSON.stringify(out)}`);
     PC.expect(out.maxDist <= maxLeash, `Sela stays within her rule's leash of the player (${out.maxDist} ≤ ${maxLeash})`);
+    // PARTY-17: she can be talked to (her `talkTo` gate: the combat no longer drives her) within
+    // 0.5 s of the last foe's death — or on the frame the action she was in at that moment ends
+    const t = await until(() => f.talk.free >= 0 || !f.talk.on, 6000);
+    f.talk.on = false;
+    const tk = f.talk;
+    out.talk = { byKill: tk.byKill, after: tk.free >= 0 ? r3(tk.free - tk.dead) : null, action: tk.act, afterAction: tk.act && tk.free >= 0 ? r3(tk.free - tk.actEnd) : null, engaged: tk.engaged };
+    if (tk.byKill) {
+      PC.expect(t && tk.free >= 0 && (tk.free - tk.dead <= 0.5 + 1e-6 || (!!tk.act && tk.free - tk.actEnd <= 1 / 30 + 1e-6)),
+        `Sela can be talked to within 0.5 s of the last foe's death (PARTY-17): ${JSON.stringify(out.talk)}`);
+      // …and is: a real talk while the combat still lingers (her orders' *Lead on*), with no wait
+      const lingering = sys.engaged && !sys.fightOn();
+      const c = await PC.talk('sela', [2]);
+      out.talk.lingering = lingering;
+      out.talk.state = c.state;
+      PC.expect(lingering && c.ok && !c.waited && c.state === 'done',
+        `Sela is talked to inside the combat's linger (PARTY-17): ${JSON.stringify({ lingering, ok: c.ok, waited: c.waited ?? null, state: c.state, refused: c.refused ?? null })}`);
+    }
     await sleep(1500);
     return out;
   },

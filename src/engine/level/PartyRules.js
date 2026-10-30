@@ -152,13 +152,17 @@ export const DEFAULT_PRESET = 'balanced';
 
 /**
  * The member classes (`party join <who> as <class>`): the weapon its combat sheet draws and its
- * role; the stats and moves are the game's (src/game/party/rules.js `CLASS_STATS`).
+ * role; the stats and moves are the game's (src/game/party/rules.js `CLASS_STATS`). The last three
+ * are Vanquish the Evil Dragon's heroes (docs/contracts/DRAGON_CAMPAIGN.md §5.4, §6.8).
  * @type {Readonly<Record<string, { label: string, weapon: string, role: 'melee'|'ranged'|'caster', help: string }>>}
  */
 export const PARTY_CLASSES = Object.freeze({
   warden: Object.freeze({ label: 'Warden', weapon: 'spear', role: 'melee', help: 'Spear thrusts up close, a sweeping strike, and Mend to heal.' }),
   ranger: Object.freeze({ label: 'Ranger', weapon: 'bow', role: 'ranged', help: 'Arrows from range, a volley, and Mend to heal.' }),
   mystic: Object.freeze({ label: 'Mystic', weapon: 'staff', role: 'caster', help: 'Ember bolts, a flare that bursts on foes, and a stronger Mend.' }),
+  cleric: Object.freeze({ label: 'Cleric', weapon: 'holystaff', role: 'caster', help: 'Holy bolts, Judgement’s pillars of light, Sanctuary’s healing circle, a strong heal; raises the fallen.' }),
+  icemage: Object.freeze({ label: 'Ice Mage', weapon: 'icestaff', role: 'caster', help: 'Frost lances that chill, a Blizzard that slows a crowd, and Glacial Tomb’s ring of freezing ice.' }),
+  greatshield: Object.freeze({ label: 'Greatshield', weapon: 'greatshield', role: 'melee', help: 'Shield bash and mace, unshaken by blows; Bulwark taunts and wards, Earthshatter knocks foes down.' }),
 });
 
 /** The class names in order. */
@@ -186,13 +190,17 @@ export function isRuleValue(field, value) {
 
 /**
  * The class a villager joins as when the story names none: by the weapon its sprite carries (a
- * bow: ranger, a staff: mystic, anything else: warden).
+ * bow: ranger, a staff: mystic, a holy staff: cleric, an ice staff: ice mage, a great shield:
+ * greatshield, anything else: warden).
  * @param {unknown} weapon
  * @returns {string}
  */
 export function classForWeapon(weapon) {
   if (weapon === 'bow') return 'ranger';
   if (weapon === 'staff') return 'mystic';
+  if (weapon === 'holystaff') return 'cleric';
+  if (weapon === 'icestaff') return 'icemage';
+  if (weapon === 'greatshield') return 'greatshield';
   return 'warden';
 }
 

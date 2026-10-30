@@ -15,13 +15,12 @@ import { currentFonts } from './FontLoader.js';
  * seams over the scene, the title in the heading type at twice its size (whole font pixels), A's
  * divider with ruby gems, a subtitle and the prompt in tracked capitals between ember gems, which
  * appears once input is accepted and blinks in hard steps. `show()` resolves with the device that
- * dismissed it ('key' | 'pointer' | 'gamepad') once `armDelay` seconds have passed: keys through a
- * window capture-phase listener (the dismissing key is `stopPropagation`ed so it does not also act
- * in the game), a pointer press on the overlay, or a gamepad button (polled with
- * requestAnimationFrame while shown; only a button newly pressed after the first poll counts).
- * The screen stays up until `hide()` (the game fades to black first). z 7 (the world map's slot);
- * not hidden by photo mode. While shown, the root gets `lu-root--death` (the world labels, the
- * interaction prompt, the announcer and the banner step aside). `prime()` pre-renders it once while
+ * dismissed it ('key' | 'pointer') once `armDelay` seconds have passed: keys through a window
+ * capture-phase listener (the dismissing key is `stopPropagation`ed so it does not also act in the
+ * game) or a pointer press on the overlay. The screen stays up until `hide()` (the game fades to
+ * black first). z 7 (the world map's slot); not hidden by photo mode. While shown, the root gets
+ * `lu-root--death` (the world labels, the interaction prompt, the announcer and the banner step
+ * aside). `prime()` pre-renders it once while
  * hidden (COMBAT-02), so the first show is as cheap as any later one; UI.enableCombat() primes it
  * with the translated texts once the fonts are in. Texts come in translated.
  */
@@ -61,10 +60,7 @@ export class DeathScreen {
     this._armedAt = 0;
     this._armTimer = 0;
     this._goneTimer = 0;
-    this._raf = 0;
     this._resolve = null;
-    this._padPrev = [];
-    this._padInit = false;
     this._primeRaf = 0;
     this._primed = false;
     this._disposed = false;
@@ -80,12 +76,6 @@ export class DeathScreen {
       e.preventDefault();
       e.stopPropagation();
       this._dismiss('pointer');
-    };
-    this._poll = () => {
-      this._raf = 0;
-      if (!this._accept) return;
-      if (this._pollGamepads() && this._accepting()) { this._dismiss('gamepad'); return; }
-      this._raf = requestAnimationFrame(this._poll);
     };
     // the root's scale changed: the vignette and the texts again
     this._offScale = onScale(root, () => this._relayout());
@@ -130,7 +120,7 @@ export class DeathScreen {
   /**
    * @param {{ title?: string, subtitle?: string, prompt?: string, armDelay?: number }} [opts]
    *   armDelay: seconds before input is accepted (1.0); the prompt appears then
-   * @returns {Promise<'key'|'pointer'|'gamepad'|undefined>} undefined when hide() / a new show() came first
+   * @returns {Promise<'key'|'pointer'|undefined>} undefined when hide() / a new show() came first
    */
   show({ title = '', subtitle = '', prompt = '', armDelay = 1.0 } = {}) {
     this._settle(undefined);
@@ -153,10 +143,8 @@ export class DeathScreen {
     this._armedAt = performance.now() + delay * 1000;
     this._armTimer = setTimeout(() => { this._armTimer = 0; el.classList.add('is-armed'); }, delay * 1000);
     this._accept = true;
-    this._padInit = false;
     window.addEventListener('keydown', this._onKey, true);
     el.addEventListener('pointerdown', this._onPointer);
-    if (!this._raf) this._raf = requestAnimationFrame(this._poll);
     return new Promise((resolve) => { this._resolve = resolve; });
   }
 
@@ -294,6 +282,7 @@ export class DeathScreen {
 
   _accepting() { return this._accept && performance.now() >= this._armedAt; }
 
+  /** @param {'key'|'pointer'} source */
   _dismiss(source) {
     this._detach();
     this.element.classList.add('is-done');
@@ -304,33 +293,12 @@ export class DeathScreen {
     this._accept = false;
     window.removeEventListener('keydown', this._onKey, true);
     this.element.removeEventListener('pointerdown', this._onPointer);
-    if (this._raf) cancelAnimationFrame(this._raf);
-    this._raf = 0;
   }
 
   _settle(value) {
     const r = this._resolve;
     this._resolve = null;
     if (r) r(value);
-  }
-
-  /** @returns {boolean} true when a gamepad button was newly pressed since the previous poll. */
-  _pollGamepads() {
-    const pads = typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() : null;
-    if (!pads) return false;
-    let pressed = false;
-    let k = 0;
-    for (let p = 0; p < pads.length; p++) {
-      const pad = pads[p];
-      if (!pad) continue;
-      for (let b = 0; b < pad.buttons.length; b++, k++) {
-        const down = pad.buttons[b].pressed;
-        if (this._padInit && down && !this._padPrev[k]) pressed = true;
-        this._padPrev[k] = down;
-      }
-    }
-    this._padInit = true;
-    return pressed;
   }
 }
 

@@ -33,7 +33,7 @@ controls in character.
 | Fact | Value |
 | --- | --- |
 | Size | 48 × 40 tiles, ringed by a 3-tile forest border (open only where the spring enters in the north and the river leaves in the south) |
-| Objects | 137 (37 trees, 14 rocks, 8 benches, 9 fences, 8 villagers, 7 regions, 6 houses, 6 lampposts, 6 particle areas, 6 barrels …) |
+| Objects | 136 (37 trees, 14 rocks, 8 benches, 8 fences, 8 villagers, 7 regions, 6 houses, 6 lampposts, 6 particle areas, 6 barrels …) |
 | Walkable / water tiles | 1324 / 131 |
 | Height levels | 0–11 (plain at level 2 = y 1.0; Windmill Hill level 8 = y 4.0; meadow level 1 = y 0.5) |
 | Water | `waterLevel` 0.4, flow `[0, 0.45]` (south), `reflect 0.2`, `neutral 0.2` |
@@ -300,10 +300,21 @@ dust motes following the camera, and god rays in two areas (below).
 
 ## How it was made
 
-Emberfall is maintained as [`public/levels/emberfall.json`](../../../public/levels/emberfall.json),
-the level's single source of truth. It can be edited in the level editor or as JSON; it has no
-active generator. Options that intentionally use seeded randomness remain explicit in the data
-so unchanged objects keep their appearance.
+Emberfall started as hand-written JavaScript (`src/demo/maps/emberfall.js` plus `NPC_DEFS` /
+`OBJECT_TEXT` in `dialogue.js` and `CAMERA_BOUNDS` in `config.js`), built and reviewed in phase 2 of
+the project (57 review findings, 43 fixed). When the
+level editor arrived, **a one-off converter converted it once** (`tools/convert-emberfall.mjs`, removed
+2026-10-10: `git show e55df3e:tools/convert-emberfall.mjs`) into
+`public/levels/emberfall.json`, with one binding requirement: *Emberfall must look and play exactly
+as before*. The converter:
+
+- transcribes what the old code built procedurally (windmill, spring cascade, particle areas,
+  critters, god-ray areas, foliage zones, title camera);
+- writes options the `PropFactory` picks at random when absent as `null` ("seeded random": house
+  shutters, door hoods, woodpiles; tree and rock seeds), so the props come out identical;
+- computes the random rotations of barrels, crates and crate stacks with the factory's own RNG.
+
+The old module no longer exists; the JSON is the **single source of truth**.
 
 ---
 

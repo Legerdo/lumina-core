@@ -224,16 +224,19 @@ function collector() {
 }
 
 /**
- * Resolve a speaker written in a script to the name the game shows: a villager of the given levels
- * by id, actor or name, or an actor of the story by id or name (case-insensitive, as
- * `StoryRunner._speaker`); null when nothing matches (the game then shows it as written).
+ * Resolve a speaker written in a script to the name the game shows: the speaker `player` as a
+ * campaign's hero (campaign.json `player.name`), a villager of the given levels by id, actor or
+ * name, or an actor of the story by id or name (case-insensitive, as `StoryRunner._speaker`); null
+ * when nothing matches (the game then shows it as written).
  * @param {{ objects?: any[] }[]} levels
  * @param {{ actors?: Record<string, { name?: string }> }|null} [story]
+ * @param {string} [hero] a campaign's `player.name` ('' or absent: `player` is shown as written)
  * @returns {(written: string) => string|null}
  */
-export function speakerResolver(levels, story = null) {
+export function speakerResolver(levels, story = null, hero = '') {
   /** @type {Map<string, string>} */
   const names = new Map();
+  if (typeof hero === 'string' && hero.trim()) names.set('player', hero.trim());
   const put = (k, name) => { if (typeof k === 'string' && k.trim() && typeof name === 'string' && name.trim() && !names.has(k.trim().toLowerCase())) names.set(k.trim().toLowerCase(), name.trim()); };
   for (const L of levels) {
     for (const o of Array.isArray(L?.objects) ? L.objects : []) {
@@ -328,14 +331,14 @@ function levelScripts(level) {
 
 /**
  * The key of a script's text slot: its line's `#line:` tag as the parser sets it — an option's
- * `tk`, a banner's `tks` (the title's, the subtitle's `<tag>.2`), any other node's `tk` — or ''.
+ * `tk`, a banner's or a title card's `tks` (the title's, the subtitle's `<tag>.2`), any other node's `tk` — or ''.
  * @param {TextSlot} s
  * @returns {string}
  */
 export function slotKey(s) {
   const node = /** @type {{ tk?: unknown, tks?: unknown[] }} */ (s.node);
   const k = s.option ? s.option.tk
-    : s.node.t === 'cmd' && s.node.op === 'banner' ? (Array.isArray(node.tks) ? node.tks[s.part === 'subtitle' ? 1 : 0] : undefined)
+    : s.node.t === 'cmd' && (s.node.op === 'banner' || s.node.op === 'title') ? (Array.isArray(node.tks) ? node.tks[s.part === 'subtitle' ? 1 : 0] : undefined)
       : node.tk;
   return isTextKey(k) && !isCodeKey(k) ? k : '';
 }
@@ -397,11 +400,12 @@ export function scriptStrings(source, o) {
           break;
         }
         case 'toast': for (const s of mine) c.unit(key(s), s.text, s.kind, `${field}.toast`, where); break;
-        case 'banner':
+        case 'banner': case 'title':
+          // (a title card's two texts as a banner's: the title and its subtitle, `<tag>.2`)
           for (const s of mine) {
             const other = s.part === 'title' ? a.subtitle : a.title;
             const nb = typeof other === 'string' && other.trim() ? { [s.part === 'title' ? 'next' : 'prev']: short(other.trim()) } : {};
-            c.unit(key(s), s.text, s.kind, `${field}.banner`, where, nb);
+            c.unit(key(s), s.text, s.kind, `${field}.${n.op}`, where, nb);
           }
           break;
         case 'quest': {
@@ -605,6 +609,8 @@ export function campaignStrings(campaign, levels, story = null, o = {}) {
   const c = collector();
   if (isPlain(campaign)) {
     c.term(campaign.name, 'name', 'campaign.name', `${dir}/campaign.json › name`);
+    // the hero's name (the speaker `player` of the story's lines: DRAGON_CAMPAIGN.md §5.1)
+    if (isPlain(campaign.player)) c.term(campaign.player.name, 'name', 'campaign.player.name', `${dir}/campaign.json › player.name`);
     c.unit(textKeyOf(campaign, 'subtitle'), campaign.subtitle, 'title', 'campaign.subtitle', `${dir}/campaign.json › subtitle`);
     const title = isPlain(campaign.title) ? campaign.title : {};
     for (const k of ['title', 'subtitle', 'prompt', 'credit']) c.unit(textKeyOf(campaign, `title.${k}`), own(title, k), 'title', `campaign.title.${k}`, `${dir}/campaign.json › title.${k}`);
@@ -615,7 +621,7 @@ export function campaignStrings(campaign, levels, story = null, o = {}) {
   }
   /** @type {ContentString[]} */
   const out = [...c.out];
-  const resolve = speakerResolver(levels.map((l) => l.level), story);
+  const resolve = speakerResolver(levels.map((l) => l.level), story, isPlain(campaign?.player) ? str(campaign.player.name) : '');
   // (one context: a quest a level's talk starts with a title is that title in the story's scripts too)
   const names = storyNames(story, levels.flatMap((l) => levelScripts(l.level)));
   for (const l of levels) out.push(...levelStrings(l.level, { file: l.file, campaign: true, resolve, story, names }));

@@ -18,7 +18,7 @@
 > [`src/engine/fx/`](../../src/engine/fx/), and the game's wiring in
 > [`src/game/Game.js`](../../src/game/Game.js), [`config.js`](../../src/game/config.js),
 > [`Weather.js`](../../src/game/Weather.js), [`WeatherLook.js`](../../src/game/WeatherLook.js), [`SnowCover.js`](../../src/game/SnowCover.js),
-> [`AtmosphereFog.js`](../../src/game/AtmosphereFog.js).
+> [`AtmosphereFog.js`](../../src/game/AtmosphereFog.js), [`CinematicLook.js`](../../src/game/CinematicLook.js).
 >
 > **Related.** [OVERVIEW.md](OVERVIEW.md) (frame order, uniforms, colour management) ·
 > [PERFORMANCE.md](PERFORMANCE.md) (costs, batching, culling) ·
@@ -65,7 +65,9 @@ flowchart LR
   MS --> CO
   CO --> BL["UnrealBloomPass<br/>(soft-knee bright pass ½, 5 mips)"]
   BL --> OUT["OutputPass<br/>ACES × exposure, sRGB → ldrRT"]
-  OUT --> GR["grade<br/>→ canvas"]
+  BL -.->|cinematic stage| ST["streaks ¼<br/>(from the bright pass)"]
+  ST -.-> GR
+  OUT --> GR["grade<br/>→ canvas<br/>(cinematic: its variant, + streaks)"]
   GR --> UI["DOM UI overlay<br/>(div luminati-ui)"]
 ```
 
@@ -151,6 +153,8 @@ three.js, these chunk names are the first thing to check.
 | Wind (`applyWind`) | [`props/Wind.js`](../../src/engine/world/props/Wind.js) | tree bark (`windMaterial`), broadleaf canopy cards (`foliageMaterial(…, { billboard: true })`), pine needle tiers (`foliageMaterial('pine')`, not billboarded) | `luminati-wind-solid`, `luminati-wind-foliage-<wrap>`, suffix `-bb` for billboard cards; depth `luminati-wind-depth[-bb]` | World-space sway from `aSway` (0 rooted … 1 tip) and `aPhase`, gusts travelling across the map, converted back to object space. `FOLIAGE_BILLBOARD` turns 2 × 2 leaf cards toward `uCameraYaw` (tilt 0.42) in colour and toward the sun (tilt 0.15) in the shadow pass. Foliage lighting: no back-face normal flip, wrap diffuse (`FOLIAGE_WRAP`). |
 | TileMap (`_patchMaterial`) | [`TileMap.js`](../../src/engine/world/TileMap.js) | every terrain material | `luminati-tilemap`, `-var`, `-decal` | **Wall bounce** (at `lights_fragment_maps`): a sun-coloured ground-bounce fill on vertical faces (`uLmBounce` = `tileMap.wallBounce`, `uSunColor`, `uSunDirection`). **Organic variation** on grass / dirt / sand / riverbed / moss: random quarter turns and mirrors per ~1-unit cell with pixel-jittered borders (map and normal map, `textureGrad`). **Decal** mask shading for fringes and brims. |
 | Snow cover | [`src/game/SnowCover.js`](../../src/game/SnowCover.js) (game and editor preview) | terrain, outer ground, foliage fields, roofs | `<previous key>\|luminati-snow-ground` or `…-foliage` | Chained after the material's own patch, before `emissivemap_fragment`: whitens up-facing surfaces (world normal) or sprite tops by the shared `snowCover` uniform. The uniform is always there (0 = no snow), so snowfall never compiles anything. |
+| Thaw patch | [`src/game/thaw/ThawKit.js`](../../src/game/thaw/ThawKit.js) (`patchMaterial`; game and editor preview, a lazy chunk) | only on a level with `environment.frost`: every lit Lambert surface of its world — terrain, outer ground, foliage fields, roofs, walls, rocks, crags, props, bark, canopies (the library's shared materials cloned for that world; windows and lantern glass left alone) | `<previous key>\|luminati-thaw-ground`, `-foliage`, `-canopy` | In place of the snow block where there is one (else before `emissivemap_fragment`): the frozen look outside up to four rings of `uThawRing` — the frost's snow on what faces up, every surface drained ≈ 35 % toward a cool luminance — and past a ring a 0.75 u melt edge dithered at the texel grid, ≈ 4 u of wet ground, the colour back over 4 u (`uThawFrost`: how frozen the level is, its cover). Canopies also sway once as the front passes (vertex). At frost 0 every term is skipped. One write of the shared uniforms updates every patched material; a thaw compiles nothing. |
+| Ice on the water | `ThawKit.js` (`patchWater`) | the level's one water `ShaderMaterial` on a frozen level | `<water key>\|luminati-ice` | Pale teal ice (bands, cracks, snow specks, no motion, reflection ≤ 0.25) dissolved by the same rings 3 u ahead of the land, before the water's saturation line; at frost 0 skipped. |
 | Fog start | [`src/game/AtmosphereFog.js`](../../src/game/AtmosphereFog.js) (game only) | **every** material using the standard fog chunks | global — extends `THREE.ShaderChunk.fog_pars_vertex`, replaces `fog_vertex` | `vFogDepth = max(0, −mvPosition.z − uFogStart.x)`: the diorama around the player stays crisp and saturated, the distance melts into the horizon colour. The start is the uniform `globalUniforms.uFogStart` = the level's camera distance − 7 (23 at the default 30), set per level by `Game._applyLevel` (`setFogStart`) — a campaign's levels each get their own, and a change compiles nothing. Built-in materials get the uniform through `THREE.ShaderLib`, the engine's fogged `ShaderMaterial`s reference it themselves (see [render.md §2](modules/render.md#2-globaluniforms) for why it is a `vec2` holding a `Float32Array`). Must be installed before the first material compiles (`Game.init` does it first). |
 | Player x-ray | [`src/game/Player.js`](../../src/game/Player.js) | the player's silhouette mesh | `emberfall-player-silhouette-v2` | Pulls each vertex 1.3 units toward the camera (only real occluders reveal it), pale tint from the texel luminance. It writes its own depth so the DOF keeps the hidden player sharp. `setSilhouetteEnabled` only toggles `colorWrite` / `depthWrite` — no recompile. |
 | Instanced blobs | [`BlobBatch.js`](../../src/engine/sprite/BlobBatch.js) | the big-level contact-shadow InstancedMesh | `luminati-blob-batch` | Per-instance opacity attribute (`aBlobAlpha`). |
@@ -160,6 +164,11 @@ glow (`props/Flame.js`, billboarded to `uCameraYaw`), `Particles`, `GodRays`, `S
 PostFX pass. Fogged custom shaders set `fog: true`, include three's fog chunks and put
 `uFogStart: globalUniforms.uFogStart` into their uniforms — which is why the fog-start patch
 reaches them too (without the patch no program declares `uFogStart` and three skips it).
+*The Bells of Evermere* (2026-10-22) added none to a level that does not use it: the `Sky`'s aurora
+is a branch behind `uAurora` (0 elsewhere, the same program), the thaw and the ice are the patches
+above (a frozen level only), the flame batch draws the braziers' cold fire with its own palette in
+the batch's program, and the combat's new pieces (`SpectralBells`, the pack's marker styles spliced
+into the one `GroundMarkers` program) exist only where they are used and are warmed at load.
 
 ---
 
@@ -257,7 +266,10 @@ front-right (camera side) and faces the camera sees are moonlit.
   demo's `Weather` sets every nightOnly light's day level to `lerp(0.05, 0.45, overcast)`
   (≈ 0.34 in rain, ≈ 0.30 in snow: lamps glow on grey days). The editor uses the same pool with
   `fixed: true`, so it always creates 12 ([§10](#10-how-the-editor-renders)). Scoring details:
-  [PERFORMANCE.md §3.5](PERFORMANCE.md#35-lightpool).
+  [PERFORMANCE.md §3.5](PERFORMANCE.md#35-lightpool). Beside the lamps the game always has the 4
+  combat VFX lights (`VfxLights`, [lighting.md §4.1](modules/lighting.md#41-vfxlights-the-combat-vfx-lights)):
+  made by `Game.init` before the first level, parked at intensity 0 while free (exact zeros), so
+  every lit program loops over the lamps + 4.
 - **Emissives** — `registerEmissive(material, { day 0, night 1.6, flicker })` sets
   `emissiveIntensity = lerp(day, night, nightFactor)`, optionally × `lerp(1, flickerFactor, 0.6)`
   so lantern glass flickers with its light. Windows and lantern glass are registered by `World`;
@@ -325,6 +337,7 @@ All are `HalfFloatType` RGBA with linear filtering (`makeTarget`).
 | `_hdrRT` | full | DOF composite; bloom blends into it |
 | `_ldrRT` | full | `OutputPass` result (tone-mapped sRGB), input of the grade |
 | UnrealBloomPass internals | bright pass ½; 5 blur mips ½ … 1/32 | Bright pass and separable blurs (three's `nMips = 5`) |
+| `PostFX.streak0` … `streak4` (`_cine.targets`) | ¼ | Cinematic stage only, made at its first use: the streak prefilter (then the composite the grade adds), the four horizontal blur levels |
 
 ### 8.2 Passes
 
@@ -337,8 +350,13 @@ All are `HalfFloatType` RGBA with linear filtering (`makeTarget`).
 | 5 | Bokeh sprites (½) | `dof` | One point sprite per 2 × 2 reduced-res block; each highlight texel is scattered as an anti-aliased disc of its own CoC (`bokehBoost` gain): far discs into the blurred layer, near discs into their own layer. `dof.bokehSprites = false` → pure gather. |
 | 6 | Composite (full) | `dof` | Full-res CoC; bilateral upsample of the blurred layer mixed over the untouched scene by a smooth function of the CoC — **in-focus pixels stay pixel-exact**; a 12-tap full-res disc blur for small CoCs (≈ 0.3–4 px) keeps the focus falloff gradual; near bokeh on top. |
 | 7 | Bloom | `bloom` | `UnrealBloomPass` with Luminati's bright pass swapped in (`BloomBrightPassShader`): subtractive quadratic soft knee (`knee`), NaN-scrubbed, clamped at `maxBrightness 24` so single hot pixels cannot flicker. Only energy above `threshold` blooms. `warmth` tints the wider mips warm. The result is blended additively back into the HDR buffer. If DOF is off, the resolved scene is first copied to `_hdrRT` (an MSAA buffer cannot be blended into after its resolve). |
-| 8 | Output | `output` | three's `OutputPass`: ACES tone mapping with `toneMappingExposure`, sRGB encode → `_ldrRT` (or straight to the canvas when the grade is off). |
-| 9 | Grade (display space) | `output` | Radial chromatic aberration + unsharp-mask sharpen → exposure multiply → white balance (temperature / tint, luma-preserving) → contrast around 0.5 → saturation → split toning (shadows / highlights tints by luminance) → aspect-aware elliptical vignette toward a warm brown → luminance-weighted film grain (pattern changes at 24 fps) → 8 × 8 ordered dither against banding → canvas. |
+| 8 | Streaks (¼; cinematic stage only) | `streaks` | Only with `cinematic.enabled`, bloom running and `cinematic.streaks > 0`: from the bloom's bright pass, a ¼-res prefilter with a second threshold, four horizontal blurs and a composite; no full-resolution pass — the grade adds it ([CINEMATIC_LOOK.md §4.2](../design/CINEMATIC_LOOK.md#42-the-streaks)). |
+| 9 | Output | `output` | three's `OutputPass`: ACES tone mapping with `toneMappingExposure`, sRGB encode → `_ldrRT` (or straight to the canvas when the grade is off). |
+| 10 | Grade (display space) | `output` | Radial chromatic aberration + unsharp-mask sharpen → exposure multiply → white balance (temperature / tint, luma-preserving) → contrast around 0.5 → saturation → split toning (shadows / highlights tints by luminance) → aspect-aware elliptical vignette toward a warm brown → luminance-weighted film grain (pattern changes at 24 fps) → 8 × 8 ordered dither against banding → canvas. With the cinematic stage on, its `CINEMATIC` variant (its own program): + the streaks, orange & teal, a print curve, film grain instead of the pixel grain ([CINEMATIC_LOOK.md §4.3](../design/CINEMATIC_LOOK.md#43-the-cinematic-grade-variant)). |
+
+Bokeh sprites (pass 5) take the cinematic stage's `bokehSquash` as upright ovals of the same
+energy while the stage is on, round discs otherwise. The stage's programs and targets are made on
+its first use, so a page without it compiles and allocates nothing more.
 
 `settings.enabled = false` renders the scene straight to the canvas (the renderer then tone-maps).
 `dof.debug = true` draws the CoC view straight to the screen (near amber, far blue, in focus
@@ -369,34 +387,54 @@ player near map edges — and on `rig.focusDistance` on the title screen.
 
 ### 8.4 Settings: defaults and the tuned values
 
-| Setting | PostFX default | Game (`Game._tunePost`) | Editor preview (`Viewport3D._setPostFX` / `_render`) |
-| --- | --- | --- | --- |
-| constructor | `samples 4, dofScale 0.5, maxTaps 96` | `samples 4` (2 above 1.8 MP), `maxTaps 64` | same as the game |
-| `dof.focusRange` | 5 | 6 | game camera 6, else `clamp(distance × 0.3, 6, 40)` |
-| `dof.maxBlur` (px @ 1080p) | 12 | 13 | game camera 13, else 10 |
-| `dof.nearScale` / `farScale` | 1.4 / 1.0 | 1.5 / 1.15 | 1.4 / 1.1 |
-| `dof.tiltShift` | 0.35 | 0.42 | game camera 0.42, else 0.26 |
-| `dof.tiltCenter` / `tiltWidth` | 0.52 / 0.28 | 0.5 / 0.3 | 0.5 / 0.34 |
-| `dof.bokehBoost` | 1.5 | 1.6 | 1.5 |
-| `dof.bokehThreshold` / `tiltFeather` / `focusSpeed` | 1.5 / 0.3 / 4 | defaults | defaults |
-| `bloom.strength` / `radius` / `threshold` | 0.55 / 0.55 / 0.82 | 0.5 / 0.58 / **1.05** | 0.5 / 0.58 / 1.05 |
-| `bloom.knee` / `warmth` | 0.35 / 0.25 | defaults | defaults |
-| `grade.exposure` | 1.0 | 1.03 | 1.03 |
-| `grade.contrast` | 1.08 | 1.04 | 1.04 |
-| `grade.saturation` | 1.12 | 1.3 (then `Weather`: + weather offset − 0.22 × night) | 1.26 |
-| `grade.temperature` | 0.08 | 0.04 (then `Weather`: + weather offset) | 0.04 |
-| `grade.tint` | 0 | 0 | 0 |
-| `grade.shadowsTint` | [0.02, 0.04, 0.08] | [−0.04, 0.05, 0.15] (teal-lifted shadows) | [−0.04, 0.05, 0.15] |
-| `grade.highlightsTint` | [0.06, 0.03, −0.02] | default | default |
-| `grade.vignette` / `vignetteSoftness` / `vignetteRoundness` | 0.5 / 0.55 / 0.65 | 0.55 / default / default | 0.45 |
-| `grade.grain` / `grainSize` | 0.035 / 1 | 0.03 | 0.02 |
-| `grade.chromaticAberration` / `sharpen` / `dither` | 0.0015 / 0.15 / 1 | defaults | defaults |
+The game writes its **post look** at init (`Game._tunePost`): the diorama look on every page,
+and with `game.html?look=cinematic` — or on a campaign whose campaign.json sets
+`look: "cinematic"`, unless the URL says `?look=diorama` — the cinematic look on top of it
+(`CINEMATIC_LOOK` in [`CinematicLook.js`](../../src/game/CinematicLook.js)); a level may set its
+own `cinematic.streaks` on that look (`environment.cinematic`, `applyLevelLook` per level: the
+night festival of *Vanquish* 0.27) and, since 2026-10-22, its `cinematic.streakThreshold` (1.2–3;
+*The Bells of Evermere*'s levels 2–3, so sunlit snow does not streak). In a fight the combat
+look eases `cinematic.streaks` to 0.35 × the value below and back
+([COMBAT.md §29](../contracts/COMBAT.md#29-vanquish-the-evil-dragon) V21). "Default" in the game's columns means the
+PostFX default.
+
+| Setting | PostFX default | Game: diorama (`Game._tunePost`) | Game: `?look=cinematic` (`CINEMATIC_LOOK`) | Editor preview (`Viewport3D._setPostFX` / `_render`) |
+| --- | --- | --- | --- | --- |
+| constructor | `samples 4, dofScale 0.5, maxTaps 96` | `samples 4` (2 above 1.8 MP), `maxTaps 64` | same | same as the game |
+| `dof.focusRange` | 5 | 6 | 6 | game camera 6, else `clamp(distance × 0.3, 6, 40)` |
+| `dof.maxBlur` (px @ 1080p) | 12 | 13 | 15 | game camera 13, else 10 |
+| `dof.nearScale` / `farScale` | 1.4 / 1.0 | 1.5 / 1.15 | 1.5 / 1.15 | 1.4 / 1.1 |
+| `dof.tiltShift` | 0.35 | 0.42 | 0.5 | game camera 0.42, else 0.26 |
+| `dof.tiltCenter` / `tiltWidth` | 0.52 / 0.28 | 0.5 / 0.3 | 0.5 / 0.26 | 0.5 / 0.34 |
+| `dof.bokehBoost` | 1.5 | 1.6 | 2.0 | 1.5 |
+| `dof.bokehThreshold` / `tiltFeather` / `focusSpeed` | 1.5 / 0.3 / 4 | defaults | defaults | defaults |
+| `bloom.strength` / `radius` / `threshold` | 0.55 / 0.55 / 0.82 | 0.5 / 0.58 / **1.05** | 0.6 / 0.7 / 0.95 | 0.5 / 0.58 / 1.05 |
+| `bloom.knee` / `warmth` | 0.35 / 0.25 | defaults | default / 0.6 (a warm, halation-like glow) | defaults |
+| `grade.exposure` | 1.0 | 1.03 | 1.0 | 1.03 |
+| `grade.contrast` | 1.08 | 1.04 | 1.12 | 1.04 |
+| `grade.saturation` | 1.12 | 1.3 (then `Weather`: + weather offset − 0.22 × night) | 1.02 (then `Weather`, likewise) | 1.26 |
+| `grade.temperature` | 0.08 | 0.04 (then `Weather`: + weather offset) | 0.06 (then `Weather`) | 0.04 |
+| `grade.tint` | 0 | 0 | 0 | 0 |
+| `grade.shadowsTint` | [0.02, 0.04, 0.08] | [−0.04, 0.05, 0.15] (teal-lifted shadows) | [−0.05, 0.035, 0.11] | [−0.04, 0.05, 0.15] |
+| `grade.highlightsTint` | [0.06, 0.03, −0.02] | default | [0.07, 0.025, −0.05] | default |
+| `grade.vignette` / `vignetteSoftness` / `vignetteRoundness` | 0.5 / 0.55 / 0.65 | 0.55 / default / default | 0.85 / 0.6 / 0.85 | 0.45 |
+| `grade.vignetteColor` | [0.05, 0.025, 0.04] | default | [0.02, 0.025, 0.035] | default |
+| `grade.grain` / `grainSize` | 0.035 / 1 | 0.03 / 1 | 0.06 / 1.6 (film grain) | 0.02 |
+| `grade.chromaticAberration` / `sharpen` / `dither` | 0.0015 / 0.15 / 1 | defaults | 0.002 / defaults | defaults |
+| `cinematic.enabled` | false | false | **true** | false |
+| `cinematic.streaks` / `streakThreshold` | 1.0 / 1.0 | — | 2.2 (a level's `environment.cinematic.streaks` when it has one) / 1.0 (a level's `environment.cinematic.streakThreshold` when it has one) | — |
+| `cinematic.streakTint` / `streakTintMix` | [0.25, 0.5, 1.0] / 0.85 | — | defaults | — |
+| `cinematic.bokehSquash` / `tealOrange` / `filmCurve` / `grainChroma` | 1.6 / 0.3 / 0.25 / 0.3 | — | defaults | — |
+| `cinematic.black` / `white` | [0.025, 0.035, 0.045] / [0.97, 0.955, 0.92] | — | defaults | — |
 
 Why the game's bloom threshold is above 1: at 0.82 sunlit sprites, white hair and waterfall spray
 bloomed like lamps; at 1.05 only lantern glass, flames, glints and bokeh balls do. With the game's
 DOF values the gather uses 64 taps at 900–1080 px height (the budget cap).
 
-Everything above is live-tunable in the debug panel (`` ` `` / F1 → *Post FX*), and in the PostFX
+Why the cinematic look's numbers: [CINEMATIC_LOOK.md §3](../design/CINEMATIC_LOOK.md#3-the-ingredients).
+
+Everything above is live-tunable in the debug panel (`` ` `` / F1 → *Post FX*, the stage in
+*Cinematic*), and in the PostFX
 sandbox ([`sandbox/postfx.html?gui`](../../sandbox/postfx.html)):
 
 ![The PostFX sandbox: a tilt-shift band around the characters, bokeh discs from the lamps and fireflies, bloom and vignette](../assets/screenshots/module-postfx-sandbox.jpg)
@@ -410,7 +448,7 @@ parameters** — including the render target it draws into (canvas = sRGB output
 target = linear variant), the number of lights, fog, and `customProgramCacheKey`. A synchronous
 compile is a 50–300 ms hitch. Luminati's rules and the load sequence that follows them:
 
-1. **Stable parameters.** The point-light count is fixed before the first frame (≤ 12, see
+1. **Stable parameters.** The point-light count is fixed before the first frame (≤ 12 lamps + the 4 combat VFX lights, see
    [§6.3](#63-point-lights-the-pool-and-emissives)); shadow toggles, silhouettes and weather
    effects change uniforms or render states, never defines; the snow patch is always compiled in;
    constant cache keys for patched materials.
@@ -433,7 +471,11 @@ compile is a 50–300 ms hitch. Luminati's rules and the load sequence that foll
    a splashing waterfall — are primed with one particle at y = −1000 before the compile.
 6. **PostFX variants.** `postfx.warmup()` draws every pass once into the kind of target it uses at
    runtime: all gather tap buckets up to `maxTaps`, prefilter, tent, composite, the CoC debug
-   view and the grade (to the canvas), the copy pass, the bokeh sprites, bloom and output.
+   view and the grade (to the canvas), the copy pass, the bokeh sprites, bloom and output — and,
+   only while `settings.cinematic.enabled` is true (the game applies the cinematic look —
+   `?look=cinematic` or a campaign's `look` — in `init`, before it), the cinematic stage's streak prefilter, blur and composite and its grade variant.
+   The look is the page's: a campaign's travel keeps the compiled stage. Switching the stage on
+   later from the debug panel compiles its programs at its first frame (a hitch).
 7. **Real frames behind the loader.** `Game.start()` draws 5 frames (`WARM_FRAMES`) with rain
    and snow forced on while the loading screen is still up — ANGLE finishes some programs only at
    their first real draw, and the shadow-depth variants are only built by the shadow pass.
@@ -456,7 +498,7 @@ and dialogs; no frame over 45 ms on Emberfall's first rain, snow or dialog. Comb
 (adds hidden), one `FxQuads` and one `GroundMarkers` instance are drawn at y = −1000 through the
 warm frames, every sheet and the marker height texture are uploaded and every combat burst is
 primed — Cinderwatch Pass has 63 programs at load and exactly 63 after a full fight
-(`sandbox/combat.programs.json`). With the shadow primer (rule 8) every level's count at load equals
+(`sandbox/combat.programs.json`; 67 = 67 with `?look=cinematic`, the stage's four). With the shadow primer (rule 8) every level's count at load equals
 the count after visiting every part of it: Emberfall 57, sample-hamlet 54, Brightwater 57, Starfall
 59 and Gildhaven 59 — also with its two spawn-side pines removed (`sandbox/gildhaven.shadows.json`;
 58 → 59 on the first walk into High Town without the primer). When you add a material that first
@@ -493,7 +535,10 @@ time from the level or the sun slider) and, optionally, the same `PostFX`. Diffe
   offsets (on the preview's own grade base), wind, lamp and window day glow and the lantern-glass
   level always; rain / snow, the extra haze, god rays × the weather factor and settled snow cover
   with the atmosphere preview. The terrain, outer ground, foliage and roofs carry the game's
-  `SnowCover` patch from creation, so a weather switch compiles nothing.
+  `SnowCover` patch from creation, so a weather switch compiles nothing. A frozen level
+  (`environment.frost`) shows its frost's snow cover and, through the thaw kit loaded on first use,
+  its iced water with the atmosphere on (`_previewFrost`); the sky shows the level's climate or
+  season keyframes and its aurora (`showLevelSky`), not the aurora's light.
 - **No fog-start patch**; the fog density follows the view
   (`fogMul` so that density ≈ `0.2 / camera distance`, × 0.55 in game-camera mode, × the weather's
   fog factor with the atmosphere on); the
@@ -534,7 +579,7 @@ time from the level or the sun slider) and, optionally, the same `PostFX`. Diffe
 - Make it cast shadows only if it changes a shadow; alpha-tested casters need a depth material with
   the same map / alpha test.
 - Never add, remove or hide point lights after the first frame; add light descriptors to a level
-  or `LightPool` instead.
+  or `LightPool` instead (an effect takes one of the combat VFX lights, `World.acquireSpellLight`).
 - Anything that can first appear mid-game must exist (or be primed) before the load-time compile.
 - On big levels, give static batches `cullByBox` and consider shadow-only proxies; check the
   draw-call budget ([PERFORMANCE.md](PERFORMANCE.md)).

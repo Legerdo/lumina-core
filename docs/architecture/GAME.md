@@ -13,7 +13,8 @@
 > [`Player.js`](../../src/game/Player.js), [`Npc.js`](../../src/game/Npc.js),
 > [`Critters.js`](../../src/game/Critters.js), [`dialogue.js`](../../src/game/dialogue.js),
 > [`Weather.js`](../../src/game/Weather.js), [`WeatherLook.js`](../../src/game/WeatherLook.js),
-> [`LevelLook.js`](../../src/game/LevelLook.js),
+> [`LevelLook.js`](../../src/game/LevelLook.js), [`Climate.js`](../../src/game/Climate.js),
+> [`CinematicLook.js`](../../src/game/CinematicLook.js),
 > [`AudioDirector.js`](../../src/game/AudioDirector.js),
 > [`ResolutionGovernor.js`](../../src/game/ResolutionGovernor.js),
 > [`Scenery.js`](../../src/game/Scenery.js), [`GroundDetail.js`](../../src/game/GroundDetail.js),
@@ -23,7 +24,10 @@
 > [`src/game/combat/`](../../src/game/combat/) ([§15](#15-combat-combat-levels-only)) and the
 > campaign modules in [`src/game/campaign/`](../../src/game/campaign/) ([§3.9](#39-campaigns-the-level-half-and-swaplevel)),
 > the story runtime in [`src/game/story/`](../../src/game/story/StoryRunner.js) ([§3.10](#310-the-story-runtime)),
-> the party in [`src/game/party/`](../../src/game/party/Party.js) ([§3.11](#311-the-party)).
+> the party in [`src/game/party/`](../../src/game/party/Party.js) ([§3.11](#311-the-party)),
+> the set pieces of *Vanquish the Evil Dragon* ([§3.13](#313-climate-soundtrack-and-the-set-pieces)),
+> *The Bells of Evermere*'s frozen year in [`src/game/thaw/`](../../src/game/thaw/LevelStates.js) and
+> its season look in [`src/game/season/`](../../src/game/season/SeasonLook.js) ([§3.14](#314-the-frozen-year-the-seasons-and-the-bells)).
 > Where this page and the code disagree, the code wins.
 >
 > **Related.** [OVERVIEW.md](OVERVIEW.md) (the whole system) ·
@@ -75,7 +79,10 @@ flowchart LR
 | `Player`, `Npc`, `Critters` | movement, behaviour and animation of sprites | camera, dialogue text |
 | `dialogue.js` | conversation scripts and the built-in NPC actions | where NPCs stand (level data) |
 | `Weather` | time-of-day glides, weather blending (light, fog, wind, grade, particles, lamps, water, snow) | the 24 h palette itself (`LightingSystem`) |
-| `AudioDirector` | the ambience mix (wind, birds, crickets, fire, water) | synthesis (`AudioSystem`) |
+| `Climate.js` | a level's climate on the running game: the arid sky keyframes and the camera dust's look ([§3.13](#313-climate-soundtrack-and-the-set-pieces)); since 2026-10-22 the door to the season look (`loadSeasonLook`, `seasonReady`, `showLevelSky`) | the arid textures, trees and outer scenery (engine, `Scenery.js`) |
+| `thaw/LevelStates.js` (+ `ThawFront`, `ThawFx`, `ThawKit`, `Frost`; lazy) | a level's `frost` and `states` on the running game: `envNow`, the release, the thaw front and what it stages, the thaw field and the patch's uniforms ([§3.14](#314-the-frozen-year-the-seasons-and-the-bells)) | the thaw field itself (engine, `ThawField.js`), the props that read it |
+| `season/SeasonLook.js` (lazy) | a level's season keyframes and the aurora's sky and light (`game.season`), the minimap's frozen palette ([§3.14](#314-the-frozen-year-the-seasons-and-the-bells)) | the season's art (the season kit) |
+| `AudioDirector` | the ambience mix (wind, birds, crickets, fire, water; crowd and blaze; on a frozen or seasonal level the Evermere pack's direction) | synthesis (`AudioSystem`) |
 | `ResolutionGovernor` | pixel budget and dynamic render scale | post-processing itself |
 | `combat/CombatSystem` (combat levels only) | the combat clock, the player kit, enemies, hits, loot, checkpoints, chests, the boss arena, combat feedback, battle music, the combat HUD values, `window.__game.combat` ([§15](#15-combat-combat-levels-only)) | peaceful levels (never created there) |
 
@@ -130,8 +137,7 @@ flowchart LR
    opened later lays out at once. Not awaited.
 
 The game's page is `game.html`; the front page, `index.html`, is the launcher (a list of every
-campaign and level with links here; it ignores any query,
-[Launcher architecture](OVERVIEW.md)).
+campaign and level with links here; it ignores any query).
 
 | `game.html` query | Level loaded | `source` string |
 | --- | --- | --- |
@@ -140,6 +146,7 @@ campaign and level with links here; it ignores any query,
 | `?level=local:<slot>` | browser storage slot (`localStorage` key `luminati.level.<slot>`); the editor's play-test uses `local:__playtest__` | `local:<slot>` |
 | `?autostart=1` (any value but `0`) | skips the title screen (play-tests, the check harness) | — |
 | `?debug` or `?autostart` | the `Engine` also exposes `window.__engine` | — |
+| `?look=cinematic` | the page plays with the cinematic look, a film look on top of the diorama look ([§3.12](#312-the-cinematic-look)); any other value (`?look=diorama`): the diorama look; none: a campaign's own `look` (campaign.json), else the diorama look | — |
 
 The canonical description of storage and slugs is
 [specs/LEVEL_STORAGE_API.md](../specs/LEVEL_STORAGE_API.md).
@@ -184,6 +191,17 @@ begins the loop. A campaign later replaces the level half with `swapLevel` ([§3
 - **Combat** `combatEnabled = levelHasCombat(level)` (`environment.combat === true`, or not
   `false` and the level has an `enemy` object); `combat = null` until `init` creates the
   `CombatSystem` ([§15](#15-combat-combat-levels-only)). Peaceful levels never create it.
+- **A campaign's player and keys** (campaign.json `player`, `controls`;
+  [DRAGON_CAMPAIGN.md §5.1](../contracts/DRAGON_CAMPAIGN.md#51-campaignjson)), read once in the
+  constructor and kept for the page: `playerName` (`player.name`, the name the story shows for the
+  speaker `player` — `StoryRunner`; `''` without one), `playerLook` (`player.preset` / `player.spec`
+  → `Player`'s `look`, or null: the traveler), `playerKit` (`player.kit`: `'traveler'`, the default,
+  or `'swordmaster'` — read by `PlayerCombat`) and `controls` (`{ time, weather }`, frozen: `false`
+  when the campaign turned T / R off — the key does nothing and both legends leave it out; the
+  `cycleTime` / `cycleWeather` hooks still work). A campaign's `progress` (`{ level, potions }`) is
+  no `Game` field: `CampaignState`'s `startProgress` seeds a new journey's combat progress with it,
+  and the first combat level imports it (`importProgress`: HP, MP and SP full). A single level has
+  none of these (an empty name, the traveler, both keys on).
 
 ### 3.2 `init(onProgress)` — build order
 
@@ -224,14 +242,14 @@ Step by step (progress fractions are those shown on the loading bar):
 | — | — | `installFogStart()` patches three's fog chunks to read the fog start from the uniform `uFogStart` **before any material compiles** (the constructor's `_applyLevel` already set it to `camera.distance − 7`; see [§11.4](#114-atmospherefogjs--fog-that-starts-in-front-of-the-player)). |
 | — | — | `Engine({ container, maxPixelRatio: 1.25 })`; `TextureLibrary({ seed: 1337, anisotropy: 4 })`; `LightingSystem(engine, { timeOfDay: environment.timeOfDay ?? 17.2 (wrapped into 0–24), shadowExtent: 26, sunPath: SUN_PATH, moonPath: MOON_PATH, keyframes: DEFAULT_KEYFRAMES + KEYFRAME_OVERRIDES })`, `sky.lowerClouds = 0.25`, `timeSpeed = environment.clock === false ? 0 : TIME_SPEED`, clock **paused** until gameplay. |
 | — | — | `Particles(scene)`, `GodRays({ gain: 0.2 })`, `SpriteManager(camera)`, `CameraRig(camera, { ...camera, yaw: 0, lookAhead: 1.3 })` with `bounds = mid`. |
-| — | — | `PostFX(renderer, scene, camera, { maxTaps: 64, samples })` — 2× MSAA when the drawing buffer exceeds 1.8 MP, else 4× — then `_tunePost()` (the demo's DOF / bloom / grade values), a resize listener, `ResolutionGovernor`. |
-| — | — | `UI(document.body, { lang, fonts })`, `AudioSystem({ volume: 0.6 })`; the wait for `ui.fontsReady` starts here (awaited after the villagers, below). |
+| — | — | `PostFX(renderer, scene, camera, { maxTaps: 64, samples })` — 2× MSAA when the drawing buffer exceeds 1.8 MP, else 4× — then `_tunePost()` (the demo's DOF / bloom / grade values; with `?look=cinematic` the cinematic look on top, [§3.12](#312-the-cinematic-look)), a resize listener, `ResolutionGovernor`. |
+| — | — | `UI(document.body, { lang, fonts })`, `AudioSystem({ volume: 0.6 })`; the wait for `ui.fontsReady` starts here (awaited after the villagers, below). A campaign's `LightPool` of 12 (`fixed: true`); the combat VFX lights on every level (`await import` of `VfxLights.js`, `new VfxLights(lighting)`: 4 point lights, parked — [§4.4](#44-lights-emissives-and-emitters)); `applyClimate(this, this.env)` — the level's climate on the lighting before the world is built ([§3.13](#313-climate-soundtrack-and-the-set-pieces)), and for a level with a `season` or an `aurora` the season look's load (awaited in `_buildLevel` with `seasonReady()`, where the frozen year's runtime is imported too for a level with a `frost` or `states` — [§3.14](#314-the-frozen-year-the-seasons-and-the-bells)); on the cinematic look `applyLevelLook` — the level's own lens streaks ([§3.12](#312-the-cinematic-look)). |
 | ≈ 0.07–0.79 | World labels (`t('game.load.textures' … 'merge')`; World fraction × 0.9) | `World.build()` ([§4](#4-world--building-a-level-into-the-scene)). Big levels then call `lighting.setShadowDepthRange(60, 45)`. |
 | — | — | `earlyCompile = _compileScene()` — the world's programs start compiling in parallel (`KHR_parallel_shader_compile`) while actors are created. |
-| 0.92 | `t('game.load.villagers')` (Waking the villagers) | `Player` (combat levels: the sword and the combat sheet, [§5](#5-player)) (added to the scene and the `SpriteManager`, `lighting.followTarget(player.sprite)`), `_ensureStandingSpawn()`, one `Npc` per `npc` object (sheets cached per preset; a failing NPC is skipped with a warning), `Critters`, the chicken "threats" list, the far-actor throttle (big levels). |
+| 0.92 | `t('game.load.villagers')` (Waking the villagers) | `Game.posed` = `posedNames(level, campaign.story)` (who the story's scripts pose, [§3.13](#313-climate-soundtrack-and-the-set-pieces)); where the level's characters use *The Bells of Evermere*'s sprite parts, `await characterKitFor(…)` ([§3.14](#314-the-frozen-year-the-seasons-and-the-bells)); `Player` (combat levels: the sword and the combat sheet, [§5](#5-player); a campaign's `playerLook`; on a peaceful level the festival sheet when the story poses `player`) (added to the scene and the `SpriteManager`, `lighting.followTarget(player.sprite)`), `_ensureStandingSpawn()`, one `Npc` per `npc` object (`npcDef(obj, posed)`; sheets cached per preset — and per festival sheet; a failing NPC is skipped with a warning), `Critters`, the chicken "threats" list, the far-actor throttle (big levels). |
 | — | — | **The fonts** (`_fontsIn`): `await ui.fontsReady` (`loadStats.fontsWait`: what the build still waited) and, in Japanese and Chinese, the glyphs of what the level shows first (`fonts.ensure`, started with the world build by `_glyphsFor`, which looks `_shownTexts()` up inside `quietly()`: nothing is shown yet, so an untranslated text records no miss; `loadStats.glyphsWait`) — before the HUD's first layout. |
-| 0.94 | `t('game.load.blades')` (Sharpening blades) | Combat levels only: `await import('./combat/CombatSystem.js')` (dynamic: peaceful levels never download or parse the combat code — Vite puts it in its own chunk; only the import-free `combat/bindings.js` is static), `new CombatSystem({ game })`, `await combat.load()` — enemy sheets, the FX atlas, `FxQuads`, `GroundMarkers` (its height texture bakes in ≤ 6 ms slices), every enemy (and the boss's adds, hidden), the enemies' walk grid (`Nav`, ≈ 20 ms on Cinderwatch) and zones, `UI.useCombatUI(…)` + `ui.enableCombat()`, the combat bindings, `rig.stickZoom` ([§15](#15-combat-combat-levels-only)). |
-| — | — | `BlobBatch` (big levels and combat levels), `registerEmissive(sprite.material, SPRITE_FILL)` on every character, critter and enemy sprite, `makeShadowOnly(shadowProxy)` on big levels and combat levels, `Weather`, `AudioDirector`. |
+| 0.94 | `t('game.load.blades')` (Sharpening blades) | Combat levels only: `await import('./combat/CombatSystem.js')` (dynamic: peaceful levels never download or parse the combat code — Vite puts it in its own chunk; only the import-free `combat/bindings.js` is static), `new CombatSystem({ game })`, `await combat.load()` — enemy sheets, the FX atlas, `FxQuads`, `GroundMarkers` (its height texture bakes in ≤ 6 ms slices), every enemy (and the boss's adds, hidden), the enemies' walk grid (`Nav`, ≈ 20 ms on Cinderwatch) and zones, `UI.useCombatUI(…)` + `ui.enableCombat()`, the combat bindings ([§15](#15-combat-combat-levels-only)); before the player's kit and the companions, the heroes' look stages that can play there (each its own chunk, imported in parallel: [§15](#15-combat-combat-levels-only), *The heroes' looks*). |
+| — | — | `BlobBatch` (big levels and combat levels), `registerEmissive(sprite.material, SPRITE_FILL)` on every character, critter and enemy sprite, `makeShadowOnly(shadowProxy)` on big levels and combat levels, `Weather`, `AudioDirector` (also handed `world.blazes`, the villagers and the rig's focus point for the `crowd` / `blaze` ambience, [§10](#10-audiodirector--the-ambience-mix)). |
 | — | — | HUD (`setControls` with translated rows `{ keys, label, id }`; combat levels then `combat.setupUI()`: the combat legend, vitals and skill slots), `setLocation(..._levelPlate())` (`term(level.name)`, `loc(textKeyOf(level, 'subtitle'), subtitle)`), prompt key hint `Space`, dialog speed 55 chars/s with a `blip` on every second non-space character, `buildDebugControls(this)`, `_setupMaps()` (combat levels end it with `combat.attachMaps(map)`: enemy dots, chest markers only once discovered, the boss marker). |
 | — | — | Frame wiring ([§3.4](#34-the-frame)). |
 | 0.96 | `t('game.load.warmup')` (Warming up the lanterns) | Rig snapped to the player; rain and snow intensity forced to 1; one `particles.update`; one-particle `splash` / `sparkle` (only when a waterfall splashes) and `footstep` bursts at y = −1000 (their pools are created on first use); combat levels: `combat.warmup(far)` (combat textures, one FX quad and one marker far below, one particle of every combat burst); `await earlyCompile`; `await _compileScene()`; `postfx.warmup()`; `_primeShadows()` — one shadow-only proxy per depth-program variant of the level's casters (`ShadowCasters.primeShadowPrograms`, KNOWN_ISSUES REN-13: `compileAsync` builds no shadow-pass programs, and three.js builds a caster kind's depth program when one first enters the sun's shadow frustum), far below the world and drawn only by the shadow pass of the warm-up frames, disposed when `warmedUp` resolves; precipitation back to 0; the level's starting weather applied instantly; `_exposeGlobal()`. |
@@ -240,7 +258,7 @@ Step by step (progress fractions are those shown on the loading bar):
 > **Why compile against `postfx.sceneTarget`?** three.js keys programs by the render target they
 > draw into. The scene renders into PostFX's linear HDR target; compiling for the canvas would
 > build unused sRGB variants and leave the real ones to stall the first frame (or the first rain).
-> See [RENDER_PIPELINE.md](RENDER_PIPELINE.md) and the invariant in [AGENTS.md](../../AGENTS.md).
+> See [RENDER_PIPELINE.md](RENDER_PIPELINE.md) and the invariant in [CLAUDE.md](../../CLAUDE.md).
 
 ### 3.3 Modes: title and gameplay
 
@@ -249,7 +267,7 @@ stateDiagram-v2
   [*] --> loading
   loading --> title: start() without autostart
   loading --> play: start() with ?autostart (enterGameplay instant)
-  title --> play: title dismissed (any key, click or gamepad button)
+  title --> play: title dismissed (any key or click)
   play --> play: photo mode, world map, conversations (sub-states)
 ```
 
@@ -277,8 +295,15 @@ stateDiagram-v2
   on the player at yaw 0 and the level pitch / distance. `instant` (autostart) snaps the camera
   and DOF and arms a one-shot audio unlock on the first key / pointer press (which also starts
   the music — unless that key is the music key itself). Otherwise the music starts right away
-  (`environment.music !== false`). After 0.2 s (instant) or 0.9 s the level banner shows for
-  3.2 s and the controls legend appears.
+  (`environment.music !== false`; the level's own track with `environment.soundtrack`,
+  `_levelMusic`). After 0.2 s (instant) or 0.9 s the level banner shows for 3.2 s and the
+  controls legend appears. **An opening on black** (`story.openingRun()`: the first queued `arrive`
+  run's script fades in before anything else; [STORY_SCRIPT.md §9.2](../specs/STORY_SCRIPT.md#92-staging))
+  covers the screen before the first frame (`ui.fader.set(1, '#000')`), snaps the camera to the
+  player, shows no level banner and leaves the music to the script when it starts some; on a
+  campaign the controls legend then stays folded — its tab, *[H] Show controls*, says how to open
+  it —, on a single level it opens as always. (Until then, from `init`, the legend is folded
+  without its tab, `showHelp(false, { tab: false })`, so no tab flashes up before it opens.)
 
 ### 3.4 The frame
 
@@ -286,12 +311,12 @@ The engine's loop order (see [modules/core.md](modules/core.md)) with the game's
 
 ```mermaid
 flowchart TD
-  A["input.update()"] --> B["LightingSystem.update (order -10)<br/>clock, palette, lights, fog, sky"]
+  B["LightingSystem.update (order -10)<br/>clock, palette, lights, fog, sky"]
   B --> C["Game.update (order 0)"]
   C --> D["AudioSystem.update (order 20)"]
   D --> E["LightingSystem.lateUpdate<br/>shadow frustum around the rig"]
   E --> F["event lateUpdate: ui.update(dt, camera, input)<br/>dialog input, prompt, HUD, maps"]
-  F --> G["render fn: postfx.setFocus(player chest depth)<br/>postfx.render(dt)"]
+  F --> G["render fn: postfx.setFocus(player chest depth / story look,<br/>immediate on a story cut)<br/>postfx.render(dt)"]
   G --> H["event afterRender: debug stats"]
   H --> I["input.endFrame()"]
 ```
@@ -299,26 +324,35 @@ flowchart TD
 `Game.update(dt)` runs these steps, in this order:
 
 1. **Talk cooldown** ticks down (`TALK_COOLDOWN = 0.8` s after a conversation, during which
-   confirm cannot start a new one).
+   confirm cannot start a new one). A `confirm` pressed while it runs and no dialog is open — the
+   player still tapping through the talk that ended — puts it back up to at least
+   `TALK_QUIET = 0.4` s, so a new talk needs a moment without a press (mashing Space on past a
+   talk's end no longer starts the same villager's talk again).
 2. **Shortcuts** (only in `play`):
    - `debug` toggles the debug panel, even with the map open or during a conversation.
    - `map` opens the world map, except while talking or in photo mode. `map` or `cancel` closes it.
    - With the map closed, `help` toggles the legend.
    - With the map closed and no conversation running: `photo` (or `cancel` in photo mode), `time`
-     (`cycleTime`), `weather` (`cycleWeather`) and `music` (toggle + toast). On combat levels the
-     pad's photo button is an LS click (`photoPad`), ignored while the move vector is longer than
-     0.35 and for 0.3 s after.
+     (`cycleTime`), `weather` (`cycleWeather`) and `music` (toggle + toast). `time` and `weather`
+     only while the campaign's `controls` leave them on ([§3.1](#31-construction-no-gpu-work)).
 
    `cancel` is bound to **Escape and Backspace** (`Input.DEFAULT_BINDINGS`), so Backspace also
    closes the map and leaves photo mode. All bindings:
    [specs/INPUT_AND_CONTROLS.md](../specs/INPUT_AND_CONTROLS.md).
 3. **Player and combat**: `active = playing && !talking && !mapOpen && !photoMode`;
+   `ambient = !active && playing && !mapOpen && !photoMode && !!story.run` (inactive only because
+   a story run holds the player — a cutscene, a talk script);
    `frozen = !playing || talking || mapOpen || (combat && (photoMode || combat.locksPlayer))` (the
-   extra term only exists on combat levels); `combat.update(dt, active)` (input → player action,
-   enemies, projectiles, hits, in sub-steps); `player.update(dt, input)` (locomotion only while no
-   combat action runs); `combat.afterPlayer(dt, active)` (separation, arena clamp, pickups,
-   checkpoints, dormancy, lock-on / boss focus, engagement, music, HUD, labels, minimap);
-   silhouette brightness `lerp(1, 0.5, nightFactor)`.
+   extra term only exists on combat levels); `combat.update(dt, active, ambient)` (input → player
+   action, enemies, projectiles, hits, in sub-steps — or, on a set-piece level with `ambient`, the
+   **ambient step**, [§15](#15-combat-combat-levels-only)); `player.update(dt, input)` (locomotion
+   only while no combat action runs); `combat.afterPlayer(dt, active, ambient)` (separation, arena
+   clamp, pickups, checkpoints, dormancy, lock-on / boss focus, engagement, music, HUD, labels,
+   minimap); `story.update(dt)` ([§3.10](#310-the-story-runtime)); `party.update(dt)` while playing
+   with no map ([§3.11](#311-the-party)); silhouette brightness `lerp(1, 0.5, nightFactor)`. While
+   the story has the camera (`story.ownsCamera`, or a `shot`'s framing and its ease back:
+   `rig.framed`) the player's x-ray silhouette is off at once (`fadeSilhouette(true, 1)`) and the
+   talk silhouette is none — they painted the hidden player over a close-up's subject.
 4. **Interaction prompt** (play, not talking, not photo, map closed, no combat lock): `_findInteractable()`;
    show the prompt over the NPC (`Talk`, 2.35 u up, 1.9 for the `child` preset) or at the
    object's prompt point with its label (`promptLabel(it)`: a built-in verb —
@@ -334,13 +368,17 @@ flowchart TD
    `spriteManager.update(dt)`; `blobs.update()`.
 7. **World and atmosphere**: the `dust` emitter follows the camera focus
    (`focus + (0, 1.2, −2)`); `weather.zoomFog = clamp(((distance₀ − 7) / (distance − 7))², 0.4, 1)`;
-   `weather.update(dt)`; `combat.applyLook(dt)` (the combat grade / DOF offsets on top of what
-   Weather wrote); warm-frame bookkeeping; `world.update(dt, { focus, camera })` (animated
+   `weather.update(dt)` (on a page that had a frost, ending in the frozen year's `weather.thaw`
+   update); `season?.update(dt)` (the aurora's sky and light, the minimap's frozen palette — a level
+   with a `season` or an `aurora` only, [§3.14](#314-the-frozen-year-the-seasons-and-the-bells));
+   `combat.applyLook(dt)` (the combat grade / DOF offsets on top of what Weather wrote);
+   warm-frame bookkeeping; `world.update(dt, { focus, camera })` (animated
    props, water, the light pool, big-level particle culling); `godRays.update`; `_waterfallFx`
    (a `splash` burst ×4 every 0.28 s and a `sparkle` ×2 every 0.9 s at every splashing waterfall
    within 30 u of the focus); `particles.update`; `resolution.update`.
 8. **HUD and audio**: clock (`hud.setTime`), region plate and banners (`_updateRegion`, every
-   0.3 s), minimap / world map (`_updateMaps`), `audioDirector.update(dt, playerPosition)`.
+   0.3 s; an arrival banner waits while a story run goes on), minimap / world map (`_updateMaps`),
+   the party's frames, `audioDirector.update(dt, playerPosition)`.
 
 ### 3.5 Interactions and the conversation flow
 
@@ -351,7 +389,11 @@ is skipped:
 
 - skip when farther than its radius (NPC `talkRadius` ?? `INTERACT_RANGE` 1.6; object `radius`)
   or more than 1.3 u above / below the player;
-- beyond 0.55 u it must be roughly in front: `dot(facing, direction) ≥ 0.25`;
+- beyond 0.55 u it must be roughly in front: `dot(facing, direction) ≥ 0.25` — unless the
+  player stands inside the object's `area` (a campaign's Space exit, a story's Space event: their
+  rectangle), which counts whichever way the player faces (scored `distance + 0.7`): a player who
+  walked through a room's door gap to the far end of its exit has the exit's centre behind them
+  and still sees *Go out* (KNOWN_ISSUES CMP-21);
 - an object with a `lookSpan` (house doors: the door leaf, edge to edge) has a second target
   inside the same reach: the nearest point of that segment counts when the player faces it within
   60° (`SPAN_FACING` = 0.5), scored `distanceToThatPoint − 0.7 × dot`, and the object keeps the
@@ -388,7 +430,7 @@ sequenceDiagram
   G->>C: await npc.talk({ say, visits, game, npc, toast, sfx })
   C->>D: say(lines) opens the dialog as this NPC
   loop every page
-    D->>I: ui.update reads input - confirm advances, cancel completes the line, up and down pick
+    D->>I: ui.update reads input - confirm advances, cancel completes the line, up and down move the cursor, choose picks an answer once ready
   end
   D-->>C: chosen index or undefined
   opt built-in action
@@ -442,7 +484,11 @@ photo mode is on.
   camera from swinging out over the border forest. Away from the edges this code applies no clamp.
   Neither the high-ground pitch nor the edge clamp runs in photo mode (only the focus bounds do).
 - **DOF focus** while playing = view depth of the player's chest (`y + 0.9`)
-  (`_playerFocusDistance`), not the bounds-clamped rig focus.
+  (`_playerFocusDistance`), not the bounds-clamped rig focus; while the story owns the camera, the
+  rig's look-at distance. Both ease (`dof.focusSpeed`) — except on the frame after a story cut: a
+  `shot` without seconds (or `shot reset 0`) sets `story.focusCut`, and the render function passes
+  `immediate` to `postfx.setFocus` on the next frame and clears it (a hard cut opens in focus, not
+  0.3–0.4 s out of it).
 - `teleport(x, z)` snaps to the nearest standable point within 3 u (rings every 0.25 u) or
   returns `null`, then updates bounds, snaps the rig, `lightPool.snap()`s the lights and snaps the
   DOF. `_ensureStandingSpawn()` handles a spawn on water / walls / off the map: it first tries the
@@ -453,18 +499,20 @@ photo mode is on.
 
 | Feature | API | Notes |
 | --- | --- | --- |
-| Time | `cycleTime()` (T), `setTime(h)` | `Weather.cycleTime` glides 2 s forward to the next preset (6.5 Dawn, 12.5 Midday, 17.2 Golden Hour, 18.9 Dusk, 22.5 Night) and toasts its name. `setTime` ignores non-numbers. |
-| Weather | `cycleWeather()` (R), `setWeather(name)` | `clear → rain → snow → clear`, blended ([§9](#9-weather--time-glides-and-weather-blending)). In a room (`environment.interior`) none shows: R changes the weather outside (toast "Rain outside"). |
+| Time | `cycleTime()` (T), `setTime(h)` | `Weather.cycleTime` glides 2 s forward to the next preset (6.5 Dawn, 12.5 Midday, 17.2 Golden Hour, 18.9 Dusk, 22.5 Night) and toasts its name. `setTime` ignores non-numbers. A campaign with `controls.time: false`: T does nothing in play (the hook still works). |
+| Weather | `cycleWeather()` (R), `setWeather(name)` | `clear → rain → snow → clear`, blended ([§9](#9-weather--time-glides-and-weather-blending)). In a room (`environment.interior`) none shows: R changes the weather outside (toast "Rain outside"). A campaign with `controls.weather: false`: R does nothing in play. |
 | Photo mode | `togglePhotoMode({ instant })` (P, leave with P or `cancel`) | Refused while busy, in a dialog, outside play or with the map open — and on combat levels while engaged or dead (toast "Not while foes are near"), where photo mode also freezes the player and pauses combat. From the keyboard a toast shows, the UI hides 1.2 s later; `instant` (automation) hides it at once. |
-| Music | `setMusic(on)` (M) | `AudioSystem.startMusic/stopMusic`; `environment.music === false` keeps a level silent at start. On combat levels `setMusic(true)` starts the track combat wants (`combat.musicTrack`: `emberfall`, `battle` or `boss`). |
-| Minimap / world map | `toggleMap(open)` (N / Tab, gamepad Back) | `renderLevelMap(level)` is painted once at load (`_setupMaps`); minimap `view: 34`, disabled by `environment.minimap === false`; the world map shows regions and markers (NPCs, interactables and fires from `World.mapMarkers()` — a live story prop's marker hides while it is absent; combat levels: enemy dots, waystones, discovered chests, the boss) and only opens in play, not during a conversation or photo mode (combat levels: nor while dead or in the boss intro; it pauses combat and releases the lock-on). While it is open the player stands still, but the clock and villagers carry on. |
-| Regions | `_updateRegion` | Every 0.3 s: the first `region` containing the player (and above its `minY`, if set) sets the HUD plate (`term(name)`; `sub` by the key the region holds, `textKeyOf(region, 'sub')`, or the level name as a term); a `banner` (by `textKeyOf(region, 'banner')`, the name a term) shows once per play session (per region name: `_bannersShown` is cleared by `enterGameplay` and made anew by `_applyLevel`, so a campaign's travel shows them again; walking back into a region does not). Between regions the last plate stays. |
+| Music | `setMusic(on)` (M) | `AudioSystem.startMusic/stopMusic`; `environment.music === false` keeps a level silent at start. A level with `environment.soundtrack` plays its own explore track (`_levelMusic`: `soundtrackOf(env, 'explore')`, [§3.13](#313-climate-soundtrack-and-the-set-pieces)). On combat levels `setMusic(true)` starts the track combat wants (`combat.musicTrack`: the level's explore, battle or boss track — by default `emberfall`, `battle` or `boss`). |
+| Minimap / world map | `toggleMap(open)` (N / Tab) | `renderLevelMap(level)` is painted once at load (`_setupMaps`); minimap `view: 34`, disabled by `environment.minimap === false`; the world map shows regions and markers (NPCs, interactables and fires from `World.mapMarkers()` — a live story prop's marker hides while it is absent; combat levels: enemy dots, waystones, discovered chests, the boss) and only opens in play, not during a conversation or photo mode (combat levels: nor while dead or in the boss intro; it pauses combat and releases the lock-on). While it is open the player stands still, but the clock and villagers carry on. |
+| Regions | `_updateRegion` | Every 0.3 s: the first `region` containing the player (and above its `minY`, if set) sets the HUD plate (`term(name)`; `sub` by the key the region holds, `textKeyOf(region, 'sub')`, or the level name as a term); a `banner` (by `textKeyOf(region, 'banner')`, the name a term) shows once per play session (per region name: `_bannersShown` is cleared by `enterGameplay` and made anew by `_applyLevel`, so a campaign's travel shows them again; walking back into a region does not). While a story run goes on (`story.run`) the banner waits: it shows when the run ends if the player is still in the region, else at a later visit. A banner shown is recorded (`_regionBanner`: the region, the title, the game time); a `cutscene` line within 1.5 s of it (the step into the region started the scene) takes it down and deletes its name from `_bannersShown` (StoryRunner `_retractRegionBanner`), so it shows after the run instead of over the scene's first shot. Between regions the last plate stays. |
 
 ### 3.8 Debug panel and automation hooks
 
 - **Debug panel** (`` ` `` / F1, only in play): `buildDebugControls(game)` fills the engine's
   lil-gui `DebugPanel` with folders **Time & Weather**, **Post FX** (Depth of field, Bloom, Grade,
-  Split toning & vignette colour), **Lighting**, **Camera**, **Atmosphere** and **Render**
+  Split toning & vignette colour, Cinematic — the cinematic stage and its sliders; switched on
+  there on a page without `?look=cinematic`, its programs compile at its first frame), **Lighting**,
+  **Camera**, **Atmosphere** and **Render**
   (render scale — setting it makes the resolution governor manual —, dynamic resolution, stats
   overlay, photo mode). Lighting / atmosphere sliders edit `weather.tuning`, the base values the
   weather multiplies on top of, so the panel and the weather never fight.
@@ -473,9 +521,9 @@ photo mode is on.
   tileMap, textures, particles, godRays, player, npcs, world, weather, game, level, levelSource`
   plus `setTime, teleport, talkTo, setWeather, cycleTime, cycleWeather, setMusic, photo(on), map(on),
   state()`. `state()` returns mode, level, player (position, tile, facing, animation, speed),
-  region, time, phase, night, weather, dialog / busy / photo / map flags, music, audioReady,
+  region, time, phase, night, weather, the post look (`look`), dialog / busy / photo / map flags, music, audioReady,
   `nearest` interactable id, `drawCalls` / `triangles` (PostFX scene info — the scene incl. the
-  shadow pass, not the post passes), fps, `pointLights`, `activeLights`, `renderScale`,
+  shadow pass, not the post passes), fps, `pointLights` (the lamps), `activeLights`, `vfxLights` (`{ count, held, lit }`), `renderScale`,
   `pixelRatio`, `gpuMs`, camera and inventory — plus, on combat levels only, `combat` (the combat
   state) and `window.__game.combat` (the combat test hooks). Canonical reference:
   [specs/AUTOMATION_API.md](../specs/AUTOMATION_API.md).
@@ -485,25 +533,28 @@ photo mode is on.
 
 ### 3.9 Campaigns: the level half and `swapLevel`
 
-A campaign ([CAMPAIGN_FORMAT.md](../specs/CAMPAIGN_FORMAT.md),
-[Campaign lifecycle](../specs/CAMPAIGN_FORMAT.md)) plays
+A campaign ([CAMPAIGN_FORMAT.md](../specs/CAMPAIGN_FORMAT.md)) plays
 several levels in one page. `Game` therefore has two halves:
 
 | Lives as long as the page (`init`) | Belongs to a level (`_applyLevel` + `_buildLevel`) |
 | --- | --- |
-| `Engine`, renderer, `TextureLibrary`, `LightingSystem`, `Particles` (and the burst pools), `GodRays`, `SpriteManager`, `CameraRig`, `PostFX`, `ResolutionGovernor`, `UI`, `AudioSystem`, `Weather` (its rain and snow emitters), the debug panel, the frame wiring, the fog-start patch; for a campaign one `LightPool` of 12 lights with `fixed: true` (`this.lightPool`, handed to every `World`) | camera framing and bounds, the fog start (`uFogStart`), high ground, regions, the combat flag, the title drift (`_applyLevel`); `World`, `Player`, villagers (+ their sheets), `Critters`, `CombatSystem`, `BlobBatch`, the actors' warm-fill registrations, `AudioDirector`, the HUD's location and controls, the maps (`_buildLevel`) |
+| `Engine`, renderer, `TextureLibrary`, `LightingSystem`, `Particles` (and the burst pools), `GodRays`, `SpriteManager`, `CameraRig`, `PostFX`, `ResolutionGovernor`, `UI`, `AudioSystem`, `Weather` (its rain and snow emitters), the debug panel, the frame wiring, the fog-start patch; for a campaign one `LightPool` of 12 lights with `fixed: true` (`this.lightPool`, handed to every `World`); on every page the 4 combat VFX lights (`this.vfxLights`, handed to the running `World`) | camera framing and bounds, the fog start (`uFogStart`), high ground, regions, the combat flag, the title drift (`_applyLevel`); `World`, `Player`, villagers (+ their sheets), `Critters`, `CombatSystem`, `BlobBatch`, the actors' warm-fill registrations, `AudioDirector`, the HUD's location and controls, the maps (`_buildLevel`) |
 
 `init` calls `_buildLevel` once, exactly where it built the level before (single levels are
 unchanged: same order, same programs). `swapLevel(level, { spawn, source })` — called by
 `CampaignRuntime.travel` behind the fader — sets `mode = 'travel'` (`update` returns at once),
-closes the map and photo mode, then:
+closes the map and photo mode, takes the level left's area banner down at once (`ui.banner.hide(true)`;
+since 2026-10-28 — a quick travel showed it over the next level's fade-in), then:
 
-1. `_detachLevel`: disposes combat now (it undoes its HUD, key bindings, mouse buttons and stick
-   zoom, and releases the burst pools only its warm-up made — `Particles.releaseBurstPools`, so a
+1. `_detachLevel`: disposes combat now (it undoes its HUD, key bindings and mouse buttons, and
+   releases the burst pools only its warm-up made — `Particles.releaseBurstPools`, so a
    peaceful level next keeps its own program count, KNOWN_ISSUES CMP-05; `window.__game.combat`
    goes) and keeps the rest of the level for later — with `keep` (a room's travel, below) it is
    set aside at once (`_setAside`);
-2. `_applyLevel(level)`, the rig's distance range and bounds;
+2. `_applyLevel(level)`, `_applyBackdrop()`, `applyClimate(this, this.env)` (the new level's sky
+   keyframes, or the game's own again — [§3.13](#313-climate-soundtrack-and-the-set-pieces)), on
+   the cinematic look `applyLevelLook` (the new level's lens streaks, or the look's own again —
+   [§3.12](#312-the-cinematic-look)), the rig's distance range and bounds;
 3. `_buildLevel(…, { spawn, prepared })`: the new level — its world built ahead when the travel
    hands one over (`prepared`, below: the build steps not run yet, then `world.attach()` where
    `new World` + `build()` would run, the world's story presence switched to the runner's), else
@@ -529,7 +580,8 @@ them reset; the level, its source, the villagers' sheets, the `AudioDirector` an
 with the story presence it was painted for kept); `swapLevel(kept.level, { kept })` attaches one
 again where `_buildLevel` would build: `world.attach()` (root, emissive registrations, emitters,
 god-ray shafts back; `_wireLights` hands the shared pool its descriptors again, the story groups'
-lamps hidden as they were), the same `Player` (`arrive(spawn)`: at the arrival spot, idle, nothing
+lamps hidden as they were), `Game.posed` worked out again for the level (the members' festival
+sheets read it), the same `Player` (`arrive(spawn)`: at the arrival spot, idle, nothing
 left over), villagers, critters, batch and ambience back, the actors' warm fill registered again,
 the painted map reused while `_mapPresence()` (which story-conditioned objects are there) is the
 same, then `campaign.attachWorld` and `story.attachLevel` as for a build — the story's changes
@@ -548,9 +600,14 @@ drives the rest: walk exits in `update` (called from `Game.update` while playing
 point, the level's clock / weather / music / backdrop on entering, combat progress, opened
 chests and the enemy groups defeated there (`CampaignState.cleared`: `combat.defeatedGroups()` at
 every save in the level and on leaving, `combat.markGroupsCleared(ids)` on entering — those groups
-are simply not there until a waystone rest; KNOWN_ISSUES CMP-03), story flags (`Game._interact`
+are simply not there until a waystone rest; KNOWN_ISSUES CMP-03) and, on a level with
+`environment.respawn: false`, the single foes fallen in groups not yet defeated
+(`CampaignState.fallen`, [COMBAT.md §29](../contracts/COMBAT.md#29-vanquish-the-evil-dragon) V18), story flags (`Game._interact`
 calls `setFlag` with a villager's `storyFlag` after the
-conversation), chapters, saves (`CampaignState`, version 2: no save before `onStart`, a run's saves
+conversation), chapters (in force at once; the banner of one a run began waits until no run goes
+on or is queued, no travel, the player free and the fader clear for 0.5 s with no other banner up —
+`_showChapterBanner` from `update`, `state().campaign.chapterBanner` —; dropped when the story
+ends), saves (`CampaignState`, version 2: no save before `onStart`, a run's saves
 atomic, play-tests under `….test`), the title's Continue / New journey, a failed build's way back,
 and the levels set aside around rooms (`_aside`: the `parent` and the last `room`, each an
 `AsideEntry` — base id, file, its text, the parsed file `levelRaw` and the game's `KeptLevel`;
@@ -660,7 +717,8 @@ creates none of it (`game.story === null`), and `World` gets `story: null` (the 
   `campaign.onStoryChange`; `enter` / `leave` events; the next queued run when the player is free).
   The game setting the clock is no time passing: `CampaignRuntime.onStart` (Continue) and
   `newGame` call `story.resyncClock()`. While the story owns the camera (`story.ownsCamera`),
-  `_updatePlayCamera` is skipped and the DOF focuses on the rig's focus. On a combat level a
+  `_updatePlayCamera` is skipped and the DOF focuses on the rig's focus (snapped on the frame
+  after a cut: `story.focusCut`, [§3.6](#36-camera-framing)). On a combat level a
   presence change that moves colliders rebuilds the enemies' walk grid (`combat.rebuildNav(rect)`:
   given `World.applyStory`'s rect, only the cells a change there can reach — `Nav.buildRect`, the
   same grid as a full build in ≈ 0.05–0.1 ms for a bridge; without a rect, the whole grid), and
@@ -682,6 +740,35 @@ creates none of it (`game.story === null`), and `World` gets `story: null` (the 
   that needs the player. They pause (walks, waits) while `_bgPaused()` (a run, `busy`, a dialog, the
   map, the journal, photo mode, a travel); a main run that directs a villager stops the background
   run directing it (`_takeActor`); `detachLevel` stops them.
+- **Set-piece direction** ([STORY_SCRIPT.md §9.2](../specs/STORY_SCRIPT.md#92-staging); built for
+  *Vanquish the Evil Dragon*, [DRAGON_CAMPAIGN.md §6.10](../contracts/DRAGON_CAMPAIGN.md#610-cinematics-director)).
+  `shot` drives the rig's framing (`CameraRig.setFraming` / `orbit` / `resetFraming`, clamped to
+  `FRAMING_LIMITS`; `on` moves the story's look target as `camera` does; a move with a length waits
+  unless `nowait`). `slowmo` eases the engine's `time.timeScale` — the world slows (combat and its
+  ambient step, walks, villagers, poses, particles, effects, the clock) while the story's own clocks
+  (waits, camera moves, the title card, the skip hold) and the framing (`rig.framingRate`) keep real
+  time. `flash` and the big effects' faint glare are a `ScreenFlash` (`flash … hold`: held under the
+  dialog until the next `flash` releases it, the run's end or a skip; no glare over it), `title` a `TitleCard` the run
+  waits for: both classes are in the story chunk (`storyUI.js` `cineUIClasses`, fetched when a level
+  is attached) and their DOM is made on first use. `pose` plays sheet frames on the player, a party
+  member or a villager (`POSE_PLAYS`; a villager needs the festival sheet:
+  [§3.13](#313-climate-soundtrack-and-the-set-pieces)). `effect` plays
+  [`Effects.js`](../../src/game/story/Effects.js) — layered particle bursts, a sound and a shake,
+  in game time; `attachLevel` primes the burst pools of every effect the level's scripts and the
+  story files name (`_effectNames`), before the game's warm-up compiles the scene, so no effect
+  compiles a program mid-cutscene. `cutscene` also lets go of a combat lock-on
+  (`combat.targeting.release()`: no reticle in the scene) and takes down an area banner raised in
+  the 1.5 s before it (`_retractRegionBanner`: shown again after the run). While the story has the
+  camera the x-ray silhouettes are off ([§3.4](#34-the-frame)) and a region's arrival banner waits
+  for the run's end ([§3.7](#37-time-weather-photo-mode-music-maps)). While a title card is up
+  (`story.cardUp`) or the end card, the villagers' own barks wait (`Npc._bark`); a card coming up
+  pops a villager's own bubble still up (`_hush` → `Npc.hush`). A campaign's chapter begun in a run
+  announces itself after it (CampaignRuntime `_showChapterBanner`,
+  [CAMPAIGN_FORMAT.md §5](../specs/CAMPAIGN_FORMAT.md#5-story-flags-conditions-chapters)).
+  `shot on <boss group>` after the boss fell follows its body while it is seen (`_groupFoe`,
+  COMBAT.md §29 V29). The run's end gives everything back
+  (the framing eased back over 0.6 s — a cut when skipped —, the time scale, the poses); a skip
+  also drops the effects' layers still to come; a travel cuts them all.
 - **Text** ([I18N.md §4.2, §4.8](../specs/I18N.md)). A script line's key is its `#line:` tag:
   `parseScript` cuts the tag off and puts the key on the node, so nothing is stamped at run time.
   `_parse(key, source, where)` caches a parse by its source key (`talk:<level>/<id>`,
@@ -720,7 +807,10 @@ nobody joins on `game.party` is null and nothing of it runs or exists.
   batched / combat levels) and places them behind the player; `detachLevel` in `_detachLevel`
   releases them — a level set aside keeps no member. Their villagers are hidden on every level
   (`Party.holds`, by id or actor; `refreshActors` and the maps skip them; the story's `present`
-  asks it too).
+  asks it too). On a peaceful level whose story poses a member (`PartyMember.posedBy(game.posed)`:
+  its id, actor or name — [§3.13](#313-climate-soundtrack-and-the-set-pieces)) the member is made
+  with its festival sheet (`festivalSheet()`), so a `pose` there has its frames; a combat level keeps
+  the combat sheet.
 - **The follow.** `party.update(dt)` after the story in `Game.update`, only while playing with no
   map, journal or tactics panel open: the trail grows (a point every 0.12 u), each member walks to
   its point `1.1 · (k + 1)` u behind the player along it — a beat after the one before it, easing
@@ -732,9 +822,11 @@ nobody joins on `game.party` is null and nothing of it runs or exists.
   (`member.combat.active`), a script directs or the player talks to waits. While a member in front
   covers the player on the screen (`party.coversPlayer`) the player's x-ray silhouette fades out
   (`Player.fadeSilhouette`); every `_buildLevel` binds G again while a party exists (`_bindParty`).
-- **Talk.** `_findInteractable` offers members standing still; `_interact` → `Party.talk` (the
-  story's `talkFor` script, else the party conversation: *Tactics…*, *Part ways*, *Carry on*);
-  `talkTo(id)` falls back to the member. A member's title, talk and pages use the keys its
+- **Talk.** `_findInteractable` offers members standing still and not in a fight; `_interact` →
+  `Party.talk` (the story's `talkFor` script, else the party conversation: *Tactics…*, *Part
+  ways*, *Carry on*); `talkTo(id)` falls back to the member. On a combat level "in a fight" is
+  `member.combat.active`, which follows `CombatSystem.fightOn()` — not the combat's 3 s linger
+  after its last foe — so a member is talked to as soon as a fight ends (PARTY.md §11 PC27). A member's title, talk and pages use the keys its
   villager's level object holds (`PartyMember.storyObj`, taken at `attach`; a stand-in made from the
   record alone, `{ id, actor }`, holds no title and no pages: its talk is its story actor's, whose
   lines carry their own tags), so they keep their keys on any level;
@@ -742,8 +834,234 @@ nobody joins on `game.party` is null and nothing of it runs or exists.
   with `Party.memberName` (`term(name)`, `t('game.default.villager')` for 'Villager').
 - **Tactics panel and HUD.** `togglePartyMenu` (G, *Tactics…*, the hook) opens the panel; while it
   is open play pauses like the journal (`partyMenuOpen` in `update`'s `mapOpen`). The legend gains
-  *G — Party* (`_controls`, `_legendExtra`, `refreshPartyLegend`), the HUD frames are fed every
-  frame (`_updatePartyHud`), the maps get `map.party` (`refreshActors`).
+  *G — Party* (`_controls` — after *World map*, as the journal's line —, `_legendExtra`,
+  `refreshPartyLegend`), the HUD frames are fed every frame (`_updatePartyHud`), the maps get
+  `map.party` (`refreshActors`).
+
+### 3.12 The cinematic look
+
+`game.html?look=cinematic` plays the page with a film look instead of the diorama look — any level
+or campaign; no level file chooses it (a level may tune its lens streaks: `environment.cinematic`),
+a campaign may (campaign.json `look`)
+([CINEMATIC_LOOK.md](../design/CINEMATIC_LOOK.md)).
+
+- **Choosing.** `src/main.js` reads the query once (`postLookFrom` in
+  [`CinematicLook.js`](../../src/game/CinematicLook.js): `'cinematic'` for `look=cinematic`,
+  `'diorama'` for any other value of `look`, **null** when the query has none) and, once the
+  campaign is loaded, takes `lookParam ?? campaign.look ?? 'diorama'` — the URL wins, then a
+  campaign's own `look` (*Vanquish the Evil Dragon* sets `"cinematic"`; `?look=diorama` turns it
+  off), else the diorama — and hands it to `new Game({ …, look })`; `game.look` keeps it,
+  `state().look` reports it.
+- **Applying.** Once, in `init`: `_tunePost` writes the diorama values, then, for `'cinematic'`,
+  `applyCinematicLook` writes `CINEMATIC_LOOK` over them — DOF, bloom and grade changes and
+  PostFX's cinematic stage on. That is before `Weather` is made (it captures the grade's
+  temperature and saturation from these values into its tuning and rewrites both every frame) and
+  before the warm-up (which compiles the stage's programs), so nothing compiles in play.
+- **Per level.** Only the stage's lens streaks follow the level: `applyLevelLook(S, env)` writes
+  `environment.cinematic.streaks` ([LEVEL_FORMAT.md §9.2](../specs/LEVEL_FORMAT.md#92-optional-fields);
+  *Vanquish*'s night festival 0.27), or the look's 2.2 again for a level without it — for
+  `'cinematic'` only, in `init` after `applyClimate` and in `swapLevel` after `_detachLevel` and
+  `applyClimate` (every travel, a room attached again), before `_buildLevel`: a combat level's
+  `CombatLook` takes the level's value as its baseline (and its `restore()` in `_detachLevel` puts
+  it back before the next level's goes in). No program changes.
+- **Keeping.** The look is the page's: a campaign's travels and rooms keep it (no reload; the
+  stage stays compiled). The title's level chooser, the language switch and a story's return to the
+  title reload the page with its query, so they keep it too; the editor's play-test and the
+  launcher's links open the game without `look` (a campaign with its own `look` still gets it).
+- **In a fight.** The combat look takes the look's values as its baseline and, while engaged,
+  eases the stage's streaks to 0.35 × their baseline (`CombatLook`, `streaksEngaged` in `Feel.js`;
+  [COMBAT.md §29](../contracts/COMBAT.md#29-vanquish-the-evil-dragon) V21) — only while the
+  cinematic stage is on.
+
+### 3.13 Climate, soundtrack and the set pieces
+
+The level fields and game pieces built for *Vanquish the Evil Dragon*
+([DRAGON_CAMPAIGN.md](../contracts/DRAGON_CAMPAIGN.md); the campaign's
+[design page](../design/campaigns/vanquish-the-evil-dragon.md)). Every one is absent by default: a
+level that uses none of them builds, compiles and plays as before.
+
+- **Climate** ([`Climate.js`](../../src/game/Climate.js);
+  [ARID_LOOK.md §7](../design/ARID_LOOK.md#7-the-climate-environmentclimate-arid)).
+  `LevelLook.climateOf(env)` is `'arid'` for `environment.climate: "arid"`, else null (any other
+  value too: level data is untrusted). `applyClimate(game, env)` runs in `init` — once the
+  lighting, particles and post exist, before the world is built — and in `swapLevel` right after
+  `_applyLevel` (every travel, a room attached again too); nothing else calls it. It shows the
+  climate's sky on the lighting (`showClimateSky`: `ARID_KEYFRAMES` through
+  `lighting.setKeyframes` — a hazy noon under a hard white sun, a molten golden hour whose shade
+  reads violet, a deep blue night over a warm horizon; for null the keyframes the lighting had
+  before its first climate, kept then) and does nothing when that climate already shows, so a
+  temperate level after a temperate one never touches the lighting. `climateDust(env)` gives the
+  camera dust's arid overrides (190 motes, warm gold, `hdr` 1.1 — under the cinematic look's
+  streak threshold), read where the dust is made (`World._buildAtmosphere`, the editor's preview).
+  The border's tree kinds, the outer scenery (`Scenery.js`) and the ground foliage
+  (`GroundDetail.js`, by the tiles' top textures) read the climate themselves. Nothing is added:
+  no light, material or program.
+- **Soundtrack.** `LevelLook.soundtrackOf(env, part)` is the level's own track for `explore`,
+  `battle` or `boss` (`environment.soundtrack`, a non-empty string), else the game's
+  (`DEFAULT_SOUNDTRACK`: `emberfall`, `battle`, `boss`). `Game._levelMusic` plays the explore
+  track; `CombatMusic` takes its tracks per role from it — a track shared by explore and battle
+  plays its B section in a fight, the boss's phases pick theirs (`MUSIC_ROLE_SECTIONS`,
+  [audio.md §6.2](modules/audio.md#62-vanquish-the-evil-dragons-tracks-score_tracks)).
+  Vanquish's six scored tracks, 31 sounds and the `crowd` / `blaze` layers are one chunk —
+  [`VanquishAudio.js`](../../src/engine/audio/VanquishAudio.js) (the sounds and layers, the chunk's
+  door) and `audio/vanquish/` (the scores and their instruments) — which `AudioSystem` imports
+  (`import()`) the first time one of them is asked for: a level that uses none never fetches it.
+  The game renders a level's music ahead (`Game.primeLevelMusic(level, owner)`: AudioSystem
+  `retainMusic` + `primeMusic`) — in `_buildLevel` for the level built (`'level'`) and from
+  `CampaignRuntime`'s preparation for the level built ahead (`'next'`, released when it is dropped
+  or its travel is over): its explore track, on a combat level its battle track and, when an enemy
+  group of the level is a boss, its boss track; only Vanquish's score tracks render anything, so
+  another level keeps, fetches and renders nothing. At the game's first load the first track
+  renders at once and the others after `warmedUp`. The story primes a run's `music` lines when it
+  starts, and an opening on black waits for its line's renders before its `fade in`
+  ([audio.md §6.4](modules/audio.md#64-vanquishs-rendered-instruments-and-the-music-lane-musicrendersjs)).
+- **`environment.respawn: false`**: a rest heals but brings no fallen foe back, and the foes fallen
+  stay fallen across a reload ([COMBAT.md §29](../contracts/COMBAT.md#29-vanquish-the-evil-dragon)
+  V11, V18).
+- **Who the story poses** (`Game.posed`). `posedNames(level, story)` collects the names every
+  `pose <who> …` line names — also as an alternative of a `cycle` / `seq` / `pick` (`* pose …`) —
+  in the level's `event` runs, its villagers' `talk` and the campaign's story-file scripts,
+  lower-cased as written (ids, actors, names, `player`); it reads the lines as text (`POSE_LINE`),
+  so the story parser stays out of the game's chunk. `_buildLevel` works it out before the actors
+  are made, and again when a level set aside is attached. A villager it names (`npcDef(obj,
+  posed)` → `festival: true`), the player on a peaceful level (`Player({ festival })`) and a party
+  member on a peaceful level (`PartyMember.posedBy`, [§3.11](#311-the-party)) are made with the
+  **festival sheet** (`createFestivalSheet`,
+  [`FestivalPoses.js`](../../src/engine/pixel/FestivalPoses.js): the plain sheet's six columns
+  byte for byte, then cower, cheer, dance, kneel and bow), so a `pose` has its frames; the
+  set-piece behaviours always have it ([§6.2](#62-behaviours-behaviour)). A combat level keeps the
+  player's and the members' combat sheets (their `cast` / `wind` / `tuck` columns serve the
+  poses).
+- **The burning village** ([SIEGE_AND_FESTIVAL.md](../design/SIEGE_AND_FESTIVAL.md)). Every
+  set-piece flame of the level — `fire` objects and burning houses — is one instanced batch
+  (`World.flames`, [§4.1](#41-build-phases)); the big fires feed the `blaze` ambience
+  (`World.blazes`, [§10](#10-audiodirector--the-ambience-mix)); the villagers panic, cower, dance
+  and cheer ([§6.2](#62-behaviours-behaviour)) and read the combat's foes (`_npcCtx.game`).
+- **Set-piece combat** — the ambient step, swarms and besiegers, the sky dragon, Vorthrax:
+  [§15](#15-combat-combat-levels-only).
+
+### 3.14 The frozen year, the seasons and the bells
+
+The level fields and game pieces built for *The Bells of Evermere* (2026-10-22;
+[EVERMERE_CAMPAIGN.md](../contracts/EVERMERE_CAMPAIGN.md), the campaign's
+[design page](../design/campaigns/bells-of-evermere.md), [SEASONS_LOOK.md](../design/SEASONS_LOOK.md)).
+Each is absent by default and loaded only where a level uses it: a level without `frost`, `states`,
+`season`, `aurora`, the season kit's names or the campaign's enemy kinds builds, compiles and plays
+as before (Emberfall 57 programs, the bot digest `978c16d7`).
+
+- **The environment as it stands** (`game.envNow`, contract §7.4). The level's `environment` with
+  its holding `states` applied — a frozen copy, replaced on every change, the level data never
+  mutated; `game.on('env', fn)` hears each change (`Game.on` / `emit`, a private `EventEmitter`).
+  `applyLevelStates(level)` sets it at every arrival — `Game.init` after the campaign's `onStart`,
+  `CampaignRuntime._enterLevel` (every travel, a room attached again) — and `levelStatesChanged()`
+  after every story change (`StoryRunner.applyPresence`, **before** `World.applyStory`) and at a
+  front's end; without the thaw runtime `applyLevelStates` only sets `envNow` to the level's own
+  environment. It is read by the level's explore track (`_levelMusic`, `primeLevelMusic` — which
+  also primes the tracks the states name —, `CampaignRuntime._enterLevel`), `CombatMusic` (its
+  tracks per role), the AudioDirector's Evermere direction ([§10](#10-audiodirector--the-ambience-mix))
+  and the season's aurora, and — on a page with the cinematic look — by the `'env'` listener
+  `Game.init` adds (`applyStateLook`, src/game/CinematicLook.js): on a level with `states` the
+  effective environment's `cinematic.streaks` (a state's over the level's) and `streakThreshold` go
+  into `settings.cinematic` when they differ from what `applyLevelLook` / it wrote last — at an
+  arrival whose story holds such a state, and live — and a combat level's `CombatLook` takes the new
+  streaks as its baseline at once; a level without `states` is never touched again.
+- **The frozen year** ([`src/game/thaw/`](../../src/game/thaw/LevelStates.js); contract §6.1). Its
+  runtime, `LevelStates.js`, is a chunk of its own: `_buildLevel` imports it (`game.thaw`) for the
+  first level with `environment.frost` or `states` and keeps it for the page; `game.levelStates`
+  records what was applied (`{ level, frozen, key }`). At an arrival it applies the frost as the
+  story stands — held (Weather's `snowHold`, the thaw field frozen, the falls still, the ice
+  walkable) or thawed —, the patches, and a holding state's hour and weather at once
+  (`evaluateLevelStates`). When the frost's `until` comes to hold it is **released**: staged by a
+  running front (its ring takes the level; the release is its end), deferred while a story run
+  holds the player until a `thaw` starts or the run ends (so `set bell-…` before or after `thaw`
+  stages the same), else at once — the level melts as a whole over ≈ 8 s through the same zones. A
+  state that came or went blends its weather (≈ 3 s; with a front, once it comes within 10 u of the
+  camera's focus), its hour glides over the front's remaining run (else it is set at the end of the
+  story run; `time <h> <s>` glides on its own) and `envNow` follows. Every frame (Weather's `thaw`
+  hook) it moves the rings, writes the thaw field and the patch's uniforms. The pieces:
+  - `ThawFront.js` — the front: ≈ 26 u/s for 0.6 s, then 10 u/s easing to 7 u/s at the far edge
+    (a 104-tile fixture in 12.6 s); a `thaw … <seconds>` scales every speed; it ends past the
+    level's farthest corner by `THAW_DEPTH` and the wobble. Its life — steam (`#eef4f8`, α ≤ 0.18),
+    glints (≤ 1.4 HDR), clumps of snow — bursts at fixed rates (70 / 46 / 30 a second) into pools
+    primed at load, on the part of the ring the camera sees.
+  - `ThawFx.js` — the one-shots where it passes, within 34 u of the camera and to a budget (trees
+    9 a second, roofs 5): a tree sheds its snow (petals in spring from blossom, leaves in autumn
+    from the broadleaf kinds), a roof's snow slides, a frozen fall breaks in mist, the ice breaks
+    near the camera, a frost foe shatters.
+  - `ThawKit.js` — the thaw patch, the ice and the frozen falls ([§4.7](#47-snow-cover-snowcoverjs),
+    [world.md §3](modules/world.md#3-water)).
+  - `Frost.js` — the story's door (`thaw`, `wait thaw`), a small chunk the story fetches at its first
+    use: `startThaw` runs the runtime's front (`runFront`), or on a level without a frost a front
+    that is only its time (`thawSeconds`: 10–13 s by the level's size); `whenThawed`. The story keeps
+    it once it is in and loads it when a frozen level is attached (`attachLevel`; `LevelStates.js`
+    imports it already, so nothing is fetched): an `import()` of a loaded chunk still resolves a
+    task later, and a `thaw` must start its front on the frame its line runs (2026-10-28,
+    [KNOWN_ISSUES EVM-34](../ai/KNOWN_ISSUES.md#resolved-2026-10-28)).
+  - **Staged presence.** While a front runs, what a change of the frost's flags brings or takes
+    switches when the front reaches it: World's story groups through `World.thawGate` (a steam puff
+    as each goes), keyed by an 8-u cell where their conditions read the frost's names (D1,
+    [§4.9](#49-live-story-groups-in-the-levels-batches)); villagers and the combat's foes through
+    `gate()` (StoryRunner `applyPresence`) — a frost foe `unless: <bell>` shatters as the front
+    passes it. Colliders and walk rects follow; no light is added or removed.
+- **The season** ([`Climate.js`](../../src/game/Climate.js),
+  [`src/game/season/SeasonLook.js`](../../src/game/season/SeasonLook.js); contract §6.2).
+  `applyClimate` resets `game.season` and the sky's `uAurora` for every level applied and clears
+  the minimap's tint; for a level with a `season` or an `aurora` it loads the season look (a chunk
+  of its own; `_buildLevel` awaits `seasonReady()` so the level opens under its own sky), shows the
+  season's keyframes ([lighting.md §3.4](modules/lighting.md#34-the-24-h-palette-default_keyframes))
+  and makes `game.season` (`SeasonLight`), which `Game.update` runs right after `weather.update`:
+  the aurora's sky and light, the minimap's frozen palette while the level is frozen. The season
+  kit's land ([world.md §4.6](modules/world.md#46-bells-the-thaw-field-and-the-season-kit-the-bells-of-evermere))
+  gives the forest border and outer scenery their season (`Scenery.js` `season`: the forest mix at
+  the temperate scatter's positions, the outer ground, summer's limestone headlands beyond water
+  at the north, east and west edges, winter's ridged foothills) and the ground growth its season
+  families and crops (`GroundDetail.js`, by the tiles' tops and `foliage.cropAreas`; its own stream).
+  `LevelLook.js` reads the fields (`seasonOf`, `frostOf` — with its defaults —, `statesOf`,
+  `auroraOf`; `groundDetailArgs` passes `cropAreas`). On the cinematic look a level's
+  `cinematic.streakThreshold` replaces the look's 1.0 (`applyLevelLook`).
+- **Bells and warmth** (contract §7.2). `world.bells` (object id → `{ ring, mouth, kind }`) and
+  `world.warmth` (`{ at, r }` list) hold the props' bells and the warm braziers of the story groups
+  present now ([world.md §4.6](modules/world.md#46-bells-the-thaw-field-and-the-season-kit-the-bells-of-evermere)).
+  The story's `toll <id> [strength]` rings one: `ring(power)`, `effect toll` at its mouth (× 0.45
+  for a chime) and its sound by the bell's object in the level (`StoryRunner._tollVoice`):
+  `waysideChime` for a chime, `bellTollBlack` for a belfry whose `bell` is `black` (any kind), else
+  `bellToll`, at volume min(1, 0.6 + 0.3 × power) and on the bell's note — the audio pack's tables
+  (`BELL_PITCH` by the belfry's kind, `CHIME_PITCH` by the chime's place among the level's chimes;
+  the story imports `EvermereAudio.js` for them on its first `toll`, the chunk the music already
+  fetched), traced as `[bell: <sound> ×<ratio>]`; an id that is no
+  bell as the story stands warns and rings nothing. Combat reads them through its context
+  (`ctx.bells`, `ctx.warmthZones()`: the Hush Bell's safe zones, [§15](#15-combat-combat-levels-only)).
+- **The story's additions** (`StoryRunner`, [STORY_SCRIPT.md](../specs/STORY_SCRIPT.md)): `thaw` (a
+  place, an actor or a point; it does not wait, a skip finishes the front), `wait thaw`, `time <h>
+  <seconds>` (the shown hour glides there — on a fixed-hour level too, through
+  `CampaignRuntime.setStoryTime(h, { seconds })` — and the line waits; its `time` events run once),
+  `toll`, the `frost` weather and six effects in [`Effects.js`](../../src/game/story/Effects.js) —
+  `toll` (a ring of gold pixels with a dark amber core and a wider second ring as the hum swells;
+  never additive white), `thaw`, `petals`, `leaves`, `memory` (a white veil of motes), `crows` —
+  with three new primed pools (`bit`, cut-out squares; `petal`; `leaf`); a level whose scripts
+  `toll` primes the `toll` effect's pools at attach (`_effectNames`). Also (decisions of the review):
+  a story actor's `spec` over its preset for its portrait (`_actorSheet(preset, spec)`, D5;
+  `StoryFormat` copies it as plain JSON, ≤ 4 deep and 64 keys a level, prototype keys dropped); one
+  sound asked twice within 50 ms plays once (`_sfx`, D17); `cardShownAt`, the time of the last
+  title card.
+- **The campaign's additions** (`CampaignRuntime`): the presence key of a level built ahead includes
+  whether its frost holds and which states hold (`|t` / `|f` and one digit a state), so a world
+  built ahead is built frozen or thawed as the story stands; `_enterLevel` applies the states and
+  takes the explore track from `envNow`; no chapter banner within `CHAPTER_AFTER_CARD_MS` (20 s) of
+  a story title card (D17); a start preset's `progress: { level, potions? }` (`StoryFormat`: level
+  1–10, draughts 0–5) starts a debug journey at that combat level (`_applyStartPreset`, D6); on a Continue the enemy groups whose `cleared`
+  event run is pending in the save come back as their released bodies for the scene
+  (`_replayedGroups` → `markGroupsCleared(…, { released })`, EV-52). `PLAYER_KITS` gained
+  `bellwarden` (`CampaignFormat.js`).
+- **The player and the cast.** `playerSpec(look, combat, kit)` gives the bellwarden the hammer on
+  combat levels (the sword for the traveler and the swordmaster), and `_buildLevel` awaits
+  `characterKitFor(…)` — the cast's sprite parts, a chunk of their own, only where the level's
+  villagers, the player's look or a party record use them
+  ([pixel.md §5.1](modules/pixel.md#51-createcharactersheetspec---opts----spritesheet)). The
+  villager behaviour `still` ([§6.2](#62-behaviours-behaviour)) keeps the hub's knights still.
+- **Combat** — the lazy enemy pack, the core's additions, the bellwarden kit and the Hush Bell's
+  toll: [§15](#15-combat-combat-levels-only). **Audio** — the Evermere pack and its direction:
+  [§10](#10-audiodirector--the-ambience-mix), [audio.md](modules/audio.md).
 
 ---
 
@@ -775,16 +1093,16 @@ which does it in this order where `build()` would have run. Its `stats.buildMs` 
 
 | # | Label (World progress) | Phase key | What happens |
 | --- | --- | --- | --- |
-| 0 | — | — | `batching = World.isBigLevel(level) ? { ...BIG_LEVEL_BATCHING } : null` (`max(width, depth) > 64`). |
+| 0 | — | — | `batching = World.isBigLevel(level) ? { ...BIG_LEVEL_BATCHING } : null` (`max(width, depth) > 64`); then a wait (`{ wait }`) for the set-piece kit (`levelNeedsSetPieceKit`) and *The Bells of Evermere*'s season kit (`levelNeedsSeasonKit`, 2026-10-22) when the level needs one and it is not loaded ([world.md §4.6](modules/world.md#46-bells-the-thaw-field-and-the-season-kit-the-bells-of-evermere)). |
 | 1 | Painting textures (0.08) | `textures` | `textures.preload()` — every procedural texture painted up front. |
 | 2 | Raising the land (0.18) | `terrain` | `buildLevelTerrain(level, { chunkSize: big ? 32 : 64, deferShore: true })` → `TileMap` + `Water`. Big levels: the opaque casting faces (`isProxyCaster`) get merged shadow-only proxies (`buildShadowCasters`, name `terrain:shadow`) and stop casting themselves; then `tileMap.consolidateChunks({ maxTriangles: 48000, maxExtent: 48, minTriangles: 12000 })`. |
-| 3 | Building the village (0.30–0.44) | `props` | `LevelObjectBuilder({ seed: 42 })`; the `*_buildProps()` generator builds every buildable object except trees and waterfalls, yielding about every 12 ms; each result is wired ([§4.2](#42-the-builtobject-wiring)); houses / signposts / wells / campfires register interactables and anchors. |
+| 3 | Building the village (0.30–0.44) | `props` | `LevelObjectBuilder({ seed: 42 })`; the `*_buildProps()` generator builds every buildable object except trees and waterfalls, yielding about every 12 ms; each result is wired ([§4.2](#42-the-builtobject-wiring)); houses / signposts / wells / campfires register interactables and anchors; a `fire` object or a burning house adds its `blaze` to `blazes` (`blazeOf`, AudioDirector.js — with its live story group); a result's `bell` and `warmth` (belfries, chimes, the bell blank; warm braziers) are kept with their story group for `world.bells` / `world.warmth` ([§3.14](#314-the-frozen-year-the-seasons-and-the-bells)). |
 | 4 | Planting the forest (0.45) | `trees` | Level trees built (colliders kept unless `collider: false`, not added individually), then — on big levels and in a world built ahead — `water.refreshAsync()` starts the shore bake in a worker; `_buildTrees()` scatters the forest border and outer forest and merges everything ([§4.5](#45-scenery-forest-border-outer-forest-outer-ground)); a live story tree is merged with the others, tagged with its group ([§4.9](#49-live-story-groups-in-the-levels-batches)). |
 | 5 | Letting the water run (0.58) | `water` | `_buildWaterfalls()` (a world built ahead keeps its emitters for `attach()`); small levels built in one go bake the shore now (`water.refresh()`), after every collider standing in water exists. |
 | 6 | Growing the meadow (0.68) | `foliage` | `_buildGroundDetail()` ([§4.6](#46-ground-foliage-grounddetailjs)). |
 | 7 | Lighting the lanterns (0.80) | `lights` | `_wireLights()` (the `LightPool`, [§4.4](#44-lights-emissives-and-emitters)) and `_buildAtmosphere()` (dust, particle areas, god rays); a world built ahead: at `attach()`. |
-| 8 | Merging meshes (0.88) | `merge`, `shoreWait` | `_mergeProps()` → `factory.mergeStatic(results, { name: 'village:static', …split, shadowCasters, tags })` (`tags`: the live story props' groups, only when there are any — [§4.9](#49-live-story-groups-in-the-levels-batches)); a level whose shore bakes in the worker then awaits it (re-baking once more if a collider changed meanwhile). |
-| 9 | — | `snow` | `addSnowCover` on terrain meshes, the outer ground (`'ground'`), foliage fields (`'foliage'`) and merged roof materials (`ROOF_MATERIAL` = `/^luminati:roof/`, exported by `SnowCover.js`). |
+| 8 | Merging meshes (0.88) | `merge`, `shoreWait` | `_mergeProps()` → `factory.mergeStatic(results, { name: 'village:static', …split, shadowCasters, tags })` (`tags`: the live story props' groups, only when there are any — [§4.9](#49-live-story-groups-in-the-levels-batches)); then `mergeFlames(factory, results, { name: 'village:flames' })` ([`FlameBatch.js`](../../src/engine/world/props/FlameBatch.js); the set-piece kit's, else the season kit's): every set-piece flame of the level — `fire` objects, burning houses, *The Bells of Evermere*'s braziers and forge — in one instanced flame mesh, one glow mesh and one spark mesh (`World.flames`, 3 draw calls for a whole burning village; a merged prop whose root a story hides has its instances collapsed; null on a level without them — [SIEGE_AND_FESTIVAL.md §4](../design/SIEGE_AND_FESTIVAL.md#4-fire-the-instanced-flame-batch)); a level whose shore bakes in the worker then awaits it (re-baking once more if a collider changed meanwhile). |
+| 9 | — | `snow` | `addSnowCover` on terrain meshes, the outer ground (`'ground'`), foliage fields (`'foliage'`) and merged roof materials (`ROOF_MATERIAL` = `/^luminati:roof/`, exported by `SnowCover.js`). A level with `environment.frost` then waits for the thaw kit (`loadThawKit`) and runs its `prepareWorld(world)`: the thaw patch on every lit surface, the ice on the water, the walkable ice, the thaw's pools primed ([§4.7](#47-snow-cover-snowcoverjs)). |
 | 10 | — | `culling` | Big levels only: `cullByBox` on terrain meshes, merged prop meshes, tree groups and foliage fields (the foliage with `pad: 0.8`). |
 
 Afterwards `stats` holds `buildMs`, `colliders`, `pointLights`, `objects`, `batching`,
@@ -817,6 +1135,7 @@ skipped — a broken object never stops the level):
 | `signpost` with `text` | kind `sign`, at the anchor | 1.35 | Read | speaker `obj.speaker` (a term; `''` none), absent: 'Signpost' shown as `t('game.default.signpost')` (`speakerDefault`) |
 | `well` with `text` | kind `well`, prompt 4.2 u above and 0.3 u north | 1.75 | Look | sfx `obj.sfx ?? 'splash'` |
 | `campfire` | `fires[]` (ambience; a live story group's only while it is there), a `fire` marker (`mapMarkers()`), `anchors.campfire` = first | — | — | — |
+| `fire`, `house` with `opts.burning` > 0 | `blazes[]` = `{ x, z, roar, crackle, group }` (`blazeOf`: by the fire's `kind` and `size`, a burning house roars up to 2.2) — the `blaze` ambience, skipped while its group is absent ([§10](#10-audiodirector--the-ambience-mix)) | — | — | — |
 | `waterfall` | `falls[] = { id, x, z, width, dir, anchor, splash }` (spray; a live story fall also `hidden`, a getter: true while its group is absent) and `fallAnchors` (the roar: the splashing falls there now) | — | — | — |
 
 A house without text has **no interactive door** (the editor's level check warns about it). A live
@@ -836,9 +1155,10 @@ module made) are shown as they are.
 **Point lights** go through the engine's [`LightPool`](../../src/engine/lighting/LightPool.js)
 with `MAX_POINT_LIGHTS = 12` (`World.js`):
 
-1. Descriptors are sorted by `priority` (`LIGHT_PRIORITY` in `ObjectBuilder.js`: campfire, hearth 0,
-   `wallTorch` / `light` 1, lamppost 2, house door lantern 3; any other type 3), ties by level
-   order.
+1. Descriptors are sorted by `priority` (`LIGHT_PRIORITY` in `ObjectBuilder.js`: campfire, hearth,
+   `fire` 0 — a burning house's fire light too (`fire: true`, kept even when the house's `light` is
+   off) —, `wallTorch` / `light` 1, lamppost 2, house door lantern 3; any other type 3), ties by
+   level order.
 2. Hand-edited numbers are sanitised when they are present. `intensity` is clamped to 0–200,
    `distance` to 0.5–100 and `flicker` to 0–1. An invalid value falls back to 8 / 8 / 0.2. An
    absent value keeps the `LightingSystem.addPointLight` default (intensity 8, distance 8,
@@ -856,17 +1176,34 @@ with `MAX_POINT_LIGHTS = 12` (`World.js`):
      (0.35 s each way).
 
    `World.lights` holds the pool's handles. `World.update()` calls
-   `lightPool.update(dt, { focus, camera })`.
+   `lightPool.update(dt, { focus, camera })`. The pool lends nothing: no lamp ever goes dark for an
+   effect.
+4. **The combat VFX lights** *(2026-10-21)*: beside the lamps, `Game.init` makes the game's
+   `VfxLights` ([lighting.md §4.1](modules/lighting.md#41-vfxlights-the-combat-vfx-lights): 4
+   shadowless point lights, `VFX_LIGHT_COUNT`) once, on every page and every level — after a
+   campaign's shared pool, before `applyClimate` and the first `_buildLevel` —, parked at intensity 0
+   while free. `_buildLevel` hands them to the running world (`world.vfxLights`), `_detachLevel`
+   frees them all (`releaseAll`) and clears the world's, `dispose` disposes them.
+   **`World.acquireSpellLight({ minor })`** returns `vfxLights.acquire({ minor })`: a free light,
+   else (unless `minor`) a minor one's taken over; null when none can be given and on a world that
+   is not the running one. The heroes' looks use it — the ice mage's spells
+   ([COMBAT.md §28 A13](../contracts/COMBAT.md#28-party-allies)) and, since 2026-10-21, the
+   cleric's, the greatshield's and the swordmaster's (A14–A16, §29.3): one field light per hero and
+   at most one minor spark (the ice mage two); the combat gives their lights back on a death, a rest
+   (`LookStage.dropLights`) and its dispose.
 
-> **Invariant.** The point-light count is fixed after the first frame: `min(12, light descriptors)`
-> in the game (a level with 5 light descriptors has exactly 5 point lights, one with 30 has 12), always 12
-> in the editor preview (the same `LightPool`, created with `fixed: true`). Adding or removing a light or toggling `light.visible` recompiles every
+> **Invariant.** The point-light count is fixed from the first frame: the lamps,
+> `min(12, light descriptors)` in the game (a level with 5 light descriptors has exactly 5 lamp
+> lights, one with 30 has 12; a campaign's fixed pool always 12), **+ the 4 combat VFX lights** on
+> every level (so 9 and 16 point lights in all); always 12 in the editor preview (the same
+> `LightPool`, created with `fixed: true`; no VFX lights there). Adding or removing a light or toggling `light.visible` recompiles every
 > lit shader. Fade intensities instead.
 
 **Atmosphere** (`_buildAtmosphere`):
 
 - `dust` (unless `environment.dust === false`): a 20 × 4.5 × 16 box of 120 motes that the game
-  moves with the camera focus every frame;
+  moves with the camera focus every frame (an arid level: `climateDust(env)`'s overrides, 190
+  warm-gold motes drifting with the wind — [§3.13](#313-climate-soundtrack-and-the-set-pieces));
 - every `emitter` object: `createEmitter({ ...params, preset, bounds, count })` with `dy`
   (default 1.2, −5…30) above the ground, `size` default `[8, 2.4, 8]` (clamped), `count` default
   30 (1–1000); failures are logged and skipped; kept in `areaEmitters` (driven by the weather)
@@ -959,6 +1296,27 @@ The editor's 3D preview installs the same patches as its materials are created
 outer ground and the foliage fields — [EDITOR.md §10](EDITOR.md#10-how-the-editor-stays-in-sync-with-the-game)),
 so a weather change there never compiles anything either.
 
+**The thaw patch** (2026-10-22, *The Bells of Evermere*; [`src/game/thaw/ThawKit.js`](../../src/game/thaw/ThawKit.js),
+a chunk of its own that `SnowCover.loadThawKit()` imports and `thawKit()` returns). On a level with
+`environment.frost` only, `prepareWorld` chains a thaw variant onto every lit Lambert surface under
+the world's root — terrain, outer ground, ground growth, roofs, walls, rocks, crags, props, bark and
+canopies (`patchMaterial(m, 'ground' | 'foliage' | 'canopy')`, in place of the plain snow block where
+there is one; cache key `<key>|luminati-thaw-<kind>`); a material the texture library shares between
+levels is cloned for this world first (the clone goes with its prop factory), so no other level's
+program changes, and the windows and lantern glass the lighting drives are left alone. It reads two
+shared uniforms (`THAW_UNIFORMS`, written each frame by the thaw runtime through `syncUniforms`):
+`uThawRing` — four rings `[x, z, r, —]`, the front and ≤ 3 patches — and `uThawFrost` — how frozen
+the level is as a whole and its snow cover. Frozen: the frost's snow on what faces up (a snow cap on
+the crowns' upper half for canopies), every surface drained ≈ 35 % (ground growth 55 %) toward a
+cool luminance. Past a ring: a 0.75 u melt edge dithered 4 × 4 at the 1/16-u texel grid, ≈ 4 u of
+wet ground (albedo × 0.78, a faint blue sheen), then the season's colour back over 4 u; the radius
+wobbles ± 1.2 u with the place (world-position noise, the thaw field's `thawWobble`); water leads
+by 3 u; a canopy sways once as the front passes (vertex). With the frost at 0 every term is skipped
+and the weather's snow lies as the plain patch draws it. The water's ice is the same kit's
+(`patchWater`, [world.md §3](modules/world.md#3-water)). Programs at load equal programs after a
+thaw (the thaw package's suites). The editor's preview shows a frozen level's snow cover and ice
+with the atmosphere toggle on (`Viewport3D._previewFrost`).
+
 ### 4.8 Small and big levels
 
 `World.isBigLevel(level)` (`max(width, depth) > 64`) switches on `BIG_LEVEL_BATCHING`. Levels up
@@ -986,7 +1344,7 @@ pass only (`makeShadowOnly`). Measured budgets and trade-offs:
 
 A level played with a story builds the props of `LIVE_STORY_TYPES` that carry a `when` / `unless`
 — every prop type but the combat ones, houses, windmills, wells and waterfalls included — and its
-particle areas as **story groups**, one per condition pair (`_storyGroupOf`;
+particle areas as **story groups**, one per condition pair — on a level with an `environment.frost`, one per condition pair and 8 × 8 u cell for the objects whose `when` / `unless` read a name of the frost's `until`, so the thaw's front switches them cell by cell (`_storyGroupOf`, `_frostCell`;
 [STORY_SCRIPT.md §9.5](../specs/STORY_SCRIPT.md#95-objects-that-come-and-go)). Their meshes cost
 no draw call of their own:
 
@@ -1051,7 +1409,7 @@ none (10 shadow-proxy draws throughout), 59 programs and 12 lights throughout; `
 
 | Aspect | Implementation |
 | --- | --- |
-| Movement | `input.getMoveVector()` (keys + left stick) → world XZ through `rig.getMoveBasis()` (camera-relative). Walk 3.2 u/s, run 5.6 u/s (`run` action), scaled by stick magnitude. |
+| Movement | `input.getMoveVector()` (WASD / arrows) → world XZ through `rig.getMoveBasis()` (camera-relative). Walk 3.2 u/s, run 5.6 u/s (`run` action), scaled by the move vector's length (≤ 1; also a script's `moveOverride`). |
 | Collision | `tileMap.move(position, dx, dz, RADIUS 0.3, maxStep 0.55, out)` — walkability, step height (stairs only enter where heights connect), walk surfaces, colliders (pushed out), map bounds, sliding (full → x-only → z-only). |
 | Height | `tileMap.getHeight(x, z)` (stairs ramps, walk surfaces / bridge arches) followed smoothly: `damp(22)` going up, `damp(16)` going down. |
 | Facing | 4 directions from the screen-space movement (`sprite.faceVector`); `facing` keeps the world vector for interaction tests and is re-applied while idle so Q / E orbits keep the sprite facing what the prompt refers to. |
@@ -1084,7 +1442,11 @@ its own object holds, also while its level is set aside and attached again.
 - Sheets are cached per `{ preset, ...spec }` (`sheetCache` shared by all NPCs). `npcDef` passes
   an npc object's hand-written `spec` (since 2026-10-07; before, the game ignored it and only the
   editor preview drew it — see [EDITOR.md §10](EDITOR.md#10-how-the-editor-stays-in-sync-with-the-game)),
-  so NPCs share a sheet when their preset and `spec` match. No shipped level has a `spec`.
+  so NPCs share a sheet when their preset and `spec` match. Villagers with a `spec` ship on
+  Cinderwatch Pass, in the Open Doors rooms and on every level of *Vanquish the Evil Dragon* and
+  *The Bells of Evermere*; a spec using the Evermere sprite parts (the greathelm, the hammer, a
+  hood's fur trim, a crest) needs `CharacterKit.js`, which `_buildLevel` loads first
+  (`Player.js` `characterKitFor`, [pixel.md §5.1](modules/pixel.md#51-createcharactersheetspec---opts----spritesheet)).
 - Each NPC owns a **dynamic** circle collider (r 0.34) that follows it — the TileMap tests
   dynamic colliders on every query instead of gridding them, and they never carve the water shore.
   Its own collider is parked at `x = Infinity` while it moves (`_withoutSelf`), since the TileMap
@@ -1094,6 +1456,14 @@ its own object holds, also while its level is set aside and attached again.
   `IDLE_SPEED` (0.5–0.62) so villagers do not breathe in lockstep.
 - **Yielding:** a walking NPC stops when the player is within 1 u ahead of it.
 - **Stuck detection:** moving less than 25 % of the step for 0.4 s ends the walk.
+- **A world facing** (`npc.facing`, a unit x/z vector). Whatever turns a villager — its walk,
+  `beginTalk`, a glance at the player, the story's `face` — sets the direction it faces in the world
+  (`faceWorld(dx, dz)`, `faceDir(name)`; `'down'` is +Z), and the sprite's row is that direction seen
+  from the camera, chosen again when the camera's yaw has turned more than ≈ 3° (`_followCamera`,
+  every update — idle, talking, directed or posed). So a `shot` from the far side shows a villager
+  still facing the hero (its back to the camera), and Q / E turn every villager's row with the view.
+  A row someone else set on the sprite (a script, a member leaving the party) is taken back as the
+  world facing it shows from the camera then.
 
 ### 6.2 Behaviours (`behaviour`)
 
@@ -1103,6 +1473,40 @@ its own object holds, also while its level is set aside and attached again.
 | `post` | Stand at home (walk back if pushed more than 0.15 u); face the player within 2.2 u; otherwise look around every 2.5–5 s (`down / left / right / home facing` ×2). |
 | `perform` | Like `post`, but looks mostly down (`down, down, left, right`) — the bard at the campfire. |
 | `chase` | Idle, then pick a random chicken inside its chase bounds ± 2 u. The chase bounds are the relative `area`, or the square of `max(0.5, wander)` around home. When no chicken is near, it retries every 1 s. It runs after the chicken (2.6 u/s, run animation, target clamped to the bounds) for 2.5–4.5 s, or until within 0.55 u or stuck, then idles 0.8–2.2 s. Chasing villagers are also "threats" the chickens flee from. |
+| `panic` | Runs (2.6–4.2 u/s) to random points of its wander radius; at each it cowers a moment (30 %) or looks round (0.25–0.8 s) and runs on. Every 0.25 s it looks for a threat (`_threatNear`): a living, visible foe within 5.5 u, or an enemy telegraph circle / ring of the combat's markers it stands in or within 1.4 u of — and flees from it at once (a walkable point 3–5.5 u away, within 1.5 × its wander radius of home; else home), cowering after the flight 55 % of the time. Cries out now and then (barks, below). `npc.panicking` is true while it runs in panic — there, not talking, not directed by a script, not calmed. |
+| `cower` | Crouched at home (walks back when pushed off by more than 0.3 u), now and then looking up for 0.4–0.9 s; whimpers now and then. |
+| `dance` | At home: the 4-frame dance for 3–7 s, sometimes a cheer between, a few steps to another spot of its wander radius now and then (25 %, when the radius exceeds 0.3); turns to face down, left or right sometimes; shouts a cheer now and then. Each villager dances at its own speed (0.85–1.15). |
+| `cheer` | At home: bursts of cheering (2–4.5 s) with breaths between (1–3 s), now and then turning; shouts a cheer now and then. |
+| `still` | *(2026-10-22, The Bells of Evermere: the hub's statue knights, Tin at the forge door, the grave's armour; owned in `Owners.js`)* A statue's stillness: its update does nothing (no walk, no glance, no look round), so it stands where it is and keeps the facing a script gives it, and it does not turn to the player when talked to (`beginTalk` skips the turn); a script's walk or `face` still directs it. |
+
+The four before `still` are the set pieces of *Vanquish the Evil Dragon* (`SETPIECE_BEHAVIOURS` in
+`ObjectCatalog.js`; [SIEGE_AND_FESTIVAL.md §6](../design/SIEGE_AND_FESTIVAL.md#6-villagers)): such
+a villager is always made with the festival sheet, and it reads the game through the context
+(`_npcCtx = { player, chickens, game }`):
+
+- **The calm after the victory.** Once per game frame the village asks whether the level's foes
+  are all routed (`foesRouted`: a combat level whose every foe has fallen or is out of play — a
+  pooled add not spawned, a group the story took away; kept per level in `VillageState`, by its
+  TileMap). Then a panicking or cowering villager calms down: a cheer of relief toward the player
+  (1.5–3.5 s), then idle and short walks near home (within `CALM_WANDER` 2.5 u, or its own wander
+  radius if smaller), glancing at the player, with relief barks for `RELIEF_BARKS_FOR` (45 s), then
+  quiet; `panicking` is false from then on. Foes back in play (a waystone rest, a group the story
+  brings) send it back to its panic or its corner. A level without combat never calms its set piece.
+- **Barks.** Lines of the `siege` UI string table ([`src/game/siege/strings.js`](../../src/game/siege/strings.js),
+  `SIEGE_BARKS`: panic, cower, relief, cheer; registered at the first bark) over the villager's
+  head, through the story UI's `game.ui.emotes?.bark` (story levels only). Each villager has its own
+  timer (`BARK_EVERY` by kind: panic 4.5–9 s, cower 7–13, relief 6–12, cheer 8–16); the village
+  barks at most once every `BARK_GAP` (1.8 s), only within 15 u of the player, never a line among
+  the last few heard, and **never while a dialog window is open** (a cutscene's line, a talk) — the
+  timers run on, so between a cutscene's lines the village's cries and cheers go on. What is
+  decided — when, who, which line — comes from the villager's own **bark RNG**
+  (`hashString('bark:<id>')`, apart from its movement RNG) and the level's `VillageState`, drawn the
+  same way whether the bark is drawn or not (the language's glyphs still loading, no story UI): a
+  fixed-step run repeats frame for frame in any language; only the drawing waits for the glyphs.
+- The `crowd` ambience counts the panicking villagers near the camera's focus, and the cowering
+  ones more quietly ([§10](#10-audiodirector--the-ambience-mix)).
+- A story's walk or `pose` directs the villager (its behaviour waits); `pose` plays the festival
+  sheet's frames (StoryRunner `POSE_PLAYS`, [§3.10](#310-the-story-runtime)).
 
 ### 6.3 Talk state
 
@@ -1168,14 +1572,13 @@ object.
 - **`CONVERSATIONS`** — Emberfall's hand-written scripts, keyed by the npc `script` id:
   `elder`, `innkeeper` (rest), `merchant` (apples), `guard`, `farmer`, `child`, `bard` (music),
   `scholar` (explains the controls), plus the combat **`drillmaster`** (Cinderwatch's Captain
-  Maren): on a combat level it explains the combat keys (keyboard or pad keys by
-  `input.lastDevice`), asks for a full 3-hit combo on a dummy and one dodge
+  Maren): on a combat level it explains the combat keys (keyboard and mouse), asks for a full 3-hit combo on a dummy and one dodge
   (`combat.tutorial`), rewards 2 Healing Draughts once both are done (`combat.rewardTutorial()`),
   and speaks two post-victory pages once the boss has fallen; on a peaceful level it plays the
   NPC's own `dialogue` pages. And the combat **`shopkeeper`** (Bram, Odo): on a combat level its
   `dialogue` pages (all on the first visit, then the last page only, with *Tell me again* last in
-  the menu to replay the others), then a menu as a dialogue choice — *Nothing more* first (mashing
-  confirm never buys), then every ware not sold out with its gain and price, marked
+  the menu to replay the others), then a menu as a dialogue choice — *Nothing more* first (Space
+  never answers, and an early F / Enter takes the harmless answer), then every ware not sold out with its gain and price, marked
   *(not enough)* when the gold does not reach (`combat.shopOffers()`) — repeated after each
   purchase until *Nothing more*. The menu line shows the gold, ATK and DEF; a bought upgrade's
   toast shows the change (`Obtained: Whetstone — ATK 20 → 22`); while enemies are engaged it
@@ -1206,10 +1609,13 @@ object.
   speaker.
 - **`conversationFor(obj)`** — the script when `script` names one (called as `script(ctx, obj)`;
   an unknown script logs a warning and falls back to the dialogue), else `levelConversation(obj)`.
-- Convention: the non-committal answer comes **first**, so mashing confirm through the text never
-  triggers an action. A one-choice closing page has no such answer: mashing confirm through it
-  runs its action by design (use two choices, non-committal first, when the player should be able
-  to decline).
+- Mashing can never answer: Space never picks an answer, and F / Enter (`choose`) pick only once
+  the answers are ready (`DialogBox.choiceQuiet`, 0.4 s without a press, then `choiceReact`, 0.2 s
+  of the armed look — a press in it locks them again —; or at once after ↑ / ↓;
+  [modules/ui.md §3](modules/ui.md#3-dialogbox)). So a one-choice closing page runs its action
+  only on a deliberate F / Enter after a pause, or a click on its answer. Convention: the
+  non-committal answer still comes **first**, because it is the one a reader's first F press takes
+  (use two choices, non-committal first, when the player should be able to decline).
 
 ---
 
@@ -1228,9 +1634,32 @@ night desaturation, calmer water and fewer leaves at night, snow settling / melt
 
 - **Time.** `setTime(h, { duration })` jumps, or glides forward (never backward) with a
   smoothstep over `duration` seconds; `cycleTime()` uses `TIME_PRESETS` with a 2 s glide.
-- **Weather.** `setWeather('clear' | 'rain' | 'snow', { instant })` (other names are ignored — an
-  own-property test, so e.g. `'toString'` is too); `update()` blends `WEATHER_PARAMS`
+- **Gust** *(2026-10-19)*. `gust` (0 = none; 1 doubles the wind's strength) is a target a spell's
+  storm sets — the ice mage's Blizzard ([COMBAT.md §28 A13](../contracts/COMBAT.md#28-party-allies)):
+  `update` eases toward it (in ≈ 0.3 s, out ≈ 1 s) and `applyWeatherWind(w, strength, gust)`
+  (`WeatherLook.js`) pulses it ±30 % and swings the wind's direction by up to 0.22 rad × gust while
+  its length — the grass waves' pace — stays; 0 is exactly the weather's wind. `setWorld` ends it.
+  The gust drives the global wind, so every flame, smoke column, tree and cloud of the level leans
+  with it: the ice mage's look caps it on a level with set-piece fire (0.5 against 1.2) and lets it
+  ease out while a scene holds the fight.
+- **Weather.** `setWeather('clear' | 'rain' | 'snow' | 'frost', { instant })` (other names are
+  ignored — an own-property test, so e.g. `'toString'` is too); `update()` blends `WEATHER_PARAMS`
   (`WeatherLook.js`, frozen) with `damp(1.1)`. `instant` jumps (used for a level's starting weather).
+  `frost` (2026-10-22, *The Bells of Evermere*) is a clear, cold sky over settled snow with no
+  flakes; it is not in `WEATHERS`, so R never cycles to it — only level data, a state or the story
+  sets it.
+- **The frozen year's frost** (2026-10-22; the thaw runtime sets these at every arrival and story
+  change, [§3.14](#314-the-frozen-year-the-seasons-and-the-bells)). `frostCover` is the level's
+  `frost.cover` (0 without a frost), `snowHold` that cover while the level is held frozen and while
+  a front runs (null once released), `frostAmount` how frozen the level is as a whole (held at 1;
+  released, it melts over ≈ 8 s unless a front thawed it; frozen again, it settles back over ≈ 3 s),
+  `snowFloor` the snow a holding state's `cover` keeps whatever the weather (the Bell Court's 0.35
+  at dawn). `snowCover` reads `max(the weather's own snow, frostCover × frostAmount)` (set on a
+  frozen level, it sets `frostAmount`); on such a level only falling snow settles, `frost` weather
+  none (`_settled`), and `settleSnow()` puts the weather's own snow at its settled cover at once.
+  `thaw` is the frozen year's per-frame work (the rings, the front, the uniforms), run at the end of
+  `update` (null on a page that never had a frost); `frozenMist` holds the frozen falls' mist
+  emitters, kept at 0.
 - **Rooms.** `setWorld` reads the level's `environment.interior` (`indoors`): in a room the look
   blends toward clear skies (`shown`, `LevelLook.shownWeather` — no rain or snow drawn, no snow
   settling, no overcast grey, the clear wind, fog and grade) while `weather` goes on — R
@@ -1249,6 +1678,10 @@ night desaturation, calmer water and fewer leaves at night, snow settling / melt
 | `dust`, `bugs`, `leaves` | 1, 1, 1 | 0.15, 0, 1.6 | 0, 0, 0.3 | particle-area intensities by preset (`fireflies`, `leaves` thinning at night, `petals` off in rain / snow, `dust`, `smoke`, `mist`) |
 | `rain`, `snow` | 0, 0 | 1, 0 | 0, 1 | the camera-following `rain` (2600 drops, 44 × 16 × 44 box) and `snow` (2400 flakes, 44 × 15 × 44) emitters (`precipitationEmitter`), created at load with intensity 0; below 0.02 they draw nothing |
 | `overcast` | 0 | 0.72 | 0.62 | greys fog, sun, hemisphere colours toward a cool grey of the same luminance |
+
+`frost` (not in the table's columns above): `sun` 0.8, `ambient` 1.1, `fog` 1.4, `exposure` 0.92,
+`wind` 0.6 (`windX` 0.8, `windZ` 0.3), `temp` −0.22, `sat` −0.25, `rays` 0.7, `dust` 0.6, `bugs` 0,
+`leaves` 0, `rain` 0, `snow` 0, `overcast` 0.15; `settledSnowCover('frost')` is 1, like snow.
 
 Also per frame: lanterns (`nightOnly` lights and the pool's `nightDayIntensity`) glow
 `lerp(0.05, 0.45, overcast)` by day; window emissives rise toward `night × 0.4` under an overcast
@@ -1269,11 +1702,29 @@ values (used by the audio director).
 | `wind` | 0.28 (+0.12 above y 3) + 0.55 × storm |
 | `birds` | (1 − night) × (1 − 0.85 storm) × 0.75 |
 | `crickets` | smoothstep(0.35, 0.9, night) × (1 − storm) × 0.8 |
-| `fire` | (1 − smoothstep(2, 15, distance to the nearest campfire))^1.5 × 0.9 |
+| `fire` | (1 − smoothstep(2, 15, distance to the nearest campfire))^1.5 × 0.9; at least 0.9 × the nearest blaze's crackle (below) |
 | `water` | max((1 − smoothstep(1, 11, d_water)) × 0.55, (1 − smoothstep(3, 20, d_fall)) × 0.95) |
+| `crowd` | 1 − e^(−voices / 3.4), voices = Σ over the villagers of k × (1 − smoothstep(4, 34, d)) from the **camera's focus** — k 1 for a panicking villager (`npc.panicking`), 0.45 (`COWER_VOICE`) for a `cower` villager there and not directed; 0 without any |
+| `blaze` | (1 − e^(−roar × 0.9)) × 0.95, roar = Σ over `World.blazes` there of `roar` × (1 − smoothstep(3, 30, d))^1.6 from the camera's focus; the nearest blaze within 12 u also crackles: `crackle` × (1 − smoothstep(1.5, 12, d))^1.5 raises `fire` |
 
 `storm = rain + snow` (weather factors). Water distances use the centre of every water tile
-(packed in a `Float32Array`, no garbage) and the foot of every splashing waterfall.
+(packed in a `Float32Array`, no garbage) and the foot of every splashing waterfall. On combat
+levels the birds also fall with `combatIntensity`. `crowd` and `blaze` (*Vanquish the Evil Dragon*,
+`_computeSiege`) are measured from the camera's focus (`rig.focusPoint`), not the player, so a
+cutscene's shot hears what it shows; a level without panicking villagers or big fires gets 0 for
+both. Their synthesis is in [`VanquishAudio.js`](../../src/engine/audio/VanquishAudio.js), imported
+by `AudioSystem` the first time a level sets one above 0 ([audio.md §5](modules/audio.md#5-ambience-layers)).
+
+*The Bells of Evermere* (2026-10-22): the director takes `env` (Game passes `() => this.envNow`,
+the environment as its states stand). On a level with a `frost` or a `season` it hands the mix to
+the Evermere audio pack after its own formulas — `audio.evPack?.direct(director, listener, levels)`
+(`EvermereAudio.js`, fetched on such a level only): the `howl` and `icebed` layers in the cold, the
+birds and crickets fading in with the thaw, the water silent while iced (the larger of the local
+ice and `thawField.ice`), the melt panned toward the front's nearest point, the season's beds
+(surf in summer, crows in autumn, a dawn chorus in spring), and the region tracks' `frozen`
+sections moved to their season's at the next bar line when the front reaches the camera
+([audio.md §5](modules/audio.md#5-ambience-layers), §6.6). Every other level computes and sends
+exactly what it did.
 
 ---
 
@@ -1293,12 +1744,13 @@ values (used by the audio director).
 | `IDLE_SPEED` | `[0.5, 0.62]` | Idle "breathing" playback speed range. |
 
 `Game.js` constants: `INTERACT_RANGE 1.6`, `FAR_ACTOR_DISTANCE 42`, `FAR_EVERY 4`,
-`TALK_COOLDOWN 0.8`, `WARM_FRAMES 5`, `AUTO_BOUNDS_MARGINS`. `World.js`: `MAX_POINT_LIGHTS 12`,
+`TALK_COOLDOWN 0.8`, `TALK_QUIET 0.4`, `WARM_FRAMES 5`, `AUTO_BOUNDS_MARGINS`. `World.js`: `MAX_POINT_LIGHTS 12`,
 `BIG_LEVEL_BATCHING`; `LevelLook.js` (shared with the editor's preview): `SMOKE`, `MIST`,
 `SOUTH_GAP 5`, `SMALL_LEVEL 64`, `BIG_FOLIAGE_INSTANCES 4000`, `DUST_BOX` 20 × 4.5 × 16, the level's
 camera framing (`cameraFraming`). The diorama post look is set
 in `Game._tunePost()` (DOF focus range 6, max blur 13, tilt-shift 0.42; bloom 0.5 / threshold 1.05;
-grade saturation 1.3, vignette 0.55, teal shadows `[−0.04, 0.05, 0.15]`).
+grade saturation 1.3, vignette 0.55, teal shadows `[−0.04, 0.05, 0.15]`); `?look=cinematic` adds
+`CINEMATIC_LOOK` from `CinematicLook.js` on top ([§3.12](#312-the-cinematic-look)).
 
 ### 11.2 `ResolutionGovernor`
 
@@ -1339,7 +1791,8 @@ it themselves. `installFogStart(start)` with an argument (the combat FX sandbox)
 
 ## 12. Invariants and gotchas
 
-- **At most 12 point lights, all created before the first frame** (`min(12, descriptors)`).
+- **At most 12 lamp lights + the 4 combat VFX lights, all created before the first frame**
+  (`min(12, descriptors)` + `VFX_LIGHT_COUNT`; effects take a VFX light, never a lamp).
   Never add / remove lights or toggle `visible` at runtime; use intensities or the `LightPool`.
 - **New materials must be warmed at load.** Anything that first appears mid-game (a new particle
   preset, a burst, a weather effect) must be compiled during `init` against
@@ -1375,7 +1828,8 @@ it themselves. `installFogStart(start)` with an argument (the combat FX sandbox)
 | --- | --- | --- |
 | A new hand-written conversation | `CONVERSATIONS` in `dialogue.js` + `NPC_SCRIPTS` in `ObjectCatalog.js` | Put the non-committal answer first; every line `loc('dlg.<name>.<line>', 'English')`, then translate it ([TASK_PLAYBOOKS.md §26](../ai/TASK_PLAYBOOKS.md#26-translate-or-fix-content-text-with-the-worklist)). |
 | A new built-in NPC action | `levelConversation` + `NPC_ACTIONS` (catalog) | Document it in [LEVEL_FORMAT.md](../specs/LEVEL_FORMAT.md) and the contract (additively). |
-| A new NPC behaviour | `Npc.update` switch + `NPC_BEHAVIOURS` | The editor preview shows NPCs idle only. |
+| A new NPC behaviour | `Npc.update` switch + `NPC_BEHAVIOURS` | The editor preview shows NPCs idle only. A set-piece behaviour (it needs the festival sheet's poses) also goes into `SETPIECE_BEHAVIOURS`: Starfall's coverage skips it, the dragon campaign's generator must place it ([TASK_PLAYBOOKS.md §7](../ai/TASK_PLAYBOOKS.md#7-add-an-npc-action-or-behaviour)). |
+| A new climate | `climateOf` (LevelLook.js), `showClimateSky` / `climateDust` (Climate.js), the arid branches of `Scenery.js` / `GroundDetail.js` | Keyframes only: no light or program may change between climates ([ARID_LOOK.md](../design/ARID_LOOK.md)). |
 | A new critter kind | `KINDS` in `Critters.js`, `CRITTER_KINDS`, a creature sheet | List it in both: `critterStartPoints` (shared by the game and the editor) reads `CRITTER_KINDS`. |
 | A new weather | `WEATHER_PARAMS` + `WEATHERS` in `WeatherLook.js` (a precipitation config in `precipitationEmitter`), the toast label in `Game.cycleWeather`, the hand-written Weather lists of the editor's inspector (`ui/Inspector.js`) and Level settings (`ui/dialogs.js`) | Create its emitters in the `Weather` constructor and warm them in `Game.init`. The editor preview applies the look through `WeatherLook.js` by itself, but a new precipitation emitter must also be created and warmed in `Viewport3D._setAtmosphere` / `_warmWeatherFx`. |
 | A new `environment` option | read it in `Game` / `World`, normalise it in `LevelFormat` | Make the editor preview honour it too ([EDITOR.md §10](EDITOR.md#10-how-the-editor-stays-in-sync-with-the-game)). |
@@ -1404,8 +1858,8 @@ More in [ai/KNOWN_ISSUES.md](../ai/KNOWN_ISSUES.md); measurements in [PERFORMANC
 
 Binding contract: [contracts/COMBAT.md](../contracts/COMBAT.md) (rules, timings, interfaces,
 automation). A level is a combat level when `levelHasCombat(level)`: `environment.combat === true`,
-or the key is not `false` and the level has an `enemy` object (Cinderwatch Pass, the combat
-fixture, editor play-tests with enemies). Every other level creates **nothing** combat-related:
+or the key is not `false` and the level has an `enemy` object (Cinderwatch Pass, *Vanquish the
+Evil Dragon*'s Sunhallow and the Wyrmspine, the combat fixtures, editor play-tests with enemies). Every other level creates **nothing** combat-related:
 `game.combat === null`, no combat sheet, program, binding, DOM or legend row — and the combat
 modules are not even loaded (`Game.init` imports `CombatSystem.js` dynamically). Party companions
 fight beside the player through `CombatSystem.addAlly` and `src/game/party/MemberCombat.js`
@@ -1416,25 +1870,95 @@ each enemy's update reads its target's view as `ctx.player` — the player's unl
 | --- | --- |
 | `CombatSystem.js` | orchestration: `load()` (sheets, FX atlas, `FxQuads`, `GroundMarkers`, every enemy and the boss adds, the walk grid and the zones, `UI.useCombatUI` + `ui.enableCombat()`, the combat bindings — the engine's combat modules are imported from their own files, never through the barrel), the combat clock and sub-steps, the `CombatContext` of the enemies, hit resolution and damage, kills / XP / loot, boss signals and victory, separation, dormancy, engagement, the look, HUD values, labels, minimap dots, death and respawn, the shop (`buy`, `priceOf`, `shopOffers`), `state()`, `stats()` |
 | `Nav.js` | the enemies' walk grid (0.5 u cells with their ground height; open = walkable, not open water, clear of static colliders and the map edge, outside the boss arenas) and a bounded, allocation-free A* string-pulled into waypoints; ≤ 2 searches per combat sub-step (`beginStep` / `spend`); `warm()` at load. `build(blocked)` remembers `blocked`; `buildRect(minX, maxX, minZ, maxZ)` recomputes only the cells a change of colliders or walk surfaces inside that world rect can reach (2 cells beyond it grown by 0.2 u) — cell for cell what a full `build` gives; `CombatSystem.rebuildNav(rect)` uses it after a story presence change (KNOWN_ISSUES STORY-04). The open cells are labelled by connected part on the first search after a build: a goal in another part fails at once, without a search (STORY-14; `stats.apart`, `stats.parts`, `connected(ax, az, bx, bz)`); `buildSteps(blocked, rowsPerStep)` is `build` as a step generator (the story's own grid, built ahead in idle time, `new Nav(tm, { defer: true })`) |
-| `PlayerCombat.js` | the player kit: stats and levels, HP / MP / SP, the 3-hit combo (magnet, lunges, cancel windows), roll / backstep with i-frames and the perfect dodge, Whirl Slash / Ember Bolt / Radiant Nova, the Healing Draught, hitstun / knockdown, death |
-| `CombatInput.js`, `bindings.js` | the 10 f input buffer (keyboard, mouse buttons, pad with LT skills, virtual presses), resume / respawn guards, lock tap / hold; the combat bindings, legends and the pad hint |
+| `PlayerCombat.js` | the player kit: stats and levels, HP / MP / SP, the 3-hit combo (magnet, lunges, cancel windows), roll / backstep with i-frames and the perfect dodge, Whirl Slash / Ember Bolt / Radiant Nova, the Healing Draught, hitstun / knockdown, death. Two kits by the game's `playerKit` (a campaign's `player.kit`): the traveler's, and the swordmaster's — Tempest Edge, Dragonfang Wave, Skyfall Judgement on the same keys, its own MP regeneration, wind-blade trails and `HeroFx` ([DRAGON_CAMPAIGN.md §6.8](../contracts/DRAGON_CAMPAIGN.md#68-heroes-party-player)) |
+| `CombatInput.js`, `bindings.js` | the 10 f input buffer (keyboard, mouse buttons, virtual presses), resume / respawn guards, lock tap / hold; the combat bindings and the combat legend (`COMBAT_CONTROLS`) |
 | `Targeting.js` | aim direction, soft target (auto-aim, melee magnet), lock-on inside the frustum, the lock and boss-framing camera focus |
 | `Hitboxes.js`, `Projectiles.js` | hit shapes and the "one hit per tag" registry; the projectile pool (the height model: vy aiming, terrain and collider blocking, body bands, arcs) |
 | `Pickups.js`, `Loot.js` | seeded loot rolls, coins / hearts / mana / draughts / upgrades with arcs, magnet and landing on standable ground |
 | `Waystones.js`, `BossArena.js` | checkpoints (attune, rest), chests (discovery, open); the boss arena (ember wall, barrier, player clamp) |
 | `CombatFx.js`, `Feel.js`, `CombatMusic.js` | named effects on `FxQuads`; hit-stop / shake / flash tables and the combat look; battle / boss music |
 | `rules.js`, `hooks.js` | every player number and the shop's wares (`SHOP_WARES`); `window.__game.combat` ([specs/AUTOMATION_API.md §3.4](../specs/AUTOMATION_API.md#34-window__gamecombat-combat-levels-only)) |
-| `Enemy.js`, `defs.js`, `ai/*` | the enemy actor (the shared state machine of COMBAT.md §7.4, telegraph / hazard helpers), its stats and the eight brains; the brain interface (`init`, `idle`, `engage`, `attack`, `stun`, `cancel`, `onHit`, `die`, `glow`, `update` for the boss) is the table at the top of [`ai/index.js`](../../src/game/combat/ai/index.js). Brains see only the `CombatContext` (plus pure helpers such as `aimVy`) and never import `Enemy.js`. Chasing and returning use the walk grid (`ctx.nav`, below); the old fade-and-snap home stays only as a last resort. |
+| `Enemy.js`, `defs.js` (+ `defs/*`), `ai/*` | the enemy actor (the shared state machine of COMBAT.md §7.4, telegraph / hazard helpers; status effects — chill, freeze, stun —, taunt targets, the swarm and besiege flags), its stats and the fifteen brains, one file per kind; the brain interface (`init`, `idle`, `engage`, `attack`, `stun`, `cancel`, `onHit`, `die`, `glow`, `update` for the boss) is the table at the top of [`ai/index.js`](../../src/game/combat/ai/index.js), plus `dead` — a brain's own death throes (`Brain` in `types.d.ts`, COMBAT.md §29 V8). *Vanquish the Evil Dragon*'s seven kinds keep their stats in a file per package spread into `ENEMY_DEFS` — `defs/brutes.js` (drakeborn, ashhound, wyrmcaller), `defs/swarm.js` (kobold, whelp, emberimp), `defs/dragon.js` (Vorthrax) — their brains in `ai/<kind>.js` and their sheets in `src/engine/pixel/monsters/<kind>.js`. Brains see only the `CombatContext` (plus pure helpers such as `aimVy`) and never import `Enemy.js`. Chasing and returning use the walk grid (`ctx.nav`, below); the old fade-and-snap home stays only as a last resort. |
+| `SkyDragon.js` | the `skyDragon` set piece (at most 2 a level, `MAX_SKY_DRAGONS`): a dragon's shadow draped on the terrain flying loops over its rect, hurling fireballs — telegraphed and armed at the party in a fight (`strike`), a harmless spectacle in view outside one and in a scene —, escaping over the camera's look point when the story takes it away, or diving to the boss's landing point; it cannot be attacked. Made, warmed and updated by `CombatSystem` (`skyDragons`; also in the ambient step), its own seeded RNG; `DragonShadow` also flies with Vorthrax ([DRAGON_CAMPAIGN.md §6.5](../contracts/DRAGON_CAMPAIGN.md#65-the-sky-dragon-dragon)) |
+| `SwordmasterFx.js`, `glowSpots.js` | *(2026-10-21)* the swordmaster kit's look (`SwordStage`, `sys.sword`; its director on `PlayerCombat#look`) — a lazy chunk of its own, imported only where the player's kit is the swordmaster's ([COMBAT.md §29.3](../contracts/COMBAT.md#293-the-swordmaster-kit)); `glowSpots(sheet)`, the glow-texel locator every hero look uses to find its caster's glowing staff head, blade or crest (its own small shared chunk) |
+| `packs/index.js`, `packs/api.js`, `packs/editorApi.js`, `packs/evermere/*` | *(2026-10-22)* the lazy enemy packs ([COMBAT.md §30](../contracts/COMBAT.md#30-the-bells-of-evermere)): `ENEMY_PACKS` (owner → loader), `registerEnemyPack`, `packsFor(level)` (the owners of a level's enemy kinds, `Owners.js`), `loadEnemyPacks` (once a page), `packSystems`, `packMarkerStyles`; the pack API a pack's `register(api)` gets (`COMBAT_PACK_API`: `registerEnemyDefs`, `registerBrain`, `registerMonsterKind`, `registerFxModule`, `registerPresets`, `monsterKind`, `monsterKit`, `brain`; the editor's `EDITOR_PACK_API` keeps the defs and sheets only) plus `registerSystem` and `registerMarkerStyles`; *The Bells of Evermere*'s pack — `core.js` (the ice gate, the `frost` / `crack` styles, the release's words, `sys.ev`), each package's defs, brains, painters, FX frames and presets, `gulletIce.js` and `HushToll.js` (level systems) |
+| `kits/bellwarden.js`, `BellwardenFx.js` | *(2026-10-22)* the bellwarden kit (Linnet's hammer combo, Peal, Toll, Carillon; `sys.kitModule`, called by `PlayerCombat` at its seams: `pc.bell`, `comboSteps` / `comboMeta`) and its look (`BellStage`, `sys.bell`; the 3D `SpectralBells`, the gold cut-out rings, her eight generation-3 FX frames registered before the atlas), each a lazy chunk imported only where `Game.playerKit` is `'bellwarden'` |
 
-**The combat clock.** `update(dt, active)` runs `n = ceil(dt·60 − ε)` sub-steps of `dt / n`; in each:
+**The combat clock.** `update(dt, active, ambient)` runs `n = ceil(dt·60 − ε)` sub-steps of `dt / n`; in each:
 the input buffer, `PlayerCombat.step`, every non-dormant enemy's `update(h · enemyScale, ctx)`,
 projectiles, then hits in a fixed order (player hitboxes vs enemies, player projectiles, enemy
 hitboxes vs the player, enemy projectiles). A **hit-stop** freezes whole sub-steps (the victim's quad
 jitters ±1/16 u); slow motion scales the player's / the enemies' time (perfect dodge, death, the
 boss's death). `engine.time.timeScale` is never touched, so camera shake, particles, water, the
 clock and the UI keep running. `active` is false on the title, in dialogs, with the map open and in
-photo mode: nothing advances. The first active frame drops that frame's action edges and ignores
-still-held keys until released (the resume guard); a respawn ignores edges for 0.25 s.
+photo mode: nothing advances — except the **ambient step** below. The first active frame drops
+that frame's action edges and ignores still-held keys until released (the resume guard); a respawn
+ignores edges for 0.25 s.
+
+**The set pieces** ([COMBAT.md §29](../contracts/COMBAT.md#29-vanquish-the-evil-dragon), V1–V25;
+[DRAGON_CAMPAIGN.md §6.4](../contracts/DRAGON_CAMPAIGN.md#64-combat-core-core)). A **set-piece
+level** (`CombatSystem.setpiece`, decided at `load`: a `skyDragon`, an enemy group of a set-piece
+kind — `ENEMY_INFO[k].setpiece` —, a `besiege` or a `swarm` group) runs the **ambient step** on the
+frames `Game.update` passes `ambient` (combat inactive only because a story run holds the player):
+idle foes go on with their idle — besiegers hack at their houses —, a boss plays its intro, the
+dying fade, shots fly, effects and the sky dragons go on, and nothing lands — no hit, splash,
+`strike` or aggro (V2, V17); the combat clock, the enemy clock, the wards, the player's kit, the
+companions' fights, pickups and timers stand. Foes within 32 u of the camera's look-at point wake
+from dormancy for it, so a shot of a besieged house far from the party shows its besiegers at work.
+On every other level (Cinderwatch Pass, whose companions join through talk scripts) a story run
+freezes combat as any inactive frame does. Beside it: swarm groups that wake as they appear
+(no leash, no zone, no give-up; V4), bosses by their def with an intro on appearing (Vorthrax's
+descent; V3, V25), status effects from the player side's hits (chill, freeze, stun; V5, V20),
+`taunt` and `ward` (V7), `respawn: false` (V11, V18), `strike` and the core's markers for the sky
+dragon (V16, V23), the swordmaster kit, and the cinematic look's streaks eased in a fight (V21).
+Nothing of it changes a level without set-piece content: the fixed-step bot keeps its digest.
+
+**The heroes' looks** ([COMBAT.md §28 A13–A16](../contracts/COMBAT.md#28-party-allies), §29.3;
+[design/COMBAT_VFX.md](../design/COMBAT_VFX.md)). The look of each hero of *Vanquish the Evil
+Dragon* is a package of its own that `CombatSystem.load` imports (`import()`, in parallel, before
+`PlayerCombat` and any companion) only where that hero can fight: the ice mage's
+(`src/game/party/IceSpellFx.js`), the cleric's (`HolySpellFx.js`) and the greatshield's
+(`EarthSpellFx.js`) where `classMayFight(cls, level, story, records)`
+([`mayFight.js`](../../src/game/party/mayFight.js)) holds — a party record of the class, a
+villager carrying its weapon, a story line joining someone as it —, the swordmaster's
+(`SwordmasterFx.js`) where `Game.playerKit` is `'swordmaster'`. Each makes a stage — `combat.ice`,
+`holy`, `earth`, `sword`, listed in `combat.looks` (`LookStage`) — that owns the look's 3D pieces
+and the FX batch's halo, is warmed with the combat, updated once a frame after the companions'
+visuals (hushed while the combat does not run, settled out in a story scene on a set-piece level),
+gives its VFX lights back on a death or a rest and goes with the combat at a travel; each member of
+the class gets a director from it, the player's kit `pc.look`. The moves themselves are the
+companions' and the kit's: a look only draws (its own RNG), so every digest stays. On Cinderwatch
+Pass and Emberfall none is made or fetched.
+
+***The Bells of Evermere*** ([COMBAT.md §30](../contracts/COMBAT.md#30-the-bells-of-evermere),
+[EVERMERE_CAMPAIGN.md §6.4–§6.7](../contracts/EVERMERE_CAMPAIGN.md#64-combat-core); 2026-10-22).
+`CombatSystem.load` first loads the enemy packs the level's kinds need (`packsFor` →
+`loadEnemyPacks(owners, COMBAT_PACK_API)`), so their defs, brains, sheet painters, FX frames,
+presets and marker styles are registered before it builds the presets, the sheets, the FX atlas
+and the enemies; Cinderwatch Pass and Vanquish download none of it. It then imports, in parallel
+with the heroes' looks, the bellwarden's kit and look where the player's kit is hers, and after the
+enemies makes the packs' level systems (`registerSystem(name, make)`: `make(sys)` → a system or
+null; `update(h, ctx)` every sub-step, `frame(dt, active, ambient)` every frame, `warmup`,
+`endWarmup`, `reset`, `dispose`) — Old Gullet's ice (`gulletIce`: holes, cracks, glints, the
+shadow under the ice on the FX quads) and the Hush Bell's toll (`hushToll`: three beats, a dark ring
+rolling out from the bell, one `ctx.pulse` outside the warmth zones; harmless before the fight,
+silent in phase 1, every 15 s in phase 2 with the lit brazier nearest the player put out, rung by
+the King himself in phase 3 with every brazier out). The core's additions are default-off (the bot
+digest, `party.combat` and `party.vq.fight` digests unchanged): `def.arena` (the gate's wall,
+emitter and outline; absent: the ember wall), `def.adds` as a list `[{ kind, count, level }]`,
+resonance **marks** (`HitStatus.mark`, `consume`; `e.marks` capped at 3, decaying 6 s after the
+last; `ctx.consumeMarks(e)`), a **submerged** state (`ctx.submerge` / `ctx.surface`: untargetable,
+out of every hit loop and the lock-on, guarded, faded), a hazard **pulse** with safe zones
+(`ctx.pulse({ at, radius, power, knock, safe, look })`: harmful only while engaged in an active
+frame, never in a scene, god mode or a dodge), `ctx.bells`, `ctx.warmthZones()` (the warm braziers
+present plus `sys.addWarmth(zone)` — the bellwarden's Toll bell is warmth), `ctx.setFlag`, a
+**release** instead of a death (`def.release` or `ctx.release(e)`: counted as a kill everywhere —
+XP, loot, `kill`, the group's `cleared`, the boss's defeat, music, the saved defeated groups — while
+the brain's `dead()` holds the body) and `def.victory` (`title`, `line` — null: no banner —,
+`drop`, `results`). Decision D4 (review): a boss whose arena close is pending (its intro fired with
+the player outside) counts toward `engaged` only within `ENGAGE.range` of the player — before, such
+an intro kept combat engaged forever; on Vanquish, while Vorthrax's arena waits, the sky dragon's
+volleys now harm the party only within 16 u of him.
 
 **Feel.** Hits land with hit-stop (4 f, A3 7 f, skills 3 f, +2 crit, +4 kill, ≤ 10 f), camera shake,
 the enemy's white flash, knockback (by mass), a hit star or crit star, streak sparks, a damage
@@ -1514,10 +2038,10 @@ back stays offering nothing; a checkpoint that goes falls back to the spawn). A 
 defeated groups per level (`defeatedGroups` / `markGroupsCleared`, above): no death, drop, XP or
 `kill` event on entering, a boss stays defeated.
 
-**Integration points in `Game`**: the constructor (`combatEnabled`), `init` (§3.2 rows 0.94 and
-0.96), the frame (§3.4 steps 3 and 7), `_setupMaps` (`attachMaps`), `toggleMap` (`onMapOpen`),
+**Integration points in `Game`**: the constructor (`combatEnabled`; a campaign's `playerKit`), `init`
+(§3.2 rows 0.94 and 0.96), the frame (§3.4 steps 3 and 7 — `ambient` in step 3), `_setupMaps` (`attachMaps`), `toggleMap` (`onMapOpen`),
 `teleport` (`onTeleport`: the lock releases, the focus vectors jump), `togglePhotoMode`
-(refused while engaged), `setMusic` (`musicTrack`), `_findInteractable` (`disabled`),
+(refused while engaged), `setMusic` (`musicTrack`), `_findInteractable` (`disabled`; an object in reach wins over a companion's talk, V23),
 `_interact` (`onInteract`), `state()` (`combat`), `_exposeGlobal` (`combat` hooks), `dispose`
 (first). The test fixture is [`sandbox/combat_fixture.js`](../../sandbox/combat_fixture.js)
 (`sandbox/combat.*.json`); [`sandbox/combat_play.js`](../../sandbox/combat_play.js) (`combat.play.json`)

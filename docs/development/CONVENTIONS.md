@@ -44,7 +44,7 @@
   includes: a `types.d.ts` in the folders that need one (contract types, module augmentation) and
   [`src/globals.d.ts`](../../src/globals.d.ts) (the `window.__*` hooks). There is no linter or
   formatter; match the surrounding style (2-space indent, single quotes, semicolons, trailing
-  commas in multi-line literals; comments wrapped near 100 characters, aim for code lines
+  commas in multi-line literals; comments wrapped near 100 characters, and 97 % of code lines
   under 120).
 - **three.js imports:** `import * as THREE from 'three'`; add-ons from `'three/addons/…'`
   (for example `three/addons/postprocessing/UnrealBloomPass.js`,
@@ -135,9 +135,11 @@ unions and call arities wherever the code is typed, not missing null checks; `sk
 (the project's `.d.ts` files and the assertions in them are checked); `moduleResolution: bundler`;
 `lib` ES2023 + DOM; no `paths`, so an import from the site root (`import('/src/…')`) fails the
 check — the site may live under a sub-path. The dev dependencies are `typescript`
-^7.0.2, `@types/three` ^0.186.0 (bump it together with `three`) and `@types/node` ^24.19.0.
-JSDoc keeps the runtime sources directly executable as JavaScript while checking their interfaces. See [TESTING_AND_VERIFICATION.md §8.4](TESTING_AND_VERIFICATION.md#84-the-type-check)
-for what the checker catches and its limits.
+^7.0.2, `@types/three` ^0.186.0 (bump it together with `three`) and `@types/node` ^24.19.0. JSDoc
+rather than `.ts` files keeps the code plain JavaScript that runs as written, with no build step and
+no emitted output, while `tsc` still catches renamed members, wrong shapes and arities; what the
+check catches in numbers is in
+[TESTING_AND_VERIFICATION.md §8.4](TESTING_AND_VERIFICATION.md#84-the-type-check).
 
 **Rules.**
 
@@ -188,7 +190,7 @@ contract text and the code differ they follow the code and say so):
 | `GameHooks`, `EditorHooks`, `LuminatiHooks`; `Window` members | [`Game.js`](../../src/game/Game.js), [`EditorApp.js`](../../src/editor/EditorApp.js), [`main.js`](../../src/main.js); [`src/globals.d.ts`](../../src/globals.d.ts) | the automation hooks (AUTOMATION_API.md); the sandbox handles are typed by a typedef in each sandbox file |
 | `GlobalUniforms`, `SceneNode`, `SolidMesh`; `ActionName` / `ExtraActions`; `SfxName`; `Direction` | [`render/types.d.ts`](../../src/engine/render/types.d.ts); [`Input.js`](../../src/engine/core/Input.js) / [`core/types.d.ts`](../../src/engine/core/types.d.ts); [`AudioSystem.js`](../../src/engine/audio/AudioSystem.js); [`constants.js`](../../src/engine/constants.js) | the shared uniforms and scene-graph walks; input action names (runtime actions by augmenting `ExtraActions`); sound names; the four facings |
 
-**Reasons for existing `@ts-expect-error` annotations:** the `castShadow` / `receiveShadow` accessors of `Sprite3D`
+**The `@ts-expect-error` lines** (11): the `castShadow` / `receiveShadow` accessors of `Sprite3D`
 (an accessor overriding an `Object3D` field, TS2611); the `= {}` defaults of the `PropFactory`,
 `TileMap` and `Viewport3D` constructors (they lack `textures` on purpose — the constructors throw
 without it, and an optional `textures` would stop flagging a caller that forgets it) and of
@@ -274,7 +276,8 @@ What the check does not see is listed in
 
 ## 8. No per-frame allocations
 
-Avoid allocations in `update()` and render paths: garbage collection can interrupt frame pacing.
+The Emberfall performance review measured ~105–130 KB of JS garbage per frame before cleanup;
+the rule since then is **no allocation in `update()` / render paths**:
 
 - Take an optional `out` argument. Per-frame getters default it to an internal object
   (`Input.getMoveVector(out = this._move)`, `CameraRig.getMoveBasis(out = this._basis)`);
@@ -294,12 +297,13 @@ Avoid allocations in `update()` and render paths: garbage collection can interru
 
 ## 9. Rendering invariants
 
-These are the rules that are easiest to break (also listed in [`AGENTS.md`](../../AGENTS.md)):
+These are the rules that are easiest to break (also listed in [`CLAUDE.md`](../../CLAUDE.md)):
 
-1. **The point-light count is fixed after the first frame — at most 12** (one per light
-   descriptor up to 12, else 12 shared ones). Adding or removing lights, or toggling
-   `light.visible`, recompiles every lit shader. Fade intensities instead; levels with more light
-   sources share the 12 through `LightPool`.
+1. **The point-light count is fixed from the first frame — the lamps, at most 12** (one per light
+   descriptor up to 12, else 12 shared ones), **+ the 4 combat VFX lights** that `Game.init`
+   makes on every level (`VfxLights.js`; effects take those, never a lamp). Adding or removing
+   lights, or toggling `light.visible`, recompiles every lit shader. Fade intensities instead;
+   levels with more light sources share the 12 through `LightPool`.
 2. **Warm up shaders against `postfx.sceneTarget`**, the linear HDR target, not the canvas. A
    material or effect that first appears mid-game must be compiled at load (the game primes
    particle burst pools for this reason).
@@ -307,7 +311,7 @@ These are the rules that are easiest to break (also listed in [`AGENTS.md`](../.
    `shadow.intensity` to 0 and stops auto-updates, so no recompile happens).
 4. **Tone map once; LightingSystem owns exposure** (§5).
 5. **Custom shaders read `globalUniforms` by reference** (§12).
-6. **Rendering budgets** at 1600 × 900: ≤ ~300 scene draw calls including the shadow pass,
+6. **Budgets** at 1600 × 900 on [the reference hardware](../architecture/PERFORMANCE.md#reference-hardware): ≤ ~300 scene draw calls including the shadow pass,
    one 2048² sun shadow map, DOF at half resolution, 60 fps
    ([architecture/PERFORMANCE.md](../architecture/PERFORMANCE.md)).
 7. **Big-level code paths are gated** (`World.isBigLevel`: either side > 64 tiles) so small levels
@@ -337,7 +341,9 @@ These are the rules that are easiest to break (also listed in [`AGENTS.md`](../.
 
 ## 11. Shader patching with `onBeforeCompile`
 
-The engine extends built-in materials instead of writing full shaders where it can. The
+The engine extends built-in materials instead of writing full shaders where it can: pixel-art
+surfaces need crisp albedo, normal maps, point lights, fog and shadows, which the per-fragment
+`MeshLambertMaterial` already has, not physically based specular. The
 pattern, abridged from `TileMap._patchMaterial` (`BOUNCE_PARS`, `BOUNCE_APPLY`, `VARIATION_*`
 and `DECAL_ALPHA` are GLSL strings defined in the same file):
 
@@ -451,14 +457,14 @@ same change. The full rules and examples are in [contracts/README.md §3](../con
 
 For level fields in particular:
 
-- `normalizeLevel` / `normalizeObject` write catalog defaults into files. Prefer optional
-  fields absent by default; if a new default is necessary, regenerate or re-save every affected
-  shipped level in the same change.
+- `normalizeLevel` / `normalizeObject` give every new field its default.
 - The editor must not write a default into a file that did not have the field (Level settings
   writes `environment.minimap` only when it is `false` or the file already had the key, and
   `water.glint` only when it is not 1 or was already there) and must keep unknown keys (it copies
   the file's `water` object and only overwrites the keys it edits).
-- Behaviour that depends on an object's position is stored relative to the object.
+- Behaviour that depends on an object's position is stored relative to the object (npc `talkOffset`
+  and `area`, critters `area` and `spotOffsets`), so moving, copying or resizing it in the editor —
+  which changes only its `x` / `z` — keeps its behaviour.
 
 ## 15. UI and CSS theming
 
@@ -491,9 +497,8 @@ For level fields in particular:
 - **The UI does not bind gameplay keys itself**; the game wires input actions to UI calls, so a
   key cannot toggle something twice (the dialog reads `confirm` / `cancel` / `up` / `down` through
   the `Input` passed to `ui.update` and consumes them). The only raw listeners are the title
-  screen's "press any key" handlers (`keydown` on `window`, `pointerdown` on the title, a gamepad
-  poll), attached only while the title is shown, and click handlers on the dialog panel and its
-  choices. `Input` takes no keys while a text
+  screen's "press any key" handlers (`keydown` on `window`, `pointerdown` on the title), attached
+  only while the title is shown, and click handlers on the dialog panel and its choices. `Input` takes no keys while a text
   field has focus, and the wheel over lil-gui panels, form fields and `[data-input-ignore]`
   elements (`Input.wheelIgnoreSelector`) is not fed to it.
 - **Buttons clicked with the mouse are blurred** (editor, sandboxes) so a later Space / Enter does
@@ -502,18 +507,15 @@ For level fields in particular:
 ## 16. Documentation conventions
 
 - Docs live in `docs/` ([README](../README.md)); the binding contracts stay where they are
-  (`ARCHITECTURE.md` at the root, `docs/contracts/LEVEL_EDITOR.md`). [`AGENTS.md`](../../AGENTS.md)
-  holds shared guidance for contributors and coding tools; `CLAUDE.md` points to it.
-- Reference documents start with a header block: purpose, audience, source of truth (the code paths it
+  (`ARCHITECTURE.md` at the root, `docs/contracts/LEVEL_EDITOR.md`). `CLAUDE.md` is the short
+  guide for Claude Code sessions.
+- Every document starts with a header block: purpose, audience, source of truth (the code paths it
   describes), related docs.
-- Keep examples portable: use repository-relative paths or named placeholders, and exclude
-  personal account details, machine names, credentials and private session logs. Benchmark
-  hardware and software belong only with the measurements they explain.
 - Link relatively, to docs and to source files; refer to code by path and symbol name, never by
   line number.
 - One canonical place per topic: link instead of copying (the level format lives in
   [specs/LEVEL_FORMAT.md](../specs/LEVEL_FORMAT.md), module APIs in
   [architecture/modules/](../architecture/modules/README.md), controls in [user/](../user/GETTING_STARTED.md)).
 - When behaviour changes, update the docs in the same change: the contract if it is binding, the
-  reference page, `README.md` if users see it, and `MODULE_NOTES.md` when a module deviates from its
-  contract.
+  reference page (and its note when a module deviates from its contract), and `README.md` if users
+  see it.

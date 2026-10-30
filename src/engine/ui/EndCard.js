@@ -10,13 +10,17 @@ import './ui.css';
 import './story.css';
 
 /**
- * EndCard — the story's end (story levels only, created by `UI.useStoryUI()`): a full-screen fade
- * to a dark card, drawn in mockup G's family (docs/specs/PIXEL_UI.md §5: the death and end screens
- * on a stepped vignette with A's divider) — a navy vignette in hard steps, the title in the
- * heading type at twice its size (once when that would not fit; wrapped when even that does not),
- * A's divider, the subtitle in small gilt capitals, an optional text in the body type and, once
- * the guard has passed, the prompt between two gems, blinking in steps (its key drawn as a keycap:
- * 'story-ui' `end.prompt`, "Press {key} to continue").
+ * EndCard — the story's end (story levels only, created by `UI.useStoryUI()`): a card faded in
+ * over the scene, which goes on under it (a story's last shot keeps turning, its fireworks and
+ * music go on), drawn in mockup G's family (docs/specs/PIXEL_UI.md §5: the death and end screens
+ * on a stepped vignette with A's divider) — a veil of G's ink in hard steps, light in the middle
+ * and darker toward the edges, a shade of ink behind the words (an ellipse in three hard steps, as
+ * the title card's), the title in the heading type at twice its size (once when that would not
+ * fit; wrapped when even that does not), A's divider, the subtitle in small gilt capitals, an
+ * optional text in the body type and, once the guard has passed, the prompt between two gems,
+ * blinking in steps (its key drawn as a keycap: 'story-ui' `end.prompt`, "Press {key} to
+ * continue"). While it is up the HUD, its toasts, the prompt, combat labels, bubbles and banners
+ * step aside (the root's `lu-root--endcard`, story.css).
  *
  * `show()` resolves when the player dismisses it — `confirm` or `cancel` read in
  * `update(dt, input)` (actions, like DialogBox), or a click on the card — no sooner than `guard`
@@ -29,17 +33,21 @@ import './story.css';
  * pixels.
  */
 
-/** The navy vignette, one canvas pixel per two art pixels (a smooth backdrop: no art at that grain). */
+/**
+ * The veil over the scene: G's ink, a fifth in the middle, up to 0.62 toward the edges and
+ * corners, in hard steps; one canvas pixel per two art pixels (a smooth backdrop: no art at that
+ * grain).
+ */
 let VIG = /** @type {{ id: string, c: HTMLCanvasElement }|null} */ (null);
 /** @param {number} w @param {number} h canvas pixels */
 function vignette(w, h) {
   const id = `${w}x${h}`;
   if (!VIG || VIG.id !== id) {
     const k = pal();
-    const c = fade(w, h, rgbOf(k.ink3), (u, v) => {
-      const d = Math.hypot((u - 0.5) / 0.62, (v - 0.44) / 0.58);
-      return Math.max(0, 1 - d) * 1.25;
-    }, [0.22, 0.45, 0.68, 0.9]);
+    const c = fade(w, h, rgbOf(k.ink0), (u, v) => {
+      const d = Math.hypot((u - 0.5) / 0.62, (v - 0.46) / 0.6);
+      return VEIL[0] + (VEIL[1] - VEIL[0]) * Math.min(1, Math.max(0, (d - 0.35) / 0.65));
+    }, [0.2, 0.32, 0.44, 0.54, 0.62]);
     VIG = { id, c };
   }
   const copy = document.createElement('canvas');
@@ -63,6 +71,8 @@ function layer(parent, cls) {
   return d;
 }
 
+/** The veil's alpha in the middle and at the edges (`vignette`). */
+const VEIL = [0.2, 0.62];
 /** The title's size: twice the heading type (whole font pixels). */
 const BIG = 2;
 /**
@@ -91,6 +101,9 @@ export class EndCard {
     this._vigId = '';
     /** @type {HTMLElement|null} the content (a group, laid out per show and scale) */
     this._inner = null;
+    /** @type {HTMLElement|null} the shade behind the content (a group, laid out with it) */
+    this._shade = null;
+    this._root = parent;
     /** @type {{ title: string, subtitle: string, text: string, prompt: string|null }} */
     this._opts = { title: '', subtitle: '', text: '', prompt: null };
     this._fontJob = 0;
@@ -139,6 +152,7 @@ export class EndCard {
     void el.offsetWidth;
     el.classList.add('is-on');
     el.setAttribute('aria-hidden', 'false');
+    this._root.classList.add('lu-root--endcard');
     this._visible = true;
     this._active = true;
     this._guard = Math.max(0, Number.isFinite(guard) ? guard : 2);
@@ -188,6 +202,7 @@ export class EndCard {
       this._visible = false;
       el.classList.remove('is-off', 'is-armed');
       el.classList.add('is-gone');
+      this._root.classList.remove('lu-root--endcard');
     }, this.outSeconds * 1000);
   }
 
@@ -199,6 +214,7 @@ export class EndCard {
     this._settle();
     this.element.removeEventListener('pointerdown', this._onPointer);
     this.element.remove();
+    this._root.classList.remove('lu-root--endcard');
   }
 
   _settle() {
@@ -212,7 +228,7 @@ export class EndCard {
     return this._opts.prompt ?? t('story-ui.end.prompt');
   }
 
-  /** Paint the vignette for the screen and lay the content out (centred). */
+  /** Paint the veil for the screen and lay the content out (centred) on its shade. */
   _layout() {
     const el = this.element;
     const k = pal();
@@ -232,6 +248,7 @@ export class EndCard {
       this._vigId = vid;
     }
     this._inner?.remove();
+    this._shade?.remove();
     const { title, subtitle, text } = this._opts;
     const prompt = this._promptText();
     const paras = text.split(/\n+/).filter((p) => p.trim());
@@ -259,6 +276,18 @@ export class EndCard {
     const H = Math.ceil(titleH + gaps.div + 13 + gaps.sub + subH + gaps.text + textH + gaps.prompt + promptH);
     const y0 = Math.round(176 - H / 2);
     const gx = 320 - gw / 2;
+    // the shade (behind the words): an ellipse of G's ink in three hard steps (it only darkens, a
+    // night scene too), 100 art px wider than the widest line each side and 40 taller above and
+    // below
+    const wide = Math.max(219, title ? (big ? tw1 * BIG : maxW) : 0, subLines.length ? maxW * 0.7 : 0, paras.length ? textW : 0);
+    let sw = Math.min(2 * Math.floor((sc?.artW ?? 640) / 2), Math.ceil(wide) + 200);
+    sw += sw % 2;
+    const sh = H + 80 + ((H + 80) % 2);
+    const shade = fade(sw, sh, rgbOf(k.ink0), (u, v) => Math.max(0, 1 - Math.hypot((u - 0.5) / 0.5, (v - 0.5) / 0.5)) * 1.45 * 0.6, [0.22, 0.42, 0.6]);
+    shade.setAttribute('aria-hidden', 'true');
+    const gs = group(el, 'mc', 320 - sw / 2, y0 - 40, sw, sh, 'lu-endcard__shade');
+    put(gs, shade, 320 - sw / 2, y0 - 40, 1);
+    this._shade = gs;
     const g = group(el, 'mc', gx, y0, gw, Math.max(2, H), 'lu-endcard__inner');
     this._inner = g;
     let y = y0;

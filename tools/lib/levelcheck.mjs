@@ -11,12 +11,16 @@
  *   checkLevel(level, { g, P }, options)   → { errors, warnings, info } (with the level's story
  *                              problems, `storyIssues`: scripts and conditions that do not parse …)
  *   addSightlines(P) · sightTargets(objects, doorOf) · cameraPitch(environment)
+ *   specIssues(spec) · SPEC_NAMES   a villager's sprite names (hat, hair style, weapon …) the
+ *                              character sprites do not know
  *
  * Severity: the checks that find a broken level (an unreachable villager, door, sign or well; a
  * stair, waterfall or bridge that does not work; critters or objects off the map) are errors.
  * The composition rules of the level design guide (nothing hidden behind roofs or crowns, ≤ 3 % of
  * the path tiles behind roofs, flat footprints, no overlaps, no unreachable pockets, every point in
- * a region …) are warnings, or errors with `strict` — the generators' bar.
+ * a region, every region the current one somewhere …) are warnings, or errors with `strict` — the
+ * generators' bar. A villager's `spec` value the sprites do not know (a hat they draw as none,
+ * KNOWN_ISSUES EVM-28) is a warning, also with `strict`.
  *
  * Story states (docs/specs/CAMPAIGN_FORMAT.md §9): where the objects' `when` / `unless` apply (a
  * campaign's levels, a level with a story) the level is checked once per story state — each
@@ -53,8 +57,59 @@ import {
  * @import { StoryContext } from '../../src/engine/level/StoryChecks.js'
  */
 
+/**
+ * The names a villager's `spec` may give that the character sprites resolve without a word when
+ * they do not know one (src/engine/pixel/CharacterSprites.js `resolveSpec` and its painters; the
+ * kit's hats, CharacterKit.js, included): field → [the names drawn, what an unknown value draws].
+ * A mirror — CharacterSprites.js is a three.js module — that `npm run level:test` keeps equal to the
+ * sprites' own tables (their `HATS`, `HAIR`, the weapons, styles, builds and crests they draw).
+ * Colours (and a `beard` that is no beard name: a full beard in that colour) are not names.
+ * @type {Readonly<Record<string, readonly [readonly string[], string]>>}
+ */
+export const SPEC_NAMES = Object.freeze({
+  hat: [['none', 'hood', 'wide', 'cap', 'helmet', 'circlet', 'crown', 'greathelm'], 'no hat'],
+  hairStyle: [['short', 'spiky', 'long', 'ponytail', 'bun', 'bald'], 'the short cut'],
+  weapon: [['none', 'sword', 'staff', 'bow', 'lute', 'spear', 'cane', 'holystaff', 'icestaff', 'greatshield', 'hammer'], 'no weapon'],
+  build: [['normal', 'stout', 'elder', 'child'], 'the normal build'],
+  'outfit.style': [['tunic', 'vest', 'robe', 'dress', 'dancer', 'overalls', 'tabard'], 'a plain top without a cut of its own'],
+  'cape.style': [['cape', 'cloak', 'short'], 'the long cape'],
+  'gear.crest': [['anchor', 'plain'], 'the wyvern crest'],
+});
+
+/**
+ * The values of a villager's `spec` (untrusted: any shape) that the character sprites do not know
+ * (`SPEC_NAMES`): one message each, e.g. `spec hat "straw" is not a name the sprites know — they
+ * draw no hat (known: none, hood, …)`. Unset values (`undefined`, `null`, `false`, '') keep the
+ * preset's or the default and are not reported.
+ * @param {unknown} spec
+ * @returns {string[]}
+ */
+export function specIssues(spec) {
+  if (!spec || typeof spec !== 'object') return [];
+  const s = /** @type {Record<string, any>} */ (spec);
+  /** @type {string[]} */
+  const out = [];
+  /** @param {string} field @param {unknown} v */
+  const one = (field, v) => {
+    if (v === undefined || v === null || v === false || v === '') return;
+    const [names, falls] = SPEC_NAMES[field];
+    if (typeof v === 'string' && names.includes(v)) return;
+    out.push(`spec ${field} ${JSON.stringify(v) ?? String(v)} is not a name the sprites know — they draw ${falls} (known: ${names.join(', ')})`);
+  };
+  /** @param {unknown} o */
+  const obj = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? /** @type {Record<string, unknown>} */ (o) : null);
+  one('hat', s.hat);
+  one('hairStyle', s.hairStyle);
+  one('weapon', s.weapon);
+  one('build', s.build);
+  one('outfit.style', obj(s.outfit)?.style);
+  one('cape.style', obj(s.cape)?.style);
+  one('gear.crest', obj(s.gear)?.crest);
+  return out;
+}
+
 /** Top textures of the tiles that count as streets on a level file (dirt is yard ground, not a street). */
-const PATH_TOPS = new Set(['dirt_path', 'cobblestone', 'stone_tiles', 'wood_deck']);
+const PATH_TOPS = new Set(['dirt_path', 'cobblestone', 'stone_tiles', 'wood_deck', 'flagstone']);
 /** Height of one stair step (TileMap STEP_H) and the water depth of a tile without a level (AUTO_WATER_DEPTH). */
 const STEP_H = 0.125;
 const AUTO_WATER_DEPTH = 0.35;
@@ -224,6 +279,54 @@ const inRect = (x, z, r) => x >= r.minX && x <= r.maxX && z >= r.minZ && z <= r.
  * states (they are checked as if always there).
  */
 const SELF_CONTAINED = new Set(['event', 'marker', 'light', 'emitter', 'critters', 'wallTorch', 'waterfall', 'enemy', 'rug', 'wallWindow']);
+
+/**
+ * A frozen level's walkable ice (The Bells of Evermere, docs/contracts/EVERMERE_CAMPAIGN.md §5.2:
+ * `environment.frost` with `ice: true` — the game lays walk surfaces on its water while it is
+ * frozen, src/game/thaw/ThawKit.js): checked as a conditioned object of its own, there `unless` the
+ * frost's `until` holds (a level without a story: always), whose story states walk on the water.
+ */
+const ICE_ID = '\u0000frost-ice';
+
+/**
+ * The frost's walkable ice: its `until`, or null (no frost, no `ice`).
+ * @param {Level} level
+ * @returns {{ until: string }|null}
+ */
+function frostIce(level) {
+  const f = /** @type {any} */ (level.environment)?.frost;
+  return f && typeof f === 'object' && f.ice === true && typeof f.until === 'string' && f.until.trim() ? { until: f.until } : null;
+}
+
+/**
+ * The grid and level the walk model reads where the water is frozen: every water tile walkable at
+ * its water surface (as the game's ice walk surfaces), nothing else changed.
+ * @param {ReturnType<typeof createGrid>} g
+ * @param {Level} level
+ */
+function icedWalk(g, level) {
+  const ICE = '\u0001';
+  const wet = (ch) => ch != null && !!level.legend[ch]?.water;
+  const T = (i, j) => (wet(g.T(i, j)) ? ICE : g.T(i, j));
+  const L = (i, j) => (wet(g.T(i, j)) ? waterSurfaceAt(g, level, i, j) * 2 : g.L(i, j));
+  return { g: { ...g, T, L }, level: { ...level, legend: { ...level.legend, [ICE]: { top: 'ice', walkable: true } } } };
+}
+
+/**
+ * The box round every water tile (where the walk model's nodes change with the ice), or null.
+ * @param {ReturnType<typeof createGrid>} g
+ * @param {Level} level
+ */
+function waterBox(g, level) {
+  let b = null;
+  for (let j = 0; j < g.D; j++) {
+    for (let i = 0; i < g.W; i++) {
+      if (!level.legend[g.T(i, j)]?.water) continue;
+      b = b ? { minX: Math.min(b.minX, i), maxX: Math.max(b.maxX, i + 1), minZ: Math.min(b.minZ, j), maxZ: Math.max(b.maxZ, j + 1) } : { minX: i, maxX: i + 1, minZ: j, maxZ: j + 1 };
+    }
+  }
+  return b;
+}
 /** Below this many nodes an unreachable (or sometimes unreachable) patch of ground is not reported. */
 const POCKET_MIN = 48;
 
@@ -311,6 +414,9 @@ export function checkLevel(level, { g, P }, options = {}) {
   /** @param {Finding['sev']} sev @param {string} m */
   const out = (sev, m) => (sev === 'error' ? report.errors : sev === 'warning' ? report.warnings : report.info).push(m);
   const conditioned = perState ? level.objects.filter((o) => !SELF_CONTAINED.has(o.type) && hasStoryCondition(o)) : [];
+  // (a frozen level's walkable ice: there while its frost holds — `frostIce`)
+  const ice = perState ? frostIce(level) : null;
+  if (ice) conditioned.push(/** @type {any} */ ({ id: ICE_ID, type: ICE_ID, unless: ice.until }));
   if (!conditioned.length) {
     if (!perState) {
       const n = level.objects.filter(hasStoryCondition).length;
@@ -835,7 +941,9 @@ function checkState(level, g, P, options, multi) {
   // more than the player's radius; the view rays: roofs, wells, windmills and tree crowns)
   const differs = multi && !multi.first ? multi.differs : [];
   const grow = (b, m) => ({ minX: b.minX - m, maxX: b.maxX + m, minZ: b.minZ - m, maxZ: b.maxZ + m });
-  const dirty = differs.flatMap((o) => [...P.collidersOf(o).map(shapeBounds), ...(o.type === 'bridge' ? walkRectsOf(o) : [])].map((b) => grow(b, 0.5)));
+  const dirty = differs.flatMap((o) => (o.id === ICE_ID ? [waterBox(g, level)].filter(Boolean) : [...P.collidersOf(o).map(shapeBounds), ...(o.type === 'bridge' ? walkRectsOf(o) : [])]).map((b) => grow(b, 0.5)));
+  // a frozen level's water is walked on while its frost holds (`frostIce`; without a story: always)
+  const iced = !!frostIce(level) && (multi ? multi.there(ICE_ID) : true);
   const inDirty = (x, z) => dirty.some((r) => x >= r.minX && x <= r.maxX && z >= r.minZ && z <= r.maxZ);
   /**
    * A value at (x, z) the first story state worked out, unless something that differs is near.
@@ -879,7 +987,8 @@ function checkState(level, g, P, options, multi) {
   const starts = entrances.length ? [[level.spawn.x, level.spawn.z], ...entrances.map((o) => /** @type {[number, number]} */ ([o.x, o.z]))] : null;
   // (a later story state: the first one's node heights, worked out again only where something differs)
   const reuse = multi?.cache.walk ? { hgt: multi.cache.walk.hgt, rects: dirty } : null;
-  const walk = createWalkModel(g, P, level, { starts, reuse });
+  const ice = iced ? icedWalk(g, level) : null;
+  const walk = createWalkModel(ice?.g ?? g, P, ice?.level ?? level, { starts, reuse });
   if (multi && !multi.cache.walk) multi.cache.walk = walk;
   const { reachNear, surfaceAt, standable, walkLength, tileDef, walkRects } = walk;
   const objects = level.objects;
@@ -1050,7 +1159,7 @@ function checkState(level, g, P, options, multi) {
     const d = tileDef(i, j);
     const onDeck = walkRects.some((r) => o.x >= r.minX && o.x <= r.maxX && o.z >= r.minZ && o.z <= r.maxZ);
     const natural = o.type === 'tree' || o.type === 'rock';
-    const ground = !!d && !d.void && (d.water ? o.type === 'rock' : d.walkable !== false || natural);
+    const ground = !!d && !d.void && (d.water ? o.type === 'rock' || o.type === 'ship' : d.walkable !== false || natural);
     if (!onDeck && !ground) soft(`${o.id} stands on ${JSON.stringify(T(i, j))} at (${o.x}, ${o.z})`, { of: [o.id] });
     if (FLAT.has(o.type)) {
       const b = P.collidersOf(o)[0];
@@ -1170,8 +1279,11 @@ function checkState(level, g, P, options, multi) {
       let onWall = P.allShapes.some((c) => c.owner.type === 'house' && hitShape(c, o.x, o.z, 1.0));
       for (let dj = -1; dj <= 1 && !onWall; dj++) for (let di = -1; di <= 1; di++) if (inMap(i + di, j + dj) && Math.abs(L(i + di, j + dj) - L(i, j)) >= 2) { onWall = true; break; }
       if (!onWall) soft(`${o.type === 'wallTorch' ? 'wall torch' : 'wall window'} ${o.id} has no wall to hang on`, of);
-    } else if (o.type === 'npc' && !CHARACTER_PRESET_NAMES.includes(o.preset)) err(`NPC ${o.id}: unknown preset ${o.preset}`, of);
-    else if (o.type === 'emitter' && !EMITTER_PRESETS.includes(o.preset)) err(`emitter ${o.id}: unknown preset ${o.preset}`, of);
+    } else if (o.type === 'npc') {
+      if (!CHARACTER_PRESET_NAMES.includes(o.preset)) err(`NPC ${o.id}: unknown preset ${o.preset}`, of);
+      // (a name the sprites do not know draws its default without a word: a warning, never an error)
+      for (const m of specIssues(/** @type {any} */ (o).spec)) warn(`NPC ${o.id}: ${m}`, of);
+    } else if (o.type === 'emitter' && !EMITTER_PRESETS.includes(o.preset)) err(`emitter ${o.id}: unknown preset ${o.preset}`, of);
   }
   const env = level.environment;
   stateFree('env-areas', () => {
@@ -1186,6 +1298,26 @@ function checkState(level, g, P, options, multi) {
     if (walk.reachableAt(x, z) && !regions.some((o) => inRect(x, z, o))) regionless.push(`(${x}, ${z})`);
   }
   if (regionless.length) soft(`${regionless.length} reachable point(s) lie in no region: ${regionless.slice(0, 8).join(' ')}${regionless.length > 8 ? ' …' : ''}`, { key: 'regionless' });
+  // every region the current one somewhere: the HUD takes the first region that holds the player
+  // (Game._updateRegion), so one whose reachable ground all lies in earlier regions never shows —
+  // but for a region over the whole map: the level's fallback (Cinderwatch Pass, Gildhaven)
+  /** @type {(o: any, x: number, z: number) => boolean} the game's test (half-open, `minY`) */
+  const holds = (o, x, z) => x >= o.minX && x < o.maxX && z >= o.minZ && z < o.maxZ && (o.minY == null || surfaceAt(x, z) > o.minY);
+  regions.forEach((o, k) => {
+    if (o.minX <= 0 && o.maxX >= W && o.minZ <= 0 && o.maxZ >= D && o.minY == null) return;
+    let ground = false;
+    let wins = false;
+    /** @type {Set<string>} */
+    const before = new Set();
+    for (let z = Math.ceil(o.minZ * 2) / 2; z < o.maxZ && !wins; z += 0.5) for (let x = Math.ceil(o.minX * 2) / 2; x < o.maxX; x += 0.5) {
+      if (!walk.reachableAt(x, z) || !holds(o, x, z)) continue;
+      ground = true;
+      const first = regions.slice(0, k).find((a) => holds(a, x, z));
+      if (!first) { wins = true; break; }
+      before.add(`${first.id} (${first.name})`);
+    }
+    if (ground && !wins) soft(`region ${o.id} (${o.name}) is never the current region: ${[...before].join(', ')} come${before.size > 1 ? '' : 's'} first in the objects and hold${before.size > 1 ? '' : 's'} all its reachable ground — move it before ${before.size > 1 ? 'them' : 'it'}`, { key: `region-shadow:${o.id}`, of: [o.id] });
+  });
   const npcs = objects.filter((o) => o.type === 'npc').length;
   if (minVillagers != null && npcs < minVillagers) warn(`only ${npcs} villagers — a bustling town wants ${minVillagers} or more`, { key: 'villagers' });
   return { findings, walk };

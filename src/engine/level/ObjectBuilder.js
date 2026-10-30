@@ -61,7 +61,7 @@ import { runSteps } from '../utils/steps.js';
 const unbuilt = new Set();
 
 /** Point-light priority by object type (lower = kept first when over the light budget). */
-export const LIGHT_PRIORITY = { campfire: 0, hearth: 0, wallTorch: 1, light: 1, lamppost: 2, house: 3 };
+export const LIGHT_PRIORITY = { campfire: 0, hearth: 0, fire: 0, smithy: 0, wallTorch: 1, light: 1, monument: 1, lamppost: 2, belfry: 2, house: 3 };
 
 export class LevelObjectBuilder {
   /** @param {{ textures: TextureLibrary, seed?: number, factory?: PropFactory }} opts */
@@ -125,7 +125,15 @@ export class LevelObjectBuilder {
       case 'rug':
       case 'staircase':
       case 'wardrobe':
-      case 'sacks': {
+      case 'sacks':
+      // the set-piece props of Vanquish the Evil Dragon (props/SetPieces.js, props/Crags.js)
+      case 'fire':
+      case 'debris':
+      case 'crag':
+      // The Bells of Evermere's (the season kit: props/Belfry.js, Monuments.js, Smithy.js)
+      case 'belfry':
+      case 'monument':
+      case 'smithy': {
         if (obj.type === 'house' && !opts.upperWall) delete opts.upperWall;
         // (each type calls its own method with its own opts — a correlation TS cannot follow)
         res = /** @type {(x: number, y: number, z: number, opts: object) => PropResult} */ (f[obj.type])(obj.x, h(obj.x, obj.z), obj.z, opts);
@@ -135,6 +143,17 @@ export class LevelObjectBuilder {
         // an enemy group has no geometry: the combat system spawns its sprites (and the editor
         // previews them in its ActorPreview) — nothing to build, nothing to merge
         return null;
+      case 'garland': {
+        // (a line like the fence: the ground at the midpoint)
+        res = f.garland(obj.x0, obj.z0, obj.x1, obj.z1, h((obj.x0 + obj.x1) / 2, (obj.z0 + obj.z1) / 2), /** @type {Parameters<PropFactory['garland']>[5]} */ (opts));
+        anchor = new THREE.Vector3((obj.x0 + obj.x1) / 2, 0, (obj.z0 + obj.z1) / 2);
+        break;
+      }
+      case 'ship': {
+        // (afloat: at the water surface where there is water)
+        res = f.ship(obj.x, tileMap.getWaterSurface(obj.x, obj.z) ?? h(obj.x, obj.z), obj.z, opts);
+        break;
+      }
       case 'tree': {
         res = f.tree(obj.x, h(obj.x, obj.z), obj.z, opts);
         if (obj.collider === false) res.colliders = [];
@@ -214,10 +233,12 @@ export class LevelObjectBuilder {
         return /** @type {NullForNonProp<typeof obj.type>} */ (null);
     }
 
-    const lights = (res.lights ?? []).map((d) => ({ ...d, tag: `${obj.type}:${obj.id}`, priority: LIGHT_PRIORITY[obj.type] ?? 3 }));
-    if (obj.type === 'house' && !obj.light) lights.length = 0;
+    // (a fire's light — a burning house's — keeps the fire's priority; a house without `light` keeps
+    // only its fire lights, never its lanterns)
+    const lights = (res.lights ?? []).map((d) => ({ ...d, tag: `${obj.type}:${obj.id}`, priority: d.fire ? LIGHT_PRIORITY.fire : LIGHT_PRIORITY[obj.type] ?? 3 }));
+    if (obj.type === 'house' && !obj.light) lights.splice(0, lights.length, ...lights.filter((d) => d.fire));
     if (!anchor) anchor = new THREE.Vector3(obj.x, h(obj.x, obj.z), obj.z);
-    if (anchor.y === 0 && obj.type === 'fence') anchor.y = h(anchor.x, anchor.z);
+    if (anchor.y === 0 && (obj.type === 'fence' || obj.type === 'garland')) anchor.y = h(anchor.x, anchor.z);
     res.object.userData.levelObjectId = obj.id;
 
     return {

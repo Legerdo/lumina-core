@@ -1,19 +1,19 @@
-import { COMBAT_ACTIONS, PAD_SKILL_CODES } from './bindings.js';
+import { COMBAT_ACTIONS } from './bindings.js';
 import { BUFFER, LOCK_HOLD } from './rules.js';
 
 /** @import { Input, ActionName } from '../../engine/core/Input.js' */
 
 /**
- * CombatInput — turns real input (keyboard, mouse buttons, pad) and the test hooks' virtual
- * presses into buffered combat actions (COMBAT.md §4.4, §5.1).
+ * CombatInput — turns real input (keyboard, mouse buttons) and the test hooks' virtual presses
+ * into buffered combat actions (COMBAT.md §4.4, §5.1).
  *
  *  - `collect(dt, resuming)` runs once per active frame, before the sub-steps: every pressed edge
  *    of a combat action enters the 10 f input buffer (with a "mouse-triggered" flag for the aim
- *    rule of §6.9). While LT (`skillMod`) is held the pad's X / Y / B give skill1–3 instead of
- *    attack / draught / dodge.
+ *    rule of §6.9).
  *  - Resume guard (symmetric, no dead time): in the frame combat resumes (map, dialog, photo
  *    closed) every edge is dropped, and an action whose binding is still held is ignored until it
- *    is released — the B that closed the map does not also dodge, a held J does not auto-attack.
+ *    is released — a key pressed as the map closes does not also act, a held J does not
+ *    auto-attack.
  *  - Respawn guard: `respawnGuard` seconds after a respawn every edge is dropped.
  *  - `lock` is separate: `lockEvent` is 'press' (edge), 'tap' (released within 0.35 s) or 'hold'
  *    (held 0.35 s) for one frame.
@@ -43,9 +43,7 @@ export class CombatInput {
     this.lockEvent = null;
     this._lockPending = false;
     this._lockT = 0;
-    /** @type {'keyboard'|'mouse'|'gamepad'|null} the device of the latest combat edge, for tests */
-    this.lastEdgeDevice = null;
-    /** @type {Record<string, number>} action → this frame's edge (0 none, 1 key, 2 mouse, 3 pad) */
+    /** @type {Record<string, number>} action → this frame's edge (0 none, 1 key, 2 mouse) */
     this._edges = {};
     for (const a of COMBAT_ACTIONS) this._edges[a] = 0;
   }
@@ -75,13 +73,7 @@ export class CombatInput {
       const v = this._virtual[i];
       if (v.action === action && v.frames > 0) return true;
     }
-    const input = this.input;
-    if (input.action(/** @type {ActionName} */ (action))) return true; // a COMBAT_ACTIONS name
-    // skills held through LT + face button
-    if (action.startsWith('skill') && this._skillMod()) {
-      for (const code in PAD_SKILL_CODES) if (PAD_SKILL_CODES[code] === action && input.isDown(code)) return true;
-    }
-    return false;
+    return this.input.action(/** @type {ActionName} */ (action)); // a COMBAT_ACTIONS name
   }
 
   /**
@@ -94,22 +86,11 @@ export class CombatInput {
   }
 
   /**
-   * @returns {boolean} LT (`skillMod`) is held
-   */
-  _skillMod() {
-    const codes = this.input.padBindings.skillMod;
-    if (!codes) return false;
-    for (let i = 0; i < codes.length; i++) if (this.input.isDown(codes[i])) return true;
-    return false;
-  }
-
-  /**
-   * The pressed edge of `action` this frame from real input: 0 none, 1 keyboard, 2 mouse, 3 pad.
+   * The pressed edge of `action` this frame from real input: 0 none, 1 keyboard, 2 mouse.
    * @param {string} action
-   * @param {boolean} skillMod
    * @returns {number}
    */
-  _realEdge(action, skillMod) {
+  _realEdge(action) {
     const input = this.input;
     const kb = input.bindings[action];
     if (kb) {
@@ -117,17 +98,6 @@ export class CombatInput {
         const c = kb[i];
         if (input.wasPressed(c)) return c.startsWith('Mouse') ? 2 : 1;
       }
-    }
-    const pb = input.padBindings[action];
-    if (pb) {
-      for (let i = 0; i < pb.length; i++) {
-        const c = pb[i];
-        if (skillMod && PAD_SKILL_CODES[c]) continue; // LT + face button = a skill
-        if (input.wasPressed(c)) return 3;
-      }
-    }
-    if (skillMod && action.startsWith('skill')) {
-      for (const c in PAD_SKILL_CODES) if (PAD_SKILL_CODES[c] === action && input.wasPressed(c)) return 3;
     }
     return 0;
   }
@@ -138,11 +108,10 @@ export class CombatInput {
    * @param {boolean} resuming combat was inactive last frame
    */
   collect(dt, resuming) {
-    const skillMod = this._skillMod();
     const edges = this._edges;
     for (let k = 0; k < COMBAT_ACTIONS.length; k++) {
       const a = COMBAT_ACTIONS[k];
-      edges[a] = this._realEdge(a, skillMod);
+      edges[a] = this._realEdge(a);
     }
     // virtual presses: an edge on their first frame
     for (let i = 0; i < this._virtual.length; i++) {
@@ -174,7 +143,6 @@ export class CombatInput {
       const a = COMBAT_ACTIONS[k];
       const e = edges[a];
       if (!e) continue;
-      this.lastEdgeDevice = e === 2 ? 'mouse' : e === 3 ? 'gamepad' : 'keyboard';
       if (a === 'lock') continue;
       const b = this.buffer[a];
       b.t = BUFFER;
@@ -256,6 +224,5 @@ export class CombatInput {
     this.lockEvent = null;
     this._lockPending = false;
     this._lockT = 0;
-    this.lastEdgeDevice = null;
   }
 }

@@ -14,7 +14,7 @@
   position: absolute;
   inset: 0;
   z-index: 6;
-  cursor: pointer;
+  cursor: var(--lu-cursor-pointer, pointer);
   pointer-events: auto;
   opacity: 0;
   visibility: hidden;
@@ -29,7 +29,7 @@
 .lu-title.is-on { opacity: 1; visibility: visible; transition: opacity 1.4s var(--lu-ease, ease), visibility 0s; }
 .lu-title.is-leaving { pointer-events: none; }
 /* a menu takes only its own entries' clicks */
-.lu-title.is-menu { cursor: default; }
+.lu-title.is-menu { cursor: var(--lu-cursor, default); }
 
 /* the title's text for assistive technology (the logo canvases are aria-hidden) */
 .lu-title__name {
@@ -49,7 +49,7 @@
 .lu-title .lu-title__dest-label,
 .lu-title .lu-title__dest-arrow,
 .lu-title .lu-title__menu-item,
-.lu-title .lu-title__lang-opt { pointer-events: auto; cursor: pointer; }
+.lu-title .lu-title__lang-opt { pointer-events: auto; cursor: var(--lu-cursor-pointer, pointer); }
 .lu-title .lu-title__prompt.is-hidden { display: none; }
 
 /* ------------------------------------------------------------------------------------------ */

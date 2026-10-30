@@ -7,6 +7,7 @@ import { SHOT_Y } from './rules.js';
  * @import { Collider } from '../../engine/world/TileMap.js'
  * @import { Enemy } from './Enemy.js'
  * @import { MemberCombat } from '../party/MemberCombat.js'
+ * @import { SfxName } from '../../engine/audio/AudioSystem.js'
  */
 
 /**
@@ -26,22 +27,40 @@ import { SHOT_Y } from './rules.js';
  *    (`owner` and `ally`): they test the enemies on the player's time scale and deal its damage.
  *  - Arc shots (`boulder`) never collide in flight: after `arc.time` they land at
  *    (tx, groundAt, tz) and resolve a circle hit there (melee height rule).
+ *  - Vanquish the Evil Dragon (COMBAT.md §29): a shot may carry status effects and a feel (a
+ *    companion's frost lance chills what it hits: copied into the contact) and its own `look` (a
+ *    package's atlas frame, colour, spin, a particle trail along the flight and an impact burst /
+ *    effect / sound) instead of its kind's. In the ambient step (`sys._ambient`) shots fly on and
+ *    touch no one (they end at walls and at their range).
  */
 
 const CAPACITY = 64;
+
+/**
+ * How a projectile kind ends (`LOOKS[kind].end`): a particle burst — `wall` particles at a wall,
+ * `range` at the end of its range — and at a wall a sound.
+ * @typedef {{ burst: string, wall: number, range: number, sfx?: SfxName, volume?: number, pitch?: number }} KindEnd
+ */
+/** The swarms' shots: sparks; at a wall a soft, high bolt hit. @type {Readonly<KindEnd>} */
+const SWARM_END = Object.freeze({ burst: 'swarmSpark', wall: 5, range: 3, sfx: 'boltHit', volume: 0.45, pitch: 1.3 });
 const SUBSTEP = 0.25;
 
 /**
  * Look of each kind: atlas frame, quad mode, HDR colour, scale; `rot` turns the frame in its plane
  * (the atlas draws the arrow pointing +U; a flat quad's +V runs along the flight direction, so
- * `rot = π/2` lays the arrow along it).
+ * `rot = π/2` lays the arrow along it); `end`: how a kind with one ends (`_expire`: a burst of
+ * `wall` particles at a wall, `range` at the end of its range, a sound at a wall) — the arrow, the
+ * Ember Bolt and the boulder keep their own code. The swarms' shots (the swarm package's frames,
+ * src/engine/pixel/fx/swarmFx.js; DRAGON_CAMPAIGN.md §6.7): the imp's fire orb, the whelp's spit.
  * @type {Record<ProjectileKind, { frame: string, mode: 'flat'|'billboard', color: number[],
- *   scale: number, rot?: number }>}
+ *   scale: number, rot?: number, end?: Readonly<KindEnd> }>}
  */
 const LOOKS = {
   arrow: { frame: 'arrow', mode: 'flat', color: [1.6, 1.35, 1.0], scale: 1, rot: Math.PI / 2 },
   emberBolt: { frame: 'emberBolt', mode: 'billboard', color: [3.2, 1.5, 0.5], scale: 1.2 },
   boulder: { frame: 'boulder', mode: 'billboard', color: [1.1, 0.95, 0.85], scale: 1.8 },
+  swarmOrb: { frame: 'swarmOrb', mode: 'billboard', color: [2.4, 1.05, 0.32], scale: 1.0, end: SWARM_END },
+  swarmSpit: { frame: 'swarmSpit', mode: 'billboard', color: [2.6, 0.95, 0.28], scale: 0.9, end: SWARM_END },
 };
 /** Every projectile kind (the showcase hook fires one of each). */
 export const PROJECTILE_KINDS = Object.freeze(/** @type {ProjectileKind[]} */ (Object.keys(LOOKS)));
@@ -61,6 +80,7 @@ export class Projectiles {
         speed: 0, range: 0, traveled: 0, radius: 0.2, mv: 1, kb: 0, poise: 0, pierce: false,
         splash: null, splashTag: 0, arc: null, sx: 0, sy: 0, sz: 0, ty: 0, t: 0, tag: 0, h: -1, age: 0, serial: 0,
         _arc: { tx: 0, tz: 0, time: 0, apex: 2 },
+        chill: 0, slow: 0, freeze: 0, stun: 0, mark: 0, consume: 0, feel: null, look: null, trailT: 0,
       });
     }
     this._serial = 0;
@@ -108,6 +128,17 @@ export class Projectiles {
     p.poise = spec.poise ?? 0;
     p.pierce = !!spec.pierce;
     p.splash = spec.splash ?? null;
+    // (a player-side shot's status effects and feel; any shot's own look: §29)
+    p.chill = num(spec.chill);
+    p.slow = num(spec.slow);
+    p.freeze = num(spec.freeze);
+    p.stun = num(spec.stun);
+    // (resonance marks: put on, or consumed by, what it hits — COMBAT.md §30.4)
+    p.mark = num(spec.mark);
+    p.consume = num(spec.consume);
+    p.feel = spec.feel ?? null;
+    p.look = spec.look && typeof spec.look.frame === 'string' ? spec.look : null;
+    p.trailT = 0;
     if (spec.arc) {
       const a = p._arc;
       a.tx = spec.arc.tx;
@@ -146,7 +177,38 @@ export class Projectiles {
       this.sys.tags.keep(p.tag, this.sys.stepNo);
       if (p.arc) this._stepArc(p, h);
       else this._stepStraight(p, h);
+      if (p.alive && p.look?.trail) this._trail(p, h);
     }
+  }
+
+  /**
+   * A look's particle trail: one burst every `trailEvery` s of flight.
+   * @param {LiveProjectile} p
+   * @param {number} h
+   */
+  _trail(p, h) {
+    const L = p.look;
+    p.trailT -= h;
+    if (p.trailT > 0) return;
+    p.trailT += Math.max(0.016, L.trailEvery ?? 0.05);
+    if (p.trailT <= 0) p.trailT = Math.max(0.016, L.trailEvery ?? 0.05);
+    this.sys.burst(L.trail, p.x, p.y, p.z, L.trailCount ?? 2);
+  }
+
+  /**
+   * A shot with its own look ended (a target, a wall, a landing): its impact burst, effect and
+   * sound (`ProjectileLook.hit*`). Returns false for a shot without one (the kind's impact plays).
+   * @param {LiveProjectile|import('./types.js').ProjectileContact} p the shot or its contact
+   * @returns {boolean}
+   */
+  impact(p) {
+    const L = p.look;
+    if (!L) return false;
+    const sys = this.sys;
+    if (L.hitBurst) sys.burst(L.hitBurst, p.x, p.y, p.z, L.hitCount ?? 8);
+    if (L.hitFx) sys.fx.play(L.hitFx, p.x, sys.groundAt(p.x, p.z), p.z, L.hitFxScale ? { scale: L.hitFxScale } : undefined);
+    if (L.hitSfx) sys.sfxAt(L.hitSfx, p.x, p.z, { volume: L.hitVolume ?? 0.8, pitch: L.hitPitch ?? 1 });
+    return true;
   }
 
   /** @param {LiveProjectile} p @param {number} h */
@@ -196,12 +258,13 @@ export class Projectiles {
    */
   _contact(p) {
     const sys = this.sys;
-    if (p.owner === 'fx') return false; // showcase shots touch nothing
+    // showcase shots touch nothing; nor does any shot in the ambient step (a scene hurts no one)
+    if (p.owner === 'fx' || sys._ambient) return false;
     if (p.player) {
       const list = sys.enemies;
       for (let i = 0; i < list.length; i++) {
         const e = list[i];
-        if (!e.alive || e.dormant || !e.sprite.visible) continue;
+        if (!e.alive || e.dormant || !e.sprite.visible || e.submerged) continue;
         const dx = e.position.x - p.x;
         const dz = e.position.z - p.z;
         const rr = p.radius + e.radius;
@@ -298,7 +361,17 @@ export class Projectiles {
    */
   _expire(p, wall) {
     const sys = this.sys;
-    if (wall) {
+    const end = LOOKS[p.kind].end;
+    if (p.look) {
+      // (its own impact at a wall, its fade at the end of its range; a bolt's splash as before)
+      if (wall) {
+        this.impact(p);
+        if (p.splash) sys.queueSplash(p);
+      } else if (p.look.fadeBurst) sys.burst(p.look.fadeBurst, p.x, p.y, p.z, p.look.fadeCount ?? 3);
+    } else if (end) {
+      sys.burst(end.burst, p.x, p.y, p.z, wall ? end.wall : end.range);
+      if (wall && end.sfx) sys.sfxAt(end.sfx, p.x, p.z, { volume: end.volume ?? 1, pitch: end.pitch ?? 1 });
+    } else if (wall) {
       if (p.kind === 'emberBolt') {
         sys.fx.play('impact', p.x, p.y - 1.0, p.z, { scale: 0.8 });
         sys.burst('emberBurst', p.x, p.y, p.z, 6);
@@ -320,6 +393,8 @@ export class Projectiles {
     p.alive = false;
     p.owner = null;
     p.ally = null;
+    p.feel = null;
+    p.look = null;
     if (p.h >= 0) this.sys.quads.free(p.h);
     p.h = -1;
     this._count--;
@@ -328,23 +403,39 @@ export class Projectiles {
   /** @param {LiveProjectile} p */
   _write(p) {
     if (p.h < 0) return;
-    const L = LOOKS[p.kind];
     const q = this._p;
     q.x = p.x;
     q.y = p.y;
     q.z = p.z;
+    q.dirX = p.dirX;
+    q.dirZ = p.dirZ;
+    q.a = 1;
+    const own = p.look;
+    if (own) {
+      // a package's look (§29 V10)
+      const fr = this.sys.atlasFrames?.[own.frame];
+      q.frame = own.frame;
+      q.index = fr && fr.n > 1 ? Math.floor(p.age * (own.fps || fr.fps || 8)) % fr.n : 0;
+      q.scale = own.scale ?? 1;
+      q.rot = (own.rot ?? 0) + (own.spin ?? 0) * p.age;
+      q.mode = own.mode === 'flat' ? 'flat' : 'billboard';
+      const c = own.color;
+      q.r = c?.[0] ?? 1;
+      q.g = c?.[1] ?? 1;
+      q.b = c?.[2] ?? 1;
+      this.sys.quads.set(p.h, q);
+      return;
+    }
+    const L = LOOKS[p.kind];
     q.frame = L.frame;
     const fr = this.sys.atlasFrames?.[L.frame];
     q.index = fr && fr.n > 1 ? Math.floor(p.age * (fr.fps || 8)) % fr.n : 0;
     q.scale = L.scale;
     q.rot = p.kind === 'boulder' ? p.age * 6 : L.rot ?? 0;
     q.mode = L.mode;
-    q.dirX = p.dirX;
-    q.dirZ = p.dirZ;
     q.r = L.color[0];
     q.g = L.color[1];
     q.b = L.color[2];
-    q.a = 1;
     this.sys.quads.set(p.h, q);
   }
 
@@ -370,6 +461,15 @@ export class Projectiles {
   clear() {
     for (let i = 0; i < CAPACITY; i++) this._free(this.items[i]);
   }
+}
+
+/**
+ * A seconds field of a spec (level / caller data): a finite number ≥ 0 (≤ 30), else 0.
+ * @param {unknown} v
+ * @returns {number}
+ */
+function num(v) {
+  return typeof v === 'number' && v > 0 ? Math.min(30, v) : 0;
 }
 
 /**

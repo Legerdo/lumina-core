@@ -5,8 +5,11 @@
  * `unless` (a ford whose bridge comes with a flag and whose flood debris goes with it), and the
  * story-state helpers of src/engine/level/StoryStates.js — comparisons read either way (also
  * against a word), the values a story can give (whole numbers, 0 / 1), independent groups of tests
- * and samples past the bound, the reused state work against checking every state from scratch — no
- * files, no browser.
+ * and samples past the bound, the reused state work against checking every state from scratch —
+ * and the villagers' sprite names (`specIssues`, KNOWN_ISSUES EVM-28: the mirror `SPEC_NAMES` against
+ * the character sprites' own tables, read from their source; untrusted specs; the warning in
+ * `checkLevel`, also with strict and on a villager there with a flag only) — no level files, no
+ * browser.
  *
  *   node tools/test-levelcheck.mjs [--verbose]
  *     --verbose   list every section with its count
@@ -19,7 +22,7 @@ import fs from 'node:fs';
 import { presenceCondition, conditionSpace, canHoldTogether, storyStates } from '../src/engine/level/StoryStates.js';
 import { cachedCondition } from '../src/engine/level/StoryCondition.js';
 import { storyExclusive, travelIssues } from '../src/engine/level/Travel.js';
-import { gridFromLevel, placerFromLevel, checkLevel, describeStates, defaultMaxStoryStates } from './lib/levelcheck.mjs';
+import { gridFromLevel, placerFromLevel, checkLevel, describeStates, defaultMaxStoryStates, specIssues, SPEC_NAMES } from './lib/levelcheck.mjs';
 
 /** @import { Level } from '../src/engine/level/types.js' */
 
@@ -332,6 +335,87 @@ begin('many tests');
   eq('… the bound: 64 on a 128 × 128 level, up to 256', [defaultMaxStoryStates({ W: 128, D: 128 }), defaultMaxStoryStates({ W: 24, D: 12 }), defaultMaxStoryStates({ W: 96, D: 120 })], [64, 256, 90]);
   const capped = check(ford([bridge(), ...rocks]), { maxStoryStates: 64 });
   ok('maxStoryStates 64: a sample of 64 of the 128 — said so', hasMsg(capped.info, 'story states: 64 checked', 'there are 128 states, more than the 64 checked') && !hasMsg(capped.info, 'every combination checked'), capped.info);
+}
+
+// =================================================================================================
+begin('villager sprite names (EVM-28)');
+{
+  // the mirror holds the sprites' own names: their tables (the kit's hats loaded), the weapons,
+  // builds, styles and crests their painters draw (read from the source: the tables are not exported)
+  const CS = await import('../src/engine/pixel/CharacterSprites.js');
+  await CS.loadCharacterKit();
+  const src = ['CharacterSprites.js', 'CharacterKit.js'].map((f) => fs.readFileSync(new URL(`../src/engine/pixel/${f}`, import.meta.url), 'utf8')).join('\n');
+  /** @param {RegExp} re */
+  const lits = (re) => [...src.matchAll(re)].map((m) => m[1]);
+  /** @param {Iterable<string>} a */
+  const sorted = (a) => [...new Set(a)].sort();
+  const names = (field) => sorted(SPEC_NAMES[field][0]);
+  const hair = src.match(/^const HAIR = \{\n([\s\S]*?)^\};/m)?.[1] ?? '';
+  const pole = src.match(/const POLE_KINDS = Object\.freeze\(\[([^\]]*)\]\)/)?.[1] ?? '';
+  eq('hat: the sprites\' HATS (CharacterKit\'s crown and greathelm too) and none', names('hat'), sorted(['none', ...Object.keys(CS._painterKit.HATS)]));
+  eq('hairStyle: HAIR', names('hairStyle'), sorted([...hair.matchAll(/^ {2}([a-zA-Z]+): /gm)].map((m) => m[1])));
+  eq('weapon: every `weapon === …` the painters draw, the pole weapons and none', names('weapon'), sorted(['none', ...[...pole.matchAll(/'(\w+)'/g)].map((m) => m[1]), ...lits(/weapon === '(\w+)'/g)]));
+  eq('build: the rigs (`build === …`) and normal', names('build'), sorted(['normal', ...lits(/build === '(\w+)'/g)]));
+  eq('outfit.style: every outfit `style === …`', names('outfit.style'), sorted(lits(/(?:\boutfit\.|(?<![.\w]))style === '(\w+)'/g)));
+  eq('cape.style: every `cape.style === …` and the default cape', names('cape.style'), sorted(['cape', ...lits(/cape\.style === '(\w+)'/g)]));
+  eq('gear.crest: every `crest === …`', names('gear.crest'), sorted(lits(/crest === '(\w+)'/g)));
+
+  // specIssues: untrusted specs, unset values, known and unknown names
+  eq('no spec, a string, an array: nothing', [specIssues(undefined), specIssues(null), specIssues('hood'), specIssues([1])], [[], [], [], []]);
+  eq('known names and unset values: nothing', specIssues({ hat: 'greathelm', hairStyle: 'bald', weapon: 'hammer', build: 'child', outfit: { style: 'tabard' }, cape: { style: 'short' }, gear: { crest: 'anchor' }, beard: 'goatee' }), []);
+  eq('… unset: undefined, null, false, \'\'', specIssues({ hat: false, hairStyle: '', weapon: null, build: undefined, cape: false, outfit: 3, gear: 'x' }), []);
+  const bad = specIssues({ hat: 'straw', hairStyle: 'mohawk', weapon: 'pitchfork', build: 'tall', outfit: { style: 'coat' }, cape: { style: 'mantle' }, gear: { crest: 'wyvern' } });
+  eq('every unknown name: one message each, in the fields\' order', bad.map((m) => m.split(' ')[1]), ['hat', 'hairStyle', 'weapon', 'build', 'outfit.style', 'cape.style', 'gear.crest']);
+  ok('… what they draw instead and the names known', bad[0] === 'spec hat "straw" is not a name the sprites know — they draw no hat (known: none, hood, wide, cap, helmet, circlet, crown, greathelm)', bad[0]);
+  eq('hostile names are unknown ones (LVL-17), a number too', specIssues({ hat: 'constructor', weapon: '__proto__', build: 2 }).map((m) => m.split(' ').slice(1, 3).join(' ')), ['hat "constructor"', 'weapon "__proto__"', 'build 2']);
+
+  // in checkLevel: a warning naming the villager — also with strict, in every story state it is there
+  /** A villager on the west bank. @param {string} id @param {object} spec @param {object} [extra] @returns {[string, number, number, Record<string, any>]} */
+  const npc = (id, spec, extra = {}) => ['npc', 5, 4, { id, name: id, preset: 'farmer', spec, ...extra }];
+  const plain = check(ford([npc('ann', { hat: 'wide', weapon: 'staff' })]), { storyStates: false });
+  ok('known names: no warning', !hasMsg(plain.warnings, 'spec '), plain.warnings);
+  const cob = check(ford([npc('cob', { hat: 'straw' })]), { storyStates: false, strict: true });
+  ok('an unknown hat: a warning naming the villager, the field and the value', hasMsg(cob.warnings, 'NPC cob: spec hat "straw" is not a name the sprites know — they draw no hat'), cob.warnings);
+  ok('… a warning also with strict, never an error', !hasMsg(cob.errors, 'spec hat'), cob.errors);
+  const gated = check(ford([npc('cob', { hat: 'straw', outfit: { style: 'smock' } }, { when: 'bell-harvest' })]));
+  const lines = gated.warnings.filter((m) => m.startsWith('NPC cob: spec'));
+  eq('a villager there with a flag only: each finding once, without the states named', lines.map((m) => [m.split(' ')[3], /\(with |\(when |\(without /.test(m)]), [['hat', false], ['outfit.style', false]]);
+}
+
+// =================================================================================================
+begin('a region never current (EVM-33)');
+{
+  // the fixture's region `all` holds the whole map: the fallback, first here — a region after it
+  // never shows; the same regions with the fallback last are fine
+  /** @param {string} id @param {Record<string, any>} r @returns {[string, number, number, Record<string, any>]} */
+  const region = (id, r) => ['region', (r.minX + r.maxX) / 2, (r.minZ + r.maxZ) / 2, { id, name: id, ...r }];
+  const west = region('west', { minX: 0, maxX: 11, minZ: 0, maxZ: 12 });
+  const pond = region('pond', { minX: 2, maxX: 6, minZ: 2, maxZ: 6 });
+  const shadowed = (lv) => check(lv, { storyStates: false }).warnings.filter((m) => m.includes('is never the current region'));
+  const behind = shadowed(ford([west]));
+  ok('after the whole-map region: a warning naming it and the region before', behind.length === 1 && hasMsg(behind, 'region west (west) is never the current region: all (Ford) comes first'), behind);
+  const fixed = ford([west]);
+  fixed.objects.push(fixed.objects.splice(fixed.objects.findIndex((o) => o.id === 'all'), 1)[0]);
+  eq('the whole-map region last (the fallback): nothing', shadowed(fixed), []);
+  const nested = ford([west, pond]);
+  nested.objects.push(nested.objects.splice(nested.objects.findIndex((o) => o.id === 'all'), 1)[0]);
+  const inner = shadowed(nested);
+  ok('a region inside an earlier one: a warning naming the one before', inner.length === 1 && hasMsg(inner, 'region pond (pond)', 'west (west) comes first'), inner);
+  const ordered = ford([pond, west]);
+  ordered.objects.push(ordered.objects.splice(ordered.objects.findIndex((o) => o.id === 'all'), 1)[0]);
+  eq('the inner region first: nothing', shadowed(ordered), []);
+  const strict = check(nested, { storyStates: false, strict: true });
+  ok('an error with strict (a composition rule)', hasMsg(strict.errors, 'region pond (pond) is never the current region'), strict.errors);
+  // `minY` as the game reads it (the bank stands at level 2: y 1): a region over the bank only above
+  // y 1.5 holds none of it, one above y 0.5 holds all of it
+  /** @param {number} minY */
+  const ridge = (minY) => {
+    const lv = ford([region('ridge', { minX: 0, maxX: 11, minZ: 0, maxZ: 12, minY }), west]);
+    lv.objects.push(lv.objects.splice(lv.objects.findIndex((o) => o.id === 'all'), 1)[0]);
+    return shadowed(lv);
+  };
+  eq('`minY`: an earlier region above the ground holds none of it', ridge(1.5), []);
+  ok('… one below it holds it all', ridge(0.5).length === 1 && hasMsg(ridge(0.5), 'region west (west)', 'ridge (ridge) comes first'), ridge(0.5));
 }
 
 // =================================================================================================

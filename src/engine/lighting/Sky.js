@@ -9,6 +9,9 @@ import * as THREE from 'three';
  *  - an HDR sun glow (halo + low-sun horizon band) and a pixel-crisp sun disc,
  *  - a pixel-crisp gibbous moon with a halo at night,
  *  - pixel-crisp twinkling stars at night (1-px stars + rarer plus-shaped bright stars),
+ *  - an aurora (curtains on the cloud pixel grid, mostly in the north) behind `uAurora` (0: none,
+ *    the branch skipped — the game's season writes it for a level with an aurora;
+ *    docs/design/SEASONS_LOOK.md §8),
  *  - soft drifting pixel clouds tinted by the sun colour (upper hemisphere) and a slow
  *    "sea of clouds" haze below the horizon.
  * Cloud "pixels" are quantised in direction space, so they have a constant on-screen size.
@@ -36,6 +39,10 @@ void main() {
 }
 `;
 
+// (`aurora(q)`: curtains, mostly in the north, on the cloud pixel grid — a wavering foot low over the
+// horizon (the play camera can only look down), rays drifting along it, green at the foot to violet
+// aloft, a rose fringe, banded in six levels; drawn only while `uAurora` > 0. Its comments stay
+// out here: the shader's text is in the game chunk every level downloads.)
 const fragmentShader = /* glsl */ `
 uniform vec3 uTop;
 uniform vec3 uHorizon;
@@ -54,6 +61,7 @@ uniform float uMoonSize;
 uniform float uSunIntensity;
 uniform float uCloudPixel;
 uniform vec2 uWind;
+uniform float uAurora;
 
 varying vec3 vDir;
 
@@ -150,6 +158,20 @@ vec3 stars(float lat, float lon) {
   return col;
 }
 
+vec3 aurora(vec3 q) {
+  float u = atan(q.x, -q.z);
+  float t = uTime * 0.03;
+  float h = (q.y - 0.07 - 0.04 * sin(u * 1.7 + t * 2.0) - 0.025 * sin(u * 4.3 - t * 3.1)) / 0.45;
+  if (h < 0.0 || h > 1.0) return vec3(0.0);
+  float ray = vnoise(vec2(u * 70.0 + t * 9.0, t * 0.7));
+  ray = ray * ray * 1.5 + 0.3 * vnoise(vec2(u * 17.0 - t * 4.0, 2.0));
+  float a = smoothstep(0.0, 0.04, h) * exp(-h * 3.0) * ray * (0.35 + 0.65 * smoothstep(-0.4, 0.8, sin(u * 2.3 + t * 1.2)))
+    * smoothstep(-0.6, 0.3, cos(u));
+  vec3 c = mix(vec3(0.25, 1.0, 0.63), vec3(0.05, 0.75, 0.39), smoothstep(0.0, 0.15, h));
+  c = mix(mix(c, vec3(0.2, 0.11, 1.0), smoothstep(0.25, 0.6, h)), vec3(0.58, 0.14, 1.0), smoothstep(0.75, 0.95, h));
+  return c * floor(clamp(a, 0.0, 1.0) * 6.0 + 0.5) / 6.0;
+}
+
 void main() {
   vec3 d = normalize(vDir);
   float y = d.y;
@@ -180,6 +202,7 @@ void main() {
     // ------------------------------------------------------------- stars
     float starMask = uNight * uNight * smoothstep(0.03, 0.35, y);
     if (starMask > 0.002) col += stars(lat, lon) * starMask;
+    if (uAurora > 0.001) col += aurora(qd) * uAurora;
 
     // -------------------------------------- moon (pixel disc, gibbous, halo)
     float cm = dot(d, moonDir);
@@ -294,6 +317,9 @@ export class Sky {
       uSunIntensity: { value: sunIntensity },
       uCloudPixel: { value: cloudPixel },
       uWind: { value: new THREE.Vector2(wind[0], wind[1]) },
+      // the aurora's strength (0: none — the sky as without it; a level's `environment.aurora` at
+      // night, written every frame by the game's season: src/game/season/)
+      uAurora: { value: 0 },
     };
 
     this.material = new THREE.ShaderMaterial({

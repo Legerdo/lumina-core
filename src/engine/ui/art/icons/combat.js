@@ -77,6 +77,144 @@ export const COMBAT_ICONS = {
       '................',
     ],
   },
+  // The swordmaster's skills (docs/contracts/DRAGON_CAMPAIGN.md §6.8).
+  // Tempest Edge: main an upright sword; accent the storm band round it — its tail (a) behind the
+  // blade, the bright head (w) rising on the right after it crossed in front.
+  tempest: {
+    palette: pal(MAIN.STEEL, ACCENT.WIND),
+    rows: [
+      '....oo.oo.o.....',
+      '...oaaohloaoo...',
+      '..oaooohlooowo..',
+      '.oabo.ohlo..owo.',
+      'obbo..ohmo..owco',
+      'obco..ohmo..ocbo',
+      'obco..ohmo.occo.',
+      '.obcooohmoooco..',
+      '..obcccwccccbo..',
+      '...obbbbbbbbo...',
+      '....oooddooo....',
+      '...ohllmmmmdo...',
+      '....oooddooo....',
+      '......omdo......',
+      '......ommo......',
+      '.......oo.......',
+    ],
+  },
+  // Dragonfang Wave: main the crescent's body (red), accent its white-hot leading edge and the
+  // echo it leaves behind.
+  dragonfang: {
+    palette: pal(MAIN.RED, ACCENT.FIRE),
+    rows: [
+      '..ooooo.........',
+      '.occwccooo......',
+      '.obllllcccoo....',
+      '..oommmlllcco...',
+      '..o.oodmmllcco..',
+      '.oco..oddmlcco..',
+      '..obo..oddmlcco.',
+      '...obo...odmlco.',
+      '....obo..odmlcco',
+      '....obo...odlcco',
+      '....obo..oddlcco',
+      '....oao...odlco.',
+      '...oao...odlcco.',
+      '..oao...odmlco..',
+      '...o...oddmco...',
+      '........oooo....',
+    ],
+  },
+  // Skyfall Judgement: main the sword, point down; accent the light bursting where it strikes.
+  skyfall: {
+    palette: pal(MAIN.STEEL, ACCENT.GOLD),
+    rows: [
+      '......oooo......',
+      '......ohmo......',
+      '......oddo......',
+      '......omdo......',
+      '..oooooddooooo..',
+      '..ohllllmmmmdo..',
+      '..oooohlmdoooo..',
+      '.....ohlmdo.....',
+      '.....ohlmdo.....',
+      '..a..ohlmdo..a..',
+      '...b.ohlmdo.b...',
+      '....cohlmdoc....',
+      '.....cohmoc.....',
+      '..aabccwwccbaa..',
+      '.oabbbccccbbbao.',
+      '..oooooooooooo..',
+    ],
+  },
+  // The bellwarden's skills (docs/contracts/EVERMERE_CAMPAIGN.md §5.5).
+  // Peal: main the bell-founder's hammer (its head struck bright on the face), accent the sound
+  // rolling out from it in arcs (c the nearest, a the farthest).
+  peal: {
+    palette: pal(MAIN.STEEL, ACCENT.GOLD),
+    rows: [
+      '.......obo.oaaoa',
+      '.ooooo.obbo.oaoo',
+      'owhhhho.obbooao.',
+      'ollllmco.oboobo.',
+      'ollllmwo.ocoobo.',
+      'ollllmco.ocoobo.',
+      'olddddo.obboobo.',
+      '.oomdo.obbo.oaoo',
+      '..omdoobbo.oaaoa',
+      '..omdo.oo.oaaooa',
+      '..omdo...oaaooaa',
+      '..omdo..oaaooaao',
+      '..omdo...oo.oao.',
+      '..omdo.......o..',
+      '..omdo..........',
+      '..odo...........',
+    ],
+  },
+  // Toll: main the spectral bell (its loop, the cast line, the clapper), accent the sound ring
+  // round its foot and the ticks of its toll.
+  toll: {
+    palette: pal(MAIN.GOLD, ACCENT.WIND),
+    rows: [
+      '......olmo......',
+      '......omdo......',
+      '.....ohlmdo.....',
+      '.o...owlmdo...o.',
+      'oco.ohhllmdo.oco',
+      '.ocoohhllmdooco.',
+      'o.o.ohhllmdo.o.o',
+      'bo..ohhllmdo..ob',
+      'o..ohhhllmddo..o',
+      '...oddddddddo...',
+      '..ohhhlllmmddo..',
+      '..ohhhhllllllo..',
+      '.oaaaaamdaaaaao.',
+      'oaaooooooooooabo',
+      'obbbboooooobbbbo',
+      '.ooobbbbbbbbooo.',
+    ],
+  },
+  // Carillon: main the four bells round her, accent the last chord bursting between them.
+  carillon: {
+    palette: pal(MAIN.GOLD, ACCENT.GOLD),
+    rows: [
+      '......omlo......',
+      '......ohlo......',
+      '.....ohlldo.....',
+      '.....ohlldo.....',
+      '..oo.ohhllo.oo..',
+      '.omlo.oooo.omlo.',
+      '.ohlooacoaoohlo.',
+      'ohlldocwcoohlldo',
+      'ohlldoocbbohlldo',
+      'ohhlloaobaohhllo',
+      '.oooo.omlo.oooo.',
+      '......ohlo......',
+      '.....ohlldo.....',
+      '.....ohlldo.....',
+      '.....ohhllo.....',
+      '......oooo......',
+    ],
+  },
   // Healing Draught: d m the cork, l h the glass, a b c the liquid, w the glass glint.
   draught: {
     palette: pal(MAIN.FLASK, ACCENT.RED),
@@ -189,8 +327,11 @@ export const COMBAT_ICONS = {
   },
 };
 
-/** The skill slots' icons (the HUD's skill ids → icon). */
-export const SKILL_ICONS = Object.freeze({ whirl: 'whirl', bolt: 'bolt', nova: 'nova', draught: 'draught' });
+/** The skill slots' icons (the HUD's skill ids → icon): the traveler's, the swordmaster's, the bellwarden's, the draught. */
+export const SKILL_ICONS = Object.freeze({
+  whirl: 'whirl', bolt: 'bolt', nova: 'nova', tempest: 'tempest', dragonfang: 'dragonfang', skyfall: 'skyfall',
+  peal: 'peal', toll: 'toll', carillon: 'carillon', draught: 'draught',
+});
 /** The loot feed's icons (CombatHUD loot kinds → icon). */
 export const LOOT_ICONS = Object.freeze({ gold: 'coin', heart: 'heart', mana: 'mana', draught: 'draught', upgrade: 'star', core: 'gem' });
 

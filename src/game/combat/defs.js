@@ -17,7 +17,7 @@
  * boss fight too), Cinderheart's ATK 24 → 22 (a human-like player at ≈ 30 % damage uptime fell in
  * phase 3 in most runs; the fight's length is unchanged — HP stays 1800, greedy floor ≈ 40 s at
  * Lv 5, ≈ 35 s with every chest and shop ware). The boss length check of §8.3 may raise the golem's
- * HP here. Cinderheart's HP 1800 → 5200 (ADR-056): Cinderwatch Pass, the golem's one level, is
+ * HP here. Cinderheart's HP 1800 → 5200 (COMBAT.md §27.24): Cinderwatch Pass, the golem's one level, is
  * balanced for a party of four — three companions add their damage (the boss never targets them);
  * the human model beside the party needs 85–153 s, a greedy player alone ≈ 100 s.
  */
@@ -25,10 +25,28 @@
 // The types of this data live here, as JSDoc, so the Node tools that import this file
 // (tools/make-cinderwatch-pass.mjs) check it without the combat graph; ./types.d.ts re-exports them.
 
+// the kinds of Vanquish the Evil Dragon (docs/contracts/DRAGON_CAMPAIGN.md §5.3): one module per
+// package, spread into ENEMY_DEFS (pure data, Node-safe like this file)
+import { BRUTE_DEFS } from './defs/brutes.js';
+import { SWARM_DEFS } from './defs/swarm.js';
+import { DRAGON_DEFS } from './defs/dragon.js';
+
+/**
+ * The enemy kinds this file and `ai/index.js` hold from the start (COMBAT.md §7.1). The last seven
+ * are Vanquish the Evil Dragon's (./defs/brutes.js, swarm.js, dragon.js).
+ * @typedef {'slime'|'goblin'|'archer'|'shaman'|'bat'|'boar'|'dummy'|'golem'
+ *   |'drakeborn'|'ashhound'|'wyrmcaller'|'kobold'|'whelp'|'emberimp'|'dragon'} BaseEnemyKind
+ */
+/**
+ * The kinds of the lazy enemy packs (./packs/index.js): registered into `ENEMY_DEFS`, `BRAINS` and
+ * the sheets when a level that uses them loads its combat — The Bells of Evermere's eight
+ * (docs/contracts/EVERMERE_CAMPAIGN.md §5.4).
+ * @typedef {'hushguard'|'frostwolf'|'rimecrow'|'cantor'|'rimehart'|'mawkin'|'gullet'|'hushedking'|'tentacle'} PackEnemyKind
+ */
 /**
  * Enemy kinds (ObjectCatalog `ENEMY_KINDS`, COMBAT.md §7.1; the `ENEMY_DEFS` and `ai/index.js`
- * `BRAINS` keys).
- * @typedef {'slime'|'goblin'|'archer'|'shaman'|'bat'|'boar'|'dummy'|'golem'} EnemyKind
+ * `BRAINS` keys): the base kinds and the packs' (present once their pack registered).
+ * @typedef {BaseEnemyKind|PackEnemyKind} EnemyKind
  */
 
 /**
@@ -75,6 +93,23 @@
  * @property {boolean} passive        never aggroes or attacks, no XP / loot (dummy)
  * @property {boolean} boss           the boss (golem): its brain drives every state; boss bar, phases
  * @property {number} labelY          height of the HP bar and the '!' alert above the feet
+ * @property {EnemyKind|ReadonlyArray<{ kind: EnemyKind, count?: number, level?: number }>} [adds]
+ *   a boss: the kind of the adds its brain summons (golem: 'bat': six at level 5; the combat system
+ *   loads that kind's sheet and pools the adds; DRAGON_CAMPAIGN.md §6.4) — or a list of
+ *   `{ kind, count = 6, level = 5 }`, 12 in all at most (COMBAT.md §30 E3)
+ * @property {boolean} [introOnSpawn] a boss whose group appears through the story starts its intro at
+ *   once instead of when the player enters its arena (the dragon's descent; DRAGON_CAMPAIGN.md §6.4)
+ * @property {{ wall?: { color?: readonly number[], frames?: string }|null,
+ *   emitter?: string|({ preset: string } & Record<string, unknown>)|null, outline?: string }} [arena]
+ *   a boss: its arena's look — the gate's wall quads (HDR colour, atlas frame; null: none), the
+ *   phase-2 emitter (a preset, one with overrides, null: none), the outline's marker style; absent:
+ *   Cinderheart's (COMBAT.md §30 E2; types.d.ts `BossArenaLook`)
+ * @property {{ title?: string, line?: string|null, drop?: 'core'|'maxHp'|'maxMp'|'attack'|null, results?: boolean }} [victory]
+ *   a boss: its victory banner's words (string keys; `line: null`: no banner), its drop and whether
+ *   the results card shows (`results: false`: not — a cutscene carries the defeat on); absent:
+ *   Cinderwatch's (COMBAT.md §30 E7)
+ * @property {boolean} [release]      its 0 HP is a release, not a death: the fight ends, the body
+ *   stays under its brain (COMBAT.md §30 E7)
  */
 
 /**
@@ -92,7 +127,10 @@
  * @typedef {Readonly<EnemyDef & EnemyScaling>} ScaledEnemyDef
  */
 
-/** @type {Record<EnemyKind, EnemyDef>} kind → base stats */
+/**
+ * kind → base stats: the base kinds, and a pack's once it registered them (`registerEnemyDefs`).
+ * @type {Record<BaseEnemyKind, EnemyDef> & Partial<Record<PackEnemyKind, EnemyDef>>}
+ */
 export const ENEMY_DEFS = {
   slime: {
     name: 'Moss Slime', hp: 26, atk: 8, def: 0, poise: 0, mass: 0.8, speed: 2.2,
@@ -145,8 +183,26 @@ export const ENEMY_DEFS = {
     aggro: 0, leash: Infinity, radius: 1.20, moveRadius: 0.60, body: [0, 3.6], xp: 400, gold: [150, 150],
     drops: { heart: 0, mana: 0, draught: 0 }, token: null,
     flier: false, hover: 0, passive: false, boss: true, labelY: 4.4,
+    adds: 'bat',
   },
+  // Vanquish the Evil Dragon (DRAGON_CAMPAIGN.md §5.3)
+  ...BRUTE_DEFS,
+  ...SWARM_DEFS,
+  ...DRAGON_DEFS,
 };
+
+/**
+ * Add a lazy enemy pack's kinds to `ENEMY_DEFS` (./packs/index.js: a pack registers at load, before
+ * the combat makes a sheet, a brain or an enemy; EVERMERE_CAMPAIGN.md §6.4). A kind defined twice —
+ * a base kind, or one registered before — throws.
+ * @param {Readonly<Partial<Record<PackEnemyKind, EnemyDef>>>} defs
+ */
+export function registerEnemyDefs(defs) {
+  for (const [kind, def] of Object.entries(defs)) {
+    if (Object.hasOwn(ENEMY_DEFS, kind)) throw new Error(`registerEnemyDefs: the enemy kind "${kind}" is defined twice`);
+    ENEMY_DEFS[/** @type {PackEnemyKind} */ (kind)] = def;
+  }
+}
 
 /**
  * Deep copy + freeze (numbers, strings, arrays and plain objects only).

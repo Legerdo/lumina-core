@@ -27,9 +27,9 @@ type PropKindType = { [T in keyof Catalog]: Catalog[T]['kind'] extends 'prop' ? 
  * nothing — PROP-10).
  */
 type _PropTypesHaveFactoryMethods = AssertNever<Exclude<PropKindType, keyof PropFactory | 'light' | 'waterfall'>>;
-/** The options parameter of the PropFactory method of prop type T (fence / bridge: the 6th). */
+/** The options parameter of the PropFactory method of prop type T (the line types fence / bridge / garland: the 6th). */
 type FactoryOpts<T extends keyof PropFactory> =
-  PropFactory[T] extends (...a: infer A) => any ? NonNullable<A[T extends 'fence' | 'bridge' ? 5 : 3]> : never;
+  PropFactory[T] extends (...a: infer A) => any ? NonNullable<A[T extends 'fence' | 'bridge' | 'garland' ? 5 : 3]> : never;
 type DefaultOptsKey<T extends keyof Catalog> = Catalog[T]['defaults'] extends { opts: infer O } ? keyof O : never;
 /**
  * Catalog `defaults.opts` keys the type's PropFactory method does not declare (methods whose

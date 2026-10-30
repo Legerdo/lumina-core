@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { smoothstep, clamp, lerp } from '../../utils/math.js';
 import { globalUniforms } from '../../render/GlobalUniforms.js';
+import { thawField } from '../ThawField.js';
 import { TRIM, centerOff } from './Details.js';
 
 /** @import { PropFactory } from '../Props.js' */
@@ -340,6 +341,9 @@ export function buildBridge(f, x0, z0, x1, z1, y, opts = {}) {
  * Tapered octagonal windmill: stone base, plastered/timber upper tower, conical cap, door,
  * windows, and four lattice sails that rotate in update(dt). Sails face local +Z.
  * opts: { rotation = 0, height = 6, roof = 'roof_thatch', speed = 0.55 }
+ * The Bells of Evermere (EVERMERE_CAMPAIGN.md §5.3): the sails stand still where the thaw field is
+ * frozen (`thawField.at` < 0.5) and spin up over ≈ 2 s where it thaws (down in ≈ 1.5 s if the frost
+ * returns); a level without frost reads 1 everywhere, so they turn exactly as before.
  * @param {PropFactory} f
  */
 export function buildWindmill(f, x, y, z, opts = {}) {
@@ -428,12 +432,15 @@ export function buildWindmill(f, x, y, z, opts = {}) {
   group.add(sails);
   group.updateMatrixWorld(true);
   const speed = opts.speed ?? 0.55;
+  let spin = -1;
   const res = f.result(group, {
     colliders: [{ type: 'circle', x, z, r: R0 + 0.1 }],
     emissives: [{ material: win, day: 0, night: 1.6 }],
     update: (dt) => {
+      const thawed = thawField.at(x, z) >= 0.5 ? 1 : 0;
+      spin = spin < 0 ? thawed : thawed > spin ? Math.min(1, spin + dt / 2) : Math.max(0, spin - dt / 1.5);
       // wrapped so the angle never grows without bound in long sessions
-      sails.rotation.z = (sails.rotation.z - dt * speed * (0.6 + 0.4 * globalUniforms.uWindStrength.value)) % TAU;
+      sails.rotation.z = (sails.rotation.z - dt * speed * (0.6 + 0.4 * globalUniforms.uWindStrength.value) * (spin * spin * (3 - 2 * spin))) % TAU;
     },
   });
   res.sails = sails;

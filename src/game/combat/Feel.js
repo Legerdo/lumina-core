@@ -48,19 +48,28 @@ export const PLAYER_FLASH = Object.freeze({ r: 2.0, g: 0.35, b: 0.3, a: 0.7, tim
 /** Player i-frame blink (mesh.visible) frequency, Hz. */
 export const BLINK_HZ = 15;
 
-/** Look targets and pulse lengths (§11.4). */
+/**
+ * Look targets and pulse lengths (§11.4). The vignette pulses go at least `hurtLift` / `lowLift`
+ * above the baseline: a baseline that already reaches the targets (the cinematic look's 0.85,
+ * `?look=cinematic`) still deepens on a hit and beats at low HP.
+ */
 const LOOK = {
   engagedEase: 0.8, focusRange: 8.5, tiltShift: 0.30, tiltWidth: 0.40,
-  hurtTime: 0.35, hurtVignette: 0.85, hurtColor: [0.62, 0.07, 0.04],
-  lowVignette: 0.7, lowSaturation: -0.25,
+  hurtTime: 0.35, hurtVignette: 0.85, hurtLift: 0.3, hurtColor: [0.62, 0.07, 0.04],
+  lowVignette: 0.7, lowLift: 0.15, lowSaturation: -0.25,
   perfectTime: 0.6, perfectSaturation: -0.35, ca: 0.004,
   phaseTime: 1.0, deathTime: 1.0,
+  // the cinematic look's lens streaks in a fight: × this of their baseline (2.2 → 0.77), eased like
+  // the engaged DOF — full-width lines from every brazier and blaze crossed the party frames, the
+  // boss bar and the telegraphs (COMBAT.md §29 V17); only while the cinematic stage is on
+  streaksEngaged: 0.35,
 };
 
 /** Scalar post settings the look writes as baseline + offset: [group, key, base key]. */
 const LOOK_FIELDS = [
   ['dof', 'focusRange', 'focusRange'], ['dof', 'tiltShift', 'tiltShift'], ['dof', 'tiltWidth', 'tiltWidth'],
   ['grade', 'vignette', 'vignette'], ['grade', 'chromaticAberration', 'ca'], ['grade', 'exposure', 'exposure'],
+  ['cinematic', 'streaks', 'streaks'],
 ];
 
 /**
@@ -85,6 +94,7 @@ export class CombatLook {
       vignetteColor: Array.isArray(s.grade.vignetteColor) ? [...s.grade.vignetteColor] : [0.05, 0.025, 0.04],
       ca: s.grade.chromaticAberration ?? 0,
       exposure: s.grade.exposure,
+      streaks: s.cinematic?.streaks ?? 0,
     };
     this._color = [...this.base.vignetteColor];
     /** What apply() wrote last (NaN: nothing yet), per LOOK_FIELDS entry, and the vignette colour. */
@@ -166,12 +176,16 @@ export class CombatLook {
     S.dof.focusRange = lerp(B.focusRange, LOOK.focusRange, e);
     S.dof.tiltShift = lerp(B.tiltShift, LOOK.tiltShift, e);
     S.dof.tiltWidth = lerp(B.tiltWidth, LOOK.tiltWidth, e);
+    // (the diorama's settings are never touched: only the cinematic stage has streaks)
+    if (S.cinematic?.enabled) S.cinematic.streaks = lerp(B.streaks, B.streaks * LOOK.streaksEngaged, e);
 
     const hurtK = this.hurt / LOOK.hurtTime;
     const beat = 0.5 + 0.5 * Math.cos(this._pulse * Math.PI * 2);
     let vig = B.vignette;
-    if (lowHp) vig = Math.max(vig, lerp(B.vignette, LOOK.lowVignette, 0.55 + 0.45 * beat));
-    vig = lerp(vig, LOOK.hurtVignette, hurtK);
+    const lowVig = Math.max(LOOK.lowVignette, B.vignette + LOOK.lowLift);
+    const hurtVig = Math.max(LOOK.hurtVignette, B.vignette + LOOK.hurtLift);
+    if (lowHp) vig = Math.max(vig, lerp(B.vignette, lowVig, 0.55 + 0.45 * beat));
+    vig = lerp(vig, hurtVig, hurtK);
     S.grade.vignette = vig;
     const redK = Math.max(hurtK, lowHp ? 0.35 * beat : 0);
     const c = this._color;
@@ -199,5 +213,6 @@ export class CombatLook {
     S.grade.vignetteColor = [...B.vignetteColor];
     S.grade.chromaticAberration = B.ca;
     S.grade.exposure = B.exposure;
+    if (S.cinematic?.enabled) S.cinematic.streaks = B.streaks;
   }
 }

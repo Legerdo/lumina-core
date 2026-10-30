@@ -3,11 +3,12 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RNG, clamp, lerp, smoothstep, fbm2, hash2 } from '../engine/utils/math.js';
 import { kdSplit, triangleCount, groupByTag, taggedRanges } from '../engine/world/SpatialSplit.js';
 import { runSteps } from '../engine/utils/steps.js';
+import { seasonKit } from '../engine/world/SeasonKit.js';
 
 /**
  * @import { TextureLibrary } from '../engine/pixel/Textures.js'
  * @import { TileMap } from '../engine/world/TileMap.js'
- * @import { PropResult } from '../engine/world/Props.js'
+ * @import { PropResult, PropFactory } from '../engine/world/Props.js'
  * @import { LevelEnvironment } from '../engine/level/types.js'
  * @import { SolidMesh, SceneNode } from '../engine/render/types.js'
  * @import { TaggedRange } from '../engine/world/SpatialSplit.js'
@@ -21,7 +22,19 @@ import { runSteps } from '../engine/utils/steps.js';
  *  - `buildOuterGround()` a large fogged heightfield around the map (hole = the map) that
  *    continues the edge heights, rolls into hills and rises into mountains in the north;
  *  - `scatterForest()` deterministic tree placement for the non-walkable border and the outer
- *    ground (clusters thinning out with distance).
+ *    ground (clusters thinning out with distance); `sceneryProp()` builds one of its entries.
+ *
+ * A level's climate (`environment.climate`, LevelLook.climateOf; docs/design/ARID_LOOK.md §7) is
+ * passed to `scatterForest`, `makeOuterHeight` and `outerGroundSteps` as `climate`: 'arid' grows
+ * junipers, dead trees and small rock spires instead of the forest, raises tall bare mountains in
+ * the north and mesas around, and lays the outer ground in arid dirt; absent, everything is as
+ * before (the same random sequences, the same meshes). Likewise a level's season
+ * (`environment.season`, LevelLook.seasonOf; docs/design/SEASONS_LOOK.md §6) as `season`: its
+ * forest mix (blossom, maple and golden birch, snow-laden pines and bare trees — at the temperate
+ * scatter's positions), its outer ground (texture and tints) and relief — the season kit's
+ * `SEASON_LAND` (`mix`, `outer`, `relief`: src/engine/world/props/SeasonTrees.js), loaded with the
+ * season: in summer limestone headlands rising where the map's edge is water (a cove, never an open
+ * sea), in winter ridged foothills and sharper crests.
  */
 
 const _v = new THREE.Vector3();
@@ -38,8 +51,10 @@ const TREE_PLACING = ['position', 'aCenter', 'aSway', 'aPhase'];
  * PropFactory.mergeStatic() skips wind materials because their vertex shader derives the sway
  * phase from the model matrix and billboards cards around the per-vertex `aCenter` (object
  * space). Here the geometry is baked to world space: `aCenter` is transformed with the mesh's
- * world matrix and a per-tree phase offset is folded into `aPhase`, so an identity model matrix
- * gives exactly the same billboarding and still de-synchronised sway.
+ * world matrix while each card keeps its authored offset from it (× the tree's scale — not turned
+ * with the tree's yaw, or the shader would show the card edge-on; KNOWN_ISSUES PROP-21), and a
+ * per-tree phase offset is folded into `aPhase`, so an identity model matrix gives exactly the same
+ * billboarding and still de-synchronised sway.
  *
  * Big levels: `maxTriangles` / `maxExtent` (above `minTriangles`) cut a material's batch into
  * spatially compact pieces (by tree position, SpatialSplit.kdSplit), so the camera and the shadow
@@ -86,13 +101,24 @@ export function* mergeTreeSteps(results, { name = 'trees', castShadow = true, ma
         bk = { material: m, castShadow: cast, receiveShadow: o.receiveShadow, depth: o.customDepthMaterial, geos: [], pos: [], tags: [] };
         buckets.set(key, bk);
       }
-      const g = o.geometry.clone();
-      g.applyMatrix4(o.matrixWorld);
+      const src = o.geometry;
+      const g = src.clone();
+      const mw = o.matrixWorld;
+      g.applyMatrix4(mw);
       const c = g.getAttribute('aCenter');
       if (c) {
+        // billboard cards: the pivot goes to world space, the card's offset from it stays as
+        // authored (× the model's scale) — the shader turns that offset to the camera, so a card
+        // turned with its tree's yaw would show edge-on (as ObjectPreview's bakeGeometry does)
+        const c0 = src.getAttribute('aCenter');
+        const p0 = src.getAttribute('position');
+        const pos = g.getAttribute('position');
+        const el = mw.elements;
+        const sc = Math.hypot(el[0], el[1], el[2]);
         for (let i = 0; i < c.count; i++) {
-          _v.fromBufferAttribute(c, i).applyMatrix4(o.matrixWorld);
+          _v.fromBufferAttribute(c0, i).applyMatrix4(mw);
           c.setXYZ(i, _v.x, _v.y, _v.z);
+          pos.setXYZ(i, _v.x + (p0.getX(i) - c0.getX(i)) * sc, _v.y + (p0.getY(i) - c0.getY(i)) * sc, _v.z + (p0.getZ(i) - c0.getZ(i)) * sc);
         }
       }
       const ph = g.getAttribute('aPhase');
@@ -150,8 +176,14 @@ export function* mergeTreeSteps(results, { name = 'trees', castShadow = true, ma
   };
 }
 
-/** Tree kinds the forest scatter plants. */
-export const FOREST_KINDS = Object.freeze(['oak', 'pine', 'birch', 'autumn']);
+/**
+ * Tree kinds the forest scatter plants (and `environment.forest.areas` may mix): the temperate
+ * four, then The Bells of Evermere's (the season kit's: a level with one loads it).
+ */
+export const FOREST_KINDS = Object.freeze(['oak', 'pine', 'birch', 'autumn', 'blossom', 'maple', 'goldbirch', 'snowpine', 'bare']);
+
+/** The pines (taller base heights in the scatter). */
+const PINES = new Set(['pine', 'snowpine']);
 
 /**
  * The level's forest kind areas (`environment.forest.areas`): world rects (units = tiles) where the
@@ -181,15 +213,22 @@ export function forestKindAreas(env) {
  * Deterministic tree scatter for the forest border tiles and the outer ground.
  * @param {{ tileMap: TileMap, heightAt: (x:number, z:number) => number,
  *           seed?: number, avoid?: {x:number, z:number, r:number}[], southGap?: number,
- *           kindAreas?: ReturnType<typeof forestKindAreas> }} ctx
+ *           kindAreas?: ReturnType<typeof forestKindAreas>, climate?: 'arid'|null,
+ *           season?: 'spring'|'summer'|'autumn'|'winter'|null }} ctx
  *   southGap: open ground (world units) south of the map before the outer forest starts — the
  *   camera looks north, so tall trees just beyond the south edge stand between it and a player
  *   near that edge (0 = forest right at the edge).
  *   kindAreas: tree-kind mixes by area (forestKindAreas; first match wins). Positions and the
  *   random sequence are the same with or without them — only the kinds (and so the base heights
  *   of the kinds) change.
+ *   climate (LevelLook.climateOf; absent: temperate, the scatter above): 'arid' grows the border
+ *   and the outer ground with junipers, dead trees and small rock spires instead, more sparsely
+ *   (`aridScatterSteps`; kindAreas do not apply) — entries a `sceneryProp` builds.
+ *   season (LevelLook.seasonOf): the season's mix (the kit's `SEASON_LAND.mix`) instead of the
+ *   automatic one — the same positions and random sequence; kindAreas still win.
  * @returns {{ border: Array<[string, number, number, number, number]>, outer: Array<[string, number, number, number, number]> }}
- *   entries are [kind, x, y, z, height]
+ *   entries are [kind, x, y, z, height]; kind a tree kind, or `crag:<stone>` (a small rock spire,
+ *   arid only)
  */
 export function scatterForest(ctx) {
   return runSteps(scatterForestSteps(ctx));
@@ -201,7 +240,10 @@ export function scatterForest(ctx) {
  * @param {Parameters<typeof scatterForest>[0]} ctx
  * @returns {Generator<undefined, ReturnType<typeof scatterForest>>}
  */
-export function* scatterForestSteps({ tileMap, heightAt, seed = 77, avoid = [], southGap = 0, kindAreas = [] }) {
+export function* scatterForestSteps({ tileMap, heightAt, seed = 77, avoid = [], southGap = 0, kindAreas = [], climate = null, season = null }) {
+  if (climate === 'arid') return yield* aridScatterSteps({ tileMap, heightAt, seed, avoid, southGap });
+  const SL = season ? seasonKit()?.SEASON_LAND : null;
+  const mix = SL && Object.hasOwn(SL.mix, season) ? SL.mix[season] : null;
   const W = tileMap.width;
   const D = tileMap.depth;
   const rng = new RNG(seed);
@@ -244,6 +286,12 @@ export function* scatterForestSteps({ tileMap, heightAt, seed = 77, avoid = [], 
     const north = z < 6;
     const grove = x > W * 0.72 && z > 8;
     const n = fbm2(x * 0.09, z * 0.09, { seed: seed + 5, octaves: 2 });
+    // (a season's own mix: the kit's SEASON_LAND.mix)
+    if (mix) {
+      const list = north ? mix.north : n > 0.55 ? mix.dense : mix.open;
+      for (const [kind, c] of list) if (r < c) return kind;
+      return list[list.length - 1][0];
+    }
     if (north) return r < 0.5 ? 'pine' : r < 0.82 ? 'oak' : 'birch';
     if (grove) return r < 0.5 ? 'autumn' : r < 0.78 ? 'oak' : r < 0.9 ? 'pine' : 'birch';
     if (n > 0.55) return r < 0.6 ? 'pine' : 'oak';
@@ -265,7 +313,7 @@ export function* scatterForestSteps({ tileMap, heightAt, seed = 77, avoid = [], 
       const r = rng.range(0.85, 1.25);
       if (!free(x, z, r)) continue;
       const kind = kindFor(x, z, rng.next());
-      const hBase = kind === 'pine' ? 5.4 : kind === 'birch' ? 5.2 : 5.0;
+      const hBase = PINES.has(kind) ? 5.4 : kind === 'birch' || kind === 'goldbirch' ? 5.2 : 5.0;
       const height = hBase * rng.range(0.85, 1.25) * (side === 1 ? 0.8 : 1);
       if (side === 2) continue;
       take(x, z, r);
@@ -304,7 +352,7 @@ export function* scatterForestSteps({ tileMap, heightAt, seed = 77, avoid = [], 
     if (!free(x, z, r)) continue;
     take(x, z, r);
     const kind = kindFor(x, z, rng.next());
-    const hBase = kind === 'pine' ? 5.8 : 5.2;
+    const hBase = PINES.has(kind) ? 5.8 : 5.2;
     outer.push([kind, x, heightAt(x, z), z, hBase * rng.range(0.85, 1.35)]);
   }
   return { border, outer };
@@ -358,13 +406,144 @@ function openEdgeTest(tileMap, gap) {
   };
 }
 
+/** Base heights of the arid scatter's kinds (`aridScatterSteps`; a crag is a small spire). */
+const ARID_HEIGHT = { juniper: 3.4, deadwood: 4.0, crag: 3.4 };
+
+/** A small spire's stone from the ground it stands on (a tile's top texture). */
+function spireStone(top) {
+  if (top === 'basalt' || top === 'ash' || top === 'scorched') return 'basalt';
+  if (top === 'red_sand' || top === 'redrock') return 'redrock';
+  return 'sandstone';
+}
+
+/**
+ * The arid scatter (`scatterForestSteps` with `climate: 'arid'`): the blocked border tiles (`T`)
+ * grown with junipers, sun-bleached dead trees and small rock spires (their stone from the tile's
+ * top), a little sparser than a forest so the dry ground shows between them; spires and dead wood
+ * more often in the north. The outer ground: scattered clumps of the same, thinning out with
+ * distance, half as dense as the temperate forest. The same rules as the temperate scatter for the
+ * camera (no tall growth in the south rows or the inner side columns, `southGap`, open map edges).
+ * @param {{ tileMap: TileMap, heightAt: (x:number, z:number) => number, seed: number,
+ *   avoid: {x:number, z:number, r:number}[], southGap: number }} ctx
+ * @returns {Generator<undefined, ReturnType<typeof scatterForest>>}
+ */
+function* aridScatterSteps({ tileMap, heightAt, seed, avoid, southGap }) {
+  const W = tileMap.width;
+  const D = tileMap.depth;
+  const rng = new RNG(seed + 4111);
+  /** @type {Array<[string, number, number, number, number]>} */
+  const border = [];
+  /** @type {Array<[string, number, number, number, number]>} */
+  const outer = [];
+  const cell = 1.35;
+  const grid = new Map();
+  const free = (x, z, r) => {
+    const cx = Math.floor(x / cell);
+    const cz = Math.floor(z / cell);
+    for (let dz = -2; dz <= 2; dz++) {
+      for (let dx = -2; dx <= 2; dx++) {
+        const list = grid.get(`${cx + dx},${cz + dz}`);
+        if (!list) continue;
+        for (const t of list) if ((t.x - x) ** 2 + (t.z - z) ** 2 < (t.r + r) ** 2) return false;
+      }
+    }
+    for (const a of avoid) if ((a.x - x) ** 2 + (a.z - z) ** 2 < (a.r + r) ** 2) return false;
+    return true;
+  };
+  const take = (x, z, r) => {
+    const k = `${Math.floor(x / cell)},${Math.floor(z / cell)}`;
+    let list = grid.get(k);
+    if (!list) grid.set(k, (list = []));
+    list.push({ x, z, r });
+  };
+  /** @param {boolean} north @param {number} r */
+  const kindOf = (north, r) => (north ? (r < 0.24 ? 'crag' : r < 0.6 ? 'deadwood' : 'juniper') : r < 0.56 ? 'juniper' : r < 0.82 ? 'deadwood' : 'crag');
+  /** @returns {[string, number, number, number, number]} */
+  const entry = (kind, stone, x, y, z, k) => [kind === 'crag' ? `crag:${stone}` : kind, x, y, z, ARID_HEIGHT[kind] * k];
+
+  // --- border: the blocked `T` tiles, ≈ 0.6 plants per tile ----------------------------------
+  for (let j = 0; j < D; j++) {
+    for (let i = 0; i < W; i++) {
+      const t = tileMap.tileAt(i, j);
+      if (!t || t.char !== 'T' || j >= D - 3) continue; // the south rows: low growth only
+      const side = j >= 9 ? Math.min(i, W - 1 - i) : -1; // 2 = inner column (kept open), 1 = middle
+      const tries = j < 3 ? 1 : 2;
+      for (let k = 0; k < tries; k++) {
+        const x = i + rng.range(0.1, 0.9);
+        const z = j + rng.range(0.1, 0.9);
+        const r = rng.range(0.95, 1.4);
+        const roll = rng.next();
+        const size = rng.range(0.7, 1.35) * (side === 1 ? 0.78 : 1);
+        if (side === 2 || roll > 0.72 || !free(x, z, r)) continue;
+        take(x, z, r);
+        border.push(entry(kindOf(j < 6, rng.next()), spireStone(t.type.top), x, t.h, z, size));
+      }
+    }
+    yield;
+  }
+
+  // --- outer ground: sparse clumps, thinning with distance -----------------------------------
+  const reach = 34;
+  const nearOpenEdge = openEdgeTest(tileMap, OPEN_EDGE_GAP);
+  for (let n = 0; n < 5200; n++) {
+    if (n % 400 === 399) yield;
+    const x = rng.range(-reach, W + reach);
+    const z = rng.range(-reach - 10, D + reach * 0.6);
+    const dx = Math.max(0, -x, x - W);
+    const dz = Math.max(0, -z, z - D);
+    const d = Math.hypot(dx, dz);
+    if (d < 0.6) continue;
+    if (southGap > 0 && z > D && z < D + southGap) continue;
+    if (d < OPEN_EDGE_GAP && nearOpenEdge?.(x, z)) continue;
+    const blob = fbm2(x * 0.08 + 31, z * 0.08 - 9, { seed: seed + 3, octaves: 3 });
+    const near = 1 - smoothstep(4, 30, d);
+    const p = clamp((blob - 0.48) * 2.2 + near * 0.35, 0, 1) * 0.42 * (1 - smoothstep(22, reach, d) * 0.85);
+    if (rng.next() > p) continue;
+    const r = rng.range(1.1, 1.7);
+    const y = heightAt(x, z);
+    const kind = kindOf(z < 0, rng.next());
+    const size = rng.range(0.85, 1.4);
+    // the mountains' slopes stay bare above their foot: rock spires only, no growth
+    if (z < -5 && y > heightAt(x, -1) + 3 && kind !== 'crag') continue;
+    if (!free(x, z, r)) continue;
+    take(x, z, r);
+    const stone = fbm2(x * 0.05, z * 0.05, { seed: seed + 6, octaves: 2 }) > 0.58 ? 'redrock' : 'sandstone';
+    outer.push(entry(kind, stone, x, y, z, size));
+  }
+  return { border, outer };
+}
+
+/**
+ * Build one entry of a forest scatter (`scatterForest`'s [kind, x, y, z, height]): a tree of that
+ * kind, or — `crag:<stone>`, the arid scatter's — a small rock spire of that stone. What the game's
+ * World and the editor's SceneryPreview make the border and the outer scenery from.
+ * @param {PropFactory} f
+ * @param {[string, number, number, number, number]} entry
+ * @returns {PropResult}
+ */
+export function sceneryProp(f, [kind, x, y, z, height]) {
+  if (kind.startsWith('crag:')) {
+    return f.crag(x, y, z, { kind: 'spire', stone: kind.slice(5), height, width: clamp(height * 0.42, 1, 2.2) });
+  }
+  return f.tree(x, y, z, { kind, height, fallenLeaves: false });
+}
+
 /**
  * Height function for the terrain around the map: continues the map's edge heights, adds
  * rolling undulation, raises the northern hills behind Windmill Hill and far mountain ridges.
+ * With `climate: 'arid'` (LevelLook.climateOf) the same continuation of the edges, then rocky
+ * foothills and a range of tall bare peaks (ridged noise) to the north and terraced mesas to the
+ * east, west and south (`aridRelief`). With `season` (LevelLook.seasonOf): 'summer' raises limestone
+ * headlands beyond the water at the map's north, east and west edges (a cove: the sea never runs
+ * out at an edge), 'winter' ridged foothills and sharper crests on the far range (no higher: the
+ * aurora shows above them in a lifted shot); the rest as temperate.
  * @param {TileMap} tileMap
+ * @param {{ climate?: 'arid'|null, season?: string|null }} [opts]
  * @returns {(x:number, z:number) => number}
  */
-export function makeOuterHeight(tileMap) {
+export function makeOuterHeight(tileMap, { climate = null, season = null } = {}) {
+  const arid = climate === 'arid';
+  const SL = season ? seasonKit()?.SEASON_LAND : null;
   const W = tileMap.width;
   const D = tileMap.depth;
   const edgeH = (px, pz) => {
@@ -393,6 +572,7 @@ export function makeOuterHeight(tileMap) {
     const roll = (fbm2(x * 0.05, z * 0.05, { seed: 91, octaves: 3 }) - 0.5) * 3.2;
     const k = smoothstep(0, 10, d);
     let h = e + roll * k;
+    if (arid) return Math.max(h + aridRelief(x, z, W, D), e - 0.6 * k);
     // north: hills climbing behind Windmill Hill + a far mountain range
     const north = smoothstep(2, -30, z);
     h += north * (smoothstep(0, 40, -z) * 7 + fbm2(x * 0.03, z * 0.04, { seed: 17, octaves: 4 }) * 9 * smoothstep(-6, -40, z));
@@ -401,9 +581,37 @@ export function makeOuterHeight(tileMap) {
     // east / west / south: gentle rise into distant wooded hills
     const side = smoothstep(18, 90, Math.max(-x, x - W, z - D));
     h += side * (4 + fbm2(x * 0.02, z * 0.02, { seed: 29, octaves: 3 }) * 14);
+    // the season's relief (the kit's: a cove's headlands, the winter peaks)
+    if (SL) h += SL.relief(season, tileMap, x, z, px, pz, d, north, far);
     // keep the ground near the map from dipping below the diorama base
     return Math.max(h, e - 0.6 * k);
   };
+}
+
+/** Ridged noise in [0, 1): sharp crests where fbm crosses its middle (bare mountain ridges). */
+const ridged = (x, z, seed, octaves = 4) => 1 - Math.abs(fbm2(x, z, { seed, octaves }) * 2 - 1);
+
+/**
+ * The arid relief added beyond the map's continued edges (`makeOuterHeight` with 'arid'): rocky
+ * foothills right behind the north edge, then a range of tall bare peaks; to the east, west and
+ * south mesas — plateaus stepping up in terraces with steep sides.
+ * @param {number} x @param {number} z @param {number} W @param {number} D map width and depth
+ * @returns {number}
+ */
+function aridRelief(x, z, W, D) {
+  let h = 0;
+  const north = smoothstep(2, -30, z);
+  // the foothills rise in terraces (rock bands every 3 units with steep risers)
+  const hills = (smoothstep(0, 36, -z) * 9 + ridged(x * 0.035, z * 0.045, 17) * 12 * smoothstep(-6, -40, z)) / 3;
+  const band = Math.floor(hills);
+  h += north * (band + smoothstep(0.6, 0.95, hills - band)) * 3;
+  const far = smoothstep(-46, -100, z);
+  h += far * (24 + ridged(x * 0.016, z * 0.022 + 4.1, 23, 5) * 62);
+  const side = smoothstep(16, 70, Math.max(-x, x - W, z - D));
+  const n = fbm2(x * 0.024, z * 0.024, { seed: 29, octaves: 3 }) * 4;
+  const step = Math.floor(n);
+  h += side * (3 + (step + smoothstep(0.72, 0.98, n - step)) * 6.5);
+  return h;
 }
 
 /**
@@ -460,9 +668,13 @@ function* vertexNormalSteps(g, trisPerStep, vertsPerStep) {
 
 /**
  * The fogged outer ground: a tensor-product heightfield (fine spacing near the map, coarse far
- * away — no T-junctions) with a rectangular hole where the TileMap is.
+ * away — no T-junctions) with a rectangular hole where the TileMap is. With `climate: 'arid'`
+ * (LevelLook.climateOf) it wears `arid_dirt` instead of the dark grass, tinted sun-bleached far off,
+ * red sandstone on the steep faces and pale grey on the high peaks; with a `season` its
+ * ground from the season kit (`SEASON_LAND.outer`: young grass, limestone, autumn grass, snow).
  * @param {{ textures: TextureLibrary, tileMap: TileMap,
- *           heightAt: (x:number, z:number) => number, extent?: number }} opts
+ *           heightAt: (x:number, z:number) => number, extent?: number, climate?: 'arid'|null,
+ *           season?: string|null }} opts
  * @returns {SolidMesh} one material
  */
 export function buildOuterGround(opts) {
@@ -478,10 +690,15 @@ export function buildOuterGround(opts) {
  * grid rows — the heights, the colours, the index and the normals alike — and returns the very
  * same mesh buildOuterGround returns.
  * @param {{ textures: TextureLibrary, tileMap: TileMap, heightAt: (x:number, z:number) => number,
- *           extent?: number, rowsPerStep?: number }} opts
+ *           extent?: number, rowsPerStep?: number, climate?: 'arid'|null, season?: string|null }} opts
  * @returns {Generator<undefined, SolidMesh>}
  */
-export function* outerGroundSteps({ textures, tileMap, heightAt, extent = 170, rowsPerStep = 12 }) {
+export function* outerGroundSteps({ textures, tileMap, heightAt, extent = 170, rowsPerStep = 12, climate = null, season = null }) {
+  const arid = climate === 'arid';
+  // (a season's ground: its texture, hill and rock tints, the shade near the map — the kit's
+  // SEASON_LAND.outer)
+  const SL = !arid && season ? seasonKit()?.SEASON_LAND : null;
+  const sg = SL && Object.hasOwn(SL.outer, season) ? SL.outer[season] : null;
   const W = tileMap.width;
   const D = tileMap.depth;
   const axis = (lo, hi) => {
@@ -509,11 +726,13 @@ export function* outerGroundSteps({ textures, tileMap, heightAt, extent = 170, r
     }
     if (j % rowsPerStep === rowsPerStep - 1) yield;
   }
-  const units = textures.meta('grass_dark').units;
+  const tex = sg ? sg[0] : arid ? 'arid_dirt' : 'grass_dark';
+  const units = textures.meta(tex).units;
   const cA = new THREE.Color();
   const grassTint = new THREE.Color(1, 1, 1);
-  const hillTint = new THREE.Color(0.78, 0.86, 0.72);
-  const rockTint = new THREE.Color(0.62, 0.6, 0.66);
+  const hillTint = sg ? new THREE.Color(...sg[1]) : arid ? new THREE.Color(1.04, 0.96, 0.88) : new THREE.Color(0.78, 0.86, 0.72);
+  const rockTint = sg ? new THREE.Color(...sg[2]) : arid ? new THREE.Color(1.02, 0.74, 0.6) : new THREE.Color(0.62, 0.6, 0.66);
+  const peakTint = new THREE.Color(0.92, 0.86, 0.84);
   for (let j = 0; j < nz; j++) {
     for (let i = 0; i < nx; i++) {
       const k = j * nx + i;
@@ -534,7 +753,8 @@ export function* outerGroundSteps({ textures, tileMap, heightAt, extent = 170, r
       const dz = Math.max(0, -z, z - D);
       const d = Math.hypot(dx, dz);
       cA.copy(grassTint).lerp(hillTint, smoothstep(20, 80, d)).lerp(rockTint, smoothstep(0.55, 1.2, slope));
-      const shade = lerp(0.62, 1.0, smoothstep(0, 14, d)) * (0.9 + 0.2 * fbm2(x * 0.11, z * 0.11, { seed: 4, octaves: 2 }));
+      if (arid) cA.lerp(peakTint, smoothstep(26, 60, y));
+      const shade = lerp(sg ? sg[3] : arid ? 0.8 : 0.62, 1.0, smoothstep(0, 14, d)) * (0.9 + 0.2 * fbm2(x * 0.11, z * 0.11, { seed: 4, octaves: 2 }));
       col[k * 3] = cA.r * shade; col[k * 3 + 1] = cA.g * shade; col[k * 3 + 2] = cA.b * shade;
     }
     if (j % rowsPerStep === rowsPerStep - 1) yield;
@@ -571,7 +791,7 @@ export function* outerGroundSteps({ textures, tileMap, heightAt, extent = 170, r
   yield;
   yield* vertexNormalSteps(g, rowsPerStep * (nx - 1) * 2, rowsPerStep * nx);
   g.computeBoundingSphere();
-  const mat = textures.material('grass_dark', { vertexColors: true, normalScale: 0.35 });
+  const mat = textures.material(tex, { vertexColors: true, normalScale: 0.35 });
   const mesh = new THREE.Mesh(g, mat);
   mesh.name = 'OuterGround';
   mesh.receiveShadow = true;

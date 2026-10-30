@@ -228,7 +228,7 @@ export function launcherHtml(list, { dev = false } = {}) {
       '<p class="lu-lead">Served by the dev server only — not part of a build.</p>',
       '<div class="lu-actions">',
       '<a class="lu-btn" href="sandbox/index.html">Module sandboxes</a>',
-      '<a class="lu-btn" href="docs/index.html">Documentation</a>',
+      '<a class="lu-btn" href="docs/INTRODUCTION.md">Documentation</a>',
       '</div></section>');
   }
 
@@ -250,6 +250,32 @@ export default function launcher() {
     name: 'luminati-launcher',
     configResolved(config) {
       publicDir = config.publicDir;
+    },
+    // (the dev launcher's Documentation link opens docs/INTRODUCTION.md: Vite sends Markdown as
+    // `text/markdown` without a charset, so a browser shows its UTF-8 as mojibake — the project's
+    // .md files are served here instead, as UTF-8 text; anything outside the root is left to Vite)
+    configureServer(server) {
+      const root = path.resolve(server.config.root);
+      const base = server.config.base;
+      server.middlewares.use(async (req, res, next) => {
+        const url = (req.url ?? '').split(/[?#]/)[0];
+        if (!url.endsWith('.md') || !url.startsWith(base)) return next();
+        let file;
+        try {
+          file = path.resolve(root, decodeURIComponent(url.slice(base.length)));
+        } catch {
+          return next();
+        }
+        if (!file.startsWith(root + path.sep)) return next();
+        let text;
+        try {
+          text = await fs.readFile(file);
+        } catch {
+          return next();
+        }
+        res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
+        res.end(text);
+      });
     },
     async transformIndexHtml(html, ctx) {
       if (!html.includes(PLACEHOLDER)) return html;

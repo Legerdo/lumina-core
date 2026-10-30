@@ -69,12 +69,11 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { execSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from './lib/levelgen.mjs';
 import {
   ROOT, i18nDir, loadWorkspace, readIndex, serializeTable, serializeIndex, tableFile, markupIssues, checkLanguage, readersOf, keylessUnits,
-  translationMemory, suggestionsFor, rewriteRefusal, sameEnglish, lf, clip, tableOrder, WORKLIST_FORMAT, WORKLIST_VERSION,
+  translationMemory, suggestionsFor, rewriteRefusal, sameEnglish, lf, clip, tableOrder, trackedCampaigns, WORKLIST_FORMAT, WORKLIST_VERSION,
   PO_TABLE_FIELD, PO_VERSION_FIELD,
 } from './lib/i18n.mjs';
 import { serializePo, parsePo } from './lib/po.mjs';
@@ -669,7 +668,7 @@ async function init() {
   /** @type {Map<string, string[]>} table → extends */
   const wanted = new Map([['common', []]]);
   for (const l of SHIPPED_LEVELS) wanted.set(`levels/${l.value}`, []);
-  for (const name of trackedCampaigns()) {
+  for (const name of trackedCampaigns(root, (only ?? []).filter((id) => id.startsWith('campaigns/')).map((id) => id.slice('campaigns/'.length)))) {
     const folder = path.join(root, 'public', 'campaigns', name);
     const ext = [];
     for (const f of fs.existsSync(path.join(folder, 'levels')) ? fs.readdirSync(path.join(folder, 'levels')).sort() : []) {
@@ -705,13 +704,3 @@ async function init() {
   return 0;
 }
 
-/** The campaigns in git (a user's untracked campaign gets no table unless asked: --table). */
-function trackedCampaigns() {
-  const all = fs.existsSync(path.join(root, 'public', 'campaigns')) ? fs.readdirSync(path.join(root, 'public', 'campaigns')).filter((n) => fs.existsSync(path.join(root, 'public', 'campaigns', n, 'campaign.json'))) : [];
-  let tracked = null;
-  try {
-    if (root === ROOT) tracked = new Set(execSync('git ls-files public/campaigns', { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }).toString().split('\n').map((l) => l.split('/')[2]).filter(Boolean));
-  } catch { /* no git: every campaign folder */ }
-  const picked = all.filter((n) => !tracked || tracked.has(n) || only?.includes(`campaigns/${n}`));
-  return picked.sort();
-}

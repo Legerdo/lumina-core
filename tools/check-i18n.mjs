@@ -7,7 +7,8 @@
  *     --lang     the languages to check (default: every language of public/i18n/index.json)
  *     --table    the tables to report (`common`, `levels/emberfall`, `campaigns/ferrymans-lantern` …)
  *     --strict   warnings fail the run too
- *     --complete anything untranslated fails the run too (the shipped languages are complete: I18N.md §4.1)
+ *     --complete anything untranslated fails the run too, and so does a shipped level or a campaign in
+ *               git that a language has no table for (the shipped languages are complete: I18N.md §4.1)
  *     --json     the whole report as JSON (nothing else on stdout)
  *     --verbose  every untranslated entry with where it is used (default: the first three per table),
  *                and the info lines
@@ -49,7 +50,7 @@ import path from 'node:path';
 import { parseArgs } from './lib/levelgen.mjs';
 import {
   loadWorkspace, checkLanguage, entryVolume, uiGlossary, tableFilesOf, sourceWarnings, keylessUnits, keylessWarnings, tableOrder, clip, RATIOS,
-  UI_TABLE_DIRS, UI_FEATURE_ROOT,
+  UI_TABLE_DIRS, UI_FEATURE_ROOT, shippedLevels, trackedCampaigns,
 } from './lib/i18n.mjs';
 import { isTableId } from '../src/engine/i18n/ContentText.js';
 
@@ -93,10 +94,17 @@ if (only && !ws.index.missing && !ws.index.broken) {
   const unknown = only.filter((id) => !allListed.has(id));
   if (unknown.length) { console.error(`--table: index.json lists no table ${unknown.join(', ')} (it lists ${[...allListed].sort(tableOrder).join(', ') || 'none'})`); process.exit(2); }
 }
+// (the tables every language should have: common, the shipped levels, the campaigns in git — one
+// with no table stays English and, being in no table, is counted nowhere else: --complete fails
+// on it)
+const wantedTables = ws.index.missing || ws.index.broken ? [] : ['common', ...(await shippedLevels(ws.root)).levels.map((l) => `levels/${l.value}`), ...trackedCampaigns(ws.root).map((n) => `campaigns/${n}`)];
+/** @type {string[]} */
+const missingTables = [];
 for (const lang of ws.langs) {
   const listed = ws.index.languages.get(lang);
   for (const id of tableFilesOf(lang, ws.dir)) if (!listed.has(id)) globalWarnings.push(`${lang}/${id}.json is not listed in index.json: the game never loads it`);
-  for (const id of allListed) if (!listed.has(id)) globalInfo.push(`${lang}: no table ${id} (it stays English)`);
+  for (const id of wantedTables) if (!listed.has(id) && (!only || only.includes(id))) missingTables.push(`${lang}: no table ${id}: a shipped file nobody translates (node tools/i18n-worklist.mjs --init creates it)`);
+  for (const id of allListed) if (!listed.has(id) && !wantedTables.includes(id)) globalInfo.push(`${lang}: no table ${id} (it stays English)`);
 }
 // the sources: loc() errors in the code, keys with two Englishes among a table's own sources …
 const common = ws.sources.get('common');
@@ -126,7 +134,7 @@ const chars = (t) => t.untranslated.units.reduce((n, u) => n + u.chars, 0) + t.u
 // --complete fails the run on them — the shipped languages are complete)
 const nUntr = reports.reduce((n, r) => n + shownTables(r).reduce((k, t) => k + t.untranslated.units.length + t.untranslated.terms.length, 0), 0);
 const complete = !!args.complete;
-const failed = nErr || (args.strict && nWarn) || (complete && nUntr);
+const failed = nErr || (args.strict && nWarn) || (complete && (nUntr || missingTables.length));
 const ms = Math.round(performance.now() - t0);
 const volRows = [...vol].filter(([id]) => (id === 'common' || allListed.has(id)) && (!only || only.includes(id))).sort((a, b) => tableOrder(a[0], b[0]));
 
@@ -144,8 +152,8 @@ if (json) {
     volume: Object.fromEntries(volRows.map(([id, v]) => [id, { ...v, ja: Math.round(v.chars * RATIOS.ja), zh: Math.round(v.chars * RATIOS.zh) }])),
     noKey: Object.fromEntries(keyless.map((x) => [x.id, x.units.map((e) => ({ text: e.text, kind: e.kind, where: e.where }))])),
     ui: { modules: ui.modules, notes: ui.notes, missing: ui.missing },
-    errors: globalErrors, warnings: globalWarnings, info: globalInfo,
-    summary: { errors: nErr, warnings: nWarn, untranslated: nUntr, ms },
+    errors: globalErrors, warnings: globalWarnings, info: globalInfo, missingTables,
+    summary: { errors: nErr, warnings: nWarn, untranslated: nUntr, missingTables: missingTables.length, ms },
   };
   console.log(JSON.stringify(out, null, 2));
   process.exit(failed ? 1 : 0);
@@ -207,7 +215,9 @@ if (!quiet) {
   if (ui.missing.length) console.log(`  · not written yet (their names are not compared): ${ui.missing.join(', ')}`);
   for (const m of globalInfo) console.log(`· ${m}`);
 }
+for (const m of missingTables) console.log(`${complete ? '✗' : '·'} ${m}`);
 for (const m of globalWarnings) console.log(`! ${m}`);
 for (const m of globalErrors) console.log(`✗ ${m}`);
-console.log(`summary: ${nErr} error(s), ${nWarn} warning(s)${nUntr || complete ? `, ${nUntr} untranslated${complete && nUntr ? ' (--complete: not complete)' : ''}` : ''}`);
+const incomplete = complete && (nUntr || missingTables.length);
+console.log(`summary: ${nErr} error(s), ${nWarn} warning(s)${nUntr || complete ? `, ${nUntr} untranslated` : ''}${missingTables.length ? `, ${missingTables.length} table(s) missing` : ''}${incomplete ? ' (--complete: not complete)' : ''}`);
 process.exit(failed ? 1 : 0);

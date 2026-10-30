@@ -9,7 +9,7 @@ import { ownValue } from '../utils/own.js';
  * tile colours from TILE_TYPES (custom legend chars by their top texture / water flag), relief
  * shading by height (lit from the north-west, darker cliff faces on the south / east drops),
  * water with light shores, the blocked forest as tree crowns, then the level's objects: house
- * and windmill footprints in their roof colours, bridges, fences, trees, wells, market stalls,
+ * and windmill footprints in their roof colours, bridges, fences, trees, crags, wells, market stalls,
  * campfires, and on combat levels the treasure chests (gold squares) and waystones (cyan
  * diamonds). A faint warm wash and paper grain tie it to the gold-and-parchment UI.
  *
@@ -22,10 +22,40 @@ import { ownValue } from '../utils/own.js';
  * live story prop of another type coming or going leaves the painted map as it is (World.applyStory
  * → `mapChanged`).
  */
-export const LEVEL_MAP_TYPES = new Set(['fence', 'bridge', 'tree', 'rock', 'haystack', 'house', 'windmill', 'marketStall', 'well', 'campfire', 'chest', 'waystone']);
+export const LEVEL_MAP_TYPES = new Set(['fence', 'bridge', 'tree', 'rock', 'haystack', 'house', 'windmill', 'marketStall', 'well', 'campfire', 'chest', 'waystone', 'crag', 'belfry', 'ship']);
 
-const ROOF_COLORS = { roof_red: '#a4493b', roof_blue: '#4a638c', roof_thatch: '#b89452', roof_slate: '#5b606f' };
-const TOP_COLORS = Object.fromEntries(TILE_TYPES.filter((t) => t.def.top && !t.def.water).map((t) => [t.def.top, t.color]));
+const ROOF_COLORS = {
+  roof_red: '#a4493b', roof_blue: '#4a638c', roof_thatch: '#b89452', roof_slate: '#5b606f',
+  // Vanquish the Evil Dragon (docs/contracts/DRAGON_CAMPAIGN.md §5.3)
+  roof_terracotta: '#b65a32', roof_charred: '#3a302a',
+};
+/** Crown colours by tree kind (an unknown kind: the oak's). */
+const TREE_COLORS = {
+  oak: '#3e7536', autumn: '#b5652e', pine: '#2d5a36', birch: '#6f9a48',
+  juniper: '#4a6a3a', deadwood: '#8a7656', palm: '#5c8c3a', cypress: '#2a4a2e',
+  // The Bells of Evermere (EVERMERE_CAMPAIGN.md §5.3)
+  blossom: '#e6c4d4', maple: '#b8402a', goldbirch: '#d0a040', snowpine: '#4a6a5e', bare: '#7a6a58',
+};
+/** A crag's colour by its stone. */
+const STONE_COLORS = { sandstone: '#c49a62', redrock: '#a8553a', basalt: '#3c3a42', ice: '#8fd6ea' };
+/**
+ * Flat colours of the arid tops (DRAGON_CAMPAIGN.md §6.2: textures a level's legend names, no
+ * TILE_TYPES of their own).
+ */
+const ARID_TOP_COLORS = {
+  arid_dirt: '#b8894f', cracked_earth: '#a8754a', dry_grass: '#bea052', red_sand: '#c46a36', sandstone: '#c8a46c',
+  scree: '#8e7c66', flagstone: '#b49c74', scorched: '#3e342a', basalt: '#34343e', ash: '#6e6a66',
+};
+const TOP_COLORS = { ...Object.fromEntries(TILE_TYPES.filter((t) => t.def.top && !t.def.water).map((t) => [t.def.top, t.color])), ...ARID_TOP_COLORS };
+
+/**
+ * Add flat colours of a lazily registered texture set's tops (the season kit's: props/
+ * SeasonTrees.js — EVERMERE_CAMPAIGN.md §6.2). Additive.
+ * @param {Record<string, string>} colors top texture → CSS colour
+ */
+export function registerTopColors(colors) {
+  Object.assign(TOP_COLORS, colors);
+}
 const WATER = '#3b7fa6';
 const CLIFF = [74, 60, 50];
 const PAPER = [236, 222, 184];
@@ -207,13 +237,13 @@ export function renderLevelMap(level, opts = {}) {
   for (const o of objs) {
     if (!Number.isFinite(o.x) || !Number.isFinite(o.z)) continue;
     if (o.type === 'tree') {
-      const tk = o.opts?.kind;
-      const c = tk === 'autumn' ? '#b5652e' : tk === 'pine' ? '#2d5a36' : tk === 'birch' ? '#6f9a48' : '#3e7536';
+      const c = ownValue(TREE_COLORS, o.opts?.kind) ?? TREE_COLORS.oak;
       dot(o.x + 0.12, o.z + 0.18, 0.72, 'rgba(16, 24, 12, 0.35)');
       dot(o.x, o.z, 0.7, c, 'rgba(20, 30, 16, 0.7)');
       dot(o.x - 0.2, o.z - 0.22, 0.26, 'rgba(255, 255, 210, 0.22)');
     } else if (o.type === 'rock') dot(o.x, o.z, 0.35 * num(o.opts?.size, 1), '#8a8580', 'rgba(30, 28, 30, 0.6)');
     else if (o.type === 'haystack') dot(o.x, o.z, 0.55, '#d3b25c', 'rgba(60, 44, 16, 0.6)');
+    else if (o.type === 'crag') dot(o.x, o.z, Math.max(0.6, num(o.opts?.width, 2.5) * 0.45), ownValue(STONE_COLORS, o.opts?.stone) ?? STONE_COLORS.sandstone, 'rgba(30, 20, 14, 0.8)');
   }
   for (const o of objs) {
     if (!Number.isFinite(o.x) || !Number.isFinite(o.z)) continue;
@@ -232,6 +262,13 @@ export function renderLevelMap(level, opts = {}) {
         break;
       case 'marketStall':
         rect(o, num(o.opts?.width, 3), 1.4, '#c8574a', 'rgba(40, 20, 14, 0.85)');
+        break;
+      // The Bells of Evermere: a belfry's square tower, a ship's hull
+      case 'belfry':
+        rect(o, 2.2, 2.2, ROOF_COLORS.roof_slate, 'rgba(20, 18, 24, 0.9)');
+        break;
+      case 'ship':
+        rect(o, 2.4, 6.5, '#8a6440', 'rgba(30, 18, 12, 0.9)');
         break;
       case 'well':
         dot(o.x, o.z, 0.75, '#9a948c', 'rgba(30, 26, 26, 0.85)');

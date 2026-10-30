@@ -4,6 +4,8 @@ import { clamp, smoothstep, RNG, hash2, hashString, bayer4 } from '../utils/math
 import { PixelCanvas, parseColor, mixColor, shadeColor, makePixelTexture, normalMapFromHeight } from './PixelCanvas.js';
 import { PALETTE } from './Palette.js';
 import { isOwnKey, showValue } from '../utils/own.js';
+// (the texture sets of Vanquish the Evil Dragon's packages — ./textures/arid.js, buildings.js — are
+// merged into DEFS at run time by the set-piece kit: `registerTextureSet`, src/engine/world/SetPieceKit.js)
 
 /**
  * Textures.js — Luminati's procedural world texture library (2.5D pixel art, inspired by Square Enix's HD-2D games).
@@ -2746,8 +2748,60 @@ function genBurlap(s, ctx) {
  * @property {boolean} [alpha]
  * @property {boolean} [wrap]  seamless painting (defaults to !alpha)
  */
+/**
+ * A painter re-coloured onto a ramp by luminance: `gen` paints as it does (its height field, hence
+ * its normals, stays), then every opaque pixel takes the ramp tone of its luminance band (the 2nd to
+ * 98th percentile of the texture spread over the ramp, dark → light). The foundation's stub
+ * textures of ./textures/*.js are made this way.
+ * @param {(s: Surf, ctx: any) => any} gen a painter (`TexDef.gen`)
+ * @param {string[]} hexes the ramp, dark → light
+ * @returns {(s: Surf, ctx: any) => any}
+ */
+function gradientMap(gen, hexes) {
+  const ramp = hexes.map(parseColor);
+  return (s, ctx) => {
+    const res = gen(s, ctx);
+    const lum = new Float32Array(s.w * s.h).fill(-1);
+    const seen = [];
+    s.each((x, y, i) => {
+      const c = s.get(x, y);
+      if (!c[3]) return;
+      lum[i] = 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
+      seen.push(lum[i]);
+    });
+    if (!seen.length) return res;
+    seen.sort((a, b) => a - b);
+    const lo = seen[Math.floor((seen.length - 1) * 0.02)];
+    const hi = seen[Math.ceil((seen.length - 1) * 0.98)];
+    const span = Math.max(1, hi - lo);
+    s.each((x, y, i) => {
+      if (lum[i] < 0) return;
+      const k = clamp(Math.round(((lum[i] - lo) / span) * (ramp.length - 1)), 0, ramp.length - 1);
+      const c = ramp[k];
+      s.set(x, y, [c[0], c[1], c[2], s.A(x, y)]);
+    });
+    return res;
+  };
+}
+
+/**
+ * What a texture set module (./textures/*.js) builds its definitions with: the painters of this file
+ * (each `gen(surf, ctx, …)`), the shared painting helpers and colour tools, and `gradientMap`.
+ * Modules import nothing of this file at run time (no cycle): `@import { TextureKit, TexDef } from
+ * '../Textures.js'` for the types.
+ */
+const TEXTURE_KIT = Object.freeze({
+  PALETTE, parseColor, mixColor, shadeColor, extRamp, blendRamp, clamp, smoothstep, RNG, hash2, bayer4,
+  field, stepOf, gradientMap,
+  genGrass, genDirt, genSand, genCobblestone, genStoneTiles, genMossStone, genCliff, genGrassSide, genDirtSide, genCrag,
+  genPlaster, genBrick, genStoneBrick, genClayRoof, genRoofSlate,
+  // (the season set's canopies and barks: ./textures/seasons.js)
+  genFoliage, genBark,
+});
+/** @typedef {typeof TEXTURE_KIT} TextureKit */
+
 /** @type {Record<string, TexDef>} */
-const DEFS = {
+const BASE_DEFS = {
   // terrain tops (4×4 units so large fields don't repeat visibly)
   grass: { px: [64, 64], gen: (s, c) => genGrass(s, c), normalScale: 0.45 },
   grass_dark: { px: [64, 64], gen: (s, c) => genGrass(s, c, { ramp: GRASS_DARK_RAMP, warm: 0.2, density: 0.85 }), normalScale: 0.45 },
@@ -2821,12 +2875,48 @@ const DEFS = {
 };
 
 /**
+ * Every texture definition: the library's own, then the packages' sets merged at run time by
+ * `registerTextureSet` (arid: ./textures/arid.js; siege: ./textures/buildings.js — the set-piece
+ * kit's, src/engine/world/SetPieceKit.js) — on demand, none in TEXTURE_NAMES.
+ * @type {Record<string, TexDef>}
+ */
+const DEFS = { ...BASE_DEFS };
+/** The set factories `registerTextureSet` merged already. */
+const REGISTERED_SETS = new Set();
+
+/**
+ * Merge a package's texture set into the library's definitions (additive; once per factory — again
+ * is harmless): `make(TEXTURE_KIT)` → `{ [name]: TexDef }` (./textures/*.js `aridTextures`,
+ * `buildingTextures`). Called by the set-piece kit when it loads (src/engine/world/SetPieceKit.js),
+ * before anything asks for one of its names: until then a name of the set is unknown (`has` false,
+ * `get` the fallback with a warning). A name already defined throws; with `names`, so does a set
+ * that does not define exactly those names (the static lists the levels are scanned for:
+ * ./textures/names.js).
+ * @param {(kit: TextureKit) => Record<string, TexDef>} make
+ * @param {readonly string[]} [names]
+ */
+export function registerTextureSet(make, names) {
+  if (REGISTERED_SETS.has(make)) return;
+  const set = make(TEXTURE_KIT);
+  const keys = Object.keys(set);
+  if (names && (keys.length !== names.length || keys.some((k) => !names.includes(k)))) {
+    throw new Error(`Textures: the texture set defines [${keys.join(', ')}], its name list [${names.join(', ')}]`);
+  }
+  for (const name of keys) if (Object.hasOwn(DEFS, name)) throw new Error(`Textures: the texture "${name}" is defined twice`);
+  for (const name of keys) DEFS[name] = set[name];
+  REGISTERED_SETS.add(make);
+}
+
+/**
  * All texture names provided by the library (exactly the contract list; `preload()` paints these).
  * On-demand extras outside the list — painted only when something asks for them by name, so a level
  * that does not use them paints nothing new: `crag` (a fractured rock face; Cinderwatch Pass's ridge)
  * and the furniture set (props/Furniture.js): `furniture_wood`, `books`, `pantry`, `linen`,
  * `quilt_red|blue|green|ochre|plum`, `rug_red|blue|green`, `rug_border`, `embers` (emissive),
- * `window_inside` (emissive), `light_beam` (emissive only), `burlap`.
+ * `window_inside` (emissive), `light_beam` (emissive only), `burlap`; and, once the set-piece kit
+ * registered them (`registerTextureSet`), the sets of Vanquish the Evil Dragon (./textures/arid.js:
+ * the arid tops and sides; ./textures/buildings.js: adobe, sandstone_brick, whitewash, charred_wall,
+ * roof_terracotta, roof_charred).
  */
 export const TEXTURE_NAMES = [
   'grass', 'grass_dark', 'grass_flowers', 'dirt', 'dirt_path', 'cobblestone', 'stone_tiles', 'sand', 'farmland',

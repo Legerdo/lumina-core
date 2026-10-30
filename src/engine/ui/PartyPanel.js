@@ -46,8 +46,8 @@ import './party.css';
  *   - `left` / `right`: on a preset row the focus moves between the cards (all of them, in order);
  *     on a field row the value changes (wrapping) — at once: `onRule(id, rule)`.
  *   - `confirm`: picks the focused preset card (its rule, at once), or on a field row the next value.
- *   - `camLeft` / `camRight` (Q / E, LB / RB): the previous / next member (wrapping).
- *   - `cancel` (Esc, pad B): closes — `update` returns true.
+ *   - `camLeft` / `camRight` (Q / E): the previous / next member (wrapping).
+ *   - `cancel` (Esc): closes — `update` returns true.
  * Mouse: a click on a member's slot shows it, on a card picks it, on ◀ / ▶ changes the value, on a
  * row focuses it; a click outside the window closes (reported by the next `update`). The overlay
  * has `data-input-ignore` (the wheel does not zoom the camera). `close()` — by the panel or the
@@ -787,7 +787,12 @@ export class PartyPanel {
       if (m.cls) {
         const ic = iconOf(CLASS_ICONS, m.clsId);
         if (ic) put(cls, icon(ic), NX - 1, CY + 25, 1, 'lu-party__class-icon');
-        txt(cls, m.cls, ic ? NX + 18 : NX, CY + 33 - capMid('small'), { font: 'small', track: 1, color: k.g4, drop: true, cls: `lu-party__class-t${caps()}` });
+        // (a long class name — GREATSHIELD — loses its tracking, then shrinks to the column)
+        const cx = ic ? NX + 18 : NX;
+        const cw = G.RX - 8 - cx;
+        // (tracked only while it stays clear of the presets' focus marker at RX − 14)
+        const tr = measure(UP(m.cls), 'small', 1) <= cw - 8 ? 1 : 0;
+        txt(cls, fit(UP(m.cls), 'small', cw, tr), cx, CY + 33 - capMid('small'), { font: 'small', track: tr, color: k.g4, drop: true, cls: `lu-party__class-t${caps()}` });
       }
       const rw = [m.role, m.weapon].filter(Boolean).join(sep());
       if (rw) txt(me, fit(rw, 'line', G.RX - 8 - NX), NX, CY + 50 - capMid('line'), { font: 'line', color: k.tx2, drop: true, cls: 'lu-party__role' });

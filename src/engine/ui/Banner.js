@@ -108,11 +108,25 @@ export class Banner {
     return new Promise((resolve) => { this._resolve = resolve; });
   }
 
-  /** Start the fade-out now (no-op when hidden). */
-  hide() {
-    if (!this._visible || this.element.classList.contains('is-out')) return;
-    clearTimeout(this._t1);
+  /**
+   * Start the fade-out now (no-op when hidden); `immediate`: gone at once, a fade-out under way
+   * included (a story's `cutscene` takes a just-raised area banner off its first shot).
+   * @param {boolean} [immediate]
+   */
+  hide(immediate = false) {
     const el = this.element;
+    if (immediate) {
+      if (!this._visible) return;
+      clearTimeout(this._t1);
+      clearTimeout(this._t2);
+      el.classList.remove('is-in', 'is-out');
+      this._visible = false;
+      this._announce();
+      this._settle();
+      return;
+    }
+    if (!this._visible || el.classList.contains('is-out')) return;
+    clearTimeout(this._t1);
     el.classList.remove('is-in');
     el.classList.add('is-out');
     this._t2 = setTimeout(() => {

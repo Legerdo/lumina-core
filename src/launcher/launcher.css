@@ -34,7 +34,13 @@ code { font: 13px/1.4 ui-monospace, Consolas, monospace; color: #b9a67a; }
 a { color: var(--gold-hi); }
 
 /* ---- header ---- */
-.lu-head { text-align: center; margin-bottom: 48px; }
+.lu-head { position: relative; text-align: center; margin-bottom: 48px; }
+.lu-discord {
+  position: absolute; top: -32px; right: 0; display: inline-flex; padding: 8px;
+  color: var(--gold); border: 1px solid var(--line); background: rgba(201, 164, 92, 0.04);
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+.lu-discord:hover, .lu-discord:focus-visible { color: #fff3d2; border-color: var(--gold-hi); background: rgba(201, 164, 92, 0.18); outline: none; }
 .lu-ember {
   width: 10px; height: 10px; margin: 0 auto 18px; transform: rotate(45deg);
   background: var(--ember); box-shadow: 0 0 12px 3px rgba(245, 154, 46, 0.5);

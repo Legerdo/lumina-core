@@ -9,7 +9,7 @@ import { LevelPreparation } from './LevelPreparation.js';
 import { storyReader, journeySeed } from '../story/StoryState.js';
 import { renderLevelMap } from '../../engine/level/LevelMap.js';
 import { TIME_SPEED } from '../config.js';
-import { isInterior } from '../LevelLook.js';
+import { isInterior, soundtrackOf } from '../LevelLook.js';
 import { t, registerStrings } from '../../engine/i18n/I18n.js';
 import { loc, term } from '../../engine/i18n/ContentText.js';
 import { textKeyOf, pageKeyOf, textPages } from '../../engine/i18n/ContentKeys.js';
@@ -17,7 +17,7 @@ import campaignStrings from './strings.js';
 
 /**
  * @import { Level, LevelEnvironment, LevelObject, LevelObjectOf, LevelSpawn } from '../../engine/level/types.js'
- * @import { Campaign } from './CampaignFormat.js'
+ * @import { Campaign, CampaignChapter } from './CampaignFormat.js'
  * @import { Story } from './StoryFormat.js'
  * @import { CampaignLevels } from './CampaignStorage.js'
  * @import { Game } from '../Game.js'
@@ -60,6 +60,14 @@ const ARRIVE_CLEAR = 0.9;
 /** Fader times (seconds): out before the switch, in after it. */
 const FADE_OUT = 0.35;
 const FADE_IN = 0.5;
+/**
+ * Seconds of play — no story run, no travel, the fader clear — before a chapter begun in a
+ * cutscene is announced (`_showChapterBanner`): a run's closing fade in (0.4 s) is over, and an
+ * area banner the end of the run brings (Game `_updateRegion`, every 0.3 s) is up first.
+ */
+const CHAPTER_BANNER_IDLE = 0.5;
+/** And not within this long (ms) of a story title card: no banner right after a card (a toll's card and the next chapter). */
+const CHAPTER_AFTER_CARD_MS = 20000;
 
 /** The world map's ground between a campaign's placed levels. */
 const MAP_GROUND = '#141a26';
@@ -133,6 +141,13 @@ export class CampaignRuntime {
     this._preloadT = 0;
     /** No save is written before the game has started (`onStart`): a boot hidden mid-way saves nothing. */
     this._started = false;
+    /**
+     * A chapter begun whose banner waits until the player has the screen (`_showChapterBanner`), or null.
+     * @type {CampaignChapter|null}
+     */
+    this._chapterBanner = null;
+    /** Seconds of play free of the story, travels and the fader so far (0 while not). */
+    this._freeT = 0;
     /** While a story run goes on: the save as it was when the run began (`holdSaves`). @type {Record<string, any>|null} */
     this._held = null;
     /** The save failed once (a toast told the player; it is not repeated every save). */
@@ -293,6 +308,13 @@ export class CampaignRuntime {
       snap.set(o, on);
       key += on ? '1' : '0';
     }
+    // (a level with a frost or states: whether it is frozen and which states hold — a world built
+    // ahead is built frozen or thawed, EVERMERE_CAMPAIGN.md §6.1)
+    const env = /** @type {Partial<LevelEnvironment>} */ (level.environment);
+    if (env?.frost || env?.states) {
+      key += env.frost?.until && holds(env.frost.until) ? '|t' : '|f';
+      for (const s of Array.isArray(env.states) ? env.states : []) key += s?.when && holds(s.when) ? '1' : '0';
+    }
     return { key, present: (o) => snap.get(o) ?? storyAllows(o, holds) };
   }
 
@@ -340,6 +362,7 @@ export class CampaignRuntime {
         kind: 'exit',
         prompt: new THREE.Vector3(cx, y + 1.7, cz),
         lookSpan: null,
+        area: { minX: o.minX, maxX: o.maxX, minZ: o.minZ, maxZ: o.maxZ },
         text: { speaker: '', lines: [] },
         object: o,
         disabled: !this._present(o),
@@ -357,14 +380,21 @@ export class CampaignRuntime {
 
   /**
    * Per frame while playing (Game.update): walk exits, preloading, a slice of the level built
-   * ahead (`_prepareAhead`).
+   * ahead (`_prepareAhead`), the banner of a chapter begun in a cutscene (`_showChapterBanner`).
    * @param {number} dt
    * @param {{ blocked?: boolean }} [opts] blocked: a dialog, the map, photo mode or a combat lock
    */
   update(dt, { blocked = false } = {}) {
     const g = this.game;
-    if (!g || this._traveling || g.mode !== 'play') return;
+    if (!g || this._traveling || g.mode !== 'play') {
+      this._freeT = 0;
+      return;
+    }
     if (this._started) this.state.playTime += dt;
+    // (the banner of a chapter begun in a cutscene: once the player has the screen again)
+    const r = this.runner;
+    this._freeT = r?.run || r?.queue.length || g.busy || blocked || g.ui.fader.opacity > 0 ? 0 : this._freeT + dt;
+    if (this._chapterBanner) this._showChapterBanner();
     const p = g.player.position;
     let inside = null;
     for (const o of this._exits) if (inExit(o, p.x, p.z) && this._present(o)) { inside = o; break; }
@@ -437,6 +467,7 @@ export class CampaignRuntime {
       if (prep) {
         prep.dispose();
         this._prep = null;
+        this._releaseNextMusic();
       }
       return;
     }
@@ -449,7 +480,10 @@ export class CampaignRuntime {
       prep.dispose();
       this._prep = null;
     }
-    if (!to || !this.prepareAhead || !this.game?.prepareWorld) return;
+    if (!to || !this.prepareAhead || !this.game?.prepareWorld) {
+      if (prep) this._releaseNextMusic();
+      return;
+    }
     this._prep = new LevelPreparation({
       to,
       fileId,
@@ -460,13 +494,16 @@ export class CampaignRuntime {
           return { level: this.storyLevel(raw, to), presence: key, present };
         },
         world: (level, present) => this.game.prepareWorld(level, present),
+        // (its music too, kept as the next level's until another is prepared or none is)
+        music: (level) => this.game.primeLevelMusic?.(level, 'next'),
       },
     });
   }
 
   /**
    * The level built ahead for file `fileId` as level `to`, taken out of `_prep` for a travel (null
-   * when there is none; a preparation of anything else is dropped).
+   * when there is none; a preparation of anything else is dropped, and the music kept for it — one
+   * taken keeps it until the travel is over: `travel`).
    * @param {string} fileId
    * @param {string} to
    */
@@ -476,7 +513,13 @@ export class CampaignRuntime {
     if (!prep) return null;
     if (prep.fileId === fileId && prep.to === to) return prep;
     prep.dispose();
+    this._releaseNextMusic();
     return null;
+  }
+
+  /** No level is built ahead any more: the music kept for it is released (AudioSystem `retainMusic`). */
+  _releaseNextMusic() {
+    this.game?.audio?.retainMusic('next', []);
   }
 
   /** Is a travel going on? */
@@ -661,6 +704,9 @@ export class CampaignRuntime {
       aside = null;
     }
     let prep = this._takePrep(fileId, to);
+    // (the music kept for the level built ahead is released once this travel is over — used, the
+    // level arrived at keeps it as its own: Game._buildLevel; not used, nobody wants it)
+    const tookPrep = !!prep;
     if (aside && prep) {
       prep.dispose();
       prep = null;
@@ -675,7 +721,10 @@ export class CampaignRuntime {
     g.toggleJournal?.(false);
     g.ui.prompt.hide();
     try {
-      await g.ui.fader.fadeOut(FADE_OUT);
+      // (a screen covered already — a story's `fade out … white` — stays in its colour through the
+      // travel, into the next level's fade in)
+      const fader = g.ui.fader;
+      await fader.fadeOut(FADE_OUT, fader.opacity >= 1 ? fader.color : undefined);
       let loaded;
       /** @type {LevelPreparation|null} */
       let prepared = null;
@@ -765,15 +814,20 @@ export class CampaignRuntime {
       this.save({ milestone: true });
       this.stats.travels++;
       this.stats.lastMs = Math.round(performance.now() - t0);
-      await g.ui.fader.fadeIn(FADE_IN);
-      // (the name a term, the subtitle by the key the level holds — I18N.md §4.2, §4.8)
-      if (banner) g.ui.banner.show(term(level.name), loc(textKeyOf(level, 'subtitle'), level.subtitle), { duration: 3.2 });
-      // the story: the new level's `arrive` events
+      // the story: the new level's `arrive` events — an arrival cutscene that opens with a `fade in`
+      // (StoryRunner.openingRun) keeps the screen covered and shows no banner: its script reveals it
       g.story?.onArrive();
+      if (g.story?.openingRun()) g.rig.snap();
+      else {
+        await g.ui.fader.fadeIn(FADE_IN);
+        // (the name a term, the subtitle by the key the level holds — I18N.md §4.2, §4.8)
+        if (banner) g.ui.banner.show(term(level.name), loc(textKeyOf(level, 'subtitle'), level.subtitle), { duration: 3.2 });
+      }
       return true;
     } finally {
       // (taken for this travel but not attached — something threw before the swap: released)
       if (aside && !handed) this._release(aside);
+      if (tookPrep) this._releaseNextMusic();
       g.busy = wasBusy;
       this._traveling = false;
     }
@@ -841,11 +895,18 @@ export class CampaignRuntime {
     const cleared = [...kept, ...g.combat.defeatedGroups()];
     if (cleared.length) this.state.cleared[this.levelId] = cleared;
     else delete this.state.cleared[this.levelId];
+    // the foes fallen in groups not yet defeated, on a level where nothing respawns (the same rule
+    // for the uids of groups this file does not have; COMBAT.md §29 V18)
+    const keptFallen = (this.state.fallen[this.levelId] ?? []).filter((uid) => !here.has(uid.slice(0, uid.lastIndexOf('#'))));
+    const fallen = [...keptFallen, ...g.combat.fallenFoes()];
+    if (fallen.length) this.state.fallen[this.levelId] = fallen;
+    else delete this.state.fallen[this.levelId];
   }
 
   /**
-   * After entering a level: its clock, weather and music, the player's combat progress and the
-   * chests opened before. A level with its own fixed hour (`environment.clock: false`: an interior,
+   * After entering a level: its clock, weather and music (its `soundtrack`'s track for exploring,
+   * else `emberfall`), the player's combat progress and the chests opened before. A level with its
+   * own fixed hour (`environment.clock: false`: an interior,
    * a set piece) shows that hour and its own weather while the campaign's clock and weather pause;
    * the next level with a running clock goes on from where the player left them. An outdoor level
    * keeps the campaign's weather unless it sets one of its own. A room (`environment.interior`)
@@ -877,8 +938,13 @@ export class CampaignRuntime {
       this._outsideWeather = null;
       g.weather.setWeather(weather, { instant: true });
     }
+    // the level's frost and states as the story stands (src/game/thaw/LevelStates.js: `envNow`)
+    g.applyLevelStates(level);
+    // (the level's own track for exploring — `environment.soundtrack.explore`, else `emberfall` —
+    // as its states have it now: `envNow`, EVERMERE_CAMPAIGN.md §7.4)
+    const track = soundtrackOf(g.envNow, 'explore');
     if (env.music === false) g.audio.stopMusic();
-    else if (g.musicWanted && g.audio.ready && (!g.audio.musicPlaying || g.audio.musicTrack !== 'emberfall')) g.audio.startMusic({ track: 'emberfall', fade: 2 });
+    else if (g.musicWanted && g.audio.ready && (!g.audio.musicPlaying || g.audio.musicTrack !== track)) g.audio.startMusic({ track, fade: 2 });
     this._restoreCombat();
   }
 
@@ -895,7 +961,26 @@ export class CampaignRuntime {
     const opened = this.state.opened[this.levelId];
     if (opened?.length) c.markChestsOpened(opened);
     const cleared = this.state.cleared[this.levelId];
-    if (cleared?.length) c.markGroupsCleared(cleared);
+    if (cleared?.length) c.markGroupsCleared(cleared, { released: this._replayedGroups() });
+    // (and on a level where nothing respawns, the single foes fallen before: rv-play #8)
+    const fallen = this.state.fallen[this.levelId];
+    if (fallen?.length) c.markFoesFallen(fallen);
+  }
+
+  /**
+   * The enemy groups whose `cleared` event run a save kept (`story.pending`, a Continue replays it):
+   * a released boss of one comes back as its released body for the scene (COMBAT.md §30 E7, EV-52).
+   * @returns {Set<string>}
+   */
+  _replayedGroups() {
+    const out = new Set();
+    const pending = this.state.story.pending ?? [];
+    if (!pending.length) return out;
+    for (const o of this.game.level.objects) {
+      if (o.type !== 'event' || o.on !== 'cleared' || typeof o.group !== 'string') continue;
+      if (pending.some((k) => k.startsWith('event:') && k.endsWith(`.${o.id}`))) out.add(o.group.trim());
+    }
+    return out;
   }
 
   /**
@@ -921,32 +1006,57 @@ export class CampaignRuntime {
     }
     this._restoreCombat();
     this.state.chapter = this.chapterId();
+    this._chapterBanner = null;
     this._started = true;
     // (the saved hour is the game setting the clock, not time passing)
     this.runner?.resyncClock();
   }
 
   /**
-   * The story changed (StoryRunner, once per frame after a change): a chapter it begins is
-   * announced with a banner (its level variants are played from the next travel on); Space exits'
-   * prompts follow their `when` / `unless`.
+   * The story changed (StoryRunner, once per frame after a change): a chapter it begins is in
+   * force at once (its level variants are played from the next travel on) and announced with a
+   * banner once the player has the screen (`_showChapterBanner`: at once in play, after the
+   * cutscene that began it); Space exits' prompts follow their `when` / `unless`.
    * @param {{ save?: boolean }} [opts] save: write the save (not while a run goes on)
    */
   onStoryChange({ save = true } = {}) {
     const ch = activeChapter(this.campaign, this.holds);
     const id = ch?.id ?? '';
     if (id !== this.state.chapter) {
+      // (the chapter is in force at once — conditions, the save; its banner waits for play)
       this.state.chapter = id;
-      if (ch && (ch.title || ch.subtitle) && this._started) {
-        // (each text by the key the chapter holds for it — a chapter without a title shows its
-        // subtitle as the banner's title, keyed as the subtitle it is)
-        const key = (/** @type {'title'|'subtitle'} */ part) => textKeyOf(ch, part);
-        const head = ch.title ? loc(key('title'), ch.title) : loc(key('subtitle'), ch.subtitle);
-        this.game?.ui.banner.show(head, ch.title ? loc(key('subtitle'), ch.subtitle) : '', { duration: 3.6 });
-      }
+      this._chapterBanner = ch && (ch.title || ch.subtitle) && this._started ? ch : null;
+      this._showChapterBanner();
     }
     for (const [o, it] of this._exitPrompts) it.disabled = !this._present(o);
     if (save && !this.runner?.run) this.save();
+  }
+
+  /**
+   * The banner of a chapter begun (`_chapterBanner`), once the player has the screen: no story run
+   * going on or queued, no travel, play free (no dialog, no busy game), the fader clear, play
+   * resumed for `CHAPTER_BANNER_IDLE` s and no other banner up (an area's shown after a cutscene
+   * goes first) — a chapter begun by a cutscene is announced when the scene and what follows it
+   * (a travel, the next level's arrival scene) are over, never over a shot (CAMPAIGN_FORMAT.md
+   * §5). One begun in a run that ends the story (`ending`) is never shown. Called when a chapter
+   * begins and every frame of play (`update`).
+   */
+  _showChapterBanner() {
+    const ch = this._chapterBanner;
+    const g = this.game;
+    if (!ch || !g) return;
+    if (this.state.story.ending) {
+      this._chapterBanner = null;
+      return;
+    }
+    if (this._freeT < CHAPTER_BANNER_IDLE || g.ui.banner.visible) return;
+    if (performance.now() - (g.story?.cardShownAt ?? -Infinity) < CHAPTER_AFTER_CARD_MS) return;
+    this._chapterBanner = null;
+    // (each text by the key the chapter holds for it — a chapter without a title shows its
+    // subtitle as the banner's title, keyed as the subtitle it is)
+    const key = (/** @type {'title'|'subtitle'} */ part) => textKeyOf(ch, part);
+    const head = ch.title ? loc(key('title'), ch.title) : loc(key('subtitle'), ch.subtitle);
+    g.ui.banner.show(head, ch.title ? loc(key('subtitle'), ch.subtitle) : '', { duration: 3.6 });
   }
 
   /**
@@ -963,12 +1073,19 @@ export class CampaignRuntime {
 
   /**
    * A script's `time <h>`: the campaign's hour (inside a level with its own hour, the hour the
-   * player finds outside).
+   * player finds outside). With `seconds` (`time <h> <seconds>`, EVERMERE_CAMPAIGN.md §5.6) the
+   * shown hour glides there over them — inside a level with its own hour too (its `states` keep
+   * the hour on the next arrival); a running clock glides on its own.
    * @param {number} h
+   * @param {{ seconds?: number }} [opts]
    */
-  setStoryTime(h) {
-    if (this._outsideTime !== null) this._outsideTime = ((h % 24) + 24) % 24;
-    else this.game?.setTime(h);
+  setStoryTime(h, { seconds = 0 } = {}) {
+    const g = this.game;
+    if (this._outsideTime !== null) {
+      this._outsideTime = ((h % 24) + 24) % 24;
+      if (seconds > 0) g?.weather.setTime(h, { duration: seconds });
+    } else if (seconds > 0) g?.weather.setTime(h, { duration: seconds });
+    else g?.setTime(h);
   }
 
   /** Rested until morning (Game.restUntilMorning): inside a level with its own hour, the campaign's morning. */
@@ -1027,7 +1144,9 @@ export class CampaignRuntime {
 
   /**
    * Begin again (the title's New journey): forget the saved game and travel to the start — or to a
-   * debug start preset's level with its values (`&story=`).
+   * debug start preset's level with its values (`&story=`). A campaign with `progress`
+   * (campaign.json, DRAGON_CAMPAIGN.md §5.1) starts with that combat progress (the new
+   * CampaignState's `combat`: `startProgress`), imported by the first combat level (`_restoreCombat`).
    * @returns {Promise<boolean>}
    */
   async newGame() {
@@ -1051,6 +1170,8 @@ export class CampaignRuntime {
     const env = /** @type {Partial<LevelEnvironment>} */ (g.level.environment ?? {});
     if (ok && env.clock !== false) g.setTime(Number.isFinite(env.timeOfDay) ? env.timeOfDay : 17.2);
     this.state.chapter = this.chapterId();
+    // (a new story begins in its chapter: no banner for it)
+    this._chapterBanner = null;
     this._started = true;
     this.runner?.resyncClock();
     this.save();
@@ -1068,6 +1189,14 @@ export class CampaignRuntime {
       if (stage === 'done' || stage === 'failed') { st.questChange(q, 'start'); st.questChange(q, stage === 'done' ? 'done' : 'fail'); } else st.questChange(q, 'stage', { stage });
     }
     st.gold = p.gold;
+    // (a preset deep in the story starts at the combat level the journey reaches there)
+    if (p.progress) {
+      const was = this.state.combat;
+      this.state.combat = {
+        level: p.progress.level, xp: 0, gold: 0, potions: p.progress.potions ?? was?.potions ?? 3,
+        upgrades: { maxHp: 0, maxMp: 0, attack: 0, def: 0 }, wares: [],
+      };
+    }
   }
 
   /**
@@ -1220,6 +1349,8 @@ export class CampaignRuntime {
       level: this.levelId,
       file: this.fileId,
       chapter: this.chapterId(),
+      // (a chapter begun in a cutscene whose banner waits for play: its id; '' none)
+      chapterBanner: this._chapterBanner?.id ?? '',
       flags: [...this.state.flags],
       exits: this._exits.map((o) => ({
         id: o.id, to: text(o.to), entrance: text(o.entrance), mode: o.mode, requires: text(o.requires),

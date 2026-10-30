@@ -314,7 +314,22 @@ export function rockGeom(b, cx, cy, cz, size, rng, { top = 'moss_stone', side = 
 }
 
 /**
- * Irregular mossy boulder. opts: { size = 1, flat = false }
+ * The stones of the arid rocks and crags (`opts.stone` of a `rock` and a `crag`, DRAGON_CAMPAIGN.md
+ * §5.3): top and wall textures (TextureLibrary names, src/engine/pixel/textures/arid.js) and how a
+ * rock of it breaks — `rough` (the facets' displacement), `flat` (a flattened top: layered stone
+ * splits into slabs).
+ * @type {Record<string, { top: string, side: string, rough: number, flat: number }>}
+ */
+export const STONE_TEXTURES = {
+  sandstone: { top: 'sandstone', side: 'sandstone_cliff', rough: 0.26, flat: 0.28 },
+  redrock: { top: 'redrock', side: 'redrock_cliff', rough: 0.28, flat: 0.22 },
+  basalt: { top: 'basalt', side: 'basalt_cliff', rough: 0.36, flat: 0.1 },
+};
+
+/**
+ * Irregular boulder: mossy grey granite, or with `stone` (sandstone, redrock, basalt — the arid
+ * stones, `STONE_TEXTURES`; anything else: the mossy grey) one of the arid stones, its walls in the
+ * stone's strata. opts: { size = 1, flat = false, stone }
  * @param {PropFactory} f
  */
 export function buildRock(f, x, y, z, opts = {}) {
@@ -324,8 +339,12 @@ export function buildRock(f, x, y, z, opts = {}) {
   const sx = 0.7 * s * rng.range(0.85, 1.15);
   const sy = 0.62 * s * rng.range(0.85, 1.1);
   const sz = 0.62 * s * rng.range(0.85, 1.15);
-  const stone = { top: f.extra.material('boulder_moss'), side: f.extra.material('boulder') };
-  rockGeom(b, 0, 0, 0, [sx, sy, sz], rng, { ...stone, detail: s > 0.55 ? 1 : 0, flatTop: opts.flat ? 0.3 : 0.12 });
+  const arid = typeof opts.stone === 'string' && Object.hasOwn(STONE_TEXTURES, opts.stone) ? STONE_TEXTURES[opts.stone] : null;
+  const stone = arid
+    ? { top: arid.top, side: arid.side, rough: arid.rough }
+    : { top: f.extra.material('boulder_moss'), side: f.extra.material('boulder') };
+  const flatTop = opts.flat ? 0.3 : arid ? arid.flat : 0.12;
+  rockGeom(b, 0, 0, 0, [sx, sy, sz], rng, { ...stone, detail: s > 0.55 ? 1 : 0, flatTop });
   // a smaller boulder leaning on the big one
   const side = s >= 1 ? [sx * 0.75, sz * 0.55, Math.max(sx, sz) * 0.45] : null;
   if (side) rockGeom(b, side[0], 0, side[1], [sx * 0.5, sy * 0.55, sz * 0.5], rng, { ...stone, detail: 1, yaw: rng.range(0, 6) });

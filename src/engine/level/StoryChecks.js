@@ -71,6 +71,11 @@ import { isOwnKey } from '../utils/own.js';
  */
 
 const text = (v) => (typeof v === 'string' ? v.trim() : '');
+/**
+ * The poses the player has only on its combat sheet (StoryRunner POSE_PLAYS: the guard and the
+ * raised hands): on a level without enemies its festival sheet (FestivalPoses.js) has every other.
+ */
+const COMBAT_ONLY_POSES = Object.freeze(['ready', 'cast']);
 /** @type {LocalStory} */
 const NO_LOCAL = { events: new Map(), onceKeys: new Set() };
 
@@ -411,7 +416,7 @@ function storyActorNames(ctx) {
 }
 
 /**
- * The actors a script's staging commands direct (walk, teleport, face, emote, bark, home, wait) —
+ * The actors a script's staging commands direct (walk, teleport, face, emote, bark, home, wait, pose) —
  * they must be a villager of the level the script runs in (or the player).
  * @param {ScriptNode[]} nodes
  * @returns {Set<string>}
@@ -421,7 +426,7 @@ export function stagedActors(nodes) {
   const walk = (list) => {
     for (const n of list ?? []) {
       if (n.t === 'cmd') {
-        if (['walk', 'teleport', 'face', 'emote', 'bark', 'home', 'wait'].includes(n.op) && n.args.who && !isPlayerName(n.args.who)) out.add(n.args.who);
+        if (['walk', 'teleport', 'face', 'emote', 'bark', 'home', 'wait', 'pose'].includes(n.op) && n.args.who && !isPlayerName(n.args.who)) out.add(n.args.who);
       } else if (n.t === 'choice') for (const o of n.options) walk(o.body);
       else if (n.t === 'if') { for (const b of n.branches) walk(b.body); walk(n.otherwise); }
       else if (n.t === 'loop' || n.t === 'once') walk(n.body);
@@ -539,9 +544,14 @@ export function storyIssues(level, ctx = {}) {
       for (const e of errors) add('error', id, field, e.line, e.msg);
       // a background event: only lines that need no input and move no one but villagers
       if (o.type === 'event' && field === 'run' && o.background === true) for (const e of backgroundErrors(nodes)) add('error', id, field, e.line, e.msg);
-      // `home` gives a villager a home: the player has none (the game stops the script there)
+      // `home` gives a villager a home: the player has none (the game stops the script there); the
+      // player poses on its combat sheet, on a level without enemies on the festival sheet (the
+      // game gives it one when a script poses it), which has no `ready` / `cast` frames (the game
+      // warns and the player stands as it is)
       walkNodes(nodes, (n) => {
-        if (n.t === 'cmd' && n.op === 'home' && isPlayerName(n.args?.who)) add('error', id, field, n.line, '"home" needs a villager — the player has no home');
+        if (n.t !== 'cmd' || !isPlayerName(n.args?.who)) return;
+        if (n.op === 'home') add('error', id, field, n.line, '"home" needs a villager — the player has no home');
+        else if (n.op === 'pose' && COMBAT_ONLY_POSES.includes(n.args.pose) && !enemyIds.size) add('warning', id, field, n.line, `"pose player ${n.args.pose}": the player has no "${n.args.pose}" frames on a level without enemies (its festival sheet: cheer, dance, cower, kneel, bow, victory) — it stands as it is`);
       });
       // (a script that travels may go on in another level: names of the story's actors pass there)
       const travels = r.travels.length > 0;
@@ -563,7 +573,7 @@ export function storyIssues(level, ctx = {}) {
           // `visits:<actor>` — any villager or actor of the story
           if (!isStoryActor(a)) add('warning', id, field, 0, `"${a}" is no villager, actor or "player" of this level`);
         } else if (!isStoryActor(a)) add('warning', id, field, 0, `"${a}" is no villager, actor or "player" of this level`);
-        else if (!travels) add('warning', id, field, 0, `"${a}" is an actor of the story files, but no villager of this level is — walk / teleport / face / home stop the script here (emote, bark and wait do nothing)`);
+        else if (!travels) add('warning', id, field, 0, `"${a}" is an actor of the story files, but no villager of this level is — walk / teleport / face / home stop the script here (emote, bark, pose and wait do nothing)`);
       }
       // `party join <who>`: a villager of this level (else the game refuses it with a warning)
       for (const a of r.joins) {
@@ -576,7 +586,7 @@ export function storyIssues(level, ctx = {}) {
         if (places.has(t) || isVillager(t) || isMember(t)) continue;
         if (isStoryActor(t) && travels) continue;
         add('warning', id, field, 0, isStoryActor(t)
-          ? `"${t}" is an actor of the story files, but no villager of this level is — a walk, teleport or camera to it stops the script here`
+          ? `"${t}" is an actor of the story files, but no villager of this level is — a walk, teleport, camera, shot or effect to it stops the script here`
           : `"${t}" names no object, villager, entrance or marker of this level`);
       }
       // (a quoted name is meant as written; each unknown name is reported once, at its first line)

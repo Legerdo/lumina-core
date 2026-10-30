@@ -10,6 +10,7 @@ import { registerCoreStrings } from '../i18n/strings/index.js';
 import { artScale, bindScaleRoot, unbindScaleRoot, scaleRootOf } from './UiScale.js';
 import { startFonts, currentFonts, fontsIn } from './FontLoader.js';
 import { applyPalette, pal } from './art/palette.js';
+import { cursorCss } from './art/cursors.js';
 import { art, copyCanvas } from './art/painter.js';
 import { gem } from './art/gilt.js';
 import { hairline } from './art/pieces.js';
@@ -182,6 +183,12 @@ export class UI {
     this._dprQuery = null;
     /** @type {ResizeObserver|null} */
     this._resizeObs = null;
+    /**
+     * Where the mouse cursors are set (art/cursors.js): the page (`<html>`) for a full-screen UI,
+     * else the container; `_cursorKey` the scale they were painted for.
+     */
+    this._cursorEl = container === document.body ? document.documentElement : container;
+    this._cursorKey = '';
     this._updateScale();
     // components find the root's scale from their parent element (UiScale.js onScale / currentScale)
     bindScaleRoot(this);
@@ -336,12 +343,30 @@ export class UI {
     // attribute, not a class: the root's class list is the UI's state, which tests compare)
     this.root.dataset.luScale = s.cornerShrink === 1 ? 'crisp' : 'shrunk';
     setTypePx(s.px);
+    this._applyCursors(s);
     // the roles' font stacks as tokens (ui.css: the root's own font; hud.css: the debug panel)
     for (const [name, value] of Object.entries(fontTokens())) st.setProperty(name, value);
     // 'scale' once the fonts follow (a CJK page's Jersey aliases are rebuilt for the new px, and
     // measure() reads them); a newer scale in the meantime emits instead
     const fontsIn = this.fonts ? this.fonts.setScale(s.px) : Promise.resolve();
     fontsIn.then(() => { if (this._scale === s && !this._disposed) this._events.emit('scale', s); });
+  }
+
+  /**
+   * The mouse cursors at scale `s` (art/cursors.js): G's gilt arrow (`--lu-cursor`) and the gauntlet
+   * over what a click acts on (`--lu-cursor-pointer`, the UI's stylesheets) on the page — the class
+   * `lu-cursors` puts the arrow on everything under it (ui.css). Painted again only when the
+   * cursor's pixels change (the art scale or the device pixel ratio).
+   * @param {import('./UiScale.js').ArtScale} s
+   */
+  _applyCursors(s) {
+    const key = `${s.px}|${s.dpr}`;
+    if (key === this._cursorKey) return;
+    this._cursorKey = key;
+    const el = this._cursorEl;
+    el.style.setProperty('--lu-cursor', cursorCss('arrow', s, 'auto'));
+    el.style.setProperty('--lu-cursor-pointer', cursorCss('pointer', s, 'pointer'));
+    el.classList.add('lu-cursors');
   }
 
   /** Follow the device pixel ratio (browser zoom, a move to another screen). */
@@ -411,7 +436,7 @@ export class UI {
 
   /**
    * The HUD panels the combat's world labels keep out of (COMBAT-07): the location plate, clock,
-   * minimap, legend, vitals, skill bar and boss bar (a zone of its own, `merge: false`) — and the
+   * minimap, legend (or its tab while it is folded), vitals, skill bar and boss bar (a zone of its own, `merge: false`) — and the
    * party frames once there is a party. `shown` reads class / JS state only. No-op without the
    * combat UI.
    */
@@ -421,12 +446,14 @@ export class UI {
     const hud = this.hud;
     const loc = hud.locationElement;
     const help = hud.helpElement;
+    const tab = hud.helpTabElement;
     const frames = this.party?.frames;
     c.labels.setPanels([
       { el: loc, shown: () => !loc.classList.contains('is-empty') },
       hud.clockElement,
       { el: this.minimap.element, shown: () => this.minimap.visible },
       { el: help, shown: () => !help.classList.contains('is-hidden') },
+      { el: tab, shown: () => !tab.classList.contains('is-hidden') && !tab.classList.contains('is-empty') },
       c.hud.vitalsElement,
       c.hud.skillsElement,
       // (never merged: with the skill bar beside it the one zone covered the open lower middle)
@@ -753,6 +780,9 @@ export class UI {
     this._dprQuery = null;
     this._resizeObs?.disconnect();
     this._resizeObs = null;
+    this._cursorEl.classList.remove('lu-cursors');
+    this._cursorEl.style.removeProperty('--lu-cursor');
+    this._cursorEl.style.removeProperty('--lu-cursor-pointer');
     this._disposed = true;
     this._events.off('scale');
     unbindScaleRoot(this);

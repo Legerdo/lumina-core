@@ -15,12 +15,17 @@
  *                             campaign (the editor's play-test of a campaign level)
  *   ?lang=en|ja|zh          the language of this page load (not saved; docs/specs/I18N.md §1) —
  *                           else the player's saved choice, else English
+ *   ?look=cinematic         the cinematic look, a film look on top of the diorama look, for every
+ *                           level of the page (src/game/CinematicLook.js; docs/design/CINEMATIC_LOOK.md);
+ *                           ?look=diorama the plain diorama — without `look`, a campaign's own
+ *                           `look` (campaign.json), else the diorama
  *   &i18n=<table>           a content table to look the level's text up in besides its own
  *                           (`levels/<name>`: a play-test of a shipped level from browser storage;
  *                           its texts carry the shipped level's keys in the data, docs/specs/I18N.md §4.2)
  * Loading problems are shown on the loading screen; normalisation warnings go to the console.
  */
 import { Game } from './game/Game.js';
+import { postLookFrom } from './game/CinematicLook.js';
 import {
   resolveLevelFromURL, loadProjectLevel, saveLocalLevel, loadLocalLevel, listLocalLevels, PLAYTEST_SLOT, slugify,
 } from './engine/level/LevelStorage.js';
@@ -39,6 +44,9 @@ const params = new URLSearchParams(window.location.search);
 const autostart = params.has('autostart') && params.get('autostart') !== '0';
 const requested = params.get('level');
 const campaignName = params.get('campaign');
+// `?look=cinematic` / `?look=diorama`: the page's post look (src/game/CinematicLook.js); null without
+// `look` — then a campaign's own `look`, else the diorama (decided once the campaign is loaded)
+const lookParam = postLookFrom(params);
 
 const loading = document.getElementById('loading');
 const bar = /** @type {HTMLElement|null} */ (loading?.querySelector('.bar > i'));
@@ -219,9 +227,11 @@ async function boot() {
   if (title) title.textContent = name;
   document.title = t('game.page.title', { name });
 
+  // the page's post look: the URL's, else the campaign's (campaign.json `look`), else the diorama
+  const look = lookParam ?? campaign?.campaign.look ?? 'diorama';
   // (a play-test's `&i18n=levels/<name>` only adds that table: its `local:` level's texts are shown by
   // the keys the level holds, I18N.md §4.2)
-  const game = new Game({ container: document.getElementById('app'), level, source, autostart, campaign, lang, fonts });
+  const game = new Game({ container: document.getElementById('app'), level, source, autostart, campaign, lang, fonts, look });
   await game.init(progress);
   game.start();
   // keep the loader up while the first frames (every effect on, see Game.start) are drawn, so any

@@ -14,8 +14,9 @@ import {
   applyWeatherWind, applyWeatherGrade, applyOvercast, applyLampDayGlow, applyEmissiveDay, glassLevel, areaEmitterIntensity,
   NIGHT_DESATURATION, godRayHourLevel, nightWaterLevels,
 } from '../../game/WeatherLook.js';
-import { snowCover } from '../../game/SnowCover.js';
-import { DUST_BOX, godRayLayout, cameraFraming, shownWeather, backdropColor } from '../../game/LevelLook.js';
+import { snowCover, thawKit, loadThawKit } from '../../game/SnowCover.js';
+import { DUST_BOX, godRayLayout, cameraFraming, shownWeather, backdropColor, climateOf, frostOf } from '../../game/LevelLook.js';
+import { showLevelSky, climateDust } from '../../game/Climate.js';
 import { EditorCamera } from './EditorCamera.js';
 import { LevelSurface, TerrainPicker } from './Picking.js';
 import { TerrainPreview } from './TerrainPreview.js';
@@ -243,6 +244,8 @@ export class Viewport3D {
     this.particles = null;
     this.godRays = null;
     this._dust = null;
+    /** The climate the dust was made for (Climate.climateDust; `_refreshAtmosphere`). */
+    this._dustClimate = /** @type {'arid'|null} */ (null);
     /** Rain and snow emitters (atmosphere preview on), both kept, faded by the weather: { rain, snow }. */
     this._precipEmitters = null;
     /** The god-ray layout the shafts were built for (_refreshAtmosphere; null = none built). */
@@ -252,6 +255,8 @@ export class Viewport3D {
     /** The level's weather as last applied (WeatherLook name) and its settled state. */
     this._weatherName = null;
     this._weather = settledWeather('clear');
+    /** The thaw kit's load for a frozen level's preview (`_previewFrost`), once; null before. @type {Promise<unknown>|null} */
+    this._thawLoading = null;
     /** The level's backdrop as last read (`environment.backdrop`) and its colour (null: the sky). */
     this._backdropKey = undefined;
     /** @type {THREE.Color|null} */
@@ -576,6 +581,8 @@ export class Viewport3D {
     this._unbindDom();
     this.engine.stop();
     this._setAtmosphere(false);
+    // (the page's thaw field back to inactive: a frozen level's preview froze it)
+    this._previewFrost(false);
     this.ghost.dispose();
     this.overlays.dispose();
     this.actors.dispose();
@@ -1446,6 +1453,9 @@ export class Viewport3D {
     const atmo = !!(this.particles && this._view?.atmosphere);
     // lighting: fixed time, editing fog scaled with the view distance, shadows sized to the view
     const L = this.lighting;
+    // the level's climate or season: its sky (Climate.js, as the game shows it; the keyframes change
+    // only when the climate or season did) and its aurora at this hour
+    showLevelSky(L, this.state.level.environment);
     applyWeatherLighting(L.settings, w);
     // an interior's backdrop instead of the sky (the fog and the background its colour), as the game
     L.settings.backdrop = this._syncBackdrop();
@@ -1728,8 +1738,12 @@ export class Viewport3D {
    * atmosphere off the ground stays bare (tiles readable while editing).
    */
   _updateWeatherAtmosphere(w, atmo) {
-    const cover = atmo ? settledSnowCover(this._weatherName) : 0;
+    // (a frozen level — `environment.frost`, The Bells of Evermere — shows its frost's snow cover,
+    // its water iced and its props frozen, as the game shows it before its bell: `_previewFrost`)
+    const frost = frostOf(this.state.level.environment);
+    const cover = atmo ? (frost ? frost.cover : settledSnowCover(this._weatherName)) : 0;
     if (snowCover.value !== cover) snowCover.value = cover;
+    this._previewFrost(atmo && !!frost);
     if (!atmo) return;
     const set = (em, v) => { if (em && v !== null && em.intensity !== v) em.intensity = v; };
     if (this.godRays) {
@@ -1746,6 +1760,24 @@ export class Viewport3D {
     const night = this.lighting.nightFactor;
     set(this._dust, areaEmitterIntensity('dust', w, undefined, night));
     for (const e of this.actors.entries.values()) if (e.particle) set(e.particle, areaEmitterIntensity(e.particle.preset, w, undefined, night));
+  }
+
+  /**
+   * A frozen level frozen (the thaw kit's `previewFrost`, src/game/thaw/ThawKit.js — its chunk
+   * loaded the first time a frozen level is shown): the water's program gains the ice layer once,
+   * the frost uniform is 1 while `on`, 0 otherwise, and the thaw field is frozen while `on` — the
+   * props that read it (icicles, the ice on belfries, crags and rocks, the ships' ice collars, the
+   * windmills' sails) ease into their frozen state — and inactive otherwise (`at` → 1: thawed, as
+   * on a level without a frost). A level without a frost never loads the kit.
+   * @param {boolean} on
+   */
+  _previewFrost(on) {
+    const kit = thawKit();
+    if (!kit) {
+      if (on && !this._thawLoading) this._thawLoading = loadThawKit().catch((err) => console.warn('[editor] the thaw kit did not load:', err));
+      return;
+    }
+    kit.previewFrost(on ? this.terrain?.water ?? null : null, on ? 1 : 0);
   }
 
   /**
@@ -1806,11 +1838,15 @@ export class Viewport3D {
     /** @type {Partial<LevelEnvironment>} */
     const env = this.state.level.environment ?? {};
     const f = this.cam.focus;
-    if (env.dust !== false && !this._dust) {
-      this._dust = this.particles.createEmitter({ preset: 'dust', bounds: { center: new THREE.Vector3(f.x, f.y + 2.4, f.z), size: new THREE.Vector3(DUST_BOX.x, DUST_BOX.y, DUST_BOX.z) }, count: 120 });
-    } else if (env.dust === false && this._dust) {
+    // (the climate's dust, Climate.climateDust: made again when the climate changes)
+    const climate = climateOf(env);
+    if (this._dust && (env.dust === false || this._dustClimate !== climate)) {
       this._dust.dispose();
       this._dust = null;
+    }
+    if (env.dust !== false && !this._dust) {
+      this._dust = this.particles.createEmitter({ preset: 'dust', bounds: { center: new THREE.Vector3(f.x, f.y + 2.4, f.z), size: new THREE.Vector3(DUST_BOX.x, DUST_BOX.y, DUST_BOX.z) }, count: 120, ...climateDust(env) });
+      this._dustClimate = climate;
     }
     // god rays in every weather, as in the game (rain fades them to 0, snow to a quarter — see
     // _updateWeatherAtmosphere). Rebuilt only when their layout changes, so a weather edit (or any

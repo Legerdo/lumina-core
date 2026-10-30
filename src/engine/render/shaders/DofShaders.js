@@ -387,6 +387,8 @@ export const DofTentShader = {
  * uMode 0 = far pass (added into the blurred layer; visibility follows the gather's
  * min(centre CoC, sprite CoC) rule and is attenuated by near-field coverage),
  * uMode 1 = near pass (own layer, composited on top).
+ * uSquash > 1 narrows the discs into upright ovals carrying the same energy (an anamorphic lens:
+ * PostFX's cinematic stage); 1 = round discs.
  */
 export const DofBokehSpriteShader = {
   name: 'LuminatiDofBokehSprites',
@@ -399,6 +401,7 @@ export const DofBokehSpriteShader = {
     uBoost: { value: 1.5 },
     uMaxRadius: { value: 16 },
     uMaxPointSize: { value: 64 },
+    uSquash: { value: 1 },
   },
   vertexShader: /* glsl */ `
     ${POST_COMMON_GLSL}
@@ -465,12 +468,13 @@ export const DofBokehSpriteShader = {
     uniform sampler2D tColorCoc;
     uniform sampler2D tGather;
     uniform float uMode;
+    uniform float uSquash;
     flat in vec3 vColor;
     flat in float vRadius;
     flat in vec2 vCentre;
 
     void main() {
-      float d = length(gl_FragCoord.xy - vCentre);
+      float d = length((gl_FragCoord.xy - vCentre) * vec2(uSquash, 1.0));
       float r = vRadius;
       float cov;
       if (uMode < 0.5) {
@@ -485,7 +489,8 @@ export const DofBokehSpriteShader = {
       if (cov <= 0.0) discard;
       // lens-like disc: flat body with a slightly brighter rim
       float rim = mix(0.9, 1.18, smoothstep(0.55, 1.0, d / max(r, 1.0)));
-      gl_FragColor = vec4(vColor * (cov * rim), 0.0);
+      // (an oval covers 1 / uSquash of the disc's area: × uSquash keeps its energy)
+      gl_FragColor = vec4(vColor * (cov * rim * uSquash), 0.0);
     }
   `,
 };

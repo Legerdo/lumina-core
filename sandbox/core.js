@@ -501,11 +501,10 @@ engine.events.on('afterRender', (dt) => {
   hudTimer = 0.1;
   const now = performance.now();
   state.lastPressed = state.lastPressed.filter((p) => now - p.t < 1200);
-  const down = [...input._down, ...input._padDown];
+  const down = [...input._down];
   const actions = Object.keys(input.bindings).filter((a) => input.action(/** @type {ActionName} */ (a)));
   const mv = input.getMoveVector();
   const f = rig.focusPoint;
-  const gp = input.gamepad;
   const amb = audio.ambience;
   const ambStr = AMBIENCE_LAYERS.filter((k) => amb[k] > 0).map((k) => `${k} ${amb[k].toFixed(2)}`).join('  ') || '—';
   const audioState = audio.ctx ? audio.ctx.state : 'locked (click Unlock)';
@@ -517,7 +516,6 @@ engine.events.on('afterRender', (dt) => {
     `<b>actions</b> ${actions.join(' ') || '—'}`,
     `<b>move</b>    (${fmt(mv.x)}, ${fmt(mv.y)})  speed ${state.speed.toFixed(1)}`,
     `<b>pointer</b> ${Math.round(input.pointer.x)}, ${Math.round(input.pointer.y)}  ${input.pointer.down ? 'down' : 'up'}`,
-    `<b>gamepad</b> ${gp.connected ? gp.id.slice(0, 28) : 'none'}`,
     ``,
     `<b>yaw</b>     ${fmt(rig.yaw * RAD2DEG, 1)}°  → ${fmt(rig.yawTarget * RAD2DEG, 1)}°${rig.freeYaw ? ' (free)' : ''}`,
     `<b>pitch</b>   ${(rig.pitch * RAD2DEG).toFixed(1)}°   fov ${camera.fov.toFixed(0)}°`,
@@ -863,47 +861,27 @@ const tests = {
     };
   },
 
-  /** Simulated standard gamepad: stick → move vector, A → confirm, RB → camRight. */
-  gamepad() {
+  /**
+   * The move vector from the keys: W alone (0, 1); W + D the diagonal, scaled to length 1 exactly
+   * as it always was (SQRT1_2 / its hypot); nothing held (0, 0).
+   */
+  moveVector() {
     const wasRunning = engine.running;
     engine.stop();
-    const btn = (pressed, value = pressed ? 1 : 0) => ({ pressed, touched: pressed, value });
-    const pad = { id: 'Sandbox Virtual Pad (STANDARD GAMEPAD)', index: 0, connected: true, mapping: 'standard', axes: [0.9, -0.9, 0, 0], buttons: Array.from({ length: 17 }, () => btn(false)) };
-    pad.buttons[0] = btn(true);
-    pad.buttons[5] = btn(true);
-    pad.buttons[7] = btn(false, 0.8);
-    Object.defineProperty(navigator, 'getGamepads', { value: () => [pad, null, null, null], configurable: true, writable: true });
-    window.dispatchEvent(new Event('gamepadconnected'));
-    const out = {};
-    const probe = {
-      name: 'padprobe',
-      update: (dt, t, e) => {
-        const mv = e.input.getMoveVector();
-        out[`f${e.time.frame}`] = { mx: +mv.x.toFixed(3), my: +mv.y.toFixed(3), len: +Math.hypot(mv.x, mv.y).toFixed(3), confirm: e.input.action('confirm'), confirmPressed: e.input.actionPressed('confirm'), confirmReleased: e.input.actionReleased('confirm'), camRight: e.input.action('camRight'), run: e.input.action('run') };
-      },
-    };
-    engine.addSystem(probe, -20);
-    const yaw0 = rig.yawTarget;
+    const read = () => { const mv = input.getMoveVector(); return { x: mv.x, y: mv.y }; };
+    dispatchKey('keydown', 'KeyW');
+    const up = read();
+    dispatchKey('keydown', 'KeyD');
+    const diag = read();
+    dispatchKey('keyup', 'KeyW');
+    dispatchKey('keyup', 'KeyD');
+    const none = read();
     engine.step(1 / 60);
-    pad.buttons[0] = btn(false);
-    pad.buttons[5] = btn(false);
-    pad.axes = [0.1, 0.1, 0, 0];
-    engine.step(1 / 60);
-    pad.connected = false;
-    engine.step(1 / 60);
-    engine.removeSystem(probe);
-    delete navigator.getGamepads;
-    window.dispatchEvent(new Event('gamepaddisconnected'));
-    const frames = Object.values(out);
-    const yawMoved = rig.yawTarget !== yaw0;
-    rig.yawTarget = yaw0;
     if (wasRunning) engine.start();
+    const d = Math.SQRT1_2 / Math.hypot(Math.SQRT1_2, Math.SQRT1_2);
     return {
-      frames,
-      yawMoved,
-      connectedAfter: input.gamepad.connected,
-      ok: frames[0].confirm && frames[0].confirmPressed && frames[0].camRight && frames[0].run && frames[0].len <= 1.0001 && frames[0].len > 0.9 &&
-        frames[1].confirmReleased && !frames[1].confirm && frames[1].len === 0 && !input.gamepad.connected,
+      up, diag, none,
+      ok: up.x === 0 && up.y === 1 && diag.x === d && diag.y === d && none.x === 0 && none.y === 0,
     };
   },
 

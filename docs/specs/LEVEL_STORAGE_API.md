@@ -385,8 +385,7 @@ listing every project level (`public/levels/*.json`) with Play (`game.html?level
 server on every request (a level saved from the editor is listed on the next reload), a build once
 (baked into `dist/index.html`). Only current formats are listed (`luminati-level`,
 `luminati-campaign`); any other file is named in a "Not listed" note. Browser slots are not
-listed. Links are relative. The launcher takes no query
-([Launcher architecture](../architecture/OVERVIEW.md)).
+listed. Links are relative. The launcher takes no query.
 `sandbox/launcher.json` checks the list against the level API's (dev server:
 `npm run check -- --page=index.html --query= --fps=0 --script=sandbox/launcher.json`).
 

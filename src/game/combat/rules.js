@@ -85,11 +85,49 @@ export const defFor = (L, up = 0) => 4 + PER_LEVEL.def * (L - 1) + up;
 export const xpToNext = (L) => Math.round(30 * L ** 1.6);
 /** Upgrade amounts (chests, the boss's core). */
 export const UPGRADES = Object.freeze({ maxHp: 20, maxMp: 10, attack: 3, core: 20 });
-/** Skill slots: id, unlock level, MP, cooldown (s), display name, HUD icon, keys. */
+
+/**
+ * A skill slot of a player kit (`SKILLS`, `SWORD_SKILLS`): the combat action it answers, the
+ * English name (data: the HUD shows the string `combat.skill.<str>`, strings.js), the level it
+ * opens at, its MP cost and cooldown (s), the HUD icon (icons/combat.js `SKILL_ICONS`) and keys.
+ * @typedef {object} SkillSlotDef
+ * @property {'skill1'|'skill2'|'skill3'} id  the combat action (bindings.js)
+ * @property {string} name     English name
+ * @property {string} str      its string key under `combat.skill.`
+ * @property {number} unlock   level it opens at
+ * @property {number} mp       MP cost
+ * @property {number} cooldown seconds
+ * @property {'whirl'|'bolt'|'nova'|'tempest'|'dragonfang'|'skyfall'|'peal'|'toll'|'carillon'} icon HUD icon
+ * @property {string} keys     keycaps ('U/1')
+ */
+
+/** The traveler's skill slots (COMBAT.md §6.6). @type {readonly Readonly<SkillSlotDef>[]} */
 export const SKILLS = Object.freeze([
-  Object.freeze({ id: 'skill1', name: 'Whirl Slash', unlock: 1, mp: 10, cooldown: 4.0, icon: 'whirl', keys: 'U/1', padKeys: 'LT+X' }),
-  Object.freeze({ id: 'skill2', name: 'Ember Bolt', unlock: 2, mp: 8, cooldown: 1.5, icon: 'bolt', keys: 'I/2', padKeys: 'LT+Y' }),
-  Object.freeze({ id: 'skill3', name: 'Radiant Nova', unlock: 4, mp: 18, cooldown: 12.0, icon: 'nova', keys: 'O/3', padKeys: 'LT+B' }),
+  Object.freeze(/** @satisfies {SkillSlotDef} */ ({ id: 'skill1', name: 'Whirl Slash', str: 'skill1', unlock: 1, mp: 10, cooldown: 4.0, icon: 'whirl', keys: 'U/1' })),
+  Object.freeze(/** @satisfies {SkillSlotDef} */ ({ id: 'skill2', name: 'Ember Bolt', str: 'skill2', unlock: 2, mp: 8, cooldown: 1.5, icon: 'bolt', keys: 'I/2' })),
+  Object.freeze(/** @satisfies {SkillSlotDef} */ ({ id: 'skill3', name: 'Radiant Nova', str: 'skill3', unlock: 4, mp: 18, cooldown: 12.0, icon: 'nova', keys: 'O/3' })),
+]);
+/**
+ * The swordmaster's skill slots (docs/contracts/DRAGON_CAMPAIGN.md §6.8; the hero of Vanquish the
+ * Evil Dragon starts at level 10, where all three open). Same actions and keys as the traveler's.
+ * @type {readonly Readonly<SkillSlotDef>[]}
+ */
+export const SWORD_SKILLS = Object.freeze([
+  Object.freeze(/** @satisfies {SkillSlotDef} */ ({ id: 'skill1', name: 'Tempest Edge', str: 'tempest', unlock: 10, mp: 16, cooldown: 6.0, icon: 'tempest', keys: 'U/1' })),
+  Object.freeze(/** @satisfies {SkillSlotDef} */ ({ id: 'skill2', name: 'Dragonfang Wave', str: 'dragonfang', unlock: 10, mp: 12, cooldown: 3.5, icon: 'dragonfang', keys: 'I/2' })),
+  Object.freeze(/** @satisfies {SkillSlotDef} */ ({ id: 'skill3', name: 'Skyfall Judgement', str: 'skyfall', unlock: 10, mp: 30, cooldown: 15.0, icon: 'skyfall', keys: 'O/3' })),
+]);
+/**
+ * The bellwarden's skill slots (docs/contracts/EVERMERE_CAMPAIGN.md §5.5: Linnet Halloway from
+ * level 3 — Peal at 3, Toll at 5, Carillon at 8). Same actions and keys as the traveler's; the moves
+ * are the bellwarden's kit module's (src/game/combat/kits/bellwarden.js, `PEAL`, `TOLL`, `CARILLON`
+ * below).
+ * @type {readonly Readonly<SkillSlotDef>[]}
+ */
+export const BELL_SKILLS = Object.freeze([
+  Object.freeze(/** @satisfies {SkillSlotDef} */ ({ id: 'skill1', name: 'Peal', str: 'peal', unlock: 3, mp: 8, cooldown: 3.0, icon: 'peal', keys: 'U/1' })),
+  Object.freeze(/** @satisfies {SkillSlotDef} */ ({ id: 'skill2', name: 'Toll', str: 'toll', unlock: 5, mp: 16, cooldown: 9.0, icon: 'toll', keys: 'I/2' })),
+  Object.freeze(/** @satisfies {SkillSlotDef} */ ({ id: 'skill3', name: 'Carillon', str: 'carillon', unlock: 8, mp: 30, cooldown: 18.0, icon: 'carillon', keys: 'O/3' })),
 ]);
 
 // ---------------------------------------------------------------------------------------------
@@ -226,6 +264,80 @@ export const NOVA = Object.freeze({
   r: 3.2, mv: 2.6, kb: 2.2, poise: 60, iframes: [4, 20], dodgeFrom: 30, hitStop: 5,
 });
 export const DRAUGHT = Object.freeze({ total: 30, pose: 'aim', at: 18, cooldown: 1.0 });
+
+// ---------------------------------------------------------------------------------------------
+// The swordmaster (docs/contracts/DRAGON_CAMPAIGN.md §6.8): the kit of a campaign's `player.kit:
+// 'swordmaster'`. The combo (COMBO, above) and every other rule are the traveler's — its swings
+// leave wind-blade trails (FX only); these are its three skills, tuned for a level-10 hero (ATK 39:
+// a level-10 Drakeborn Ravager, ≈ 700 HP and DEF 7 (defs/brutes.js, scaled), takes ≈ 30 per mv).
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * Tempest Edge (skill1): a storm of spectral blades round the player — three hits on every foe
+ * within `r`, the body spinning (the facing turns a quarter every `spinStep` frames from `spinFrom`
+ * to `spinTo`), a slow drift with move input (`drift` u/s), super armour to `armor`. `hits[i]` the
+ * frames of hit i (its own tag), with `mv[i]`, `kb[i]` (radial), `poise[i]`; the blades orbit from
+ * `bladesAt`, open to `bladeR` by `bladeOpen` and fly outward from `release`.
+ */
+export const TEMPEST = Object.freeze({
+  total: 50, poses: /** @satisfies {PoseSpan[]} */ ([[0, 5, 'wind'], [6, 41, 'spin'], [42, 49, 'follow']]),
+  spinFrom: 6, spinTo: 41, spinStep: 3, drift: 1.6,
+  hits: /** @type {[number, number][]} */ ([[12, 14], [24, 26], [36, 39]]),
+  r: 3.6, mv: [1.2, 1.2, 1.7], kb: [0.8, 0.8, 2.4], poise: [16, 16, 32],
+  armor: 40, dodgeFrom: 40, hitStop: 3, finalStop: 5,
+  blades: 4, bladesAt: 4, bladeOpen: 14, bladeR: 3.0, release: 40, spin: 15,
+});
+/**
+ * Dragonfang Wave (skill2): a crescent wave released at `release` that runs `range` u along the
+ * facing at `speed` u/s, `width` u wide, piercing — every foe it passes is hit once (mv, kb pushed
+ * along the lane, poise). It auto-aims like Ember Bolt (a soft target within ±45° and 12 u), lunges
+ * `lunge` u over `lungeFrames`, and stops where the ground rises more than `wall` u (a cliff, a
+ * wall) or drops more than `drop` u.
+ */
+export const DRAGONFANG = Object.freeze({
+  total: 30, poses: /** @satisfies {PoseSpan[]} */ ([[0, 9, 'wind'], [10, 15, 'slash'], [16, 29, 'follow']]),
+  release: 10, lunge: 0.5, lungeFrames: /** @type {[number, number]} */ ([5, 10]),
+  speed: 24, range: 10, width: 3.0, mv: 3.2, kb: 2.2, poise: 45, wall: 0.9, drop: 2.6,
+  dodgeFrom: 16, attackFrom: 20, hitStop: 5,
+});
+/**
+ * Skyfall Judgement (skill3): a leap — crouch to `rise`, airborne until `land` on an arc `height` u
+ * high, carried toward a soft target within `reach` u of the aim (landing `gap` u short of it; else
+ * `forward` u ahead) — then a giant spectral sword (falling from `swordAt`) driven into the ground at
+ * `land`: one hit on every foe within `r` (knockdown, not bosses), shake, rings, a light pillar.
+ * I-frames `iframes`; dodge from `dodgeFrom`.
+ */
+export const SKYFALL = Object.freeze({
+  total: 66, poses: /** @satisfies {PoseSpan[]} */ ([[0, 7, 'tuck'], [8, 19, 'cast'], [20, 27, 'slash'], [28, 35, 'thrust'], [36, 57, 'follow'], [58, 65, 'wind']]),
+  rise: 8, land: 28, height: 2.4, reach: 7, gap: 0.8, forward: 2.5, leapMax: 5.5, swordAt: 12, swordY: 10,
+  r: 5.5, mv: 5.0, kb: 3.0, poise: 120, iframes: /** @type {[number, number]} */ ([3, 34]), dodgeFrom: 46, hitStop: 8,
+  shake: /** @type {[number, number]} */ ([0.42, 0.6]),
+});
+
+// ---------------------------------------------------------------------------------------------
+// The bellwarden (docs/contracts/EVERMERE_CAMPAIGN.md §5.5): the kit of a campaign's `player.kit:
+// 'bellwarden'` — Linnet Halloway and her grandfather's bell-founder's hammer. Heavy and
+// poise-breaking: every hammer blow leaves a resonance mark on the foe (core's `HitStatus.mark`),
+// Peal and Carillon detonate them, Toll plants a spectral bell she can strike again. Her slots
+// (`BELL_SKILLS`, above) and her MP regeneration are here; her hammer combo, her skills' tables and
+// the marks' rules are her kit module's (src/game/combat/kits/bellwarden.js `BELL_RULES`: a lazy
+// chunk, downloaded only where she fights; PlayerCombat swings its combo, `comboSteps`).
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * A player kit: its skill slots and MP regeneration (s⁻¹). `traveler` — the default, COMBAT.md §6 —,
+ * `swordmaster` or `bellwarden` (a campaign's `player.kit`, CampaignFormat.js `PLAYER_KITS`; the
+ * bellwarden's combo is her kit module's).
+ * @typedef {{ id: 'traveler'|'swordmaster'|'bellwarden', skills: readonly Readonly<SkillSlotDef>[], mpRegen: number }} PlayerKit
+ */
+/** @type {Readonly<Record<'traveler'|'swordmaster'|'bellwarden', Readonly<PlayerKit>>>} */
+export const PLAYER_KIT_RULES = Object.freeze({
+  traveler: Object.freeze({ id: 'traveler', skills: SKILLS, mpRegen: MP_REGEN }),
+  // (a hero who lives on skills: MP 85 at level 10, 1.5/s besides the melee gains)
+  swordmaster: Object.freeze({ id: 'swordmaster', skills: SWORD_SKILLS, mpRegen: 1.5 }),
+  // (EVERMERE_CAMPAIGN.md §5.5: MP 50 at level 3, 85 at 10; the hammer's blows feed it as the sword's)
+  bellwarden: Object.freeze({ id: 'bellwarden', skills: BELL_SKILLS, mpRegen: 1.0 }),
+});
 
 // ---------------------------------------------------------------------------------------------
 // Getting hit (§6.8), level-up (§6.10), death (§6.11)

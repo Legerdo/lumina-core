@@ -20,16 +20,41 @@ import { createCharacterSheet, COMBAT_POSE_NAMES, _painterKit } from './Characte
 import { PixelCanvas } from './PixelCanvas.js';
 import { DIRECTIONS, PPU } from '../constants.js';
 import { hash2 } from '../utils/math.js';
+// the kinds of Vanquish the Evil Dragon (docs/contracts/DRAGON_CAMPAIGN.md §5.3): one module per
+// kind, each its package's (brutes: drakeborn / ashhound / wyrmcaller; swarm: kobold / whelp /
+// emberimp; dragon: dragon) — a factory of its KINDS entry from the MONSTER_KIT below
+import { drakeborn } from './monsters/drakeborn.js';
+import { ashhound } from './monsters/ashhound.js';
+import { wyrmcaller } from './monsters/wyrmcaller.js';
+import { kobold } from './monsters/kobold.js';
+import { whelp } from './monsters/whelp.js';
+import { emberimp } from './monsters/emberimp.js';
+import { dragon } from './monsters/dragon.js';
 
 /** @import * as THREE from 'three' */
 
-const { Painter, resolvePainter, M, blob, quadGait, quadLeg, rampForKind, finishTexture, glowTexel, OUTLINE } = _painterKit;
+const { Painter, resolvePainter, M, blob, quadGait, quadLeg, tailChain, rampForKind, finishTexture, glowTexel, OUTLINE } = _painterKit;
 
 /**
- * Every enemy kind with a sheet (matches ObjectCatalog.ENEMY_KINDS; the `kind` of createEnemySheet).
- * @type {readonly ('slime'|'goblin'|'archer'|'shaman'|'bat'|'boar'|'dummy'|'golem')[]}
+ * An enemy kind with a sheet (ObjectCatalog.ENEMY_KINDS; the `kind` of createEnemySheet): the kinds
+ * of this file and the lazy enemy packs' (src/game/combat/packs/: The Bells of Evermere's eight,
+ * docs/contracts/EVERMERE_CAMPAIGN.md §5.4), which have a sheet once their pack registered it
+ * (`registerMonsterKind`).
+ * @typedef {'slime'|'goblin'|'archer'|'shaman'|'bat'|'boar'|'dummy'|'golem'
+ *   |'drakeborn'|'ashhound'|'wyrmcaller'|'kobold'|'whelp'|'emberimp'|'dragon'
+ *   |'hushguard'|'frostwolf'|'rimecrow'|'cantor'|'rimehart'|'mawkin'|'gullet'|'hushedking'|'tentacle'} EnemySheetKind
  */
-export const ENEMY_SHEET_KINDS = Object.freeze(['slime', 'goblin', 'archer', 'shaman', 'bat', 'boar', 'dummy', 'golem']);
+
+/**
+ * Every enemy kind with a sheet from the start (the packs' kinds are not listed: they register at
+ * load; the `kind` of createEnemySheet).
+ * @type {readonly EnemySheetKind[]}
+ */
+export const ENEMY_SHEET_KINDS = Object.freeze(['slime', 'goblin', 'archer', 'shaman', 'bat', 'boar', 'dummy', 'golem',
+  'drakeborn', 'ashhound', 'wyrmcaller', 'kobold', 'whelp', 'emberimp', 'dragon']);
+
+/** The widest sheet texture a kind may paint (columns × frame width; WebGL 2's guaranteed minimum 4096). */
+const MAX_SHEET_PX = 4096;
 
 /** Columns 0–9 shared by the monster (non-humanoid) sheets. */
 const COMMON = ['idle0', 'idle1', 'move0', 'move1', 'move2', 'move3', 'windup', 'attack', 'hurt', 'dead'];
@@ -983,8 +1008,72 @@ const HUMANOID_SPECS = {
  */
 
 /**
+ * One KINDS entry — a kind's sheet recipe: frame size (px; `fw` × the column count ≤ 4096), the
+ * column pose names (COMMON first for the monster sheets: the Enemy's state machine shows
+ * `idle0`/`idle1`, `move0`–`move3`, `windup`, `attack`, `hurt`, `dead`; a pose a brain names that
+ * the sheet lacks shows `idle0`), aliases (alias → column pose name: one column can serve several
+ * names), the Sprite3D options, and either `humanoid` (a CharacterSprites spec painted with
+ * `{ combat: true }`, columns HUMANOID) or `draw` (paints one frame into the Painter: `view` 'down' |
+ * 'up' | 'side' — the side view faces left, the `right` row mirrors it — `key` the pose name,
+ * `f.G` the ground row) with `ramps` (40 material ramps, `makeRamps`) and an optional `idle`
+ * animation ({ poses, fps }; default idle0 / idle1 at 2.5 fps). Painting must be RNG-free
+ * (fixed layouts, `hash2` with fixed seeds). A kind with more poses than one row of
+ * MAX_SHEET_PX holds, or with views for only some poses, gives a `layout` (MonsterLayout).
+ * @typedef {object} MonsterKind
+ * @property {number} fw
+ * @property {number} fh
+ * @property {readonly string[]} columns
+ * @property {Record<string, string>} aliases
+ * @property {EnemySpriteOptions} spriteOptions
+ * @property {object} [humanoid]
+ * @property {(p: InstanceType<typeof Painter>, view: 'down'|'up'|'side', key: string, f: { G: number }) => void} [draw]
+ * @property {() => any[]} [ramps]
+ * @property {{ poses: string[], fps: number }} [idle]
+ * @property {MonsterLayout} [layout]
+ */
+
+/**
+ * One strip of a laid-out sheet (`MonsterLayout`): the cells of `poses` (column names; default: every
+ * column, in column order) shown in direction `dir` — 'left' paints the side view, 'right' the side
+ * view mirrored, 'down' the front view, 'up' the back view.
+ * @typedef {object} MonsterStrip
+ * @property {'down'|'left'|'right'|'up'} dir
+ * @property {readonly string[]} [poses]
+ */
+
+/**
+ * A sheet laid out in strips instead of one row per direction (the dragon boss: 54 poses of
+ * 192 px, a front view for some): the strips follow each other, each wrapped into rows of at most
+ * `perRow` cells (`fw` × `perRow` ≤ MAX_SHEET_PX, the rows × `fh` too). The sheet then holds
+ * `cells` (direction → pose name, aliases included → { col, row }) and `cell(name, dir)`, which
+ * answers a direction without a strip, or a pose its strip lacks, with the 'left' strip's cell (an
+ * unknown pose: `idle0`'s). `poses` maps each name to its 'left' cell's column only — a brain shows
+ * a laid-out sheet's frames through `cell` and `sprite.setFrame(col, row)`. A pose shown in
+ * 'left' and 'right' is painted once and resolved twice (the second mirrored).
+ * @typedef {object} MonsterLayout
+ * @property {number} perRow
+ * @property {readonly MonsterStrip[]} strips
+ */
+
+/**
+ * The painting kit a kind module (src/engine/pixel/monsters/<kind>.js) builds its KINDS entry with:
+ * each module exports `<kind>(kit) → MonsterKind` and imports nothing of this file at run time (no
+ * cycle; `@import { MonsterKit, MonsterKind } from '../MonsterSprites.js'` for the types). Holds the
+ * material ids `M` (GEL 35, BONE 36, GLOW 37 — alpha-204 glow texels a combatFx sprite lights —,
+ * STONE 38, WING 39 besides CharacterSprites' own), the column lists, the ramp makers and the
+ * shared shape painters of this file and of CharacterSprites' `_painterKit`.
+ */
+export const MONSTER_KIT = Object.freeze({
+  M, COMMON, HUMANOID, HUMANOID_MOVE, COMBAT_POSE_NAMES, OUTLINE,
+  makeRamps, ramp5, glowRamp, eyeRamp, rampForKind, glowTexel,
+  blob, fillPoly, inPoly, thickLine, rock, crack, shear, quadGait, quadLeg, tailChain, hash2,
+});
+/** @typedef {typeof MONSTER_KIT} MonsterKit */
+
+/**
  * Per kind: frame size, column pose names, aliases (alias → pose name), sprite options, material
  * colours, painter and idle animation override. Humanoids use a character spec instead.
+ * @type {Record<string, MonsterKind>}
  */
 const KINDS = {
   slime: {
@@ -1055,24 +1144,71 @@ const KINDS = {
       [M.GLOW]: glowRamp(['#6e1c06', '#c2400e', '#f27a22', '#ffba4a', '#fff2b0']),
     }, M.STONE),
   },
+  // Vanquish the Evil Dragon (DRAGON_CAMPAIGN.md §5.3): src/engine/pixel/monsters/<kind>.js
+  drakeborn: drakeborn(MONSTER_KIT),
+  ashhound: ashhound(MONSTER_KIT),
+  wyrmcaller: wyrmcaller(MONSTER_KIT),
+  kobold: kobold(MONSTER_KIT),
+  whelp: whelp(MONSTER_KIT),
+  emberimp: emberimp(MONSTER_KIT),
+  dragon: dragon(MONSTER_KIT),
 };
 
 /**
+ * Add a lazy enemy pack's kind (src/game/combat/packs/: registered at load, before the combat makes
+ * its sheets; docs/contracts/EVERMERE_CAMPAIGN.md §6.4): its `MonsterKind` recipe — a painter
+ * (`draw` + `ramps`, or a `layout`) or a humanoid spec (`humanoid`, columns `MONSTER_KIT.HUMANOID`)
+ * — or a factory `(kit) => MonsterKind` called with `MONSTER_KIT` (a monsters/<kind>.js module's
+ * export). A kind defined twice — one of this file's, or one registered before — throws; the base
+ * kinds' sheets never change.
+ * @param {EnemySheetKind} kind
+ * @param {MonsterKind | ((kit: MonsterKit) => MonsterKind)} recipe
+ */
+export function registerMonsterKind(kind, recipe) {
+  if (Object.hasOwn(KINDS, kind)) throw new Error(`registerMonsterKind: the enemy kind "${kind}" is defined twice`);
+  const def = typeof recipe === 'function' ? recipe(MONSTER_KIT) : recipe;
+  const ok = def && def.fw > 0 && def.fh > 0 && Array.isArray(def.columns) && def.aliases && def.spriteOptions
+    && (def.humanoid || (typeof def.draw === 'function' && typeof def.ramps === 'function'));
+  if (!ok) throw new Error(`registerMonsterKind: "${kind}" needs fw, fh, columns, aliases, spriteOptions and a humanoid spec or draw + ramps`);
+  KINDS[kind] = def;
+}
+
+/**
+ * A kind's recipe (one of this file's or a registered one), or null — for a pack that borrows a
+ * painter (its draw, columns and aliases, its own ramps).
+ * @param {string} kind
+ * @returns {Readonly<MonsterKind>|null}
+ */
+export function monsterKind(kind) {
+  return Object.hasOwn(KINDS, kind) ? KINDS[kind] : null;
+}
+
+/**
+ * A cell of a laid-out sheet (`MonsterLayout`).
+ * @typedef {{ col: number, row: number }} SheetCell
+ */
+
+/**
  * Create an enemy sprite sheet (callers cache it: one sheet per kind is shared by every sprite).
- * @param {'slime'|'goblin'|'archer'|'shaman'|'bat'|'boar'|'dummy'|'golem'} kind
+ * A kind with a `layout` (MonsterLayout) also gets `cells` and `cell(name, dir)`.
+ * @param {EnemySheetKind} kind
  * @returns {{texture: THREE.Texture, canvas: HTMLCanvasElement, frameWidth: number, frameHeight: number,
  *   columns: number, rows: number, pixelsPerUnit: number, anchor: [number, number],
  *   animations: Record<string, {frames: {col:number,row:number}[], fps: number, loop: boolean}>,
  *   name: string, dispose: () => void, kind: string, poses: Record<string, number>,
- *   spriteOptions: EnemySpriteOptions}} EnemySheet
+ *   spriteOptions: EnemySpriteOptions,
+ *   cells?: Record<string, Record<string, SheetCell>>,
+ *   cell?: (name: string, dir: string) => SheetCell}} EnemySheet
  */
 export function createEnemySheet(kind) {
   const def = Object.hasOwn(KINDS, kind) ? KINDS[kind] : null;
   if (!def) throw new Error(`createEnemySheet: unknown enemy kind "${kind}"`);
   if (def.humanoid) return humanoidSheet(kind, def);
+  if (def.layout) return laidOutSheet(kind, def);
   const { fw: FW, fh: FH } = def;
   const cols = def.columns.length;
   const rows = DIRECTIONS.length;
+  if (FW * cols > MAX_SHEET_PX) throw new Error(`createEnemySheet: "${kind}" is ${FW * cols} px wide (${cols} columns × ${FW}); the most is ${MAX_SHEET_PX}`);
   const pc = new PixelCanvas(FW * cols, FH * rows);
   const p = new Painter(FW, FH);
   const ramps = def.ramps();
@@ -1107,6 +1243,91 @@ export function createEnemySheet(kind) {
     texture, canvas, frameWidth: FW, frameHeight: FH, columns: cols, rows,
     pixelsPerUnit: PPU, anchor: [0.5, 0], animations, name: kind,
     kind, poses, spriteOptions: { ...def.spriteOptions },
+    /** Free the GPU texture (sprite clones share the image and are disposed by their owners). */
+    dispose() { texture.dispose(); },
+  };
+}
+
+/**
+ * A kind with a `layout` (MonsterLayout): its strips, each wrapped into rows of `perRow` cells; a
+ * pose shown in several strips of one view ('left' / 'right') is painted once.
+ * @param {string} kind
+ * @param {MonsterKind} def
+ */
+function laidOutSheet(kind, def) {
+  const { fw: FW, fh: FH } = def;
+  const { perRow, strips } = def.layout;
+  if (!(perRow >= 1) || FW * perRow > MAX_SHEET_PX) throw new Error(`createEnemySheet: "${kind}" lays out ${perRow} cells of ${FW} px per row; the most is ${MAX_SHEET_PX} px`);
+  /** @type {{ dir: string, view: 'down'|'up'|'side', flip: boolean, pose: string, col: number, row: number }[]} */
+  const list = [];
+  let rowBase = 0;
+  let widest = 0;
+  for (const s of strips) {
+    const poses = s.poses ?? def.columns;
+    const view = s.dir === 'down' ? 'down' : s.dir === 'up' ? 'up' : 'side';
+    poses.forEach((pose, k) => {
+      if (!def.columns.includes(pose)) throw new Error(`createEnemySheet: "${kind}" lays out "${pose}", which is no column`);
+      list.push({ dir: s.dir, view, flip: s.dir === 'right', pose, col: k % perRow, row: rowBase + Math.floor(k / perRow) });
+    });
+    widest = Math.max(widest, Math.min(perRow, poses.length));
+    rowBase += Math.ceil(poses.length / perRow);
+  }
+  if (FH * rowBase > MAX_SHEET_PX) throw new Error(`createEnemySheet: "${kind}" is ${FH * rowBase} px tall (${rowBase} rows × ${FH}); the most is ${MAX_SHEET_PX}`);
+  const pc = new PixelCanvas(FW * widest, FH * rowBase);
+  const p = new Painter(FW, FH);
+  const ramps = def.ramps();
+  // (the cells of one painting next to each other: a pose of the side view is painted once for
+  // its 'left' and 'right' cells)
+  const byPaint = new Map();
+  for (const c of list) {
+    const key = `${c.view}|${c.pose}`;
+    const group = byPaint.get(key);
+    if (group) group.push(c);
+    else byPaint.set(key, [c]);
+  }
+  for (const group of byPaint.values()) {
+    const { view, pose } = group[0];
+    p.clear();
+    def.draw(p, view, pose, { G: FH - 2 });
+    p.ox = 0; p.oy = 0;
+    clipMargin(p);
+    for (const c of group) resolvePainter(p, ramps, pc, c.col * FW, c.row * FH, c.flip);
+  }
+
+  /** @type {Record<string, Record<string, SheetCell>>} direction → pose (aliases included) → cell */
+  const cells = {};
+  for (const c of list) (cells[c.dir] ??= {})[c.pose] = { col: c.col, row: c.row };
+  for (const map of Object.values(cells)) {
+    for (const [alias, name] of Object.entries(def.aliases)) if (map[name]) map[alias] = map[name];
+  }
+  const left = cells.left ?? {};
+  const first = list[0];
+  /** @type {(name: string, dir: string) => SheetCell} */
+  const cell = (name, dir) => {
+    const map = Object.hasOwn(cells, dir) ? cells[dir] : null;
+    return (map && Object.hasOwn(map, name) ? map[name] : null)
+      ?? (Object.hasOwn(left, name) ? left[name] : null)
+      ?? left.idle0 ?? { col: first.col, row: first.row };
+  };
+  const poses = {};
+  for (const [name, c] of Object.entries(left)) poses[name] = c.col;
+
+  const animations = {};
+  const idle = def.idle ?? { poses: ['idle0', 'idle1'], fps: 2.5 };
+  const move = ['move0', 'move1', 'move2', 'move3'];
+  for (const d of DIRECTIONS) {
+    const at = (names) => names.map((n) => ({ ...cell(n, d) }));
+    animations[`idle_${d}`] = { frames: at(idle.poses), fps: idle.fps, loop: true };
+    animations[`walk_${d}`] = { frames: at(move), fps: 8, loop: true };
+    animations[`run_${d}`] = { frames: at(move), fps: 13, loop: true };
+  }
+
+  const canvas = pc.toCanvas();
+  const texture = finishTexture(canvas, `enemy:${kind}`);
+  return {
+    texture, canvas, frameWidth: FW, frameHeight: FH, columns: widest, rows: rowBase,
+    pixelsPerUnit: PPU, anchor: /** @type {[number, number]} */ ([0.5, 0]), animations, name: kind,
+    kind, poses, spriteOptions: { ...def.spriteOptions }, cells, cell,
     /** Free the GPU texture (sprite clones share the image and are disposed by their owners). */
     dispose() { texture.dispose(); },
   };

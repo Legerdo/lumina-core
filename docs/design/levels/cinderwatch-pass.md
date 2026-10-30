@@ -11,8 +11,7 @@ also has a small **story**: three villagers join the player's party when asked �
 mystic, the party's healer) and Rook (a ranger) at the Waystone Camp, Sela (a warden) at the
 Crossroads Waystone ([below](#the-companions-and-the-story);
 [PARTY.md §9](../../specs/PARTY.md#9-the-demo-the-companions-of-cinderwatch-pass)) — and since
-2026-10-11 its enemies are **balanced for that party of four**: the player and three companions
-([Party balance](../../specs/PARTY.md#9-the-demo-the-companions-of-cinderwatch-pass)).
+2026-10-11 its enemies are **balanced for that party of four**: the player and three companions.
 Nothing scales with the party's size; alone the pass is hard by design
 ([Balance](#balance-for-a-party-of-four)).
 
@@ -89,7 +88,7 @@ Cinderheart at level 6 either way ([Pacing and rewards](#pacing-and-rewards)).
 | Light descriptors | exactly 12 (static: one permanent point light each, not pooled) |
 | Interactables | 2 doors, 4 signposts, 6 chests, 3 waystones; 7 villagers — four with 11 pages (two of them run the combat shop) and three companions with a talk script (Sister Ilse, Rook, Sela; their plain pages stay as the fallback) |
 | Story | the companions' three talk scripts and four background `enter` events (`levelHasStory`: the story runtime, the journal key B) — [below](#the-companions-and-the-story) |
-| Balance | for a party of four — the player, Ilse and Rook from the camp, Sela from the crossroads (MAX_PARTY 3: they fill it); 55 foes, Lv 2–8, and Cinderheart with 5200 HP; nothing scales with the party's size ([Party balance](../../specs/PARTY.md#9-the-demo-the-companions-of-cinderwatch-pass)) |
+| Balance | for a party of four — the player, Ilse and Rook from the camp, Sela from the crossroads (MAX_PARTY 3: they fill it); 55 foes, Lv 2–8, and Cinderheart with 5200 HP; nothing scales with the party's size |
 
 ---
 
@@ -110,8 +109,7 @@ Cinderheart at level 6 either way ([Pacing and rewards](#pacing-and-rewards)).
 
 ### Encounters (explicit ids, COMBAT.md §15.3)
 
-Counts and levels are balanced for a party of four (2026-10-11,
-[Party balance](../../specs/PARTY.md#9-the-demo-the-companions-of-cinderwatch-pass); the
+Counts and levels are balanced for a party of four (2026-10-11; the
 solo table they replace is in [Balance](#balance-for-a-party-of-four)); ids, kinds, positions and
 radii are unchanged.
 
@@ -267,7 +265,7 @@ shop ware; at 1800 HP it was 39.9 s (12.5 / 13.35 / 14.0 s) and 34.7 s (phase 3 
 
 ### Balance for a party of four
 
-Since 2026-10-11 ([Party balance](../../specs/PARTY.md#9-the-demo-the-companions-of-cinderwatch-pass))
+Since 2026-10-11
 the level's own data is balanced for the player with three companions — Ilse and Rook from the
 camp, Sela from the crossroads — and single play is deliberately hard. It is a static rebalance:
 nothing in the code scales with the party's size. `ENEMY_DEFS` (but Cinderheart's HP), `scaledDef`
@@ -307,12 +305,20 @@ Ruins route, seed 2 on the Ruins route, seed 1 on the Mire route; damage in shar
 | Cinder Quarry | 77–98 s | 0.19–0.32 | the last step up |
 | Cinderheart | 87 s (1 draught), 95 s, and 153 s (5 draughts; all three companions down in phase 3, won) | companions down 0–3 a run in the boss fight, none elsewhere | a long fight for four |
 
-The player's own kills are 46–51 % (18–20 of 39–41), the companions' the rest. The shipped scripts:
-`combat.play.json` (the expert; `combat.play.fast.json` gives the same run) 365.400 s (21 924
-frames), Lv 6 with 483 XP into it, 39 kills (the companions 9), one death (the planned fall), 5
-chests, 133 pickups, Cinderheart down in 57.917 s (phases 16.083 / 22.000 / 19.833 s), digest
-`cf165213` (was `1d81f069` solo); `combat.play.human.json` 477.1 s, Lv 6, 39 kills, Cinderheart in
-85.1 s with no companion down, digest `8c4ef71b` (was `920a4269`).
+The player's own kills are 46–51 % (18–20 of 39–41), the companions' the rest. *(Measured before
+2026-10-14, when companions still held beside the player for the combat's 3 s linger after each
+fight — PARTY.md §11 PC27; the shipped scripts below were run again after it, and again after the
+mash-proof answers of the same day — PARTY.md §11 D7.)* The shipped scripts:
+`combat.play.json` (the expert; `combat.play.fast.json` gives the same run) 301.117 s (18 067
+frames), Lv 6 with 483 XP into it, 39 kills (the companions 12, none down), one death (the planned
+fall), 5 chests, 131 pickups, Cinderheart down in 61.300 s (phases 16.367 / 23.683 / 21.250 s),
+digest `978c16d7` since the answers took F / Enter (2026-10-14; `30e63b5f` after PC27 — 409.583 s,
+Cinderheart in 67.983 s —, `cf165213` before it — 365.400 s, Cinderheart in 57.917 s —,
+`1d81f069` solo on the old table); `combat.play.human.json` 338.583 s (20 315 frames), Lv 6, 39
+kills (the companions 17), one death, 139 pickups, Cinderheart in 88.200 s (21.133 / 34.567 /
+32.500 s) at the first try with no companion down, digest `fe4f3190` (`8295fcc7` after PC27 —
+416.2 s, Cinderheart in 85.4 s —, `8c4ef71b` before it — 477.1 s, Cinderheart in 85.1 s —,
+`920a4269` solo).
 
 **Alone** (`start({ party: false })`, a report only, not a shipped script): the human model on the
 Ruins route needs 4 draughts in the Ruins (219 s, 3.0 × max HP of damage) and 5 for Cinderheart
@@ -476,7 +482,7 @@ and the arena's edges at yaw ±60, a boar lane across the z 37 step and a ledge 
 into the court (`GroundMarkers`, draped), an attuned and an unattuned waystone by day, and the camp,
 the Ruins and the arena at 21.5 h. Its last eval prints the draw calls of every view.
 
-Measured (2026-09-28, 1600 × 900, reference desktop GPU, after the review fix pass): baseline 106–188 calls
+Measured (2026-09-28, 1600 × 900, GTX 1060, after the review fix pass): baseline 106–188 calls
 with the enemies hidden (the glade at yaw −60 is the busiest), 114–238 with the enemy sprites
 shown; 63 programs after load and after a full fight; load ≈ 4.2 s
 (`__luminati.loadMs`). After the known-issues pass (the crag ridge, the marsh wisps, the moved lodge
@@ -519,17 +525,23 @@ With the party of four (2026-10-11): the bot recruits the party as a player woul
 talks to the villager (every page, the offer's *Walk with me*) and fails unless it is a member
 then: Rook and Ilse at the camp after the drill reward, Sela at the Crossroads Waystone after the
 rest (start option `party`, default true; `false` plays alone). For the planned fall beside Old
-Ironhide the members hold back (`__game.party.rule(id, 'passive')`, the test hook — a player would
-pick *Hold Back*) and get their rules back at the respawn; with no Old Ironhide left (a fight woke
+Ironhide the members hold back and heal no one (`__game.party.rule(id, 'passive')` and, since
+2026-10-14, `__game.party.set(id, 'heal', 'never')`, the test hooks — a player would pick *Hold
+Back* and *Heal: Never*) and get their rules back at the respawn; with no Old Ironhide left (a fight woke
 and killed him first, as the expert alone does) the fall and its respawn check are skipped, a note,
 not a failure. `verify()` wants the party of three at the end; `summary().line` adds
 `| party 3 kills <n> downs <n>`, `report()` a `party` record and per zone `allyKills` / `allyDowns`.
 In fixed step a chunk loaded mid-run — the party's, at the first join — is waited for between two
-frames (`chunkLoads`), so `combat.play.json` and `.fast` give one digest again. Digests: the
-expert `cf165213` (365.400 s, Cinderheart in 57.917 s), the human model `8c4ef71b` (477.1 s,
-Cinderheart in 85.1 s) — [Balance](#balance-for-a-party-of-four). The greedy runs (`combat.boss.json`,
+frames (`chunkLoads`), so `combat.play.json` and `.fast` give one digest again. A talk's answers
+are taken with F once they arm (Space never answers them since 2026-10-14). Digests: the expert
+`978c16d7` (301.117 s, Cinderheart in 61.300 s), the human model `fe4f3190` (338.583 s,
+Cinderheart in 88.200 s), alone `d8d773df` (607.550 s, Cinderheart at the fourth try) since the
+mash-proof answers (PARTY.md §11 D7; `30e63b5f` / `8295fcc7`
+after PC27, `cf165213` / `8c4ef71b` before it) —
+[Balance](#balance-for-a-party-of-four). The greedy runs (`combat.boss.json`,
 `combat.boss.cw.json`) now step ≈ 5 900 frames in one evaluate: run them alone (under a loaded GPU
-the harness's 180 s protocol timeout can cut them off). `combat.perf.json`: worst 240 draw calls
+the harness's protocol timeout could cut them off: 180 s until 2026-10-22, 30 min since —
+[KNOWN_ISSUES TOOL-23](../../ai/KNOWN_ISSUES.md#tooling-and-harness)). `combat.perf.json`: worst 240 draw calls
 (≤ 300), combat tick p95 0.4 ms, 63 programs; `combat.programs.json` 63 = 63.
 
 The companions themselves: [`sandbox/party.cinderwatch.json`](../../../sandbox/party.cinderwatch.json)
@@ -552,7 +564,7 @@ npm run check -- --page=game.html --query="level=cinderwatch-pass&autostart=1" -
 2. **Ids, kinds, counts and levels of the combat objects are the contract** (COMBAT.md §15.3):
    the combat scripts and tests address them by id. A position may move by ≤ 3 u only when a rule
    requires it — and the move is printed (add it to `MOVES`). Counts and levels are also the
-   balance: change them only as a balance change (item 7), as the party-of-four balance change did.
+   balance: change them only as a balance change (item 7), as the party-of-four rebalance (2026-10-11) did.
 3. **The scatter shifts.** A new tree, rock or `nextSeed()` placement reshuffles the scatter after
    it; the validator re-proves every rule, but look at the level again (the tour).
 4. **Keep 12 lights.** Any extra lamppost, torch, campfire, `light` or `light: true` house fails
@@ -570,7 +582,7 @@ npm run check -- --page=game.html --query="level=cinderwatch-pass&autostart=1" -
    with [Balance](#balance-for-a-party-of-four) and re-record the digests; run it alone too
    (`start({ party: false })`): solo should stay hard but winnable. Run `combat.boss.json` /
    `combat.boss.cw.json` alone for the greedy floor and `party.combat.json` for the companions.
-   Do not scale anything with the party's size in the code. Rule 15 caps the foes — 30
+   Do not scale anything with the party's size in the code: the level is tuned for the party it offers. Rule 15 caps the foes — 30
    start spots within 28 u at the crossroads already — so raise levels rather than counts. A
    banner's *Lv a–b* must follow the table: rule 16 fails until it says the levels of its zone's
    packs (an edited banner keeps its text key and shows English until its ja / zh units are
@@ -590,7 +602,8 @@ npm run check -- --page=game.html --query="level=cinderwatch-pass&autostart=1" -
   — below the knee at the tile centre, up to the waist at its south edge — so the x-ray silhouette
   shows there (KNOWN_ISSUES COMBAT-22; terrain, kept for the ruins' crenellated look; flattening the
   rampart is one line, see there).
-- Nothing scales the enemies down for a smaller party: alone, the human model needs 4
+- Nothing scales the enemies down for a smaller party (by design: the level is tuned for the party
+  it offers, and playing alone is meant to be hard): alone, the human model needs 4
   draughts in the Ruins and 5 for Cinderheart and wins barely. With one or two companions the
   pass has not been measured.
 - `quarry_boar_elite`'s home disc is 6.5 u from the arena (rule 17's minimum is 6): moving it

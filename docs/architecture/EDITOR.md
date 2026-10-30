@@ -135,6 +135,14 @@ sequenceDiagram
 - `start()` resolves when the first level is loaded **and** the 3D view exists (`view3d` set, or
   `null` if it could not start). `window.__editor.ready3d` additionally waits for
   `view3d.ready`.
+- `start()` also loads, in parallel and before the first level is built, the chunks the campaigns'
+  content needs, each failure logged and survived: the set-piece kit (`loadSetPieceKit`), *The
+  Bells of Evermere*'s season kit (`loadSeasonKit`: belfries, ships, monuments, the smithy, the
+  season trees, the ice stone, the season textures) and the cast's sprite parts
+  (`loadCharacterKit`: the hammer, the crown, the greathelm, hood trims, crests), and every enemy
+  pack with the editor's API (`loadEnemyPacks(Object.keys(ENEMY_PACKS), EDITOR_PACK_API)`: the
+  packs' defs and sheets only — no brain, FX frame or preset), so any level opened or placed shows
+  them (2026-10-22).
 - Startup queries (checked in this order): `?open=<name>` (project level), `?local=<slot>`
   (browser slot), `?new` (blank level, no restore prompt; `?new=room`: a new room, as File › New ›
   *Room (interior)* makes it). After `?open=` / `?local=` the restore
@@ -1019,6 +1027,8 @@ The preview is trustworthy because it **calls the game's code** wherever it can:
 | Smoke and mist looks, south gap, god rays, ground-foliage arguments, camera dust, game-camera framing | `src/game/LevelLook.js` (`SMOKE`, `waterfallMist`, `southGap`, `godRayLayout` / `autoGodRayArea`, `groundDetailArgs` and `foliageMaxInstances`, `DUST_BOX`, `cameraFraming`) — `World` and `Game` read the same (KNOWN_ISSUES ED-18) |
 | Rooms (interiors) and backdrops | `src/game/LevelLook.js`: `isInterior`, `forestBorderOn`, `outerSceneryOn` (`SceneryPreview`, as `World`), `godRayLayout`, `shownWeather` (`Viewport3D._syncWeather`), `backdropColor` (`Viewport3D._syncBackdrop`; `Game._applyBackdrop` still parses the same rule itself) |
 | Snow cover | `src/game/SnowCover.js` (`addSnowCover`, `addGroundSnowCover`, `ROOF_MATERIAL`, the shared `snowCover` uniform) |
+| A frozen level, a season (*The Bells of Evermere*, 2026-10-22) | `LevelLook.frostOf` (the snow cover with the atmosphere on is the frost's `cover`), the thaw kit's `previewFrost` (`src/game/thaw/ThawKit.js`, loaded the first time a frozen level is shown: the ice on the water, and the thaw field frozen — `active`, `frozen`, `melt` 0, no rings — so the props that read it show their frozen state; inactive again with the atmosphere off or on a level without a frost), `Climate.showLevelSky` (the climate's or the season's keyframes and the aurora in the sky), `LevelLook.seasonOf` in `SceneryPreview` (the border and outer scenery by season), the season kit's builders and ground growth (`SeasonKit.js`) |
+| The campaigns' enemy kinds | the lazy packs' defs and sheets through `EDITOR_PACK_API` (`src/game/combat/packs/editorApi.js`), so `ActorPreview` shows them like the shipped kinds |
 | Level data rules | `LevelFormat` / `ObjectCatalog` (normalisation, validation, catalog fields) |
 
 **Deliberate differences** (the preview is an editing view):
@@ -1123,8 +1133,18 @@ south gap, the god-ray layout, the foliage call arguments, the dust box and the 
   translations. Copy-on-write only knows the files read when the edit happens (KNOWN_ISSUES
   I18N-16).
 - **Game changes need editor changes.** A new environment option, prop or scenery rule should be
-  honoured by the preview (§10) — otherwise the editor lies.
-- Untracked levels in `public/levels/` that you did not create belong to the user; never modify them.
+  honoured by the preview (§10) — otherwise the editor lies. *The Bells of Evermere*'s (2026-10-22)
+  are: the weather lists of the inspector and *Level settings* gained *Frost* (`Inspector.js`
+  `WEATHER`, `dialogs.js`); the 2D map draws ships under and belfries among the buildings
+  (`Map2DView` `LAYER`); the preview loads the season kit, the sprite kit and the enemy packs at
+  start (§3.1) and shows a frozen level's snow cover and ice, a season's sky and scenery (§10);
+  with the atmosphere on, a frozen level's props frozen too (the thaw kit's `previewFrost` sets the
+  thaw field frozen, so `thawField.at` reads 0: icicles, snow drifts and citadel ice, the ships in
+  their ice collars, the windmills still — each prop eases into or out of that state over its own
+  ≈ 1.5–4 s when the toggle changes; KNOWN_ISSUES EVM-25). What the preview does not show: the
+  thaw itself (no rings — a frozen level's snow, ice and props stay frozen whatever its story),
+  the frozen falls, the thaw patch's drained colour, the aurora's light and a level's `states`.
+- Untracked levels in `public/levels/` that you did not create belong to whoever made them; never modify them.
 
 ---
 

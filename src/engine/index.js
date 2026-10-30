@@ -21,7 +21,7 @@ export { globalUniforms } from './render/GlobalUniforms.js';
 
 // Core ------------------------------------------------------------------------------------------
 export { EventEmitter } from './core/EventEmitter.js';
-export { Input, DEFAULT_BINDINGS, DEFAULT_PAD_BINDINGS, GAMEPAD_BUTTON_CODES } from './core/Input.js';
+export { Input, DEFAULT_BINDINGS } from './core/Input.js';
 export { Engine, disposeObjectTree } from './core/Engine.js';
 export { CameraRig } from './core/CameraRig.js';
 

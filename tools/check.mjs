@@ -213,7 +213,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 /** @type {Report} */
 const report = { page: pagePath, query, console: [], errors: [], warnings: [], pageErrors: [], failedRequests: [], evals: [], fps: [], shots: [], gl: null, strict, strictFailures: [], fonts: fontsMode, lang: langArg, base: baseArg ?? '/', dist };
 
-const port = 5200 + Math.floor(Math.random() * 700);
+// a port the system picks (a random one could fall in a range Windows reserves: EACCES)
+const port = 0;
 // A separate dep-optimizer cache per run lets several checks run concurrently without racing, and
 // deleting it at the end keeps node_modules/.vite-check/ from growing by ~5–20 MB per run (it had
 // reached 36 GB). --keep-cache: one cache per --out name, kept for the next run with that name.
@@ -241,13 +242,13 @@ if (dist) {
   server = await preview({
     root, logLevel: 'error', configFile: path.join(root, 'vite.config.js'),
     ...(baseArg ? { base: baseArg } : {}),
-    preview: { port, strictPort: false, host: '127.0.0.1' },
+    preview: { port, strictPort: true, host: '127.0.0.1' },
   });
 } else {
   const dev = await createServer({
     root, cacheDir, logLevel: 'error', configFile: path.join(root, 'vite.config.js'),
     ...(baseArg ? { base: baseArg } : {}),
-    server: { port, strictPort: false, host: '127.0.0.1', hmr: false },
+    server: { port, strictPort: true, host: '127.0.0.1', hmr: false },
   });
   await dev.listen();
   server = dev;
@@ -257,6 +258,8 @@ const url = `${base}/${pagePath}${query ? `?${query}` : ''}`;
 
 const browser = await puppeteer.launch({
   executablePath,
+  // (a long eval — a cutscene played through on a busy GPU — must not hit the CDP default of 180 s)
+  protocolTimeout: 30 * 60_000,
   // @ts-expect-error puppeteer ≥ 22 types drop 'new'; it still runs as true (--headless=new)
   headless: args.headful ? false : 'new',
   args: [

@@ -1,15 +1,19 @@
 import * as THREE from 'three';
 import { buildLevelTerrainSteps, LevelObjectBuilder } from '../engine/level/ObjectBuilder.js';
-import { mergeTreeSteps, scatterForestSteps, forestKindAreas, makeOuterHeight, outerGroundSteps } from './Scenery.js';
+import { mergeTreeSteps, scatterForestSteps, forestKindAreas, makeOuterHeight, outerGroundSteps, sceneryProp } from './Scenery.js';
+import { climateDust } from './Climate.js';
+import { blazeOf } from './AudioDirector.js';
 import { groundDetailSteps } from './GroundDetail.js';
-import { addSnowCover, ROOF_MATERIAL } from './SnowCover.js';
+import { addSnowCover, ROOF_MATERIAL, thawKit, loadThawKit } from './SnowCover.js';
 import { LightPool, sanitizeLightDescriptors } from '../engine/lighting/LightPool.js';
 import { shadowCasterSteps, isProxyCaster } from '../engine/world/ShadowCasters.js';
 import { runSteps } from '../engine/utils/steps.js';
 import { cullByBox, CollapsibleRanges } from '../engine/world/SpatialSplit.js';
 import { waterfallDir } from '../engine/world/Water.js';
 import { boxUnion } from '../engine/world/Props.js';
-import { SMOKE, DUST_BOX, SMALL_LEVEL, BIG_FOLIAGE_INSTANCES, waterfallMist, southGap, godRayLayout, groundDetailArgs, forestBorderOn, outerSceneryOn } from './LevelLook.js';
+import { levelNeedsSetPieceKit, loadSetPieceKit, setPieceKit } from '../engine/world/SetPieceKit.js';
+import { levelNeedsSeasonKit, loadSeasonKit, seasonKit } from '../engine/world/SeasonKit.js';
+import { SMOKE, DUST_BOX, SMALL_LEVEL, BIG_FOLIAGE_INSTANCES, waterfallMist, southGap, godRayLayout, groundDetailArgs, forestBorderOn, outerSceneryOn, climateOf, seasonOf, frostOf } from './LevelLook.js';
 import { LIVE_STORY_TYPES, hasStoryCondition } from '../engine/level/Travel.js';
 import { LEVEL_MAP_TYPES } from '../engine/level/LevelMap.js';
 // (the loading screen's step names: namespace 'game', docs/specs/I18N.md §2)
@@ -33,6 +37,18 @@ import { textPages, pageKeyOf } from '../engine/i18n/ContentKeys.js';
 export const MAX_POINT_LIGHTS = 12;
 
 const nextFrame = () => new Promise((r) => setTimeout(r, 0));
+
+/** The words of a story condition (the thaw runtime splits them the same way). */
+const NAME_SPLIT = /[^A-Za-z0-9_:.\-]+/;
+/**
+ * The names a level's frost `until` reads (its words but `and` / `or` / `not`); empty without a frost.
+ * @param {Partial<LevelEnvironment>} env
+ * @returns {Set<string>}
+ */
+function frostNames(env) {
+  const until = frostOf(env)?.until ?? '';
+  return new Set(until.split(NAME_SPLIT).filter((w) => w && !/^(and|or|not)$/i.test(w)));
+}
 
 /** Level types World builds in its first pass (props); trees and waterfalls follow separately. */
 const LATE_TYPES = new Set(['tree', 'waterfall']);
@@ -93,6 +109,9 @@ export const BIG_LEVEL_BATCHING = Object.freeze({
  * @property {THREE.Vector3} prompt     where the prompt is drawn
  * @property {{ a: THREE.Vector3, b: THREE.Vector3 }|null} lookSpan
  *   a segment the player may face instead of `position` (a door's leaf; see `_interact`)
+ * @property {{ minX: number, maxX: number, minZ: number, maxZ: number }} [area]
+ *   a rectangle (a campaign's Space exit, a story's Space event): standing in it offers this
+ *   whichever way the player faces — the player may walk past its centre to its far end
  * @property {InteractText} text       what examining shows (Game._interact), in English
  * @property {LevelObject} [object]     chests and waystones: the level object
  * @property {PropResult['controls']|null} [prop]   chests and waystones: the prop's `controls`
@@ -199,6 +218,13 @@ export class World {
     this.level = level;
     /** The game's shared light pool (campaigns), or null: `_wireLights` makes the world's own. */
     this._sharedPool = lightPool;
+    /**
+     * The game's combat VFX lights (Game `vfxLights`, set by `_buildLevel` while this world is the
+     * running one), or null: what `acquireSpellLight` hands out. Never the world's own — the lamps'
+     * pool lends nothing.
+     * @type {import('../engine/lighting/VfxLights.js').VfxLights|null}
+     */
+    this.vfxLights = null;
     /** The story's presence test (see the constructor), or null. */
     this.story = story;
     /** @type {Map<string, StoryGroup>} live story groups by condition pair */
@@ -279,6 +305,24 @@ export class World {
      * @type {{ position: THREE.Vector3, group: StoryGroup|null }[]}
      */
     this._fireList = [];
+    /**
+     * The big fires (`fire` objects, burning houses) with their live story group: the `blaze`
+     * ambience (AudioDirector).
+     * @type {import('./AudioDirector.js').Blaze[]}
+     */
+    this.blazes = [];
+    /**
+     * The bells of the level's belfries and wayside chimes (`PropResult.bell`, EVERMERE_CAMPAIGN.md
+     * §7.2) with their live story group (or null): `bells` lists those there now.
+     * @type {{ id: string, bell: import('../engine/world/Props.js').Bell, group: StoryGroup|null }[]}
+     */
+    this._bells = [];
+    /**
+     * The warm braziers' safe zones (`PropResult.warmth`) with their live story group (or null):
+     * `warmth` lists those there now.
+     * @type {{ zone: { at: [number, number], r: number }, group: StoryGroup|null }[]}
+     */
+    this._warmth = [];
     /**
      * Waterfalls: { id, x, z, width, dir: [fx, fz], anchor (foot of the fall, in the pool), top,
      * splash (spray bursts + the roar in the ambience) } — every one, there or not: a live story
@@ -390,6 +434,14 @@ export class World {
     this.batching = World.isBigLevel(level) ? { ...BIG_LEVEL_BATCHING } : null;
     const B = this.batching;
 
+    // the set-piece kit of Vanquish the Evil Dragon (fires, debris, crags, garlands, the siege's
+    // houses, the arid trees, textures, ground and border: src/engine/world/SetPieceKit.js), a chunk
+    // of its own, loaded before anything is built for a level that needs it
+    if (!setPieceKit() && levelNeedsSetPieceKit(level)) yield { wait: loadSetPieceKit() };
+    // The Bells of Evermere's season kit (belfries, ships, monuments, the smithy, its tree kinds and
+    // textures: src/engine/world/SeasonKit.js), likewise
+    if (!seasonKit() && levelNeedsSeasonKit(level)) yield { wait: loadSeasonKit() };
+
     yield* step(0.08, t('game.load.textures'));
     this.textures.preload();
     mark('textures');
@@ -475,6 +527,12 @@ export class World {
     if (this.outerGround) addSnowCover(this.outerGround.material, 'ground');
     for (const f of this.groundDetail.fields) addSnowCover(f.material, 'foliage');
     this.merged.object.traverse((/** @type {SolidMesh} */ o) => { if (o.isMesh && ROOF_MATERIAL.test(o.material?.name ?? '')) addSnowCover(o.material, 'ground'); });
+    // a frozen level (`environment.frost`, The Bells of Evermere): the thaw patch on every lit
+    // surface, ice on the water, walkable ice (src/game/thaw/ThawKit.js, a chunk of its own)
+    if (this.env.frost) {
+      if (!thawKit()) yield { wait: loadThawKit() };
+      thawKit().prepareWorld(this);
+    }
     mark('snow');
 
     // big level: cull the static batches by their boxes (far tighter than spheres for flat,
@@ -615,6 +673,29 @@ export class World {
       : { maxTriangles: B.propTriangles, maxExtent: B.propExtent, minTriangles: B.minTriangles };
   }
 
+  /**
+   * The bells there now — the belfries' and the wayside chimes' (`PropResult.bell`) whose story
+   * group is present — by object id (EVERMERE_CAMPAIGN.md §7.2): the story's `toll <id>` and the
+   * king's toll call `ring`. A new map each read (a level has a handful).
+   * @returns {Map<string, import('../engine/world/Props.js').Bell>}
+   */
+  get bells() {
+    const m = new Map();
+    for (const b of this._bells) if (!b.group || b.group.present) m.set(b.id, b.bell);
+    return m;
+  }
+
+  /**
+   * The warm braziers' safe zones there now (`PropResult.warmth` of a present story group): the
+   * Hush Bell's toll harms no one inside one (EVERMERE_CAMPAIGN.md §3, §7.2). A new list each read.
+   * @returns {{ at: [number, number], r: number }[]}
+   */
+  get warmth() {
+    const out = [];
+    for (const w of this._warmth) if (!w.group || w.group.present) out.push(w.zone);
+    return out;
+  }
+
   /** Does this level get the big-level spatial batching (BIG_LEVEL_BATCHING)? */
   static isBigLevel(level) {
     return Math.max(level.width, level.depth) > SMALL_LEVEL;
@@ -644,6 +725,12 @@ export class World {
     });
     this.storyRanges.add(merged.ranges);
     this.root.add(merged.object);
+    // every set-piece flame of the level (burning houses, fires; The Bells of Evermere's braziers and
+    // forge) in one instanced batch (FlameBatch.js) — the set-piece kit's or the season kit's: a level
+    // with neither has no batched flame
+    const merge = (setPieceKit() ?? seasonKit())?.mergeFlames;
+    this.flames = merge ? merge(this.factory, this.results, { name: 'village:flames' }) : null;
+    if (this.flames) this.root.add(this.flames.object);
     return merged;
   }
 
@@ -661,7 +748,7 @@ export class World {
   _storyGroupOf(obj) {
     if (!this.story || !hasStoryCondition(obj) || !LIVE_STORY_TYPES.has(obj.type)) return null;
     if (!LevelObjectBuilder.isBuildable(obj.type) && obj.type !== 'emitter') return null;
-    const key = `${String(obj.when ?? '').trim()}\u0000${String(obj.unless ?? '').trim()}`;
+    const key = `${String(obj.when ?? '').trim()}\u0000${String(obj.unless ?? '').trim()}${this._frostCell(obj)}`;
     let g = this.storyGroups.get(key);
     if (!g) {
       g = {
@@ -673,6 +760,24 @@ export class World {
       if (!g.present) this.storyRanges.setHidden(g, true, { upload: false });
     }
     return g;
+  }
+
+  /**
+   * On a frozen level (`environment.frost`, The Bells of Evermere), the 8-u cell of an object whose
+   * `when` / `unless` reads a name of the frost's `until` — '\u0000<i>,<j>' — else '': its live
+   * story group is split by space, so the thaw's front switches each cell as it reaches it
+   * (src/game/thaw/LevelStates.js `_groupMay`). Cells only add vertex ranges, never draw calls; every
+   * other level and object keys its group by the condition pair alone, as before.
+   * @param {LevelObject} obj
+   */
+  _frostCell(obj) {
+    const names = (this._frostNames ??= frostNames(this.env));
+    if (!names.size) return '';
+    const o = /** @type {any} */ (obj);
+    if (![o.when, o.unless].some((c) => c && String(c).split(NAME_SPLIT).some((w) => names.has(w)))) return '';
+    const x = Number.isFinite(o.x) ? o.x : (o.x0 + o.x1) / 2;
+    const z = Number.isFinite(o.z) ? o.z : (o.z0 + o.z1) / 2;
+    return Number.isFinite(x) && Number.isFinite(z) ? `\u0000${Math.floor(x / 8)},${Math.floor(z / 8)}` : '';
   }
 
   /**
@@ -774,6 +879,9 @@ export class World {
     for (const g of this.storyGroups.values()) {
       const on = !!this.story.present(g.sample);
       if (on === g.present) continue;
+      // (a thaw front stages what a change of the frost brings or takes: not before it reaches the
+      // group — `thawGate`, src/game/thaw/LevelStates.js)
+      if (!instant && this.thawGate && !this.thawGate(g)) continue;
       g.present = on;
       changed.push(g);
       if (g.mapped) mapChanged = true;
@@ -805,6 +913,19 @@ export class World {
     if (falls) {
       this.fallAnchors.length = 0;
       for (const f of this.falls) if (f.splash && !f.hidden) this.fallAnchors.push(f.anchor);
+    }
+    // a frozen level's ice to walk on (`frost.ice`, ThawKit `iceChunks`): there while the water
+    // under it is frozen — as the thaw has it (`at`), or as the story stands
+    const ice = this.thawIce;
+    if (ice) {
+      for (const c of ice.chunks) {
+        const on = ice.at ? ice.at(c) : !!this.story.present(ice.test);
+        if (on === c.on) continue;
+        c.on = on;
+        if (on) this.tileMap.addWalkSurface(c.rect);
+        else this.tileMap.removeWalkSurface(c.rect);
+        grow(c.rect.minX, c.rect.maxX, c.rect.minZ, c.rect.maxZ);
+      }
     }
     if (wet.length) {
       for (const r of World._clusterRects(wet, 2 * this.water.shoreReach)) {
@@ -959,6 +1080,13 @@ export class World {
       const b = this._build(obj);
       if (!b) continue;
       const g = this._storyGroupOf(obj);
+      const blaze = blazeOf(obj, g);
+      if (blaze) this.blazes.push(blaze);
+      // (The Bells of Evermere: the bells the story and the king toll, the braziers' warmth)
+      const bell = b.propResult?.bell;
+      if (bell) this._bells.push({ id: obj.id, bell, group: g });
+      const warmth = b.propResult?.warmth;
+      if (warmth) this._warmth.push({ zone: warmth, group: g });
       const prompts = this.interactables.length;
       // (built ahead: when the world is attached)
       this._defer(() => {
@@ -1090,23 +1218,28 @@ export class World {
     const outerOn = outerSceneryOn(env);
     let border = [];
     let outer = [];
+    // (the level's climate: an arid border, outer ground and peaks — Scenery.js, DRAGON_CAMPAIGN.md §6.2)
+    const climate = climateOf(env);
+    // (and its season: the forest mix, relief and outer ground — Scenery.js, EVERMERE_CAMPAIGN.md §6.2)
+    const season = seasonOf(env);
     if (forest || outerOn) {
-      this.outerHeight = makeOuterHeight(tm);
+      this.outerHeight = makeOuterHeight(tm, { climate, season });
       // keep the scatter away from the hand-placed trees (big ones beyond the map edge need more room)
       const avoid = trees.map((o) => ({ x: o.x, z: o.z, r: this.inMap(o.x, o.z) ? 1.2 : 1.8 }));
       const gap = southGap(env);
-      ({ border, outer } = yield* scatterForestSteps({ tileMap: tm, heightAt: this.outerHeight, avoid, southGap: gap, kindAreas: forestKindAreas(env) }));
+      ({ border, outer } = yield* scatterForestSteps({ tileMap: tm, heightAt: this.outerHeight, avoid, southGap: gap, kindAreas: forestKindAreas(env), climate, season }));
       if (!forest) border = [];
       if (!outerOn) outer = [];
     }
     const borderTrees = [];
-    for (const [kind, x, y, z, height] of border) {
-      borderTrees.push(f.tree(x, y, z, { kind, height, fallenLeaves: false }));
+    // (a tree, or an arid border's rock spire: `crag:<stone>` entries)
+    for (const e of border) {
+      borderTrees.push(sceneryProp(f, e));
       yield;
     }
     const outerTrees = [];
-    for (const [kind, x, y, z, height] of outer) {
-      outerTrees.push(f.tree(x, y, z, { kind, height, fallenLeaves: false }));
+    for (const e of outer) {
+      outerTrees.push(sceneryProp(f, e));
       yield;
     }
     const split = this._splitOpts('tree');
@@ -1137,7 +1270,7 @@ export class World {
     this.stats.trees = { village: village.length, border: border.length, outer: outer.length };
 
     if (outerOn) {
-      const ground = yield* outerGroundSteps({ textures: this.textures, tileMap: tm, heightAt: this.outerHeight, ...(paced ? { rowsPerStep: 2 } : {}) });
+      const ground = yield* outerGroundSteps({ textures: this.textures, tileMap: tm, heightAt: this.outerHeight, climate, season, ...(paced ? { rowsPerStep: 2 } : {}) });
       this.root.add(ground);
       this.outerGround = ground;
     } else this.outerGround = null;
@@ -1219,6 +1352,21 @@ export class World {
   // ---------------------------------------------------------------------------------------------
 
   /**
+   * A light for a combat effect (the ice mage's spells, src/game/party/IceSpellFx.js): one of the
+   * game's combat VFX lights (`vfxLights`, VfxLights.js — `VFX_LIGHT_COUNT` point lights beside
+   * the lamps, made by Game.init before the first level; the lamps are never touched), or null when
+   * none is free (or on a world that is not the running one). A `minor` request (a short spark)
+   * takes a free light only; any other takes a minor one's light when none is free.
+   * `set(x, y, z, o)` moves and colours it at once, `off()` darkens it (still held), `release()`
+   * gives it back — see `VfxLights.acquire` for the options and defaults.
+   * @param {{ minor?: boolean }} [opts]
+   * @returns {import('../engine/lighting/VfxLights.js').SpellLight | null}
+   */
+  acquireSpellLight({ minor = false } = {}) {
+    return this.vfxLights?.acquire({ minor }) ?? null;
+  }
+
+  /**
    * Point lights through a LightPool of MAX_POINT_LIGHTS: a level with ≤ 12 light descriptors
    * gets one permanent light each (by LIGHT_PRIORITY — campfire, torches / point lights,
    * lampposts, house door lanterns — ties broken by level object order); a bigger level shares
@@ -1251,7 +1399,7 @@ export class World {
     const D = this.level.depth;
     // dust motes that follow the camera focus (moved every frame by the game)
     if (env.dust !== false) {
-      this.emitters.dust = P.createEmitter({ preset: 'dust', bounds: { center: V(W / 2, 2.5, D / 2), size: V(DUST_BOX.x, DUST_BOX.y, DUST_BOX.z) }, count: 120 });
+      this.emitters.dust = P.createEmitter({ preset: 'dust', bounds: { center: V(W / 2, 2.5, D / 2), size: V(DUST_BOX.x, DUST_BOX.y, DUST_BOX.z) }, count: 120, ...climateDust(env) });
     }
     // particle areas: fireflies (the preset only shows them at night), leaves, petals, glints… —
     // with a story condition, switched on and off by the story (`_groupEmitter`, `applyStory`)
@@ -1364,6 +1512,7 @@ export class World {
     for (const e of named) e?.dispose?.();
     for (const t of this.treeGroups ?? []) t.dispose();
     this.storyRanges.clear();
+    this.flames?.dispose();
     this.merged?.dispose();
     for (const b of this.built) b.dispose();
     this.terrain?.dispose();

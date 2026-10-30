@@ -9,7 +9,7 @@
  *   ?state=plain     no destinations: "Press any key"
  *   &langs=1         with the language row (EN · 日本語 · 中文); &focus=1 with its focus (on the current language)
  *   &name=<id>       another title: cinderwatch (default), ferryman, interiors, brightwater, long
- * `__titleUi.checks()` drives every key, pad and pointer path (the chooser's, the menu's, the
+ * `__titleUi.checks()` drives every key and pointer path (the chooser's, the menu's, the
  * language row's), checks the layout (texts inside their plates, nothing over another, the logo and
  * the rows inside the screen, the label hooks) and the logo fits; a failure throws (a page error).
  * sandbox/title_ui.json runs it. Handle: window.__titleUi.
@@ -119,19 +119,6 @@ const label = () => $('.lu-title__dest-label')?.textContent ?? null;
 /** Wait until the title is gone (the 1.15 s leave) and the arm delay of the next show() is past. */
 const settle = async () => { for (let i = 0; i < 60 && ui.title.visible; i++) await sleep(50); };
 
-/** A fake standard gamepad (navigator.getGamepads), pressed one button at a time. */
-const pad = { buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
-const realPads = navigator.getGamepads?.bind(navigator);
-/** @param {number} b */
-async function padPress(b) {
-  Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: () => [/** @type {Loose} */ (pad)] });
-  await sleep(50);
-  pad.buttons[b].pressed = true;
-  await sleep(80);
-  pad.buttons[b].pressed = false;
-  await sleep(50);
-}
-
 /**
  * The rectangle of every element matching `sel` inside the title, in CSS px.
  * @param {string} sel
@@ -236,16 +223,6 @@ async function checks() {
   await sleep(30);
   expect(results[k].source === 'pointer' && results[k].destination === 'new', `menu: click → ${JSON.stringify(results[k])}`);
   await settle();
-  // the pad: d-pad down, B nothing, A starts
-  k = show('menu');
-  await sleep(120);
-  await padPress(13);
-  expect(label() === W.fresh, `menu: pad down → ${label()}`);
-  await padPress(1);
-  expect(ui.title.visible && results[k].source === 'pending', 'menu: pad B dismissed it');
-  await padPress(0);
-  expect(results[k].source === 'gamepad' && results[k].destination === 'new', `menu: pad A → ${JSON.stringify(results[k])}`);
-  await settle();
 
   // --- the chooser: the prompt changes, any other key resets and dismisses (COMBAT.md §13.4) ---
   k = show('chooser');
@@ -256,7 +233,7 @@ async function checks() {
   press('ArrowRight');
   expect(label() === W.levels[2] && !!$('.lu-title__dest.is-changed'), `chooser: ArrowRight → ${label()}`);
   expect(promptText() !== ui.title._promptText && String(promptText()).includes(W.levels[2]), `chooser: changed prompt ${promptText()}`);
-  expect($('.lu-title__prompt')?.querySelectorAll('canvas.key').length === 2, 'chooser: the Enter / A keycaps');
+  expect($('.lu-title__prompt')?.querySelectorAll('canvas.key').length === 1, 'chooser: the Enter keycap');
   pointer($('.lu-title__dest-arrow--prev'));
   expect(label() === W.levels[1] && ui.title.visible, `chooser: the ◀ glyph → ${label()}`);
   pointer($('.lu-title__dest-arrow--next'));
@@ -296,17 +273,6 @@ async function checks() {
   expect(switched.join() === `${next(L)},${L}` && ui.title.visible, `langs: a click switched ${JSON.stringify(switched)}`);
   pointer($(`.lu-title__lang-opt[data-lang="${L}"]`));
   expect(switched.length === 2 && ui.title.visible, 'langs: a click on the current language did something');
-  // the pad: RB focuses on the current language, RB again moves on, B goes back, LB LB / A switch
-  await padPress(5);
-  expect(lg()?.focused && lg()?.selected === L, `langs: pad RB → ${JSON.stringify(lg())}`);
-  await padPress(5);
-  expect(lg()?.focused && lg()?.selected === next(L), `langs: pad RB again → ${JSON.stringify(lg())}`);
-  await padPress(1);
-  expect(!lg()?.focused && ui.title.visible, 'langs: pad B');
-  await padPress(4);
-  await padPress(4);
-  await padPress(0);
-  expect(switched.at(-1) === next(L, -1) && ui.title.visible, `langs: pad LB LB + A switched ${JSON.stringify(switched)}`);
   // without a row, L dismisses as any key
   press('Enter');
   await sleep(30);
@@ -328,7 +294,6 @@ async function checks() {
   await sleep(30);
   expect(results[k].destination === 'starfall-vale', `chooser + langs: Enter → ${JSON.stringify(results[k])}`);
   await settle();
-  if (realPads) Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: realPads });
 
   // --- the logo fits: every shipped title one line, long ones within 560 ---
   for (const id of Object.keys(NAMES)) {

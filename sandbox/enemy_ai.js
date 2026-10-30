@@ -36,6 +36,7 @@ import { createFxAtlas } from '../src/engine/pixel/FxSprites.js';
 import { GroundMarkers } from '../src/engine/fx/GroundMarkers.js';
 import { FxQuads } from '../src/engine/fx/FxQuads.js';
 import { Particles } from '../src/engine/fx/Particles.js';
+import { registerCombatPresets } from '../src/engine/fx/presets/combat.js';
 import { CHARACTER_SPRITE_OPTS } from '../src/game/config.js';
 import { createEnemy } from '../src/game/combat/Enemy.js';
 import { scaledDef } from '../src/game/combat/defs.js';
@@ -180,6 +181,8 @@ const atlas = createFxAtlas();
 const fxq = new FxQuads({ atlas });
 scene.add(fxq.object);
 const particles = new Particles(scene);
+// the combat packages' presets the brains burst (the game's CombatSystem.load registers them)
+registerCombatPresets();
 
 // -------------------------------------------------------------------------------------------------
 // Camera views

@@ -1,17 +1,25 @@
 # The pixel UI
 
-The game's DOM UI uses the **Gilded Today** style: navy glass, warm gold, pixel-art frames,
-gem studs, scroll corners, cartouches, crowns, bars, keycaps, reticles and the logo. Text uses
-Jersey 15, Jersey 10 and Tiny5, with DotGothic16 and Noto Sans JP in Japanese and Noto Sans SC
-in Chinese. Languages, strings and fonts are specified in [I18N.md](I18N.md).
+The game's DOM UI, redrawn after mockup **G · Gilded Today**, the style direction chosen
+among seven HTML mockups:
 
-This document and [`src/engine/ui/`](../../src/engine/ui/UI.js) are the complete reference;
-the component recipes, palette, typography and executable sandboxes do not require a separate
-mockup. References to **G** below mean this style and its 640 × 360 art-pixel design frame.
+- **Kept from today's UI:** the layout, footprint and hierarchy, and the navy glass and warm gold.
+- **Drawn as pixel art:** the frame family, gem studs, scroll corners, cartouches, the crown,
+  bars, keycaps, the reticle and the logo.
+- **Text** set in Jersey 15, Jersey 10 and Tiny5, with DotGothic16 and Noto Sans JP in Japanese
+  and Noto Sans SC in Chinese.
 
-This is the UI's **contract**. The code is the truth where they differ; §9 records the relevant
-design adjustments. It supersedes the look described in `ARCHITECTURE.md` §4.8
-(KNOWN_ISSUES DOC-16); the current module reference is [ui.md](../architecture/modules/ui.md).
+Languages, strings and fonts are specified in [I18N.md](I18N.md).
+
+This document and the code ([`src/engine/ui/`](../../src/engine/ui/UI.js)) are the UI's reference.
+The mockups were removed on 2026-10-10; any of them is retrievable with
+`git show e55df3e:docs/design/ui-mockups/<file>` (G's page is `g-gilded-today.html`).
+
+This document is the **contract** the UI was built to. It was written in phase 0, and each
+phase's owners filled in their sections (phase 2), then the phase-3 fixes re-fitted them. The
+code is the truth where the two differ; the deviations are in §9. It supersedes the look described
+in `ARCHITECTURE.md` §4.8 (KNOWN_ISSUES DOC-16); the module page is
+[ui.md](../architecture/modules/ui.md).
 
 ## 1. Decisions
 
@@ -21,14 +29,14 @@ design adjustments. It supersedes the look described in `ARCHITECTURE.md` §4.8
    - G's own departures are taken over:
      - the dialogue window anchored bottom-left and widened to the left, clear of the skill bar;
      - Sela's party strip without a portrait;
-     - the tactics panel with a member portrait beside presets and rules;
+     - the tactics panel in A's arrangement;
      - a portrait in the dialogue window.
 2. **One art pixel per UI.**
    - The UI root carries `--px`, one art pixel in CSS px, and `--fpx`, one half-size font pixel.
    - Both are whole **device** pixels: `px = max(2, floor(min(W·dpr/640, H·dpr/360)))` and
      `fpx = ceil(px/2)` (`fpxFor`). This gives px 2 up to 1919 px wide, 3 at 1920×1080 and 4 at
      2560×1440; fpx is 1 at px 2, 2 at px 3 and 4, 3 at px 5 and 6.
-     - *Why ⌈px/2⌉:* G's half-size roles are half an art pixel per font pixel. At an odd
+     - *Why ⌈px/2⌉ (phase 3):* G's half-size roles are half an art pixel per font pixel. At an odd
        px no whole number of device pixels is half of it; ⌈px/2⌉ is always the nearer one in
        proportion (px 3: ⅔ of an art px, 1.33× G, against ⌊px/2⌋'s ⅓, 0.67×), and it keeps the
        hierarchy the floor inverted ('HP' over a shorter '100/100', a keycap taller than its label,
@@ -58,7 +66,7 @@ design adjustments. It supersedes the look described in `ARCHITECTURE.md` §4.8
    - No image files: everything is procedural, as the rest of the game.
 4. **Text.**
    - DOM text in the type roles of §4, measured with canvas `measureText`, placed on whole pixels.
-     CJK text with paired full-width punctuation is measured in the DOM instead (Chrome's
+     CJK text with paired full-width punctuation is measured in the DOM instead (phase 3: Chrome's
      `halt` and spacing trim differ by face, and canvas `measureText` ignores both).
    - Pixel Latin faces get the alpha-threshold edge filter.
    - CJK faces get the soft filter (20 CSS px and up) or plain grey anti-aliasing (smaller).
@@ -71,36 +79,38 @@ design adjustments. It supersedes the look described in `ARCHITECTURE.md` §4.8
      chunks.
    - `COMBAT_PURE` / `STORY_PURE` / `PARTY_PURE` grow with the new combat-, story- and party-only
      art modules.
-   - The invariants in [AGENTS.md](../../AGENTS.md) still hold: peaceful, story-less and party-less levels must not
+   - The invariants in CLAUDE.md still hold: peaceful, story-less and party-less levels must not
      notice the feature.
 7. **Tests stay English.** English is the default language, so every existing suite runs
-   unchanged. When a restyle changes an assertion (a class list or keyboard path), update the
-   test in the same change and explain why it matches the intended behavior.
+   unchanged. Where a restyle must change an assertion (a class list, a keyboard path), the owner
+   updates the test in the same change and says so in its report.
 
 ## 2. Module map
 
 ```
-src/engine/i18n/I18n.js              language, t(), registerStrings
+src/engine/i18n/I18n.js              language, t(), registerStrings (phase 0, done)
 src/engine/i18n/ContentText.js       data text: loc(key, english) by its text key, term(name) for names (I18N.md §4)
 src/engine/i18n/ContentKeys.js       the text keys the data holds (readers, #line: tags, minting), built-in prompt verbs
-src/engine/i18n/strings/<ns>.js      core string tables, one per namespace (components in §8)
-src/engine/ui/FontLoader.js          Google first, dist/ second; aliases; ensure(text); fontsIn(text, font)
-src/engine/ui/GlyphFont.js           the pixel glyphs ← ↑ → ↓ ↔ ↕ ↖ ↗ ↘ ↙ ♪ as TrueType fonts built at run time
-src/engine/ui/UiScale.js             artScale({w, h, dpr}) → { px, fpx, shrink, cornerShrink, artW, artH }; onScale; fitScale
-src/engine/ui/art/                   the painters, ported from mockup G's
+src/engine/i18n/strings/<ns>.js      core string tables, one per namespace (owners in §8)
+src/engine/ui/FontLoader.js          Google first, dist/ second; aliases; ensure(text); fontsIn(text, font)  (F-core)
+src/engine/ui/GlyphFont.js           the pixel glyphs ← ↑ → ↓ ↔ ↕ ↖ ↗ ↘ ↙ ♪ as TrueType fonts built at run time (phase 3)
+src/engine/ui/UiScale.js             artScale({w, h, dpr}) → { px, fpx, shrink, cornerShrink, artW, artH }; onScale; fitScale  (F-core)
+src/engine/ui/art/                   the painters, ported from mockup G's                      (F-core)
   painter.js   the 2D-context painter (the mockup kit's pixelCanvas: px rect box hline vline line circle dither rows)
   palette.js   PALETTE (G's tokens) + applyPalette(root) → --g-<token>
   gilt.js      gem, stamp, gild, scale2x/3x, rowsToBits
   frames.js    frame, ornaments, crown, SCROLL; frameCanvas(style, w, h) with a cache
   pieces.js    bar, glyphs (GLYPHS, glyph, dimGlyph, gemGlyph), keycapArt, fade, rampRows, rgbOf, ramp,
                hairline, selBand, bubble, star, halo, dayBar, coin, divider, veilCanvas
+  cursors.js   the mouse cursors: CURSORS (the gilt arrow, the gauntlet), cursorScale, cursorCanvas,
+               cursorCss (2026-10-14, D29)
   logo.js      logo (full A–Z, 0–9, punctuation; scale 3 → 2 → two lines), textLogo / textLogoFit (ja / zh)
   portrait.js  portraitCanvas(sheetCanvas, { crop, k, glow })
   icons/core.js icons/combat.js icons/party.js   the mockup kit's icons split by chunk (+ dawn and dusk icons)
   minimap.js   renderPixelMap(level, ppt, { objects }), resampleMap, markers, arrow, wedge, vignette, legendKey
   combat.js    bossBar, bracket (COMBAT_PURE)
   party.js     pips (PARTY_PURE)
-src/engine/ui/layout/                the type roles and placement helpers, ported from G's
+src/engine/ui/layout/                the type roles and placement helpers, ported from G's      (F-core)
   type.js      ROLES per language, rolesAt / roles(), FONT, capMid, inkH, grow, measure, fit, shadow, txt, txc,
                lineCount, fontTokens, cjkCharClass, the glyph aliases
   layout.js    U, put, win, group, anchorEl, box, setGroupFit, capW, key, keyHints; the measure host
@@ -110,7 +120,7 @@ src/engine/ui/layout/                the type roles and placement helpers, porte
 The palette tokens and the type table are those of G, verbatim; `art/palette.js` and
 `layout/type.js` hold them.
 
-### 2.1 The API
+### 2.1 The API (F-core, phase 1)
 
 Same names and parameters as G wherever G had the function, so the components followed G's
 recipes literally. `sandbox/ui_art.html` draws every painter and hashes it against
@@ -147,7 +157,7 @@ icons/party.js: their chunks import them from their files).
 **art/logo.js**
 - `logo(text, scale = 3 | 2 | 1 | { scale, maxW, lines })` → canvas: the Roman capitals gilded (scale 3: Scale3x, outline 2, drop 3 — G's; 2: Scale2x, 2, 2; 1: the wordmark, 1, 1). With `maxW` it is `logoFit(…).canvas`.
 - `logoFit(text, { maxW, lines = 2 })` → `{ canvas, scale, lines: string[], roman }`: the contract's fit — one line at 3, else one line at 2, else two lines at 2 (at the space that leaves the narrower longer line; never a break before punctuation), else one line at 1, else two lines at 1; when nothing fits, the narrowest. Two lines are centred on one canvas. The title takes `logoFit(UP(name), { maxW: 560 })`; every shipped title fits on one line (Brightwater Crossing, The Ferryman's Lantern and Emberfall — Open Doors at scale 2: `sandbox/ui_art.html?page=titles`).
-- `LETTERS`: the shared capitals completed in the same hand — A–Z, 0–9 and `' " - – — . , : ; ! ? & · … ( ) / +` (Q's tail and the comma hang below the baseline). Lower case is drawn in capitals; typographic variants (’ “ ” ‐ − …) as their plain glyph; an accented capital as its base with the mark drawn in bits (grave, acute, circumflex, tilde, macron, breve, dot, diaeresis, ring, double acute and caron over it; the cedilla under it). The gilding's bands follow the capitals' rows (`gildLogo(…, bandTop, bandH)`), so marks and tails do not move them.
+- `LETTERS`: A's capitals completed in the same hand — A–Z, 0–9 and `' " - – — . , : ; ! ? & · … ( ) / +` (Q's tail and the comma hang below the baseline). Lower case is drawn in capitals; typographic variants (’ “ ” ‐ − …) as their plain glyph; an accented capital as its base with the mark drawn in bits (grave, acute, circumflex, tilde, macron, breve, dot, diaeresis, ring, double acute and caron over it; the cedilla under it). The gilding's bands follow the capitals' rows (`gildLogo(…, bandTop, bandH)`), so marks and tails do not move them.
 - `canLogo(text)`: every character is in `LETTERS` (with its marks). A text with any other character (a user level's title in CJK, №, an Ø …) is drawn whole from `LOGO_FALLBACK_FONT` (Jersey 10 at its own pixel size — capitals 10 bits, the Roman capitals' 11 within one — then the CJK faces and the system's), scaled and gilded at the same scale; `logoFit(…).roman` is false then.
 - `textLogo(text, font, scale, gap, plain, marks)` (G's, for the translated names), `gildLogo(bits, w, h, ol, sh, plain, bandTop, bandH)`, `LOGO_FONT` (ja / zh: [font, scale, gap, plain, marks]).
 
@@ -160,7 +170,7 @@ icons/party.js: their chunks import them from their files).
 **art/combat.js** (COMBAT_PURE) — `bossBar(p, w, v, chip, phases)`, `bracket(sx, sy, L = 11)`.
 **art/party.js** (PARTY_PURE) — `pips(n, i, focus)`.
 
-**art/minimap.js** (map art) — `renderPixelMap(level, ppt = 3)`, `levelMapCells(level)` (a level's tiles in G's classes through its legend), `mapCanvas(cells, colors, { ppt, cliff, light })`, `mapColors()`, `miniMap(base, { player, markers, V, ppt, view })`, `marker(p, kind, x, y)`, `playerArrow(p, cx, cy, facing)`, `ARROW`, `viewWedge(p, V, px, py, angle)`, `vignette(p, V)`, `MARKER_REACH`, `MARKER_ORDER`.
+**art/minimap.js** (a starting point for B-map) — `renderPixelMap(level, ppt = 3)`, `levelMapCells(level)` (a level's tiles in G's classes through its legend), `mapCanvas(cells, colors, { ppt, cliff, light })`, `mapColors()`, `miniMap(base, { player, markers, V, ppt, view })`, `marker(p, kind, x, y)`, `playerArrow(p, cx, cy, facing)`, `ARROW`, `viewWedge(p, V, px, py, angle)`, `vignette(p, V)`, `MARKER_REACH`, `MARKER_ORDER`.
 
 **layout/type.js**
 - `TYPE` / `ROLES_BY_LANG` (the roles per language), `FONT` (the current roles in art px: `size`, `L`, `unit`, `cjk` …), `HALF`, `setPx(px)` (UI.js), `typePx()`, `lang()`, `cjk()`, `UP(s)`, `NAME`.
@@ -178,9 +188,9 @@ icons/party.js: their chunks import them from their files).
 
 **UiScale.js** — `artScale({ w, h, dpr })` → `ArtScale`; `SHRINK_SNAP` (0.97: a shrink from it up is 1 — 1280 × 719 stays crisp). The roots' scale for components, by element (no reference to the UI needed): `onScale(el, fn)` → unsubscribe (the 'scale' events of the root `el` is in; call it in `dispose()`), `currentScale(el)` → `ArtScale | null`, `scaleRootOf(el)` (the root's UI, else the page's newest); `bindScaleRoot` / `unbindScaleRoot` (UI.js).
 
-**Core string tables** — `src/engine/i18n/strings/{hud,dialog,map,title,game}.js` (one `{ en, ja, zh }` table per namespace) and `strings/index.js` `registerCoreStrings()`, which `src/main.js` calls at the top of boot (the loading screen's texts are in `game`) and the UI root again (idempotent). A feature's own namespaces (`worldfx`, `story-ui`, combat, party …) are not in it: the feature registers them ([I18N.md §2](I18N.md#2-ui-strings)).
+**Core string tables** — `src/engine/i18n/strings/{hud,dialog,map,title,game}.js` (one `{ en, ja, zh }` table per owner) and `strings/index.js` `registerCoreStrings()`, which `src/main.js` calls at the top of boot (the loading screen's texts are in `game`) and the UI root again (idempotent). A feature's own namespaces (`worldfx`, `story-ui`, combat, party …) are not in it: the feature registers them ([I18N.md §2](I18N.md#2-ui-strings)).
 
-**Additional public helpers** (all additive):
+**Additions of phases 2 and 3** (all additive):
 - **UiScale.js:** `fpxFor(px)` → ⌈px / 2⌉ (§1.2); `ArtScale.cornerShrink` (`shrink` has the same value); `CORNER_W` / `CORNER_H` (512 × 300, G's corner footprint); `fitScale(anchor, x, y, w, h, artW, artH)` → the scale a centred group needs to fit, 1 where it fits (from `SHRINK_SNAP` up), 1 for corner anchors.
 - **The root:** `--shrink-corner` and `ui.cornerShrink`; the font tokens `--lu-font[-name|-line|-num|-tiny][-w]` (the roles' stacks of the page's language) and `--lu-font-j15` / `--lu-font-j10` / `--lu-font-t5` (the plain faces with their pixel glyphs), written on every scale change from `type.js fontTokens()`, for CSS that sets text outside `txt()` (the debug panel, the loading screen).
 - **layout/type.js:** `rolesAt(lang, px)` → the roles in use at a scale (Japanese names and dialogue on DotGothic16's 16-dot grid where a size near G's exists, else Noto Sans JP; §4), `roles()` (the current ones; read these, not `ROLES_BY_LANG`, for anything drawn); `trackArt(role, track)` / `trackCss(role, track)` (tracking in the role's own unit, so a half-size role's letters stay on whole pixels); `fontTokens()`; `cjkCharClass(text, i, role)` → `'halt'` (the first of a full-width pair), `'cjkdot'` (a Chinese middle dot between two characters) or `''`, for a component that builds per-character spans (DialogBox); `GLYPH_FACE`, `GLYPH_ALIAS`, `PIXEL_GLYPHS` (below); `aliasSpecs(lang, px)` entries gain `glyphs`, `k` and `size`.
@@ -192,7 +202,7 @@ icons/party.js: their chunks import them from their files).
 - **FontLoader.js:** `fontsIn(text, font)` (whether the glyphs of `text` in `font` are in, per character, from the face statuses — never `document.fonts.check`), `report.glyphs`; `ensure(text)` loads each non-ASCII character once per role font ([I18N.md §5](I18N.md#5-fonts)).
 - **Components** (§5, ui.md): `HUD` `defaultControls()`, `phaseName(id)`, `keycapsWidth(keys)`, `hud.relayout()`; `Banner.box` and the bubbling `lu-banner` event; `TitleScreen` `TITLE_LANGUAGES` and `title.language`; `DialogLine.sheet` / `title` / `ask` and `DialogBox.cjkPace`; `Announcer.announce(…, { y })`; `CombatHUD` `anchorGroup(el, at, x, y, w, h, sc)`; `WorldLabels` `PanelSpec.box`; the root class `lu-root--boss` (§8.1).
 
-## 3. The root (UI.js)
+## 3. The root (UI.js, F-core)
 
 - `new UI(container, { lang, fonts })`.
   - Applies the palette and the scale (`--px`, `--fpx`, `--shrink`, `ui.px`, `ui.fpx`,
@@ -204,7 +214,7 @@ icons/party.js: their chunks import them from their files).
 - `ui.fontsReady` resolves when the language's fonts are in. Game awaits it before the first
   layout of the HUD and the title.
 
-**Implementation:**
+**As built (F-core, phase 1):**
 - `new UI(container = document.body, { lang, fonts } = {})`. `lang` is set with `setLang` (without
   it the root resolves the page's: `?lang=`, the saved choice, English); `fonts` is the page's
   `FontLoader` (default `currentFonts()`, else a new `startFonts({ lang })`). The root registers
@@ -229,7 +239,7 @@ icons/party.js: their chunks import them from their files).
   window's before the first).
   State lives in an attribute, not a class: the root's class list is the UI's state, which tests
   compare.
-- Measured (harness, DPR 1; current scale rules):
+- Measured (harness, DPR 1; phase 3's rules):
 
   | Screen | px | fpx | Corner shrink | English body / line | ja names, dialogue | CJK Jersey alias (names, dialogue · lines) |
   |---|---|---|---|---|---|---|
@@ -250,10 +260,26 @@ icons/party.js: their chunks import them from their files).
 - `fontsReady` resolves when the language's pixel UI fonts are in — `fonts.ready`: the Latin set,
   the language's CJK set, the Jersey aliases and the pixel glyphs (I18N.md §5) — or failed; it
   never rejects. Cinzel, Crimson Pro and Pixelify Sans are gone from the game UI and from
-  `fontsReady` (the game's CSS went from about 170 kB to 27 kB). `Game` starts the wait
+  `fontsReady` (phase 3: the game's CSS went from about 170 kB to 27 kB). `Game` starts the wait
   at `init` and awaits it in `_buildLevel` once the world and the villagers are built, so the
   fonts load while the world builds (`loadStats.fontsWait`: what the build still waited); the
   glyphs of what the level shows first (`fonts.ensure`) load meanwhile too (`glyphsWait`).
+- **The mouse cursors** (`art/cursors.js`, 2026-10-14, D29): on every scale change the root paints
+  G's gilt arrow (10 × 16 art px, the hotspot at its tip) and the gauntlet — an ivory glove pointing
+  up, a gilt cuff with a sapphire stud (13 × 16, the hotspot between the fingertip's two pixels) —
+  and sets them on the page as `--lu-cursor` and `--lu-cursor-pointer` (`cursor` values:
+  `image-set(url(<png>) <dpr>x) x y, auto|pointer`) with the class `lu-cursors` (`<html>` for a
+  full-screen root, else the container; ui.css: `.lu-cursors { cursor: var(--lu-cursor) }`, so
+  everything under it — the 3D view included — shows the arrow). Every stylesheet rule that marks a
+  click target uses `cursor: var(--lu-cursor-pointer, pointer)` (the dialog window and its
+  answers, the title, the skill boxes, the death screen, the party panel's tabs, cards, rows and
+  arrows, the journal's tabs and entries, the end card). One cursor art pixel is the UI's `px` in
+  device pixels, but at most what keeps the cursor within Chrome's 32 × 32 CSS-pixel limit for a
+  custom cursor (a bigger one turns into the system arrow near the window's edges): 2 device px at
+  DPR 1 (20 × 32 CSS px for the arrow), so from 1920 × 1080 on the cursor's pixels are finer than
+  the UI's (KNOWN_ISSUES UI-34). The image is declared at the device's resolution, so its pixels
+  fall on whole device pixels at any zoom. `dispose()` takes them off. Repainted only when `px` or
+  the DPR changes.
 - The world-anchored layers (InteractPrompt, Emotes, WorldLabels) read the root's `--px` /
   `--fpx` (`onScale`); no private `--lu-px` is left.
 - Today's design tokens (the creams and the panel gradient, the `clamp()` sizes `--lu-fs-*`, the
@@ -285,10 +311,10 @@ language; `num`, `big`, `numL` and `tiny` never do. Sizes are in the role's unit
 
 **Rules:**
 - No digit is ever set in Tiny5.
-- Pixelify Sans, Cinzel and Crimson Pro have left the game UI (no `@fontsource` import
+- Pixelify Sans, Cinzel and Crimson Pro have left the game UI (phase 3: no `@fontsource` import
   in `UI.js`). The editor keeps Cinzel 600 (`src/editor/main.js`).
 
-**Implementation:** `layout/type.js` holds G's table verbatim (`TYPE.en | ja | zh`);
+**As built (F-core, phase 1):** `layout/type.js` holds G's table verbatim (`TYPE.en | ja | zh`);
 `FONT[role]` gives a role in art px for the page's language and the root's px (`size`, `L`,
 `unit` = 1 or HALF = fpx / px). The CJK stacks start with the role-named Jersey aliases (`ALIAS`:
 "Lu J Head" … "Lu J Val", built by FontLoader, I18N.md §5.1) where G has "G Big 32" … "G Num 16".
@@ -297,7 +323,7 @@ centre on the English one and keeps a half-size role's centre at px 3. Text is m
 canvas `measureText` (at 8×, kerning off), so it measures while a component is hidden; wrapped
 text's line count (`lineCount`) uses the root's always-laid-out measure host.
 
-**Implementation:**
+**As built (phase 3):**
 - **The roles follow the scale** (`rolesAt(lang, px)`, read through `roles()`): G's table is the
   px-2 table. Japanese names and dialogue are DotGothic16 only at a size on its 16-dot grid within
   12.5 % of G's — 32 px at px 3, 48 at px 4 —, else Noto Sans JP at G's size, 700 for names and
@@ -325,16 +351,16 @@ text's line count (`lineCount`) uses the root's always-laid-out measure host.
 ## 5. Component recipes
 
 Each component was built from its recipe in mockup G's screens. States G does not show are
-drawn in the same family, per the component recipes below:
+drawn in the same family, per the phase-0 survey's proposals:
 - the area banner as the level-up card;
 - toasts as the title's plate band;
 - the controls legend as an XS window;
 - the world map, journal and results card as L windows like the tactics panel;
-- the death and end screens on a stepped vignette with the shared divider;
+- the death and end screens on a stepped vignette with A's divider;
 - edge arrows as 8 pre-drawn octants;
 - motion in whole art pixels with `steps()`.
 
-The paragraphs below, together with the code, define each
+The paragraphs below are as built (phase 2) and re-fitted (phase 3); with the code, they are each
 component's reference. Sizes and coordinates are art px of G's 640 × 360 frame; "growth" is a CJK
 role's ink beyond the English role's (`grow()`).
 Shared helpers a component may use: `group` / `anchorEl` / `setGroupFit` (layout.js), `box`
@@ -354,6 +380,12 @@ component's own per-character spans).
   top grows by twice the plate's height increase (no touch with three party frames at 1024 × 768).
   It steps aside under the boss bar (`lu-root--boss`), the boss's results card
   (`lu-root--results`) and the death screen.
+- **Legend tab** `.lu-help-tab`: the folded legend's footer turned round — the help keycap and
+  *Show controls* (`hud.show`, the line role in `tx2`) — in an XS window with the legend's gold
+  corner gems, anchored `bl` at x 10 with its bottom at 350, 21 tall (5 above and below the 11 art
+  px keycap, as the footer row). It shows while the legend is folded (not while the game starts:
+  `showHelp(false, { tab: false })`), comes in 0.25 s after the legend has stepped aside, goes at
+  once when it opens, and steps aside wherever the legend does.
 - **Toasts** `.lu-toasts`: the stack starts at y 10, toasts 2 apart, 8 clear of the corner panels
   (plate, vitals, party frames, clock, minimap), on the screen's centre line (the banner's axis)
   where it fits, else moved only as far as needed. Each toast is the title's plate band with
@@ -367,13 +399,18 @@ component's own per-character spans).
   y 48 (title and subtitle at most 520, then an ellipsis); the rules open in `steps()`; the timings
   are today's. Rebuilt on a scale change. `box` (the card's keep-out while shown) and the bubbling
   `lu-banner` event tell the HUD where the card is.
-- **Keycaps** (`createKeycaps`): the shared 11-art-px cap drawn in CSS at `--px`; the arrows are an SVG
+- **Keycaps** (`createKeycaps`): A's 11-art-px cap drawn in CSS at `--px`; the arrows are an SVG
   path with an `aria-label` ("Left arrow"), no text.
 - **Debug panel** (English only): a column 146 wide, 7 under the clock. The stats box is an XS
   frame with gold corner gems, 76 tall, Jersey numbers and Tiny5 labels; lil-gui's rows, numbers,
   colour codes and buttons are Jersey 10 at the line role's size, its title Jersey 15 capitals
   (the name role), its folders G's Tiny5 section headings, monospace Tiny5.
 - While a dialogue is open the plate and the clock dim to 0.55.
+- **Fader** (`Fader.js`, `.lu-fader`, z 8): a full-screen colour, no art. A fade out to another
+  colour over a covered screen crossfades the colour with the opacity (a white fade then a
+  travel's black: white to black, never a cut); while the screen is clear the new colour is taken
+  at once. Its `color` is the last fade out's: a travel under a covered screen fades out in it, so
+  white stays white into the next level (2026-10-15; [ui.md §9](../architecture/modules/ui.md#9-fader-debugpanel-debugstats)).
 
 **Dialogue** (`DialogBox.js`, `dialog.css`)
 - G's L window (lattice, beads 6, trio, side studs) in a group anchored bottom-left: x0 10, bottom
@@ -394,9 +431,29 @@ component's own per-character spans).
   n2 · L + foot). It types after the speech, at least 0.3 s later. A held window opened again with
   the same speaker and text plus an `ask` or `choices` shows the speech at once and types only the
   question (66 tall with G's content, as G).
-- **Choices**: an XS window with gold corners, width max(100, longest + 38) up to w − 20, rows 16
+- **Choices**: an XS window with gold corners, width max(100, longest + 51) up to w − 20, rows 16
   + growth, its right edge at x0 + w − 10, 10 above the window (lifted clear of a long plate); the
-  selection band and the nudging gem cursor; long labels wrap.
+  selection band and the nudging gem cursor; labels at + 24, wrapping at cw − 51. **G's keycap F**
+  (`createKeycaps('F')`, 11 × 11, `aria-hidden`) sits on the chosen row, its right edge 6 in from
+  the row's right end (where the band's wash fades out), the labels kept 4 clear of it;
+  vertically at round(row top + RW / 2 − 5.5) (RW: a one-line row, 16 + growth), centred on the
+  first line as the cursor; it moves with the cursor. (§9 D28.)
+  - **Locked** (as they appear, and again after every Space / Enter / F press or click on the
+    window until 0.4 s pass without one — `DialogBox.choiceQuiet`): no selection shows — no band,
+    cursor or keycap (opacity 0, hidden), every label in `tx2`.
+  - **Armed** (after the quiet, or at once on ↑ / ↓): the band, the gem cursor and the keycap fade
+    in, two steps in 0.12 s, and the chosen label turns `sel`; then the band, cursor and keycap
+    follow the chosen row at once, and the cursor nudges. F / Enter (`choose`) pick — after the
+    quiet only once the look has shown for 0.2 s (`DialogBox.choiceReact`, about a reaction time),
+    after ↑ / ↓ at once. A Space / Enter / F press or a window click within those 0.2 s locks the
+    list again: the look **hides at once** (no fade) and the quiet starts over.
+  - New answers start locked even right after a pick: the last list's armed look (left on its pick
+    as it faded out) goes when the new labels are built.
+  - The cursor follows the pointer only when it moves over a row (`pointermove`): answers that
+    appear under a resting pointer keep the cursor on the first.
+  - A Space or a click on the window on ready answers picks nothing: the keycap **hops** 1 art px,
+    twice in 0.4 s (two keyframe names in turn, `lu-dlg-key-hop-a` / `-b`, so a second nudge
+    starts over).
 - Japanese and Chinese type one character at a time at 0.7 × the speed (`cjkPace`), pause on
   full-width punctuation with or without a space after it, and wrap by the strict rules.
 
@@ -408,8 +465,9 @@ device pixels. The default label is `t('dialog.prompt.talk')`.
 **Maps** (`Minimap.js`, `map.css`, `art/minimap.js`)
 - **Minimap**: a `tr` group at (554, 50), 76 × 76: G's M window, 'N' in `tiny` (g5, outlined), a
   70 × 70 map at 2 art px per world unit (about 34 world units across). It moves down only when the
-  clock's bottom comes within 7 of it. The map is G's flat tiles with the level's buildings,
-  bridges, trees, wells and windmill when the game passes the level (`renderPixelMap(…, {
+  clock's bottom comes within 7 of it. The map is G's flat tiles (the arid tops in G's nearest
+  classes: dirt, sand, stone, rock) with the level's buildings, bridges, trees, crags, wells and
+  windmill when the game passes the level (`renderPixelMap(…, {
   objects: true })`), else the painted map in art pixels (`resampleMap`). Each frame: the wash, the
   wedge (64 steps), the vignette, the markers in G's order (pushed aside from the arrow; foes
   outside as edge pips) and an 8-facing 9 × 9 arrow.
@@ -460,12 +518,20 @@ device pixels. The default label is `t('dialog.prompt.talk')`.
   in every state. A band at least 155 × 32; "Lv" in `tiny` over `numL`; HP / MP / SP bars 71 × 7 /
   7 / 6 with `scaleX` fills and a lag; the numbers in `num`; the XP bar (w − 22) × 2.
 - **Skills**: a `br` group (500, 284, 140, 76): XS sockets 22 × 22 every 30 from x 518, y 306;
+  16 × 16 icons (`art/icons/combat.js` `SKILL_ICONS`: the traveller's whirl, bolt, nova; the
+  swordmaster's tempest — an upright sword in a storm band —, dragonfang — a red crescent with a
+  white-hot edge —, skyfall — a sword point down in a burst of light —; the bellwarden's peal — the
+  hammer struck bright with sound rolling out in arcs —, toll — a spectral bell with its ring and the
+  ticks of its toll —, carillon — four bells round her with the chord bursting between them —; the
+  draught);
   keycaps at y + 17; the name in `line`; the veil 16 × 16 with a gold-dotted top edge; seconds in
   `big` ("0.8" under one second); the lock glyph and a "Lv N" plate at y − 5; the count ×N in
   `num`. At an odd px the English names and the keycaps' digits take G's 5-art-px cap in Jersey 15
-  at one device px a font pixel (`slotNameFace`, `keyDigitFace`); the slots stay 30 apart unless
-  their names need more (2 art px clear beyond the outlines). The bar and the purse dim to 0.55 in
-  a dialogue; `is-tight` hides them where the dialogue window would overlap (below 632 art px:
+  at one device px a font pixel (`slotNameFace`, `keyDigitFace`); a name breaks at 56 font px in
+  English (28 in that face) and at 25 art px in CJK, but a line may always run as wide as the bar's
+  widest unbreakable word (2026-10-28: the Japanese Peal 鐘声の波 on one line beside カリヨン); the
+  slots stay 30 apart unless their names need more (2 art px clear beyond the outlines). The bar
+  and the purse dim to 0.55 in a dialogue; `is-tight` hides them where the dialogue window would overlap (below 632 art px:
   hidden at 1024 × 768, dimmed at 1280 and 1920).
 - **Purse** at (x1 630, 290). **Loot feed**: 8 rows, each an 11-tall band with a 9 × 9 icon, every
   13 above the purse.
@@ -489,7 +555,11 @@ shrink; the roles are `roles()`)
   px, a 4 : 3 step over a hit at an odd one); `name` for the translated words Guard / Perfect!.
   G's `ol8` outline. Motion over 0.8 s: start 2 low, hop 1 up, then a 10-art-px stepped rise and a
   3-step fade. A crit and Perfect! pop for two frames at twice the size (the font size, not a
-  scale).
+  scale). Numbers at one anchor within 0.52 s stack one line up per earlier one, 9 art px left
+  and right in turn. A word is never drawn over another label (2026-10-28): a stacked word goes a
+  full line up over the middle, and every word sits at the nearest clear height, 1 art px from the
+  others. The same word again within 0.52 s is drawn once
+  ([ui.md §10](../architecture/modules/ui.md#10-combat-ui-combat-levels-only)).
 - **Enemy bar**: 34 × 4, its bottom on the anchor, the fill quantised to the 32 inner art px.
 - **Elite**: a gilt ring 38 × 8; above it "Lv" (`tiny`) + 2 + the level (`num`) + 4 + the NAME
   (tracked `small`; `line` with an art-px outline in CJK), the ink 3 above the ring, centred.
@@ -513,16 +583,20 @@ shrink; the roles are `roles()`)
   gem; lost HP shows a pale chip for 0.35 s.
 - **Tactics panel**: a centred L window (608 × 328 at (16, 20), up to 342 tall if the content
   needs it) on G's stepped veil; the HUD and the minimap hide under it. Left column (140 wide): the
-  68-px portrait, the name (head, or two lines in the name role), the class icon, role · weapon,
+  68-px portrait, the name (head, or two lines in the name role), the class icon (`CLASS_ICONS`:
+  spear, bow, staff; holystaff, icestaff, towershield for the cleric, ice mage and greatshield) and
+  the class name in tracked `small` capitals 18 to its right — tracked only while it ends by
+  RX − 16, clear of the presets' focus marker at RX − 14; else untracked, then fitted to the column
+  that ends at RX − 8 (`fit`): so GREATSHIELD fits —, role · weapon,
   the help, PARTY n/3 with three 40-px slots, the note box. Right column from x 194: the 2 × 3
   preset cards and seven 19-px rule rows. The cards use the scale's line pitch (uniform, as G's,
   where they fit; else each row its own height). It reflows to `artW` / `artH` instead of being
   scaled: 480 wide at 1024 × 768 (no hint column: the note box shows the hint), the body
   scrolling on a short window. A rule hint cut in its row shows whole in the note box.
 
-**Story UI** (`Journal.js`, `Emotes.js`, `EndCard.js`, `story.css`; letterbox and skip hint in
-`UI.js`)
-- **Journal**: the shared large window at the tactics panel's place (608 × 328 at (16, 20), anchored
+**Story UI** (`Journal.js`, `Emotes.js`, `EndCard.js`, `TitleCard.js`, `ScreenFlash.js`,
+`story.css`; letterbox and skip hint in `UI.js`)
+- **Journal**: A's large window at the tactics panel's place (608 × 328 at (16, 20), anchored
   centre; 480 wide at 1024 × 768, shorter on a short screen) with crown, lattice and beads, over
   the tactics veil. The header line at y 37: JOURNAL in `head`, a gem, the tabs as small tracked
   capitals between Q and E keycaps (the chosen tab lit with an underline and a gem, a count plate
@@ -540,16 +614,38 @@ shrink; the roles are `roles()`)
   A bark from before a conversation steps aside during it; one the conversation's script says
   (`is-indialog`) stays. **Emotes**: the existing 16 × 14 art at the root's `--px`, recoloured to
   G's cream.
-- **End card**: a navy vignette in four hard steps; the title in `head` at 2× (1× and wrapped when
-  wider than 560); the divider 219; the subtitle in gold name capitals; the text lines broken
-  explicitly (strict CJK rules), centred, at most 400; "PRESS [Space] TO CONTINUE" between gems,
-  blinking. On a screen under 640 art px wide it reflows (16 each side) rather than scaling.
+- **End card**: faded in over the running scene (a story's last shot, fireworks and music go on
+  under it), 1.6 s in 8 steps: a veil of G's `ink0` in hard steps, 0.2 in the middle to 0.62 toward
+  the edges and corners (painted one canvas pixel per two art px), and behind the words a shade of
+  `ink0`, an ellipse in three hard steps 100 wider than the widest line each side and 40 taller
+  above and below — it only darkens, so it reads over a night scene too. The title in `head` at 2×
+  (1× and wrapped when wider than 560); the divider 219; the subtitle in gold name capitals; the
+  text lines broken explicitly (strict CJK rules), centred, at most 400; "PRESS [Space] TO
+  CONTINUE" between gems, blinking. While it is up the root has `lu-root--endcard`: the HUD (its
+  toasts too), the prompt, the combat labels, the bubbles and the banner step aside (0.3 s, 3
+  steps). On a screen under 640 art px wide it reflows (16 each side) rather than scaling. (Until
+  2026-10-15 it was an opaque card: a navy vignette in four hard steps over `ink0`.)
+- **Title card** (the story's `title`, set-piece direction, 2026-10-15): drawn as the title screen
+  draws a campaign's name — A's gilded Roman capitals (`logoFit`: 3, else 2, else two lines, within
+  560 or `artW − 32`; Japanese and Chinese: `textLogoFit` from the language's logo face), the
+  divider 219 4 under it, the subtitle 6 under the divider in tracked `name` capitals (g4) —
+  centred a little above the middle (y 178), on a shade of the band's navy (an ellipse in three hard
+  steps, 100 wider than the widest part each side, 32 taller above and below). In over 0.9 s in hard
+  steps (the shade 4 steps, the title rising 3 art px in 3, the rule opening from its middle in 8,
+  the subtitle 3), held 2.8 s, out in 0.8 s (6 steps); it waits for its glyphs (at most 2.5 s)
+  before it shows. z 8, placed right after the fader: over a faded-out screen (a title on black,
+  as in a film) and the dialogue, under the debug panel.
+- **Screen flash** (the story's `flash`, a big effect's glare): a full-screen colour of G's palette —
+  white `kf0`, gold `kw`, red `rb2` — at 0.92 × strength, held for the first 8 % of its time, then
+  a quick ease-out (light, not motion: not in steps). z 2, placed before the letterbox: the bars,
+  the HUD, the banner, the title card and the dialogue stay over it; the world and the
+  world-anchored layers (emotes, labels) go under it.
 - **Letterbox**: solid ink bars, 8 · round(artH · 0.11 / 8) tall, sliding in 8-px steps, with a
   1-art-px hairline on the inner edges.
 - **Skip hint**: anchored bottom right, centred on the bottom bar: a 15 × 15 ring of 12 segments,
   then "Hold {key} to skip" with a keycap.
 
-**The game layer** (Story integration, Game integration: `StoryRunner.js`, `dialogue.js`, `CampaignRuntime.js`,
+**The game layer** (G-story, G-game: `StoryRunner.js`, `dialogue.js`, `CampaignRuntime.js`,
 `Game.js`, `src/main.js`) draws nothing; it hands the components translated text (§8.1):
 - `Game.js` exports the helpers (I18N.md §4.8): `villagerName(npc)`, a villager's name plate (a
   term; `t('game.default.villager')` for a villager the level left without a name);
@@ -560,22 +656,24 @@ shrink; the roles are `roles()`)
 - Script, conversation and shop lines carry `speaker` (a term: `villagerName(npc)`,
   `term(name)`), `sheet` (the villager's `npc.sheet.canvas`, a member's `sprite.sheet.canvas`, or
   an absent story actor's preset sheet, made once per preset and never uploaded) and `title` — a
-  villager's data `title` by its key, `speakerTitle(npc)` (the preset-based titles
-  from character presets are not used). A `choice` after a held line of the same speaker becomes that line's `ask`
+  villager's data `title` by its key, `speakerTitle(npc)` (phase 3: the preset-based titles
+  of phase 2 are gone). A `choice` after a held line of the same speaker becomes that line's `ask`
   (STORY_SCRIPT.md).
-- Toasts are whole sentences. Chapter, arrival and script banners, the end card and the title get
-  translated titles and subtitles. A campaign's title gets `menu: true`: Continue (`detail` =
+- Toasts are whole sentences. Chapter, arrival and script banners, the end card, a script's title
+  card and the title get translated titles and subtitles. A campaign's title gets `menu: true`: Continue (`detail` =
   `{place} · Lv {n} · h:mm:ss` — the region at the saved spot, else the level; Lv only once combat
   progress exists; the place alone without a play time), then New journey.
 - The title screen gets `languages` (EN · 日本語 · 中文), `lang` and `onLanguage`. Identities
   (level, region and villager names, labels) stay English in data and state.
 
-## 6. Maintenance workflow
+## 6. Phases
 
-1. Update the shared scale, palette, art or type helpers when a change applies across components.
-2. Update the affected component and its string namespace; add translations for all three languages.
-3. Check the component at small and large viewport sizes, including Japanese and Chinese text.
-4. Run the relevant checks in §7 and update this contract and the module reference together.
+| Phase | Work | Who |
+|---|---|---|
+| 0 | This contract, `I18n.js`, the `ContentText.js` stub | the lead |
+| 1 | Foundations: F-core (fonts, scale, art, type/layout, the root, the build, the core string table) and F-content (content tables, extraction, checker) | 2, in parallel |
+| 2 | Components and game strings, by file ownership (§8), plus content translation | ~10 owners + translators, in parallel |
+| 3 | Review (play-feel in three languages, CJK typography, visual fidelity to G, regressions, code), then fixes | reviewers, then the owners of the fixes |
 
 ## 7. Verification
 
@@ -591,40 +689,46 @@ shrink; the roles are `roles()`)
 - The fingerprints (draw calls, programs) do not move: the UI is DOM.
 - `npm run build`, `npm run docs:check`, and `npm run i18n:check` with no errors.
 
-## 8. Component map
+## 8. File ownership (phase 2)
 
-| Component | Files |
+| Owner | Files |
 |---|---|
-| HUD | `HUD.js`, `Banner.js`, `Fader.js`, `DebugPanel.js`, `hud.css`, `strings/hud.js` |
-| Dialogue | `DialogBox.js`, `InteractPrompt.js`, `dialog.css`, `strings/dialog.js` |
-| Maps | `Minimap.js`, `map.css`, `strings/map.js` |
-| Title | `TitleScreen.js`, `title.css`, `game.html` (loading screen), `strings/title.js` |
-| Combat UI | `CombatHUD.js`, `BossBar.js`, `Announcer.js`, `DeathScreen.js`, `combat.css`; the combat strings in `CombatSystem.js`, `PlayerCombat.js`, `Waystones.js`, `Chests.js`, `bindings.js`; `src/game/combat/strings.js` |
-| World labels | `WorldLabels.js`, `worldfx.css`, `strings/worldfx.js` |
-| Party UI | `PartyFrames.js`, `PartyPanel.js`, `party.css`, `src/game/party/Party.js` (strings, localised rules, portraits), `party/types.d.ts`, `src/game/party/strings.js`, `sandbox/party_ui.*` |
-| Story UI | `Journal.js`, `Emotes.js`, `EndCard.js`, `story.css`, `UI.js` (letterbox, skip hint, the death prime's strings), `strings/story-ui.js` |
-| Story integration | `StoryRunner.js`, `dialogue.js`, `CampaignRuntime.js`, `CampaignStart.js`; `src/game/story/strings.js`, `src/game/campaign/strings.js`; the content-text display sites there |
-| Game integration | `Game.js`, `src/main.js`, `World.js`, `Weather.js`, `levels.js`, `Npc.js`; `strings/game.js`; the title's language switch (save + reload), `fontsReady` await, dialogue portraits, the content-text display sites there, `state()` / `__luminati` additions |
+| B-hud | `HUD.js`, `Banner.js`, `Fader.js`, `DebugPanel.js` (light touch), `hud.css` (split out of `ui.css` by F-core), `strings/hud.js` |
+| B-dialog | `DialogBox.js`, `InteractPrompt.js`, `dialog.css`, `strings/dialog.js` |
+| B-map | `Minimap.js`, `map.css`, `strings/map.js` |
+| B-title | `TitleScreen.js`, `title.css`, `index.html` (loading screen; now `game.html`), `strings/title.js` |
+| B-combat | `CombatHUD.js`, `BossBar.js`, `Announcer.js`, `DeathScreen.js`, `combat.css`; the combat strings in `CombatSystem.js`, `PlayerCombat.js`, `Waystones.js`, `Chests.js`, `bindings.js`; `src/game/combat/strings.js` |
+| B-worldfx | `WorldLabels.js`, `worldfx.css` (split out of `combat.css` by F-core), `strings/worldfx.js` |
+| B-party | `PartyFrames.js`, `PartyPanel.js`, `party.css`, `src/game/party/Party.js` (strings, localised rules, portraits), `party/types.d.ts`, `src/game/party/strings.js`, `sandbox/party_ui.*` |
+| B-story | `Journal.js`, `Emotes.js`, `EndCard.js`, `story.css`, `UI.js` (letterbox, skip hint, the death prime's strings), `strings/story-ui.js` |
+| G-story | `StoryRunner.js`, `dialogue.js`, `CampaignRuntime.js`, `CampaignStart.js`; `src/game/story/strings.js`, `src/game/campaign/strings.js`; the content-text display sites there |
+| G-game | `Game.js`, `src/main.js`, `World.js`, `Weather.js`, `levels.js`, `Npc.js`; `strings/game.js`; the title's language switch (save + reload), `fontsReady` await, dialogue portraits, the content-text display sites there, `state()` / `__luminati` additions |
 | Translators | `public/i18n/**` only |
 
-Keep the component, its tests and its reference documentation in the same change. When a
-shared helper changes, check each affected component and update its callers together.
+**Rules:**
+- Shared docs (README, CLAUDE.md, AUTOMATION_API, TESTING_AND_VERIFICATION, KNOWN_ISSUES,
+  docs/README) are edited by the lead at the merge. Owners report what to add.
+- Owners edit their module page in `docs/architecture/modules/` and their sections here.
+- A sandbox file shared by several owners (`sandbox/ui.js`, `ui.*.json`) is changed only by
+  reporting the change.
+- An owner may not edit another owner's files. A needed change elsewhere goes in the report as an
+  exact request.
 
-## 8.1 Component interfaces
+## 8.1 Interfaces between owners (phase 2)
 
-All additions are additive. Components and their callers share the following interfaces.
+All additions are additive. When two owners meet at an interface, both build to this section.
 
-**Dialogue: DialogBox is called by the game, story and party systems.**
+**Dialogue: B-dialog builds it; G-game, G-story and B-party call it.**
 - `DialogLine` gains `sheet?: HTMLCanvasElement | null` and `title?: string`. `open()` takes them
   too, as defaults for every line.
   - `sheet` is the speaker's character-sheet canvas (`npc.sheet.canvas`, an actor's or member's
     sheet). DialogBox makes the portrait itself with `portraitCanvas`: G's crop, cached.
-  - `title` is the speaker's small title next to the name plate. **Titles come only from data**:
-    a villager's optional `title` field (an `npc` object's, [OBJECT_CATALOG.md](OBJECT_CATALOG.md);
+  - `title` is the speaker's small title next to the name plate. **Titles come only from data**
+    (phase 3): a villager's optional `title` field (an `npc` object's, [OBJECT_CATALOG.md](OBJECT_CATALOG.md);
     kind `title` for the translators), shown by the key its object holds (`speakerTitle(npc)`:
-    `loc(npc.def.titleKey, title)`, I18N.md §4.8) — Sela's "Warden of the Cinderwatch". A villager without one has no title (the original titles from the character preset
+    `loc(npc.def.titleKey, title)`, I18N.md §4.8) — Sela's "Warden of the Cinderwatch". A villager without one has no title (phase 2's titles from the character preset
     are gone).
-  - `ask?: string` (produced by `StoryRunner`): the question under the speech
+  - `ask?: string` (phase 3, F-dialog; produced by `StoryRunner`): the question under the speech
     (§5 Dialogue), typed after it. When `open()` continues a held window with the same speaker and
     text plus an `ask` or `choices`, the speech shows at once and only the question types.
     `StoryRunner` turns a `choice` that follows a held line of the same speaker into
@@ -634,25 +738,26 @@ All additions are additive. Components and their callers share the following int
 - Callers pass **translated** text: data by its key (`loc(key, text)`) or as a term (`term(name)`),
   code strings through `t()` (I18N.md §4.8).
 
-**Title screen: the game and campaign runtime provide its content.**
+**Title screen: B-title builds it; G-game and G-story call it.**
 - `show()` gains:
   - `languages?: { code, label }[]`, `lang?: string` and `onLanguage?: (code) => void`. The title
     draws a language row (EN · 日本語 · 中文) and calls `onLanguage` when the player picks
-    another; the game saves the choice and reloads.
+    another; G-game saves the choice and reloads.
   - `menu?: boolean`, a vertical menu: ↑↓ cycle, confirm starts. Destination entries gain
     `detail?: string`, a second line such as the save line.
 - `.lu-title__dest-label` stays on the selected entry's label.
 - Callers pass translated `title`, `subtitle`, `prompt`, `credit` and labels. TitleScreen's own
   defaults come from `t('title.*')`.
 
-**Campaign title options: CampaignRuntime provides them.**
+**Campaign title options: G-story builds them.**
 - `CampaignRuntime.titleOptions()` passes `menu: true`.
 - The Continue entry gets `detail`: the place, `Lv n` and the play time.
   - Play time is an additive field in the campaign save, counted while playing.
   - Without it, the detail is the place alone.
 
 **Controls legend.**
-- `HUD.setControls(rows)` rows are `{ keys, label, pad?, id? }`. Callers pass translated labels.
+- `HUD.setControls(rows)` rows are `{ keys, label, id? }` (the `pad` flag went with the gamepad,
+  2026-10-14). Callers pass translated labels.
 - The `id` is new and stable: tests find rows by `id` or by the English label in English.
 
 **Prompt labels.** Callers translate before `ui.prompt.show(pos, label)`:
@@ -661,17 +766,18 @@ All additions are additive. Components and their callers share the following int
   `loc(textKeyOf(it.object, 'label'), label)`. `promptLabel(it)` (Game.js) asks for a built-in verb
   first: a data label that is one (the catalog's `Enter`) is shown as the UI string.
 
-**World map and HUD names.** The game translates names at display, before calling
+**World map and HUD names.** G-game translates names at display, before calling
 `setLocation`, `banner.show`, `worldMap.setMap`, `setRegion` and the title. The components render
 what they get.
 
 **Death screen.**
-- `CombatSystem` registers the `combat` namespace in its constructor, before it calls
+- B-combat registers the `combat` namespace in the `CombatSystem` constructor, before it calls
   `ui.enableCombat()`.
-- In `UI.js`, `enableCombat()` primes the death screen with
-  `t('combat.death.title')` and `t('combat.death.prompt', …)`.
+- In `UI.js`, only `enableCombat()`'s death-screen prime lines belong to B-combat, which switches
+  them to `t('combat.death.title')` and `t('combat.death.prompt', …)`. The rest of `UI.js` belongs
+  to B-story.
 
-**Boss bar and the legend (combat UI).** `BossBar` sets the root class `lu-root--boss`
+**Boss bar and the legend (phase 3, F-combat).** `BossBar` sets the root class `lu-root--boss`
 from `show()` until 600 ms after `hide()` (at once on `dispose()`); `combat.css` hides the controls
 legend under it and under `lu-root--death`, and `WorldLabels` stops counting a panel CSS hides.
 The legend also stays aside while the boss's results card shows (`Announcer` sets
@@ -691,19 +797,24 @@ merges with the skill bar's (`PanelSpec.merge: false`, KNOWN_ISSUES UI-25).
   `InteractPrompt` when a page made them without a root.
 
 **Content tables.**
-- The game calls `loadContentTables(lang, campaign ? { campaign, tables } : { source, level, tables })`
+- G-game calls `loadContentTables(lang, campaign ? { campaign, tables } : { source, level, tables })`
   in `boot()` (`src/main.js`; `tables`: a play-test's `&i18n=`), before `new Game`, and awaits
   it. English fetches nothing.
-- `dialogue.js` translates its lines with `loc('dlg.<conversation>.<name>', 'English')`, units
-  of `common` (I18N.md §4.8).
+- G-story wrapped the literals of `dialogue.js` as `tc('…')` with the English unchanged (phase 2).
+  Since the content keys they are `loc('dlg.<conversation>.<name>', 'English')`, units of
+  `common` (I18N.md §4.8).
 
-**Shared sandbox files** (`sandbox/ui.js`, `ui.actions.json`, `ui.combat.actions.json`)
-exercise several components together. Update their affected assertions alongside a UI change.
+**Shared sandbox files** (`sandbox/ui.js`, `ui.actions.json`, `ui.combat.actions.json`): an owner
+may change only the assertions about its own component, in small hunks, and lists them in its
+report. The lead resolves the merges.
 
 ## 9. Deviations
 
-These notes explain implementation choices that refine the original UI design. The component
-recipes above and the code define current behavior.
+Recorded at the phase-2 merge, after the phase-3 fixes, with the content text keys (D25, D27) and
+the mash-proof answers (D28):
+each is what the code does where it departed from mockup G or from this contract's first text. The
+mockup is gone (removed 2026-10-10), so the table stays as the record of those decisions; the
+sections above and the code are what holds.
 
 | # | Where | Deviation | Why |
 |---|---|---|---|
@@ -716,11 +827,11 @@ recipes above and the code define current behavior.
 | D7 | Toasts | The stack stays on the screen's centre line (the banner's axis) and moves only as far as it must, rather than centring in the span the corner panels leave. | Centring in the free span put it about 20 art px off the banner's axis. |
 | D8 | Dialogue | The ▼ mark is hidden while choices are open (G draws it). | It reads as "press to continue". |
 | D9 | Dialogue | On a narrow screen the window narrows (at least 240 wide) instead of shrinking with the corner groups. | Its text keeps its art pixels and filters. |
-| D10 | Dialogue | Speaker titles come only from data (an `npc`'s `title`, §8.1); the original titles named from the character preset (Innkeeper …) are gone. | A preset is a look, not a job: Odo the quartermaster read 'Guard', Mayor Aldous 'Elder'; talks run by the story had no title at all. |
+| D10 | Dialogue | Speaker titles come only from data (an `npc`'s `title`, §8.1); phase 2's titles named from the character preset (Innkeeper …) are gone. | A preset is a look, not a job: Odo the quartermaster read 'Guard', Mayor Aldous 'Elder'; talks run by the story had no title at all. |
 | D11 | World map | Region names in Japanese and Chinese are set in the `small` role, not `name`. | The CJK `name` role is 1.5× the English capitals and covered the map. |
 | D12 | World map | The image is the painted map resampled to art pixels, not G's flat tile map; G has no world-map screen, so it follows the tactics panel's family. The markers are drawn over the names. | A campaign's overview is a composite canvas: the painted map is the one source every map has. |
 | D13 | Minimap | The view stays about 34 world units (2 art px a unit in the 70-px window); the level's buildings, bridges, trees, wells and windmill are drawn flat on G's tiles. | With tiles alone Emberfall's houses vanished and Cinderwatch's bridge was missing. |
-| D14 | Title | The language row has its own key (L, pad LB / RB) and a pointer click, not a menu entry; the language names are 12-dot bitmaps on every page. | No menu on a plain title; an English page loads no CJK face. |
+| D14 | Title | The language row has its own key (L; the pad's LB / RB until the gamepad was removed, 2026-10-14) and a pointer click, not a menu entry; the language names are 12-dot bitmaps on every page. | No menu on a plain title; an English page loads no CJK face. |
 | D15 | Loading screen | Before the fonts are in, Japanese and Chinese texts use system CJK faces (Yu Gothic or Meiryo, Microsoft YaHei), never "Noto Sans JP / SC" (the page declares those names: a text would wait invisible). Latin in a Japanese loading title is set in Noto or DotGothic16, not Jersey. | Nothing blank while the fonts load. |
 | D16 | Combat | At an odd px the English skill names and keycap digits take G's 5-art-px cap (Jersey 15 at one device px a font pixel); a crit is Jersey 10 at 2 · fpx (a 4 : 3 step over a hit). | At px 3 'Radiant' ran into 'Healing', a digit outgrew its keycap, and a crit was the size of a hit. |
 | D17 | Combat | The boss bar narrows on small screens (max(220, min(334, artW − 260))). | It ran under the skill bar at 1024 × 768. |
@@ -731,6 +842,8 @@ recipes above and the code define current behavior.
 | D22 | Party | A peaceful level's party frame (no bars: gem, name, class · tactic) is designed in G's family; G draws none. | — |
 | D23 | Story UI | The journal is named 日誌 (ja) / 日志 (zh), not ジャーナル. | The settled glossary term (I18N_GLOSSARY.md). |
 | D24 | Story UI | Emotes are drawn at the root's `--px` (2 up to 1919 px wide): smaller than the old private scale of 3–4. | One scale for every world-anchored layer. |
-| D25 | Game layer | The code defaults standing in for blank data are UI strings: 'The End' (`story.ending.default`), 'The way is closed.' (`campaign.exit.closed`), 'Press any key' and the credit line (`game.default.prompt`, `game.default.credit`). 'Untitled campaign', the name boot writes into a campaign without one, is a common term (`term`). | Content text is keyed by the key the data holds beside it (I18N.md §4.2); a default has no place in the data, so translators get it once, as UI vocabulary. The original implementation sent these through `tc()` as content. |
+| D25 | Game layer | The code defaults standing in for blank data are UI strings: 'The End' (`story.ending.default`), 'The way is closed.' (`campaign.exit.closed`), 'Press any key' and the credit line (`game.default.prompt`, `game.default.credit`). 'Untitled campaign', the name boot writes into a campaign without one, is a common term (`term`). | Content text is keyed by the key the data holds beside it (I18N.md §4.2); a default has no place in the data, so translators get it once, as UI vocabulary. Phase 2 sent these through `tc()` as content. |
 | D26 | World labels | The text's edge filter is painted inside the moving layer (an inner `.lu-num__x`), against ui.md's old "no filter on moving layers". | Crisp pixel numbers at every step of the motion. |
 | D27 | Game layer | The game layer's helpers of §5's first text, `shown(text, kind)` and `promptLabel(label)`, are gone. `Game.js` exports `villagerName(npc)`, `promptLabel(it)` (a built-in verb first) and `speakerTitle(npc)`, which look data up by the key its object holds, or as a term. (Until the text keys moved into the data, the last two also took the scope of the file the object came from.) | Content text keyed in the data (I18N.md §4.2): a lookup needs the object and its field, not only the English. |
+| D29 | Root | The mouse cursors are G's: a gilt arrow everywhere and an ivory gauntlet with a gilt cuff over what a click acts on (§3, `art/cursors.js`; 2026-10-14). G has no cursor of its own; the arrow is drawn in G's gilt ramp like its menu cursor, the gauntlet in the keycaps' ivory. Capped at 32 CSS px a side, so at px ≥ 3 on DPR 1 a cursor pixel is 2 device px, finer than the UI's. | The system cursor was the one thing on the screen outside the pixel art. Chrome drops a custom cursor bigger than 32 × 32 CSS px near the window's edges. |
+| D28 | Dialogue | The chosen answer carries G's keycap F at its band's right end (the answers' window is up to 13 art px wider for it: longest + 51, was + 38), and the answers show no selection — band, cursor, keycap, the chosen label's colour — until they arm (2026-10-14); armed by the quiet, they take F / Enter only once that look has shown for `choiceReact` (0.2 s), and a press sooner hides it again (the review of the same day). | Space no longer answers: only F / Enter do, after a quiet moment. The list shows when it is ready and which key answers; a mashed Space only makes the keycap hop. A press can only answer a look the player had time to see. |

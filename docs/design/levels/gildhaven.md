@@ -235,7 +235,7 @@ compiles after load:
 npm run check -- --page=game.html --query="level=gildhaven&autostart=1" --out=gh_tour --wait=8000 --fps=0 --script=sandbox/gildhaven.tour.json
 ```
 
-Measured 2026-10-02 (reference desktop GPU, 1600 × 900): first gameplay frame 4.0–4.5 s from navigation, 59
+Measured 2026-10-02 (GTX 1060, 1600 × 900): first gameplay frame 4.0–4.5 s from navigation, 59
 programs at load and after the tour, 12 pooled lights for 86 descriptors, **124–274 draw calls** at
 the default zoom (the busiest: the Market Square at yaw +60, 274; Market Street 262), 280 zoomed
 out over the square. The editor opens it with ~944 draw calls (Starfall ~915) and idles at the

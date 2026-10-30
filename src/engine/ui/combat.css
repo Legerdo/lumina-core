@@ -51,7 +51,7 @@
   transition: opacity 0.3s steps(3), visibility 0s linear 0.3s;
 }
 /* a click casts the slot (CombatHUD.onSlotPress) and never reaches the canvas as an attack */
-.lu-root .lu-skill__box { pointer-events: auto; cursor: pointer; }
+.lu-root .lu-skill__box { pointer-events: auto; cursor: var(--lu-cursor-pointer, pointer); }
 /* the socket and the icon: lit, or dim gilt and dusk while locked */
 .lu-root .g.lu-skill__frame--locked,
 .lu-root .g.lu-skill__ico--dusk,
@@ -98,11 +98,6 @@
 .lu-root .lu-skill.is-empty .lu-skill__ico { opacity: 0.3; }
 .lu-root .lu-skill.is-locked .lu-skill__keys { filter: brightness(0.6) saturate(0.5); }
 .lu-root .lu-skill.is-locked .lu-skill__label { opacity: 0.55; }
-/* the keyboard's keycaps or the pad's */
-.lu-root .lu-skills:not(.is-pad) .lu-skill__keys--pad,
-.lu-root .lu-skills.is-pad .lu-skill__keys--kb { display: none; }
-/* the combo's '+' as text (the keycaps read "LT+X"); its drawn cross shows it */
-.lu-root .lu-skill__plus { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* the coin pops when the gold rises: two art pixels up, back in hard steps */
 .lu-root .lu-skills__gold.is-up-a .lu-skills__coin { animation: lu-coin-a 0.42s steps(1) both; }
 .lu-root .lu-skills__gold.is-up-b .lu-skills__coin { animation: lu-coin-b 0.42s steps(1) both; }
@@ -171,7 +166,9 @@
    while the boss's results card shows (Announcer: lu-root--results), which outlasts the bar by
    5 s: the legend came back mid-card and at 1024 x 768 ran under its corner. */
 .lu-root.lu-root--boss .lu-hud .lu-help:not(.is-hidden),
-.lu-root.lu-root--results .lu-hud .lu-help:not(.is-hidden) {
+.lu-root.lu-root--results .lu-hud .lu-help:not(.is-hidden),
+.lu-root.lu-root--boss .lu-hud .lu-help-tab:not(.is-hidden),
+.lu-root.lu-root--results .lu-hud .lu-help-tab:not(.is-hidden) {
   opacity: 0;
   visibility: hidden;
   translate: calc(var(--px) * -6) 0;
@@ -220,7 +217,8 @@
 .lu-root--death .lu-prompt,
 .lu-root--death .lu-announce,
 .lu-root--death .lu-banner,
-.lu-root--death .lu-hud .lu-help {
+.lu-root--death .lu-hud .lu-help,
+.lu-root--death .lu-hud .lu-help-tab {
   opacity: 0 !important;
   visibility: hidden !important;
   transition: opacity 0.4s steps(3), visibility 0s linear 0.4s;
@@ -243,7 +241,7 @@
 .lu-root .lu-death.is-prime .lu-death__title,
 .lu-root .lu-death.is-prime .lu-death__divider,
 .lu-root .lu-death.is-prime .lu-death__prompt { visibility: visible; opacity: 1; will-change: transform, opacity; }
-.lu-root .lu-death.is-on { opacity: 1; visibility: visible; pointer-events: auto; cursor: pointer; animation: lu-death-in 1.2s steps(6) both; }
+.lu-root .lu-death.is-on { opacity: 1; visibility: visible; pointer-events: auto; cursor: var(--lu-cursor-pointer, pointer); animation: lu-death-in 1.2s steps(6) both; }
 .lu-root .lu-death.is-off { visibility: visible; animation: lu-death-out 0.35s steps(3) both; }
 @keyframes lu-death-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes lu-death-out { from { opacity: 1; } to { opacity: 0; } }

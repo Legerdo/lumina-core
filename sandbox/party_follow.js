@@ -697,7 +697,8 @@ const PF = {
         await sleep(150);
         continue;
       }
-      // (a page with choices waits for them — a Space would pick the first one)
+      // (a page with choices waits for them: they are clicked — a Space never answers, it would
+      // only keep them locked)
       const line = d._lines?.[d._index];
       if (Array.isArray(line?.choices) && line.choices.length) continue;
       window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', key: ' ', bubbles: true }));

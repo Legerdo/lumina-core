@@ -23,6 +23,9 @@ import { createEmptyLevel, getHeightLevel } from '../src/engine/level/LevelForma
 import { OBJECT_TYPES, createObject } from '../src/engine/level/ObjectCatalog.js';
 import { loadProjectLevel } from '../src/engine/level/LevelStorage.js';
 import { Viewport3D } from '../src/editor/viewport3d/Viewport3D.js';
+// (the set-piece kit, registered like the editor does: src/editor/main.js)
+import '../src/engine/world/SetPieceKitParts.js';
+import '../src/engine/world/SeasonKitParts.js';
 import { generateTestLevel } from './editor3d.level.js';
 
 /**

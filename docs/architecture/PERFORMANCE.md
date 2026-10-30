@@ -2,9 +2,9 @@
 
 > **Purpose.** The performance budget Luminati is built to, what was measured (Emberfall, Starfall
 > Vale, the level editor), the mechanisms that keep a 128 × 128 level inside the budget, how to
-> measure a change yourself, and the known limits. The dated numbers are historical benchmark
-> observations, not guaranteed results on other hardware or a substitute for measuring the current
-> build. The reproduction steps and committed scripts are linked below.
+> measure a change yourself, and the known limits. The numbers come from the project's multi-agent
+> build and review passes (September 2026) — they are recorded here because the reports themselves
+> are not in git.
 >
 > **Audience.** Anyone adding content or effects, touching batching / lights / loading, or asked
 > "is it still fast?"; AI agents who need a reproducible measurement recipe.
@@ -40,10 +40,25 @@
 
 ## 1. Budgets
 
-The targets below assume **hardware-accelerated desktop rendering at 1600 × 900, pixel ratio 1**.
-They are engineering budgets, not minimum system requirements. Browser, GPU, driver, operating
-system and background workload all affect elapsed times; measure on the hardware you intend to
-support with the [profiling procedure](#4-how-to-measure).
+### Reference hardware
+
+The budgets are set for one modest target, the **reference hardware**: a **GeForce GTX 1060-class
+GPU** in Chrome, the game at **1600 × 900, pixel ratio 1**, **60 fps**. A change must keep every
+level within the budgets below on that class of GPU. It is a floor, not a recommendation: faster
+GPUs have headroom, slower ones may need a lower render scale (the `ResolutionGovernor` lowers it
+by itself).
+
+Other docs say "on the reference hardware" and link here; this section is the only place that
+defines it. The numbers in [§2](#2-measurements) and in the design pages were measured on that
+hardware (a GTX 1060 3 GB, Chrome on Windows through ANGLE / D3D11) on the dates they give: they are
+records, not targets to reproduce to the millisecond on another machine.
+
+**Measuring on other hardware.** Most budgets do not depend on the GPU and are checked by the
+suites anywhere: scene draw calls, point lights, shader programs (constant after load), triangles,
+the bundle sizes. For timings, compare **before and after on the same machine** and report the
+GPU and resolution with the numbers; quote best-case (minimum) GPU timings per stage
+([§4](#4-how-to-measure)), because the headless compositor caps the frame rate at about 60 Hz on
+any machine.
 
 | Budget | Value | How it is enforced / checked |
 | --- | --- | --- |
@@ -57,7 +72,7 @@ support with the [profiling procedure](#4-how-to-measure).
 | Level editor | 60 fps while editing a 64 × 64 level with ~200 objects; brush feedback in the 3D view within ~100 ms | `sandbox/editor_perf*.json`. |
 
 The budgets come from [`ARCHITECTURE.md`](../../ARCHITECTURE.md) §1 and
-[`AGENTS.md`](../../AGENTS.md); the draw-call budget counts the scene render (colour + shadow),
+[`CLAUDE.md`](../../CLAUDE.md); the draw-call budget counts the scene render (colour + shadow),
 which is what `PostFX.sceneInfo` records.
 
 ---
@@ -66,18 +81,15 @@ which is what `PostFX.sceneInfo` records.
 
 > **Read these with their conditions.** The headless harness runs at the host compositor's cadence
 > — about 56–60 Hz, the same for a blank page — so "57 fps" means "at the cap". Other apps and
-> background workloads often shared the GPU, so averaged GPU times were noisy; these runs therefore
+> parallel runs often shared the GPU, so averaged GPU times were noisy; the reviews therefore
 > quote **best-case (minimum) GPU timings** per stage. Draw calls and triangles are deterministic
-> and the most reliable comparison. Unless noted, the historical measurements used hardware-
-> accelerated desktop Chrome at 1600 × 900, pixel ratio 1. The original GPU model and complete
-> driver/browser versions are not recorded here, so compare trends within each table, not elapsed
-> times across machines. The older "CPU update" and "render submission" samples used ad hoc in-page
-> recorders; use §4 to produce fresh measurements with the committed tooling.
+> and the most reliable comparison. All at 1600 × 900 on the GTX 1060 unless noted; "CPU update"
+> and "render submission" were measured with the reviewers' in-page recorders (not part of the
+> repository).
 
 ### 2.1 Emberfall (48 × 40, 136 objects)
 
-Historical demo measurements at six locations, with 136 objects in the measured level revision
-(the current level has 137):
+Final verification of the demo (phase 2), six locations:
 
 | Spot | fps (harness) | Draw calls | GPU avg |
 | --- | --- | --- | --- |
@@ -119,7 +131,7 @@ CPU (same review): ≈ 3.7 ms main thread per frame, of which render submission 
 0.65) and the game update 0.34 ms; no GC pauses; heap flat at ≈ 65 MB across weather / time /
 dialog cycles.
 
-**Loading with the pixel UI and the languages** (2026-10-10, cold harness runs on a
+**Loading with the pixel UI and the languages** (2026-10-10, `bd3aa62`, cold harness runs on a
 quiet GPU, navigation → first gameplay frame, `__luminati.loadMs`):
 
 | Language · fonts | `loadMs` | Fonts in (`state().fonts.ms`) | `fontsWait` · `glyphsWait` |
@@ -229,15 +241,15 @@ dayIntensity, positions) and frozen-time screenshots must match too.
 
 ### 2.5 Cinderwatch Pass (96 × 120, combat)
 
-Measured at the combat integration (2026-09-28, reference desktop GPU, 1600 × 900, render scale 1; the
+Measured at the combat integration (2026-09-28, GTX 1060 3 GB, 1600 × 900, render scale 1; the
 budgets are in [COMBAT.md §18](../contracts/COMBAT.md#18-performance-budgets)); rows marked
 *2026-10-11* were measured again after the party-of-four rebalance
-([Party balance](../specs/PARTY.md#9-the-demo-the-companions-of-cinderwatch-pass):
-58 enemies instead of 53, Rook a seventh villager at the camp):
+(58 enemies instead of 53, Rook a seventh villager at the camp):
 
 | What | Value |
 | --- | --- |
-| Shader programs | 63 at load and 63 after `showcase()` + a tour of every zone with woken enemies, every skill, both boss phases, the kill, a level-up, death and respawn (`combat.programs.json`; *2026-10-11*: still 63 = 63, and 63 in `combat.perf.json`) |
+| Shader programs | 63 at load and 63 after `showcase()` + a tour of every zone with woken enemies, every skill, both boss phases, the kill, a level-up, death and respawn (`combat.programs.json`; *2026-10-11*: still 63 = 63, and 63 in `combat.perf.json`; *2026-10-15*: 67 = 67 with `?look=cinematic` — the stage's grade and three streak passes) |
+| Cinematic look (`?look=cinematic`, PostFX's cinematic stage) | ≈ 0.21 ms at 1600 × 900: streaks 0.06 ms, the grade variant +0.15 ms; DOF, bloom and draw calls unchanged ([CINEMATIC_LOOK.md §5](../design/CINEMATIC_LOOK.md#5-cost)) |
 | Frame gaps after warm-up | max 17.2–18.5 ms, none over 45 ms, run alone (the death-screen / fade transition is not timed). The death screen is pre-rendered at load since 2026-09-28: its first show stays at 16–18.7 ms per frame (unprimed it cost two 45–73 ms frames, KNOWN_ISSUES COMBAT-02); the respawn frame (teleport and reset, ≈ 117–167 ms) stays behind the fade |
 | Draw calls, enemies hidden (tour, zoom 42, yaw 0 / ±60) | 106–187 at integration; ≤ 188 after the known-issues pass of 2026-09-28 (budget 200 per the level's rule; the `crag` ridge material and the marsh wisps' particle pool added a few, three fewer scattered trees and the lodge's lost chimney took some away) |
 | Draw calls, enemies shown | 114–237 (tour); busiest zones with every enemy woken, zoom 30 / 42, yaw −60 / 0 / +60: glade 182–228, Ruins 187–231, Mire 191–224, quarry 173–198, caldera 121–154 — worst 231 of 300 at integration, 229–231 after the known-issues pass (`combat.perf.json`, alone); *2026-10-11*: worst 240 of 300 |
@@ -247,14 +259,14 @@ budgets are in [COMBAT.md §18](../contracts/COMBAT.md#18-performance-budgets));
 | GPU time per zone (`postfx` timings reset per zone; 6 views each; alone on the GPU, 2026-09-28 fix pass) | scene: best view 2.9 (caldera) – 5.4 ms (glade), smoothed worst view 4.5 (caldera) – 8.2 ms (quarry); DOF 1.5–2.1 ms best / 1.6–3.4 ms worst; bloom 0.3 / ≤ 1.6 ms; output 0.3 / ≤ 1.0 ms. (The first published row, "scene 3.2–6.0 ms", was a running minimum since the first zone, not per-zone figures.) |
 | Load | 4.2–5 s to the first gameplay frame on a quiet machine (10–11 s with three harness runs sharing the GPU); final verification (alone): 4.5 s cold on the harness dev server and 1.8–2.3 s on a warm reload, 3.6–3.7 s from the production build (`vite preview`, a fresh browser each; Emberfall 2.7–2.8 s there, unchanged from before combat). Cold figures from before the `.check/` watcher fix (KNOWN_ISSUES TOOL-16) were ≈ 3.5 s too high; enemy sheets + player combat sheet 50–90 ms, FX atlas ≈ 9 ms, marker height texture ≈ 18 ms of CPU in ≤ 6 ms slices (4 slices, the longest ≈ 6 ms; it was one 10–23 ms piece with a half-resolution fallback above 40 ms before 2026-09-28, KNOWN_ISSUES COMBAT-09), the `crag` texture ≈ 9 ms |
 | Batches | `FxQuads` and `GroundMarkers` one draw call each (hidden at zero instances); the nine combat bursts add exactly one particle pool (the marsh light's two wisp emitters one more, as level emitters) |
-| Download (production build, 2026-09-28) | a peaceful level fetches `main` 225.4 kB (72.6 kB gzip; the game's entry chunk, `game-*.js` in the [current launcher architecture](OVERVIEW.md)), `LevelStorage` 330.9 kB (99.0) and the shared `WeatherLook` chunk 777.0 kB (225.8) plus `main.css` 52.5 kB (13.9; now `game-*.css`) — Starfall also `shoreWorker`; Cinderwatch also `CombatSystem` 231.5 kB (77.9 gzip, the combat rules, FX batches and combat UI), `defs` 31.2 kB (11.5, with the enemy sheet painter) and `CombatSystem.css` 26.5 kB (5.8). Peaceful JS gzip: 372.9 kB before combat, 422.5 kB on the combat commit, ≈ 397 kB now — the remaining ≈ 24 kB is combat code inside shared modules (KNOWN_ISSUES COMBAT-23). The editor loads `editor` 233.1 kB (76.2), `LevelStorage`, `WeatherLook`, `Viewport3D` 162.3 kB (52.6) and `defs`, and its own `editor.css` only (no longer the game's stylesheet) |
+| Download (production build, 2026-09-28) | a peaceful level fetches `main` 225.4 kB (72.6 kB gzip; the game's entry chunk, `game-*.js` since the game moved to `game.html`), `LevelStorage` 330.9 kB (99.0) and the shared `WeatherLook` chunk 777.0 kB (225.8) plus `main.css` 52.5 kB (13.9; now `game-*.css`) — Starfall also `shoreWorker`; Cinderwatch also `CombatSystem` 231.5 kB (77.9 gzip, the combat rules, FX batches and combat UI), `defs` 31.2 kB (11.5, with the enemy sheet painter) and `CombatSystem.css` 26.5 kB (5.8). Peaceful JS gzip: 372.9 kB before combat, 422.5 kB on the combat commit, ≈ 397 kB now — the remaining ≈ 24 kB is combat code inside shared modules (KNOWN_ISSUES COMBAT-23). The editor loads `editor` 233.1 kB (76.2), `LevelStorage`, `WeatherLook`, `Viewport3D` 162.3 kB (52.6) and `defs`, and its own `editor.css` only (no longer the game's stylesheet) |
 
 The fixture level of `sandbox/combat_fixture.js` (48 × 40): 54 programs at load and after the boss
 fight, 90–122 draw calls.
 
 ### 2.6 Gildhaven (128 × 128, a town)
 
-Measured 2026-10-02 with `sandbox/gildhaven.tour.json` (reference desktop GPU, 1600 × 900, render scale 1,
+Measured 2026-10-02 with `sandbox/gildhaven.tour.json` (GTX 1060 3 GB, 1600 × 900, render scale 1,
 the default camera distance 30): 518 objects, 68 villagers, 53 houses, 86 light descriptors.
 
 | What | Value |
@@ -338,6 +350,143 @@ memory (`renderer.info.memory`), the scene's objects and the programs are the sa
 return (Millbrook with the cellar set aside: 119 geometries, 137 textures, 52 programs; Gildhaven:
 303 / 156 / 59). The price is that memory: in the cellar with Gildhaven set aside the renderer
 holds 303 geometries and 156 textures, against 29 and 111–118 for the cellar alone.
+
+### 2.8 Vanquish the Evil Dragon
+
+The set-piece campaign ([design page](../design/campaigns/vanquish-the-evil-dragon.md),
+[DRAGON_CAMPAIGN.md](../contracts/DRAGON_CAMPAIGN.md)): Sunhallow 88 × 96 (a burning village under
+siege, noon), the Wyrmspine 96 × 128 (six waves of swarms, Vorthrax), the festival variant of
+Sunhallow (night). Measured 2026-10-15 by the technical review of the finished campaign (GTX 1060
+3 GB, 1600 × 900, render scale 1, the campaign's own look — cinematic; draw calls the maximum over
+a 4 s window, GPU the sum of the stages' minima over it — scene, DOF, bloom, streaks, output —,
+CPU the engine frame's p95 and the combat tick's p95):
+
+| View | Draw calls | GPU (scene) | CPU p95 · combat tick p95 |
+| --- | --- | --- | --- |
+| Sunhallow, the square, quiet | 201 | 4.56 ms (2.44) | 6.1 · 0.8 ms |
+| Sunhallow, the burning square in a fight (8 brutes woken) — **the worst view** | 215 | 5.55 ms (3.45; DOF 1.31, bloom 0.32, streaks 0.07, output 0.40) | 6.8 · 1.1 ms |
+| The Wyrmspine, wave 4 (18 swarm foes rushing) | 153 | 4.52 ms (2.40) | — |
+| The Wyrmspine, Vorthrax's breath, the lava and the party's spells | 93 | 4.05 ms (2.07) | 3.8 · 0.7 ms |
+| The festival, the bonfire in play | 185 | 4.94 ms (2.97) | 3.7 ms |
+| The festival, the bonfire orbit (a cutscene) | 180 | 4.72 ms (2.76) | 4.4 ms |
+
+- **Programs** after the warm-up = after play: Sunhallow 70, the Wyrmspine 66 (73 after a travel in
+  from Sunhallow, stable from then on), the festival 66. **12 point lights** throughout (the
+  campaign's fixed pool). Memory flat across the travels. *(2026-10-22, with the four heroes' combat
+  looks — the ice mage's of 2026-10-19 and the others' of 2026-10-21: Sunhallow 79, the Wyrmspine
+  and the lair 75 — 82 after arriving by travel —, at load = after a full fight; the point lights
+  are the 12 lamps + the 4 combat VFX lights on every level since 2026-10-21. The views above were
+  not measured again.)*
+- **What keeps it inside the budget.** Every fire and burning house of a level is one instanced
+  flame batch — 3 draw calls for the whole burning village, the sparks on the GPU instead of an
+  ember emitter, smoke the one emitter a fire costs
+  ([SIEGE_AND_FESTIVAL.md §9](../design/SIEGE_AND_FESTIVAL.md#9-budgets-and-measurements): its test
+  village of 12 houses and 20 fires draws 188–193 calls, 219 before the sparks replaced the
+  emitters). The arid look adds no program, only keyframes and its textures
+  ([ARID_LOOK.md §9.1](../design/ARID_LOOK.md#91-measured)). The set-piece combat's effects,
+  projectile looks and status bursts are `FxQuads` instances (the batch now holds 512 quads) and
+  overrides of warmed burst presets; the ambient step costs about the idle of the foes near the
+  camera ([COMBAT.md §29](../contracts/COMBAT.md#29-vanquish-the-evil-dragon) V13). Vanquish's 31
+  sounds are rendered once, off the main thread (≈ 175–210 ms of main thread in blocks of ≤ 5 ms,
+  ≈ 8.5 MB of buffers; [audio.md §4.2](modules/audio.md#42-vanquish-the-evil-dragons-sound-effects-vq_sfx_names)).
+- **The music** (the overhaul of 2026-10-16; [audio.md §6.4, §6.5](modules/audio.md#65-vanquishs-music-measured)):
+  the sustained instruments play live, the percussion, bells and lute from buffers rendered once a
+  track. Rendered as it plays, a section costs 0.94–1.66 × Emberfall Evening's audio render time
+  (Emberfall's RTF 0.061; the worst `triumph` B 0.101, `dragon` C 0.099; a crossfade 1.10 ×; the
+  limit 2.75 ×); the longest single scheduling call 0.8–1.5 ms (≤ 3); at most 37 voices, 246 voice
+  nodes and 93 instance nodes alive (≤ 48 / 300 / 100). The renders: 3.79–15.76 MiB a track
+  (≤ 16), 30.9 MiB for all six (the lane frees what no owner keeps, ≤ 32 MiB resident), ≈ 1.7 s of
+  rendering and 340–400 ms of main thread for all six in blocks of ≤ 5 ms; in the game every
+  `music` line plays within 0–9 ms (its renders primed while the level builds), the renders'
+  longest block 4.1–5.9 ms, a track's first start 1.4–3.9 ms (8–9 ms in one case, inside the audio
+  unlock's own task: KNOWN_ISSUES VQ-19).
+- The campaign's own measurements — its tour's busiest view, the grand stair (216–218 draw calls,
+  GPU 6.7 ms), and loads of 2.6–6.5 s — are on its
+  [design page](../design/campaigns/vanquish-the-evil-dragon.md#measurements).
+- **Download** (production build, `c35c654`). Vanquish's audio — six scores, 31 sound recipes, the
+  crowd and blaze layers — is a module of its own, `VanquishAudio` (59.19 kB at `c35c654`; 70.49 kB
+  at `5f1528d` with the somber rewrite; 72.70 kB at `8eae8ff`, the split into `vanquish/`, the same
+  chunk; **119.15 kB, 41.90 kB gzip, since the music overhaul** — its kit, live instruments,
+  rendered percussion and music lane), which `AudioSystem` imports the first time a Vanquish
+  track, sound or `crowd` / `blaze` level is asked for: the game's entry chunk went back from
+  426.56 to 368.49 kB (365.80 kB before the campaign's audio; the 2.69 kB more are the names, the
+  loader and the AudioDirector's crowd / blaze measure; 367.31 kB at `5f1528d`, 369.31 kB — 122.83 kB
+  gzip, its +2 kB budget with 5 bytes left — since the overhaul's music-render API and its gate;
+  370.20 kB with the folded legend's tab, 2026-10-16, when the limit went to +5 kB, 372.31 kB;
+  +15 kB, 382.31 kB, since 2026-10-21),
+  and Emberfall fetches nothing of it (`sandbox/vq_lazy.json`; `node tools/check-chunks.mjs` checks
+  both chunks). The game page's static JS had grown from 1576.6 to 1791.8 KiB
+  with the campaign; the bundle pass (`e154ba1`) moved the set-piece props and textures
+  (`SetPieceKitParts.js`), the festival sheet and barks (`FestivalKit.js`) and the combat presets
+  (registered by `CombatSystem.load`) into chunks of their own: 1732.8 → 1622.2 KiB, the editor
+  791.5 → 764.7 KiB. About 50 KiB stays woven into shared code (the houses' siege options, the
+  villager behaviours, the climate and the scenery).
+
+### 2.9 The Bells of Evermere
+
+The fourth demo campaign ([design page](../design/campaigns/bells-of-evermere.md),
+[EVERMERE_CAMPAIGN.md](../contracts/EVERMERE_CAMPAIGN.md) §8–§10): eight level files, the frozen
+year's thaw, the seasons, the lazy enemy pack. Built by many packages in parallel on **one shared
+GPU** (2026-10-22): every GPU time and frame gap of a whole level below is a minimum or void, and
+none was re-measured alone after the review's fix round — the contract's ≤ 8 ms GPU aim and its
+"no frame gap > 50 ms from the toll to its end" are unmeasured on the shipped levels (the review's
+list, TRIAGE §6).
+
+| Level (owner's measurement, 1280 × 720, cinematic look) | Draw calls (most) | Programs at load = after play |
+| --- | --- | --- |
+| The Halloway Forge (a room) | 50 | 44 |
+| Evermere, frozen (nine views) | 99–143 | 71 |
+| Evermere in spring (nine views) | 110–132 | 61 |
+| The Blossomwood, thawed | 123–145 | 74 |
+| Saltcombe, thawed | 80–112 | 70 |
+| Amberfield, thawed | 139–171 | 73 |
+| Rimeholt | ≤ 129 | 67 |
+| The Bell Court | 77–91 | 63 |
+
+- **Programs.** At load = after play on every level, the thaw included: the thaw patch and the
+  ice are compiled with the world (programs at load equal programs after a thaw — the thaw
+  package's suites), the pack's sheets, frames and presets and the bellwarden's bells are warmed
+  with the combat. A level reached already thawed compiles more (its thawed state at load: the
+  regions 84–89 on a travel back), and the review's tech lens counted 2–4 more on the regions and
+  the finale at the integration build (Blossomwood 76, Saltcombe 72, Amberfield 75, Rimeholt 69,
+  the court 65) — the counts the presets load with on 2026-10-28, after the fix round, with Evermere in
+  spring at 63. **Lights**: the campaign's fixed 12 lamps + the 4 combat VFX lights; a relit
+  brazier is a pair of descriptors, the absent one faded.
+- **What keeps it inside the budget.** No new program at play: every new prop is Lambert on library
+  or package textures (the belfries' bells one mesh + shadow each, a ship one mesh + shadow and its
+  collar, the braziers' and forge's fire in the level's flame batch — a cold fire up to three more
+  batch draws); the thaw is uniforms on patched programs (four rings, no per-object work; the one-shots
+  burst into pools primed at load, at most 9 trees and 5 roofs a second within 34 u of the camera);
+  the front's live story groups split by 8-u cells add vertex ranges, no draw call (D1); the foes'
+  and bosses' effects are FX quads and overrides of warmed burst pools; the crops are one instanced
+  field a kind (≤ 24 000 plants a level). Lit snow stays under the streaks: its 95th-percentile scene
+  value 0.37–0.89 on the season plots (≤ 1.5 required) with the lamps above 2.5, a level's
+  `streakThreshold` 2–3.
+- **The thaw, alone on the GPU** (the thaw package's first run, its fixture valley, 104 tiles deep):
+  the front crossed it in 12.6 s of game time; max frame gap 20.7 ms, 0 of 897 frames over 50 ms;
+  Weather + the thaw runtime on the CPU 0.2–0.4 ms a frame (median), 1.6–6.9 ms at the worst
+  frame. Fronts run in game time: on a saturated GPU a toll scene stretches with it. Saltcombe's
+  front (112 × 88) was not measured alone.
+- **Combat pieces, quiet GPU** (the packages' fixtures): 13 foes fighting ≤ 89 draw calls (scene
+  0.80 ms, DOF 1.25, bloom 0.21, output 0.36); the bellwarden's Carillon 3.38 ms of scene on the
+  frozen fixture against 3.34 idle, Toll + 0.02 ms on the plain one; the King's court 64–75 draw
+  calls.
+- **Download** (`node tools/check-chunks.mjs` on master, 2026-10-28). The game chunk is
+  **358.77 kB** after the fix round (≤ 382.31, −8.54 against `5f1528d`; 358.74 kB, gzip 118.30 kB,
+  after the polish round): the names, formats and hooks
+  only. Since decision D2 the check also budgets **game.html's static JavaScript** — the game chunk
+  and every chunk it imports statically — at `1ca3898`'s 1671.39 kB + 25 kB: 12 files, 1694.35 kB
+  (+22.96 kB; 2.04 kB left). Everything else is a lazy chunk fetched only by a level that uses it: the season kit
+  (`SeasonKitParts.js`: the props, trees, textures, ground sprites and the season land, moved out
+  of the static graph by D2), the thaw runtime (`LevelStates.js`), the thaw kit (`ThawKit.js`), the
+  story's thaw door (`Frost.js`), the season look (`SeasonLook.js`), the cast's sprite parts
+  (`CharacterKit.js`), the enemy pack (`packs/evermere/*` with the core's `core.js`), the
+  bellwarden's kit and look, and `EvermereAudio.js` with `evermere/` — the score kit is a chunk
+  shared with Vanquish's audio, and each pack's track titles appear only in its own chunk.
+  Emberfall, Cinderwatch Pass, the Ferryman's Lantern and Vanquish fetch none of Evermere's audio,
+  and Evermere none of Vanquish's scores or recipes (`sandbox/ev_lazy.json`, both ways); Cinderwatch
+  Pass and the Vanquish fixture fetch none of the enemy pack's or the bellwarden's modules
+  (`sandbox/combat_ev.js` `notHere`).
 
 ---
 
@@ -583,11 +732,11 @@ hundreds of props ([`Viewport3D._syncAll` / `_runJobs`](../../src/editor/viewpor
 ### 3.11 Combat (combat levels only)
 
 How Cinderwatch Pass stays inside the budgets of [COMBAT.md §18](../contracts/COMBAT.md#18-performance-budgets)
-with 58 enemies ([Combat effects budgets](PERFORMANCE.md)):
+with 58 enemies:
 
 - **Nothing on peaceful levels.** `Game` imports `CombatSystem` dynamically and only when
   `levelHasCombat(level)`: peaceful levels fetch no combat rules, compile no combat program and
-  build no pool. Since 2026-09-28 (KNOWN_ISSUES COMBAT-17, [Combat loading](PERFORMANCE.md))
+  build no pool. Since 2026-09-28 (KNOWN_ISSUES COMBAT-17)
   they also fetch none of the combat engine modules: `CombatSystem` imports `FxQuads`,
   `GroundMarkers`, `FxSprites`, `MonsterSprites` and the combat UI from their own files,
   `vite.config.js` marks those 9 modules side-effect free (so the engine barrel's re-exports put
@@ -599,7 +748,8 @@ with 58 enemies ([Combat effects budgets](PERFORMANCE.md)):
   flame is an instance of one `FxQuads` batch; every telegraph an instance of one `GroundMarkers`
   batch (draped in the vertex shader over a height texture baked at load in ≤ 6 ms slices). Both
   are hidden at zero instances. The nine burst presets share one new particle pool. No runtime
-  point lights.
+  point lights (the spells' and moves' lights are the 4 combat VFX lights every level has since
+  2026-10-21, [lighting.md §4.1](modules/lighting.md#41-vfxlights-the-combat-vfx-lights)).
 - **One sprite program.** All combat sprites use `luminati-sprite3d-lit-fx-v1`; flash, glow and
   highlight are per-sprite uniforms, not materials. Enemy shadows use the existing shadow-only
   proxies and the instanced `BlobBatch`.
@@ -611,8 +761,42 @@ with 58 enemies ([Combat effects budgets](PERFORMANCE.md)):
   6000 expanded cells and allocation-free (typed arrays built once, a binary heap), so a crowd that
   loses sight of the player cannot spike a frame.
 - **Pools, no allocation per frame.** Fixed pools for projectiles (64), pickups (64), markers (48),
-  FX quads (256), DOM numbers (40), bars (32) and edge arrows (8); reused vectors and hit queues.
+  FX quads (512 since *Vanquish the Evil Dragon*: a party of four's spells and a dragon's barrage at
+  once; 256 before), DOM numbers (40), bars (32) and edge arrows (8); reused vectors and hit queues.
   DOM labels write `translate3d` only when the rounded pixel changes (0 draw calls).
+- **Set pieces** (*Vanquish the Evil Dragon*, [COMBAT.md §29](../contracts/COMBAT.md#29-vanquish-the-evil-dragon)).
+  The ambient step runs only on a set-piece level and only while a story scene holds the player; it
+  updates the idle foes within 32 u of the camera's look-at point or the player. At most 2 sky
+  dragons a level (`MAX_SKY_DRAGONS`: each a draw call and its fireballs' quads). The packages'
+  frames, projectile looks and status bursts add no program, pool or draw call (V13); the measured
+  views are in [§2.8](#28-vanquish-the-evil-dragon).
+- **The heroes' looks** (2026-10-19 / 21; [COMBAT.md §28 A13–A16](../contracts/COMBAT.md#28-party-allies),
+  §29.3). Each hero's look is a lazy chunk (on `b4926bf`: Ice 64.52 kB, Holy 31.42 kB, Earth
+  45.28 kB, Sword 44.83 kB, a shared `glowSpots` 0.83 kB) imported only where its hero can fight, so the game chunk
+  stayed 371.31 kB and Cinderwatch and Emberfall fetch none (dev and `--dist`). Programs, all
+  compiled by the warm-up: the FX batch's halo (one, shared), the crystals' and the frost's, the
+  swords' two, the spikes' two and the dome's one — at load = after a full fight: Sunhallow 79, the
+  Wyrmspine and the lair 75, the `party-vq` fixture 56, the `combat.hero` fixture the traveler's
+  + 3; Emberfall 57, Cinderwatch 63. Draw calls only while a piece stands: the swords + 2 (with
+  their shadow), the stone spikes + 2 (with their shadow), the dome + 1, the halo + 1 while a
+  haloed quad lives (so the swords with their lit quads + 3). The four heroes casting together on a
+  pack at Sunhallow's noon and in the lair (`sandbox/vq_vfx.stack.json`, `.lair`) and in the
+  review's real-time fights: ≤ 179 draw calls, FX quads at most ≈ 185–257 of
+  512 (the cleric's decor is skipped below 96 free), no light refused. Timing, synced (the GPU drained by a
+  1-pixel `readPixels` before a step is timed — an unsynced step measures the GPU's back-pressure,
+  100–310 ms) and on a busy-loaded GPU (several redraws per task, the minimum — a frame-paced
+  reading swung ±30 % with the GPU's clock: `combat_hero.js` `gpuAt`): a cast frame's CPU within
+  master + 0.5 ms (the four payoffs on one frame 3.1 against 2.7 ms), each move's GPU ≤ + 0.19 ms
+  (Skyfall's impact + 0.17–0.19 against + 0.11–0.12 on the build before), load and travel within
+  noise.
+- **Lazy enemy packs** (2026-10-22, *The Bells of Evermere*; [COMBAT.md §30](../contracts/COMBAT.md#30-the-bells-of-evermere)).
+  A campaign's own kinds — defs, brains, painters, FX frames, presets, marker styles, level
+  systems — are a chunk `CombatSystem.load` imports before it builds anything, only where the
+  level's enemy kinds need it (`packsFor`); the core's Evermere-only code is in the pack's
+  `core.js`, so the `CombatSystem` chunk grew by the API alone (+5.25 kB at the core's merge, the
+  bellwarden's seams +2.4 kB). The pack's frames are generation 3 (pixel.md §5.6): registered before
+  the atlas is built, painted once, no frame of another campaign moves. The warm-up covers them
+  like the base kinds' (programs at load = after a full fight on every Evermere level).
 - **Warm-up.** `combat.warmup(far)` renders one instance of every batch, uploads every sheet and
   primes every burst before `_compileScene()`, so the program count after a full fight equals the
   count at load (63; `combat.programs.json`).
@@ -658,8 +842,8 @@ A reusable measurement script (save it under `.check/`, which is gitignored, and
 | --- | --- | --- |
 | Scene draw calls / triangles | `__game.state().drawCalls`, `.triangles` (= `postfx.sceneInfo`) | Scene render including the shadow pass, excluding post passes — the number the budget refers to. |
 | Frame rate | `__game.state().fps` (`engine.time.fps`, smoothed), harness `fps` | |
-| GPU per stage | `__game.postfx.timings` (smoothed ms: `scene`, `dof`, `bloom`, `output`), `timingsMin` (minimum since enabled) | Needs `EXT_disjoint_timer_query_webgl2`; `enableTimings(true)` returns false without it. The game's governor already enables timings; calling `enableTimings(true)` again **resets** the minimums (do it after moving to a spot). `state().gpuMs` = the governor's last summed sample. |
-| Point lights | `state().pointLights` (THREE lights: descriptors up to 12, else 12), `state().activeLights` (descriptors drawn right now); `__game.world.lightPool.pooled`, `.activeCount`, `.active`; `__game.world.stats.lightDescriptors` | |
+| GPU per stage | `__game.postfx.timings` (smoothed ms: `scene`, `dof`, `bloom`, `streaks` — the cinematic stage only —, `output`), `timingsMin` (minimum since enabled) | Needs `EXT_disjoint_timer_query_webgl2`; `enableTimings(true)` returns false without it. The game's governor already enables timings; calling `enableTimings(true)` again **resets** the minimums (do it after moving to a spot). `state().gpuMs` = the governor's last summed sample. |
+| Point lights | `state().pointLights` (the lamps' THREE lights: descriptors up to 12, else 12), `state().activeLights` (descriptors drawn right now), `state().vfxLights` (the 4 combat VFX lights beside them: `count`, `held`, `lit`); `__game.world.lightPool.pooled`, `.activeCount`, `.active`; `__game.world.stats.lightDescriptors` | |
 | Resolution | `state().renderScale`, `state().pixelRatio`; `__game.game.resolution` (`enabled`, `manual`, `medianMs`) | Turn the governor off for comparable numbers. |
 | Loading | `__game.game.loadStats` (`engine`, `world`, `characters`, `map`, `compile` — wall ms; `shadowVariants` — the shadow primer's proxy count), `__game.world.stats.phases` (CPU ms per build step), `__game.world.stats.buildMs`, `window.__luminati.loadMs` (navigation → first gameplay frame) | |
 | World contents | `__game.world.stats` (`objects`, `colliders`, `pointLights`, `lightDescriptors`, `lightsPooled`, `batching`, `terrainMeshes`, `trees`, `foliage`) | |
@@ -695,7 +879,8 @@ gets **0** ([TESTING_AND_VERIFICATION.md §9.4](../development/TESTING_AND_VERIF
 | --- | --- |
 | Draw calls when zoomed out in town | At the default distance every Starfall town view stays ≤ 283; fully zoomed out (42) the busiest views reach ~300–302 (the budget is stated for the default distance). |
 | 12 lights for 20+ lamps | In Hearthwick Square about 3.4 lamps within 12 units on screen are unlit on average at night — by design; every lamp within 9 units of the player is lit. |
-| Point-light cost | The 12 lights cost ≈ 1.25 ms of the scene pass even by day (nightOnly lights at low intensity still run the lighting loop). |
+| Point-light cost | The 12 lights cost ≈ 1.25 ms of the scene pass even by day (nightOnly lights at low intensity still run the lighting loop). Since 2026-10-21 every lit program also loops over the 4 combat VFX lights (`VfxLights`, parked at intensity 0 while free) on every level. Measured 2026-10-21 on the GTX 1060 at 1600 × 900 (`postfx.enableTimings(true)`, one frozen frame with the 4 lights in the scene and taken out, four alternating runs each, the median of each run's minimum): scene pass +0.55 ms on Emberfall by day (4.75 against 4.20 ms, +13 %; whole frame 6.63 against 6.07 ms, +9 %), +0.42 ms at night (+11 %), Gildhaven +0.53 ms by day (+14 %) and +0.47 ms at night, a Wyrmspine wave-2 fight with the Blizzard's light on +0.25 ms (2.33 against 2.08 ms, +12 %; whole frame +6 %). So ≈ 0.4–0.55 ms of the 16.7 ms frame on every level, peaceful ones included — the price of the fixed 4 (fewer lights would cost proportionally less). The look does not move: the same frozen frame with and without them differs by at most 1 px by 1 level on Emberfall (the noise of drawing it twice), 0 px at night and on Gildhaven. *(2026-10-22)* Once all 4 VFX lights have been lit — four heroes' payoffs together do it in play —, the scene pass can stay ≈ 0.3 ms (≈ 12 %) slower for the rest of the level: lighting the 4 with no hero involved, 2.51 → 2.91 ms on master and 2.51 → 2.88 ms on `f8d8a14`, before the heroes' looks; after a four-hero fight the idle scene pass read 2.83–3.00 against 2.56–2.72 ms on the base. Intermittent (a run on `f8d8a14` rose only at the release, one on master not at all), with identical draw calls, triangles, programs and GL call stream: a driver-side state. Documented, not capped (whole frames ≈ 5.2 ms; a cap of 3 would refuse a hero's payoff light); 3 lit was not measured. |
+| The heroes' combat looks | Only on a level where the hero can fight (*Vanquish the Evil Dragon*'s three combat levels; [§3.11](#311-combat-combat-levels-only)): + 2 draw calls while the swordmaster's 3D swords stand, + 2 while the greatshield's spikes stand (each with its shadow), + 1 for his dome, + 1 for the FX batch's halo while a haloed quad lives (four heroes together: ≤ 179); programs Sunhallow 79, the Wyrmspine 75, compiled at load. The cast frame's CPU stays within master + 0.5 ms, each move's GPU within + 0.19 ms. The light at a hit frame lands on foes the core already flashes white and spreads that flash's bloom: the swordmaster's, the cleric's and the greatshield's flashes were lowered for it (they fade on the frame's own time, their flash part × 0.25 by day, none above 6; the ice mage's look predates the rule), but the foes' own hit flash stays the main white at hit frames (a core change offered, not made: [COMBAT_VFX.md §9.2](../design/COMBAT_VFX.md#92-open-items)). |
 | Resolution steps | Each governor step reallocates the buffers (few ms to ~0.2 s hitch). A no-reallocation design in PostFX was not done. |
 | Garbage | ≈ 105–161 KB of JS garbage per frame, ~45 % from three.js uniform uploads; no GC pauses observed. |
 | Title dismiss | One ~107 ms frame at the first key on the title screen (AudioContext creation), noted in the phase-2 verification. |

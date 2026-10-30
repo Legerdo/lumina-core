@@ -14,13 +14,18 @@
  * title 6 · world map 7 · fader 8 · debug 9.
  * Combat levels add: world labels 1 (before the prompt) · vitals, skills, loot and boss bar inside
  * the hud · announcer 3 · death screen 7. Story levels add: emotes 1 · letterbox + skip hint 2
- * (before the hud) · journal 7 · end card 7. The party adds its frames inside the hud and the
+ * (before the hud) · screen flash 2 (before the letterbox) · journal 7 · end card 7 (a translucent
+ * veil) · title card 8 (after the fader). The party adds its frames inside the hud and the
  * tactics panel at 7.
  *
  * This file holds the root itself: where it sits, its own font (the body role of the page's
  * language: UI.js writes `--lu-font` and `--lu-font-w` from layout/type.js fontTokens on every
  * scale change; the defaults are in base.css), photo mode and reduced motion.
  */
+
+/* the mouse cursors (art/cursors.js; UI.js sets them on the page): G's gilt arrow everywhere, the
+   gauntlet (--lu-cursor-pointer) where a click acts */
+.lu-cursors { cursor: var(--lu-cursor, auto); }
 
 .lu-root {
   position: fixed;

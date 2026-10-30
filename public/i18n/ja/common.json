@@ -126,17 +126,9 @@
       "source": "Take these {Healing Draughts}. Drink one with {C} when the world starts to spin. Bram sells more at the stall.",
       "target": "この{回復薬}を持っていけ。目が回りだしたら{C}で飲め。足りなくなったら、屋台でブラムが売っている。"
     },
-    "dlg.drillmaster.reward.pad": {
-      "source": "Take these {Healing Draughts}. Drink one with {Y} when the world starts to spin. Bram sells more at the stall.",
-      "target": "この{回復薬}を持っていけ。目が回りだしたら{Y}で飲め。足りなくなったら、屋台でブラムが売っている。"
-    },
     "dlg.drillmaster.roll.keys": {
       "source": "Roll with {K (or the right mouse button)} while you move: for a heartbeat nothing can touch you. Roll just as a blow lands and the world slows for you.",
       "target": "移動中に{K／マウス右ボタン}で転がれ。ほんの一瞬、何者もお前に触れられない。攻撃が当たるその瞬間に転がれば、世界がお前のために遅くなる。"
-    },
-    "dlg.drillmaster.roll.pad": {
-      "source": "Roll with {B} while you move: for a heartbeat nothing can touch you. Roll just as a blow lands and the world slows for you.",
-      "target": "移動中に{B}で転がれ。ほんの一瞬、何者もお前に触れられない。攻撃が当たるその瞬間に転がれば、世界がお前のために遅くなる。"
     },
     "dlg.drillmaster.satchel-full": {
       "source": "I had draughts for you, but your satchel is full. Bram sells more at the stall when you need them.",
@@ -150,41 +142,21 @@
       "source": "Your skills are on {U, I and O (or 1–3)}, your draughts on {C}, and {L} fixes your eyes on one foe.",
       "target": "スキルは{U・I・O／1〜3}、回復薬は{C}だ。{L}で、狙いを一体の敵に定められる。"
     },
-    "dlg.drillmaster.skills.pad": {
-      "source": "Your skills are on {LT with X, Y or B}, your draughts on {Y}, and {a click of the right stick} fixes your eyes on one foe.",
-      "target": "スキルは{LT+X/Y/B}、回復薬は{Y}だ。{右スティック押し込み}で、狙いを一体の敵に定められる。"
-    },
     "dlg.drillmaster.strike.keys": {
       "source": "Strike with {J (or the left mouse button)} — press it again as the blade comes back and you chain three cuts, the last one a thrust that knocks foes flat.",
       "target": "{J／マウス左ボタン}で斬れ。刃が戻るところでもう一度押せば三連撃になる。最後の突きは敵を打ち倒すぞ。"
-    },
-    "dlg.drillmaster.strike.pad": {
-      "source": "Strike with {X} — press it again as the blade comes back and you chain three cuts, the last one a thrust that knocks foes flat.",
-      "target": "{X}で斬れ。刃が戻るところでもう一度押せば三連撃になる。最後の突きは敵を打ち倒すぞ。"
     },
     "dlg.drillmaster.wait-both.keys": {
       "source": "Still waiting on a full three-cut combo on a dummy ({J (or the left mouse button)} three times) and one roll ({K (or the right mouse button)}). The dummies are patient. I am less so.",
       "target": "まだわら人形への三連撃（{J／マウス左ボタン}を三回）と、回避ロール一回（{K／マウス右ボタン}）を見せてもらっていないぞ。人形は辛抱強いが、私はそうでもない。"
     },
-    "dlg.drillmaster.wait-both.pad": {
-      "source": "Still waiting on a full three-cut combo on a dummy ({X} three times) and one roll ({B}). The dummies are patient. I am less so.",
-      "target": "まだわら人形への三連撃（{X}を三回）と、回避ロール一回（{B}）を見せてもらっていないぞ。人形は辛抱強いが、私はそうでもない。"
-    },
     "dlg.drillmaster.wait-combo.keys": {
       "source": "Still waiting on a full three-cut combo on a dummy ({J (or the left mouse button)} three times). The dummies are patient. I am less so.",
       "target": "まだわら人形への三連撃（{J／マウス左ボタン}を三回）を見せてもらっていないぞ。人形は辛抱強いが、私はそうでもない。"
     },
-    "dlg.drillmaster.wait-combo.pad": {
-      "source": "Still waiting on a full three-cut combo on a dummy ({X} three times). The dummies are patient. I am less so.",
-      "target": "まだわら人形への三連撃（{X}を三回）を見せてもらっていないぞ。人形は辛抱強いが、私はそうでもない。"
-    },
     "dlg.drillmaster.wait-roll.keys": {
       "source": "Still waiting on one roll ({K (or the right mouse button)}). The dummies are patient. I am less so.",
       "target": "まだ回避ロール一回（{K／マウス右ボタン}）を見せてもらっていないぞ。人形は辛抱強いが、私はそうでもない。"
-    },
-    "dlg.drillmaster.wait-roll.pad": {
-      "source": "Still waiting on one roll ({B}). The dummies are patient. I am less so.",
-      "target": "まだ回避ロール一回（{B}）を見せてもらっていないぞ。人形は辛抱強いが、私はそうでもない。"
     },
     "dlg.drillmaster.well-done": {
       "source": "Now that is a sword arm! A full combo and a clean roll — the dummies will be telling stories about you.",

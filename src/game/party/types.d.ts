@@ -8,6 +8,66 @@ import type { PartyRule } from '../../engine/level/PartyRules.js';
 
 export type { PartyRule };
 
+// -------------------------------------------------------------------------------------------------
+// The heroes of Vanquish the Evil Dragon (PARTY.md §12; docs/contracts/DRAGON_CAMPAIGN.md §6.8)
+// -------------------------------------------------------------------------------------------------
+
+/**
+ * A hero's move (`MemberCombat.move`): its kit's ids. The cleric: `holyBolt`, `judgement`,
+ * `sanctuary`, `mend`, `revive`; the ice mage: `frostLance`, `blizzard`, `glacialTomb`; the
+ * greatshield: `bash`, `mace` (its combo), `bulwark`, `earthshatter`.
+ */
+export type HeroMove = 'holyBolt' | 'judgement' | 'sanctuary' | 'mend' | 'revive' | 'frostLance' | 'blizzard'
+  | 'glacialTomb' | 'bash' | 'mace' | 'bulwark' | 'earthshatter';
+
+/** `MemberCombat.info().hero` (heroes only): the second skill, the raise, what it cast. */
+export interface HeroState {
+  /** The running move (null between moves). */
+  move: HeroMove | null;
+  /** Cooldowns (s): the second skill, the raise (the cleric), the pause between two skills. */
+  skill2: number;
+  revive: number;
+  gap: number;
+  /** Moves cast so far, by id. */
+  casts: Record<string, number>;
+  /** Missiles in flight, spells on the ground, effect quads live. */
+  missiles: number;
+  fields: number;
+  quads: number;
+  /** The fallen member it goes to raise (id), or null. */
+  reviving: string | null;
+  /**
+   * The ice mage's look (src/game/party/IceSpellFx.js `info()`; only where an ice mage can fight):
+   * its effects, the staff's glow, lances, fields, crystals, frost patches, shells, the gust, lights.
+   */
+  ice?: IceLookState;
+  /** The cleric's look (src/game/party/HolySpellFx.js `info()`; only where a cleric can fight). */
+  holy?: object;
+  /** The greatshield's look (src/game/party/EarthSpellFx.js `info()`; only where a greatshield can fight). */
+  earth?: object;
+}
+
+/** The ice mage's look as the tests read it (`HeroState.ice`; IceSpellFx.js `info()`). */
+export interface IceLookState {
+  /** Effect quads live; the staff crystal's glow; the star at the staff; lances in flight. */
+  effects: number;
+  glow: number;
+  star: boolean;
+  lances: number;
+  /** Its spells on the ground as they look (kinds). */
+  fields: string[];
+  flakes: number;
+  drifts: number;
+  shards: number;
+  /** Ice shells on the foes its Tombs froze; 3D crystals standing; frost patches; the storm's gust. */
+  shells: number;
+  crystals: number;
+  frost: number;
+  gust: number;
+  /** Combat VFX lights acquired so far (World.acquireSpellLight), refused (none free), held now. */
+  lights: { acquired: number; refused: number; held: number };
+}
+
 /**
  * One member as the party remembers it — what a save holds (`StoryState.party`) and what rebuilds
  * the member on any level. Plain JSON: no functions, no references.
@@ -38,9 +98,13 @@ export interface PartyRecord {
  * without combat). Created by `CombatSystem.addAlly(member)`.
  */
 export interface AllyCombatView {
-  /** The combat drives the member now (it is fighting, or down): the follow waits. */
+  /**
+   * The combat drives the member now: the follow waits. A fight on (`CombatSystem.fightOn()` — not
+   * the combat's linger after its last foe, in which only a Mend due keeps it), a foe after it, down,
+   * an action running, the player fallen, a closed boss arena (PARTY.md §5.1, §11 PC1, PC27).
+   */
   active: boolean;
-  /** Down (HP 0): it gets up when the fight is over. */
+  /** Down (HP 0): it gets up `ALLY.calm` s after the fight (`fightOn()` off). */
   down: boolean;
   hp: number;
   hpMax: number;

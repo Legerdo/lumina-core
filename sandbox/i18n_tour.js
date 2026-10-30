@@ -50,7 +50,7 @@ const game = () => window.__game.game;
 /** Words that may stay Latin in a translated UI (stats, key names, the engine's name). */
 const ALLOWED = new Set([
   'HP', 'MP', 'SP', 'XP', 'Lv', 'ATK', 'DEF', 'G', 'WASD', 'Shift', 'Space', 'Esc', 'Tab', 'Enter',
-  'LB', 'RB', 'LT', 'RT', 'LS', 'RS', 'Ctrl', 'Alt', 'Luminati', '2.5D', 'three', 'js',
+  'Ctrl', 'Alt', 'Luminati', '2.5D', 'three', 'js',
 ]);
 /** The UI parts the leak scan reads (when shown). */
 const SCAN = [
@@ -239,6 +239,8 @@ const IT = {
         if (picks) want = Math.min(n - 1, Math.max(0, picks.shift() ?? 0));
         else if (answer === 'last' && lasts < 3 && n > 1) { want = n - 1; lasts++; }
         for (let k = 0; k < 2 * n && d._choiceIndex !== want; k++) await press(d._choiceIndex < want ? 'ArrowDown' : 'ArrowUp');
+        // (the answers arm after a quiet moment, or at an arrow: only then does Enter pick)
+        await until(() => d.isChoiceReady || !d.isChoosing, 3000);
         choices++;
         lastPage = 'choice';
         await press('Enter');
@@ -320,7 +322,14 @@ const IT = {
           absent = !talked;
           break;
         }
-        const ok = G().talkTo(npc.id);
+        let ok = G().talkTo(npc.id);
+        // (a member steps up only while neither the combat nor a story drives it: asked again for a
+        // while, as CT.startTalk does — a fight's last moments refused all three at once)
+        for (let k = 0; !ok && member && k < 40; k++) {
+          await sleep(250);
+          await until(() => !g.busy && !g.ui.dialog.isOpen, 20000);
+          ok = G().talkTo(npc.id);
+        }
         if (!ok) break;
         talked++;
         const r = await IT.drain(answers[v]);

@@ -26,8 +26,7 @@
 > [AUTOMATION_API.md](AUTOMATION_API.md#37-window__gamestory-a-story-only) (`__game.story`) ·
 > [PARTY.md](PARTY.md) (the party: `party join` … and `party:<who>`, §7 there) ·
 > [../user/LEVEL_EDITOR_GUIDE.md](../user/LEVEL_EDITOR_GUIDE.md) (the script editor, the story
-> preview) · [../design/campaigns/ferrymans-lantern.md](../design/campaigns/ferrymans-lantern.md) ·
-> [Story script specification](STORY_SCRIPT.md)
+> preview) · [../design/campaigns/ferrymans-lantern.md](../design/campaigns/ferrymans-lantern.md)
 
 ---
 
@@ -302,21 +301,28 @@ name has spaces.
 | | `give <item> [n]` · `take <item> [n]` | items (`gold` is money); a toast says what changed hands |
 | | `quest <id> start [title]` · `quest <id> stage <stage> [text]` · `quest <id> done` · `quest <id> fail` | quests (the journal; toasts "New quest", "Quest updated" …); the title may use `${…}`, but it is a name, translated as a term: a title or a stage text with values is saved filled in and stays English (write them without values, I18N.md §4.5); a stage given to a finished or failed quest opens it again |
 | world | `home <who> [x z]` | where a villager lives from now on (saved per level) |
-| | `time <h>` / `time <hh:mm>` · `weather clear / rain / snow` | the campaign's clock moves **forward** to that hour (0–24; minutes 00–59; inside a level with its own hour: the hour outside) — the day turns when it passes midnight and the `time` events between run, also for a jump of 12 hours or more · the weather (in a room — `environment.interior` — it changes outside: none shows in the room) |
+| | `time <h>` / `time <hh:mm>` · `weather clear / rain / snow / frost` | the campaign's clock moves **forward** to that hour (0–24; minutes 00–59; inside a level with its own hour: the hour outside) — the day turns when it passes midnight and the `time` events between run, also for a jump of 12 hours or more; `time <h> <s>` glides the shown hour (the frozen year, below) · the weather (in a room — `environment.interior` — it changes outside: none shows in the room; `frost`, below) |
 | | `travel <level> [entrance]` | campaigns: go to another level of the campaign — the script goes on there (a level the campaign does not list ends the run) |
 | | `rest` · `heal` · `shop` · `builtin <conversation>` | sleep until morning · combat levels: full health (the party's members too) · the villager's built-in shop · a hand-written conversation (dialogue.js) |
-| | `ending <id> [title]` | the end card (the title may use `${…}`), then the title screen (the save keeps the ending) |
-| staging | `cutscene` | letterbox, no HUD, skippable (hold Esc) until the script ends |
+| | `ending <id> [title]` | the end card over the scene, which goes on under it (the last shot turning, the music; the HUD steps aside), the title may use `${…}`; dismissed, scene and music fade out (1 s) and the title screen comes (the save keeps the ending) |
+| staging | `cutscene` | letterbox, no HUD, skippable (hold Esc) until the script ends; a combat lock-on lets go (its reticle and ring off the scene) |
 | | `walk <who> <x> <z>` / `walk <who> <place>` `[run] [nowait]` | along the walk grid; waits unless `nowait`; stuck 3 s → put at the goal |
-| | `face <who> up / down / left / right / <place>` · `teleport <who> <x> <z> / <place> [facing]` | turn (towards an actor, marker, entrance or object) · put somewhere |
+| | `face <who> up / down / left / right / <place>` · `teleport <who> <x> <z> / <place> [facing]` | turn (towards an actor, marker, entrance or object; `up` is north, −Z) — a villager keeps that **world** facing: its row follows the camera, so it still faces the hero after a `shot` from the far side (§9.2) · put somewhere |
 | | `emote <who> ! ? ... note heart zzz anger sweat idea [seconds]` | a bubble over the actor |
 | | `bark <who> <text>` | a short speech bubble over the actor (`bark hollis Mind the ford!`, `bark "Elder Wren" ${gold} gold? Hm.`): the text is the rest of the line, with `${…}` and `{word}` as in dialogue; it holds no one and opens no dialog window — the line a background event says (§6), and it works in any script; how long it shows is the game's (no seconds) |
-| | `camera <who> [s]` · `camera <x> <z> [s]` · `camera <place> [s]` · `camera reset [s]` · `shake [amount]` | the camera looks there (follows an actor) until `camera reset` or the end of the script |
-| | `fade out [s]` · `fade in [s]` | to black and back |
-| party | `party join <who> [as <class>] [<preset>]` | a villager of this level joins the player's party (at most 3) — as a class (`warden`, `ranger`, `mystic`; else by the weapon it carries) and with a preset rule (`balanced` — the default —, `aggressive`, `guardian`, `support`, `hunter`, `passive`; the two in any order): `party join sela as warden guardian`. Its villager is hidden; the member walks with the player from level to level |
+| | `camera <who> [s]` · `camera <x> <z> [s]` · `camera <place> [s]` · `camera reset [s]` · `shake [amount]` | the camera looks there (follows an actor; an enemy group, by its `enemy` object's id: its live boss, else its first living foe, the next when it falls — of the foes in play: a pooled add not spawned or a group the story has away is not looked at; none alive: its fallen boss while the body is still seen, not faded out, else the group's home) until `camera reset` or the end of the script |
+| | `fade out [s]` · `fade in [s]` | to black and back · `fade out [s] white` fades to G's white (set-piece direction, below) |
+| party | `party join <who> [as <class>] [<preset>]` | a villager of this level joins the player's party (at most 3) — as a class (`warden`, `ranger`, `mystic`, and the heroes' `cleric`, `icemage`, `greatshield` — [PARTY.md §12](PARTY.md#12-the-heroes-of-vanquish-the-evil-dragon-party-package); else by the weapon it carries) and with a preset rule (`balanced` — the default —, `aggressive`, `guardian`, `support`, `hunter`, `passive`; the two in any order): `party join sela as warden guardian`. Its villager is hidden; the member walks with the player from level to level |
 | | `party leave <who>` · `party rule <who> <preset>` · `party set <who> <field> <value>` | a member leaves (its villager is back where the member stood) · its combat rule becomes the preset's · one field of its rule changes (`party set sela heal often`; the fields and their values: [PARTY.md §3](PARTY.md#3-rules-presets-classes)) — a toast names the rule (quiet while a cutscene is skipped) |
 | | `party menu [<who>]` | the tactics panel (on that member) — the script waits until the player closes it |
-| feedback | `banner <title> [\| subtitle]` · `toast <text>` · `sfx <sound>` · `music <track> / on / off` | |
+| set-piece direction | `shot [on <who> \| on <x> <z>] [yaw <deg>] [pitch <deg>] [dist <u>] [fov <deg>] [lift <u>] [orbit <deg/s>] [s] [nowait]` · `shot reset [s]` | frames the camera: the words in any order, each optional (what is left out keeps its value now), each at most once; the number after no word is the move's length (0, the default: a cut — the look too). `yaw` is the rig's yaw (0 from the south looking north, 90 from the east, 180 from the north; the shortest way round), `pitch` 2–85°, `dist` 4–90, `fov` 12–70°, `lift` raises the look-at point and the camera with it (−10–30), `orbit` turns the yaw on and on (−360–360 °/s, through the moves after it) — clamped. `on` looks at an actor (followed; its chest), an enemy group as `camera` does (its live boss or first living foe, followed; after the boss fell, its body while it is seen — a death scene's push follows the body wherever the fight left it) or a place. A move with a length **waits until the camera is there, like `camera`; `nowait` starts it and goes on** (like `walk … nowait`). `shot reset` eases back to the game's camera (0.8 s by default) and waits; the end of the script always gives it back (§9.2) |
+| | `slowmo <scale> [s]` · `flash [white \| gold \| red] [s] [hold]` | the whole game's time scale (0.1–1, clamped; combat, walks, villagers, particles, effects), eased over the seconds; never waited for; back at the end of the script (and on a travel). The script's own waits, camera moves and title cards keep real time · a full-screen flash in G's palette (white `kf0`, gold `kw`, red `rb2`; default white, 0.35 s; 0.05–5 s) over the scene, under the letterbox and the dialog; never waited for. With `hold` the colour comes in over the seconds (none given: at once) and **stays** at its peak — the lines that follow play over it, a memory over white — until the next `flash` releases it: that flash fades it back from where it stands over its own seconds (`flash white 1.2 hold` … `flash white 2`); a hold the run leaves up fades back over 0.6 s at its end, a skip takes it off at once, and a big effect's glare never flashes over it. The first `title` or `flash` of a level makes their DOM (none on a story level that shows neither) |
+| | `title <text> [\| subtitle]` | a cinematic title card in the middle of the screen — the title in the title screen's gilded capitals (in Japanese and Chinese its logo face), A's divider, the subtitle in small gilt capitals, on a soft shade, above the fader (after `fade out` it reads on black, as in a film) — in 0.9 s, held 2.8 s, out 0.8 s; the script waits until it is gone (a `confirm` press after 0.6 s ends it sooner). Its texts are keyed like a banner's (§4: the line's tag and `<tag>.2`). A campaign's chapter banner is not shown within 20 s of a card ([CAMPAIGN_FORMAT.md §5](CAMPAIGN_FORMAT.md#5-story-flags-conditions-chapters)) |
+| | `pose <who> <pose> [s]` | an actor plays a pose — `cheer`, `dance`, `cower`, `kneel`, `bow`, `victory` (a raised weapon), `ready` (a combat stance), `cast`, `none` (back to normal); for `s` seconds of game time, or — 0, the default — held until `pose <who> none`, a walk of it or the end of the script; never waited for. It stops the actor's walk and directs a villager or a member like `face`, and plays in the direction the actor faces (a villager's world facing seen from the camera: a `face` before it holds through a `shot` that turns the camera). Villagers pose on the festival sheet; the player and members on their combat sheet (`victory`: the wind-up, then both hands and the weapon raised; `ready`: the wind-up; `kneel` / `cower` / `bow`: the crouch; `cheer`: hands up and down; `cast`) — a look without the frames (a villager without the festival sheet; on a level without enemies the player and members pose on the festival sheet, which has no `ready` / `cast`) stands as it is, with a warning (the level checks warn of `pose player ready` / `cast` there); an actor who is not here: a warning |
+| | `effect <name> <who \| place \| x z> [scale]` | a named effect there, on the ground, with its sound (by distance and side) and a shake for the big ones — `explosion` (a fireball of flame puffs, sparks, a dust ring, debris, a dark plume), `fireball` (streaks down on a long slant from the sky with a trail of fire and smoke, then explodes), `flames` (a blaze flaring up for 2.6 s), `smoke` (a billowing column), `holy` (a beam of gold light, rays, a ring, motes), `frost` (ice crystals, cold mist, a ring of frost, snow), `shockwave`, `dust`, `sparkle`, `fireworks` (rockets and bursts of colour), `embers`, `roar` (rings of dust and a heavy shake) — and *The Bells of Evermere*'s six, `toll`, `thaw`, `petals`, `leaves`, `memory`, `crows` (the frozen year, below); scale 0.1–5 (1); never waited for, nobody hurt; a place that is not here ends the run (as `camera`) |
+| the frozen year | `thaw [<who> \| <place> \| <x> <z>] [s]` · `wait thaw` | *The Bells of Evermere* ([EVERMERE_CAMPAIGN.md §5.6, §6.1](../contracts/EVERMERE_CAMPAIGN.md)): on a level with an `environment.frost`, the melt front rolls out from there (default: the level's `frost.at`, else its middle; a point off the level starts at its nearest edge) over the whole level — ≈ 26 u/s for 0.6 s, then 10 u/s easing to 7 u/s (≈ 13 s across 120 tiles); with seconds every speed is scaled so it ends in about them. Behind its dithered edge: ≈ 4 u of wet ground, then the season's colour; the water's ice goes 3 u ahead, frozen falls break, trees shake off their snow (petals in spring, leaves in autumn), roofs shed theirs. **A change of the frost's flags while it runs is staged by it**: what the change brings or takes (objects whose `when` / `unless` read the frost's `until`) switches as the front reaches it (on a frozen level those objects make one story group per 8 × 8 u cell, so the switch walks with the front) — props and particle areas with a puff of steam, frost foes shattering — and a `set` of the bell's flag in the same scene before the `thaw` waits for it too (the release of a frost is held while a cutscene runs, until a `thaw` starts or the run ends). The weather clears as the front comes into the camera's view; a state's hour glides over the front's run. At its end the level is thawed if its `frost.until` holds, else the front shrinks back in 1 s (a skip ends it at once). A frost released with no front melts as a whole in ≈ 8 s. On a level without a frost the front is only its time (≈ 10–13 s). It does not wait — `wait thaw` waits for its end (at once when none runs). Not in a background run. |
+| | `toll <belfry or chime id> [strength]` · `time <h> [s]` · `weather … frost` | rings that bell (`world.bells`: a `belfry`, a `monument` chime or a `smithy` bell blank there as the story stands, by its object id; strength 0.1–2, default 1, clamped): its swing (an impulse of ≈ 0.45 rad at strength 1, damped over ≈ 3.5 s, its clapper striking), its toll by the bell's object in the level — `waysideChime` for a chime, `bellTollBlack` for a belfry whose `bell` is `black` (on any kind), `bellToll` for a bronze one and the bell blank — at volume 0.6 + 0.3 × strength (at most 1) and on the bell's note (the audio pack's tables, EvermereAudio.js): a belfry by its kind (`BELL_PITCH`: the shrine's A, the lighthouse's F♯, the abbey's B — the motif's notes over the toll's D —, the town's, the citadel's and the `hush` kind's D; the bell blank D), a chime by its place among the level's chimes in the objects' order (`CHIME_PITCH`: the first A, the second F♯, the third B — list them in the song's order; a fourth starts again), its voice in the trace (`[bell: <sound> ×<ratio>]`), and `effect toll` at its mouth (a chime's at 0.45 × the strength); a skipped cutscene rings nothing; an id that is no bell here: a warning, nothing rings. It does not wait. Not in a background run · with seconds the shown hour **glides** there over them — on a fixed-hour level too (the light moves; the level's `states` keep the hour on arrival and Continue) — and the line waits for the glide (a skip: at once); the clock's `time` events run once (a fixed-hour level's campaign hour moves at once, a running clock passes them as it glides) · `frost`: a clear, cold sky over settled snow, no flakes (not in R's cycle). The effects `toll` (a cut-out gold ring with a dark amber core running out from the point, a second, wider ring 0.32 s later, gold motes settling — never additive white; silent: the `toll` command plays the bell), `thaw` (steam, glints ≤ 1.4 HDR, falling snow, ice shards; `thawSweep`), `petals` and `leaves` (tumbling cut-out petals — ≈ 70 % white and cream — and autumn leaves on the wind; `windGust`), `memory` (a soft white veil of drifting motes; `memoryChime`), `crows` (a flock flapping up and away north in two lifts, feathers drifting down; `crowFlock`) — every one on pools primed when the level is attached (`_effectNames`: a level whose scripts use `toll` primes the toll's pool too), none adding a program. |
+| feedback | `banner <title> [\| subtitle]` · `toast <text>` · `sfx <sound> [pitch <semitones>] [pan <side>]` · `music <track> / on / off` | `sfx`: a sound by its name; `pitch` plays it higher or lower by semitones (−24–24, clamped: a tuned sound such as a bell lands on that note), `pan` from a side (−1 left … 1 right, clamped; Evermere's and the combat's sounds take the nearest of nine places from −0.8 to 0.8) — each word once, in any order, only when given (`sfx bellTollFar pitch 7 pan -0.8`: the Bell of Waking far off in the west). The story's sounds — `sfx`, a `give`'s chime, a quest toast's — play through one door (`StoryRunner._sfx`): the same name asked again within 50 ms plays once (a `give` and a quest line in one beat, two `sfx` lines), not twice as loud |
 
 The party commands never stop a run: a full party, a villager who is not here (or not there as
 the story stands) or a member already, a member who is not one — a warning in the console, and the
@@ -330,6 +336,18 @@ which it is (`party rule sela warden` → the class is chosen when it joins: `pa
 warden`); `party join player` is an error too (the player leads the party). Only a `party join`
 that happens makes the party (a game nobody joins loads none of it: a refused join makes none);
 the other commands do nothing without one.
+
+**Set-piece direction** (`shot`, `slowmo`, `flash`, `title`, `pose`, `effect`, `fade out … white`)
+was built for *Vanquish the Evil Dragon*
+([DRAGON_CAMPAIGN.md §5.5](../contracts/DRAGON_CAMPAIGN.md#55-story-commands-script_commands-the-foundation-parses-them-the-director-runs-them));
+how the game plays it is §9.2. A misspelt word, pose, effect or colour is a parse error that offers
+the closest (`shot pich 20` → `did you mean "pitch"?`, `shot distance 9` → `dist`). `shot` and
+`title` close a dialog window held open; `slowmo`, `flash`, `pose` and `effect` take no time and
+leave it up (a villager bows, fireworks burst while it talks). In a background run (§6) `pose` (a
+villager's or a member's, never the player's) and `effect` are allowed; `shot`, `slowmo`, `flash`
+and `title` are not. In a campaign whose `campaign.json` names the player (`player.name`,
+CAMPAIGN_FORMAT.md §2), the speaker `player` shows that name (a term) with the player's portrait;
+without one it is shown as written.
 
 Objects come and go only through **flags and conditions** (`set bridge-built` and the bridge's
 `when: bridge-built`) — there is no `show` / `hide`. Coordinates a script names (`walk`, `teleport`,
@@ -375,8 +393,8 @@ emote hollis note
 
 | May | Command |
 | --- | --- |
-| yes | `bark` · `emote` · `walk` / `face` / `teleport` (villagers and party members only — never `player`) · `home` · `wait` · `set` · `clear` · `var` · `give` · `take` · `quest` · `heal` · `party join` / `leave` / `rule` / `set` · `sfx` · `toast` · `banner` · `music` · `weather` · `shake` · `call` · `stop` · `break`; the blocks `if` / `elif` / `else`, `loop`, `once`, `cycle` / `seq` / `pick` (their lines follow the same rule) |
-| no | dialogue (`Name: text`, `: text`, `- text` — write a `bark`) and `choice` (they need the player) · `cutscene`, `camera`, `fade` (the screen and the camera stay the player's) · `travel`, `rest`, `shop`, `builtin`, `ending` (they hold or move the player) · `time` (a clock jump re-lights the scene and runs the `time` events between at once — a scene change, for a run that holds the player) · `party menu` (the tactics panel needs the player) |
+| yes | `bark` · `emote` · `walk` / `face` / `teleport` (villagers and party members only — never `player`) · `home` · `wait` · `set` · `clear` · `var` · `give` · `take` · `quest` · `heal` · `party join` / `leave` / `rule` / `set` · `sfx` · `toast` · `banner` · `music` · `weather` · `shake` · `call` · `stop` · `break` · `pose` (villagers and party members only — never `player`) · `effect`; the blocks `if` / `elif` / `else`, `loop`, `once`, `cycle` / `seq` / `pick` (their lines follow the same rule) |
+| no | dialogue (`Name: text`, `: text`, `- text` — write a `bark`) and `choice` (they need the player) · `cutscene`, `camera`, `fade` (the screen and the camera stay the player's) · `travel`, `rest`, `shop`, `builtin`, `ending` (they hold or move the player) · `time` (a clock jump re-lights the scene and runs the `time` events between at once — a scene change, for a run that holds the player) · `party menu` (the tactics panel needs the player) · `shot`, `slowmo`, `flash`, `title` (they take the camera, the game's time or the screen) |
 
 `banner`, `music`, `weather` and `shake` are allowed: they need no input and move no one (the
 region banner, the music and the weather change while the player walks anyway; a shake jolts the
@@ -446,7 +464,12 @@ with a warning). They are merged in that order; a name declared twice keeps the 
   (ticked in the journal while `done` holds — a condition as scripts write it: `done: gold >= 10`
   reads the purse).
 - `actors`: name, look, name-plate colour, `talk` (a script id, or the lines inline: the script
-  `actor.<id>`).
+  `actor.<id>`), and an optional `spec` (*additive, October 2026*): sheet fields merged over the
+  look's preset, as a villager's `spec` (plain JSON, copied: at most 4 deep, 64 keys a level), for
+  the portrait of an actor that speaks where no villager of the level is it — *The Bells of
+  Evermere*'s `young-linnet`: `{ "name": "Young Linnet", "preset": "child", "spec": { "female": true,
+  "hair": "hairRed", "hairStyle": "ponytail", … } }` (`StoryRunner._actorSheet(preset, spec)`, one
+  sheet per look). A `spec` that is no object, or copies to nothing, is ignored with a warning.
 - `scripts`: named scripts (`call`, actors' `talk`, events' `run`).
 - `events`: `id`, `on` (`change` | `arrive`), `if` (a condition as scripts write it), `once`,
   `level` (arrive only), `run` (a script id, or the lines inline: the script `event.<id>`),
@@ -454,7 +477,14 @@ with a warning). They are merged in that order; a name declared twice keeps the 
   use only what a background run may; a value other than `true` / `false` is warned and read as
   false).
 - `starts`: debug start presets for a new game (`game.html?campaign=<c>&new=1&story=<preset>`):
-  where it begins and what it already has (quests: the stage reached, or `done` / `failed`).
+  where it begins and what it already has (quests: the stage reached, or `done` / `failed`), and an
+  optional `progress: { level, potions? }` (*additive, October 2026*): the combat level (1–10) and
+  Healing Draughts (0–5; absent: the campaign's `progress`, else 3) the new game starts with, so a
+  preset deep in the story starts at the level the journey reaches there (no XP, gold, upgrades or
+  wares; `CampaignRuntime._applyStartPreset`, over campaign.json's `progress`). Numbers are rounded
+  (the draughts clamped); a `progress` that is no object or whose `level` is not 1–10 is ignored
+  with a warning. *The Bells of Evermere*'s presets carry one each:
+  `"rest": { "level": "rimeholt", "entrance": "entry", …, "progress": { "level": 10 } }`.
 - `textKeys` (an item, a quest): the text keys of its texts
   ([I18N.md §4.2](I18N.md#42-keys-and-lookup)). An item's is `{ "text": key }`; a quest's is
   `{ "text": key, "stages": { <stage id>: key }, "goals": [key, …] }`, its stages by the loader's
@@ -490,8 +520,8 @@ A script runs as a **run**: one at a time; the player is held (`game.busy`), com
 Events queue while another run, a conversation, the map, the journal or the party's tactics panel
 holds the player, and run in order when it is free. A run goes on across a `travel` (actors are looked up for every command).
 A failing command ends the run with a warning (in a development build also a red toast); the
-window, the camera, the letterbox, the villagers and the screen (a run that stopped after
-`fade out`) are always given back. On a `travel` the camera goes back to the game; a later `camera`
+window, the camera, the letterbox, the villagers, the time scale, poses and the screen (a run that
+stopped after `fade out`) are always given back. On a `travel` the camera goes back to the game; a later `camera`
 in the run starts from the new level.
 
 **The background lane.** An event with `background: true` runs beside play instead: the player
@@ -528,6 +558,98 @@ way.
 (waits end, walks arrive, the camera snaps, lines without a choice are skipped; a choice is still
 asked; every state change still happens). The lines skipped record no content misses (I18N.md
 §4.2): only the page that asks is looked up as shown, and a skipped `give` / `take` shows no toast.
+A skip also puts a `shot`'s move where it goes, slow motion where it eases to, takes a title
+card off and drops the effects' layers still to come (a fireball in its fall never lands; what
+already burst fades out); the rest of the run shows no card, flash or effect, and a timed `pose` is
+over before it shows.
+
+**Set-piece direction.** `shot` drives the camera rig's framing (CameraRig `setFraming`, `orbit`,
+`resetFraming`): while a framing owns the camera its yaw is free, its values are clamped to the
+shot's limits (pitch 2–85°, distance 4–90, fov 12–70°) — the rig's own limits are never touched, so
+what the combat sets meanwhile (the boss fight's zoom) stands when the framing ends —, the player's
+Q / E and zoom do nothing, and the depth of field focuses on the look-at point — eased through a
+move, in focus at once on the frame after a cut (a `shot` without seconds that looks or frames,
+`shot reset 0`: the game's render passes `immediate` to `postfx.setFocus` on the next frame), so a
+hard cut never opens out of focus; `on` moves the
+story's look target (the shadow frustum follows it). The end of the run gives the camera back: the
+look target to the player at once, the framing eased back over 0.6 s (a cut when the cutscene was
+skipped; a `shot orbit` in that time frames the camera again where it is, turning); a travel (the
+level taken down) cuts it all back. While the story has the camera (`camera`, a `shot`'s framing
+and its ease back) the player's x-ray silhouette and the talk silhouette are off (they painted the
+hidden player over a close-up's subject), and a region's arrival banner waits for the run to end
+(shown then if the player is still in the region, else dropped until a later visit); one raised just
+before a `cutscene` (within 1.5 s of game time: the step into the region was the step that started
+the scene) is taken down at the `cutscene` line — at once, no fade-out over the first shot — and counted as not shown, so it comes after the run
+instead of over the scene's first shot (one up longer than that, already read, is left). `slowmo` scales the engine's time (`engine.time.timeScale`): the world slows — combat, its
+ambient step in a cutscene, walks, villagers, poses, particles, effects, the clock — while the
+script's waits, camera moves and framing, the title card and the skip hold keep real time; the
+run's end (and a travel) give the time its own speed back at once. `flash` and the big effects'
+faint glare are a full-screen ScreenFlash (story UI, z 2 under the letterbox; a `flash … hold`
+stays up under the dialog until the next `flash`, the run's end or a skip); `title` is a
+TitleCard (story UI, z 8 right after the fader: above it, under the debug panel) that waits for its
+glyphs (the language's slices, the logo face) before it shows; both are made on their first use
+(their classes fetched when the level is attached). `effect` plays `src/game/story/Effects.js`: layered particle bursts in a few burst pools
+(normal-blend flame and smoke puffs, additive glows, sparks, glints), sounds and shakes in game time
+(a slow motion slows them); the pools of every effect a level's scripts and the story files name are
+made when the level is attached, before the game's warm-up compiles the scene, so no effect compiles
+a program mid-cutscene. A pose re-applies its sheet frames every frame over what the actor's own
+update shows (`setFrame`); it ends with its time, `pose … none`, a walk of the actor, its run's end
+(a background run's too) or the level.
+
+**Facings through the shots.** A villager faces a direction in the world (`npc.facing`: set by
+`face`, `teleport … facing`, its walks, a talk), and its sprite's row is that direction seen from
+the camera, chosen again whenever the camera's yaw has moved more than ≈ 3° — directed or posed
+alike. So a script faces a villager once: after a `shot` from the far side it still faces the hero
+(its back to the camera when the hero stands beyond it), and a `pose` plays in the row of that
+facing (`_applyPose` reads the sprite's direction). The player turns toward its target as before;
+a party member's `face` sets its row as seen at that moment: a direction word names a screen row
+(`face <member> up` shows its back), a place is read against the camera's yaw of the frame before
+(right after a `shot` cut, the old camera's), and `face` does not direct a member — unless a walk
+directs it, the follow puts its own facing back the next frame, so pin it first with a zero-length
+`walk` ([KNOWN_ISSUES EVM-30](../ai/KNOWN_ISSUES.md#the-bells-of-evermere), 2026-10-28). The
+set-piece villagers' own cries and cheers (`panic`, `cower`, `cheer`, `dance` — [OBJECT_CATALOG.md §14.2](OBJECT_CATALOG.md#142-behaviours))
+are silent only while a dialog window, a title card (`StoryRunner.cardUp`) or the end card is up:
+between a cutscene's lines the village goes on crying out (the opening) or cheering (the festival),
+and when a card comes up (`title`, `ending`) a villager's own cry still over its head pops out
+(`Npc.hush`) — no bubble over the credits. The story's own `bark` lines still show under a card.
+
+**Banners around a cutscene.** A campaign's chapter begun by a run (its `when` holding after a `set`
+in a cutscene) is in force at once — conditions, the variants of the next travel, the save — but its
+banner waits until the player has the screen again: no run going on or queued, no travel, the
+player free, the fader clear for 0.5 s and no other banner up (an area banner the end of the run
+brings goes first). So *Chapter Two* of *Vanquish the Evil Dragon*, begun as the dragon escapes,
+opens the Wyrmspine's climb after its arrival scene instead of covering the escape; a chapter begun
+in a run that ends the story (`ending`) is never announced
+([CAMPAIGN_FORMAT.md §5](CAMPAIGN_FORMAT.md#5-story-flags-conditions-chapters)). A chapter begun in play shows its banner
+at once, as before. Region banners: above (set-piece direction).
+
+**The opening on black.** When play begins — a new journey, a level's first play, a Continue whose
+saved runs play again — and the first run queued is an event (of any trigger) or a story file's, whose
+script's first `fade`, at its top (through the scripts it `call`s there, before any block or
+`travel` / `ending` / `rest` / `shop` / `builtin` / `stop`), is a `fade in`, the game opens on black:
+the screen is covered before the first frame of play, the level's banner is not shown, the camera
+is on the player at once, and — when the script has a `music` line before its fade in — the level's
+music is left to it; a *Vanquish the Evil Dragon* track named there is rendered first, the opening
+waiting on black for it (at most 12 s, `MUSIC_WAIT_MAX`; GAME.md, audio.md §6.4). A campaign's travel does the same for the level it arrives in (no fade in, no
+banner when the arrival's run opens on black), and a run that ends on a covered screen (a script
+that faded out and travelled) leaves it covered when the run queued next opens on black. A travel
+started on a covered screen keeps its colour: after `fade out … white` the screen stays white
+through the travel into the next level's `fade in`. On a campaign the controls legend stays folded
+when play opens on black (H opens it; it would come up over the first fight the opening leads
+into); a single level opens it as always.
+Everything before the `fade in` (party joins, a cut to a shot, a title over black) happens unseen:
+
+```text
+cutscene
+party join seraphine as cleric support
+music dread
+shot on player yaw 0 pitch 9 dist 9 fov 32 lift 1.2
+walk player square-gate nowait
+fade in 2
+shot pitch 24 dist 20 6
+effect fireball house-3
+title Vanquish the Evil Dragon
+```
 
 ### 9.3 State and saves
 
@@ -575,7 +697,10 @@ When the story changes, the game re-checks every `when` / `unless`:
   bench, barrel, crate, crate stack, flower box, signpost, fence, bridge, waterfall, lamppost, wall
   torch, campfire, point light, and the interior furniture (bed, table, chair, shelf, hearth,
   counter, rug, staircase, wardrobe, wall window, grain sacks — a hearth's fire and light come and
-  go with it). Props (and particle areas) with the same `when` / `unless` pair
+  go with it), the set pieces of *Vanquish the Evil Dragon* (fire, debris, crag, garland, the sky
+  dragon) and *The Bells of Evermere*'s belfry, ship, monument and smithy (a brazier the story
+  lights or puts out is a pair on one flag, a dark one and a lit one — one `when`, the other
+  `unless`; the lit one's warmth, `world.warmth`, counts only while it is there). Props (and particle areas) with the same `when` / `unless` pair
   are built as one **story group**, merged into the level's own batches like any other prop (the
   same draw calls as without the condition; on a big level its shadow proxies too), where the
   group owns vertex ranges; a group that comes or goes shows / hides its meshes — its ranges
@@ -628,6 +753,14 @@ and going into or out of a level with its own hour are not time passing: no day,
 `rest` in a level with its own hour (an inn's room, `environment.clock: false`) keeps that hour and
 moves the campaign's clock to the morning outside.
 
+*(The Bells of Evermere.)* On a level with its own hour the **shown** hour moves only through the
+story: `time <h> <s>` glides it there over the seconds (the light moves; a skip ends it at once),
+and a level state's `time` (`environment.states`, [LEVEL_FORMAT.md §9.2](LEVEL_FORMAT.md#92-optional-fields))
+keeps it there at every arrival and Continue — set at once on arrival; on a live story change
+glided over a running `thaw` front's run, else over ≈ 1.5 s once the story run holding the player
+ends (≈ 2 s at once when none does). `time <h>` without seconds
+keeps the shown hour as before.
+
 ### 9.7 The party
 
 The party's members are records in the story's state (`StoryState.party`, PARTY.md §2): the Party
@@ -653,7 +786,12 @@ and in every chapter variant, whatever its `when` / `unless` say, and comes back
   `bark`, `camera` …) or gives a line to is no warning when the script tests `party:<it>` — in its
   lines, its event's `if` or the object's `when` (`StoryChecks.partyTests`): the member came along.
   The story states read `party` and `party:<who>` together (no member while `party = 0`, never
-  more than `party` counts or 3; names in any case).
+  more than `party` counts or 3; names in any case). `pose player …` on a level without enemies is
+  a warning (the player poses on its combat sheet: it stands as it is there). `thaw <place>` and
+  `toll <id>` name places like `camera` (an id the level does not have: a warning), and both are
+  refused in a background run (`backgroundIssue`: the front changes the whole level under the
+  player; a toll is a beat of a scene). On a level with an `environment.frost` whose `ice` is true
+  the walk crosses the iced water in the story states where the frost holds.
   Where conditions apply, the walk and the other level checks run once per **story state** (every
   combination of what the `when` / `unless` test): objects never there together do not overlap,
   what is reached only with a flag is a warning that names it —
@@ -689,11 +827,34 @@ and in every chapter variant, whatever its `when` / `unless` say, and comes back
   the content keys of every kind of script (per base, the parse cache, `call`, a chapter variant's
   own keys), the quest texts saved with their keys, ad-hoc lines in English as `nokey` misses, no
   miss for lines no window shows, parse errors reported once per script text, and the names a shop
-  gave its items (`itemNames`).
+  gave its items (`itemNames`); the set-piece direction on a stage with a real camera rig — the
+  framing a `shot` reaches, waits for, cuts and orbits to, its reset and the run's end, `nowait`,
+  slow motion in real time and given back, the flash and its hold (released, at the run's end, on a
+  skip, no glare over it), `fade out … white`, the title card waited for,
+  skipped and translated, poses on combat and festival frames, the effects' layers, sounds, seeds
+  and primed pools, the dialog window they leave up, the opening on black.
 - **`__game.story`** (`info`, `get`, `set`, `holds`, `give`, `run`, `fire`, `auto`, `skip`,
   `trace`, `journal`) and `state().story` —
   [AUTOMATION_API.md §3.7](AUTOMATION_API.md#37-window__gamestory-a-story-only); the scripted
-  play-through `sandbox/story.play.json` (with `auto` answering choices).
+  play-through `sandbox/story.play.json` (with `auto` answering choices); the set-piece direction in
+  the game: `sandbox/story.cine.json` (`--query= --fps=0 --wait=500`; a level it builds,
+  `sandbox/story_cine.js`: every command, the camera values reached and given back, Esc held in the
+  middle of a shot, a slow motion and a title card, every effect with the programs before and after,
+  poses, screenshots), `sandbox/story.cine.title.json` (a title card for the screenshots: run it with
+  `--lang=ja|zh` and the three sizes) and `sandbox/story.cine.open.json` (the opening on black:
+  every frame recorded from the title screen on); the director's review fixes
+  (`sandbox/fix_director.js`): `fix_director.green.json` (`--query= --fps=0 --wait=1500`, on the cine
+  level with two banner regions: the set-piece DOM made on first use, a title over black above the
+  fader, no x-ray silhouette under a story camera, region banners held and dropped, `shot on <group>`
+  following its foes, the lock-on let go, a skip dropping the effects to come, `* pose` making the
+  festival sheet, the end card over the turning scene and back to the title),
+  `fix_director.travel.json` (`--query="campaign=vanquish-the-evil-dragon&autostart=1&new=1&story=lair"`:
+  the fader sampled from `fade out … white` through `travel` into the festival's fade in — no black —,
+  then the festival's end card over the celebration, the music on, back to the title) and
+  `fix_director.legend.json` (`--query="campaign=vanquish-the-evil-dragon&autostart=1&new=1"`: the
+  legend folded through the opening, H opens it); `state().story.cine` (`StoryRunner.cineInfo`:
+  framed, orbit, time scale, the title card, the flash, the poses, the effect jobs waiting, the enemy
+  group foe followed).
 
 ## 11. Limits
 

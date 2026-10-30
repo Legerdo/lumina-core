@@ -5,7 +5,7 @@ import { art } from './art/painter.js';
 import { bar, rampRows, band, fade, rgbOf, ramp, BAND_STEPS, hairline, coin, glyph } from './art/pieces.js';
 import { icon as combatIcon, SKILL_ICONS } from './art/icons/combat.js';
 import { DUSK_ICON } from './art/icons/core.js';
-import { veil, readyFlash, lockPlate, comboPlus, lootIcon, LOOT_KINDS } from './art/combat.js';
+import { veil, readyFlash, lockPlate, lootIcon, LOOT_KINDS } from './art/combat.js';
 import { FONT, capMid, inkH, measure, txt, lines, nameParts, cjk, setOrigin, originOf, typePx } from './layout/type.js';
 import { put, win, key, capW, U, setGroupFit } from './layout/layout.js';
 import { onScale, currentScale, fpxFor } from './UiScale.js';
@@ -307,18 +307,15 @@ function swap(parent, old, c, x, y, cls) {
 }
 
 /**
- * The keycaps of a slot: 'U/1' (either key: two caps), 'LT+X' (a combo: two caps and a plus) or one
- * key. The plus is drawn (a small cross over the gap) and kept as hidden text, so the caps'
- * text reads 'LT+X' as today's.
+ * The keycaps of a slot: 'U/1' (either key: two caps) or one key.
  * @param {string|string[]} keys
- * @returns {{ caps: string[], combo: boolean }}
+ * @returns {string[]}
  */
 function parseKeys(keys) {
-  if (Array.isArray(keys)) return { caps: keys.map(String), combo: false };
+  if (Array.isArray(keys)) return keys.map(String);
   const s = String(keys ?? '');
-  if (s.length > 1 && s.includes('+')) return { caps: s.split('+').map((p) => p.trim()).filter(Boolean), combo: true };
-  if (s.length > 1 && s.includes('/')) return { caps: s.split('/').map((p) => p.trim()).filter(Boolean), combo: false };
-  return { caps: s ? [s] : [], combo: false };
+  if (s.length > 1 && s.includes('/')) return s.split('/').map((p) => p.trim()).filter(Boolean);
+  return s ? [s] : [];
 }
 
 /**
@@ -371,8 +368,9 @@ function parseKeys(keys) {
  * @property {string} id
  * @property {string} label the name under the slot (translated by the caller)
  * @property {string|string[]} keys keycaps ('U/1')
- * @property {string|string[]} [padKeys] the pad's ('LT+X'; default keys)
- * @property {'whirl'|'bolt'|'nova'|'draught'} icon
+ * @property {'whirl'|'bolt'|'nova'|'tempest'|'dragonfang'|'skyfall'|'peal'|'toll'|'carillon'|'draught'} icon the
+ *   traveler's skills, the swordmaster's (DRAGON_CAMPAIGN.md §6.8), the bellwarden's
+ *   (EVERMERE_CAMPAIGN.md §5.5) or the draught (icons/combat.js `SKILL_ICONS`)
  * @property {number} [unlock] the level it opens at: a locked slot's "Lv N" plate (additive)
  */
 
@@ -413,7 +411,6 @@ export class CombatHUD {
     this._state = [];
     /** @type {SkillSlot[]} */
     this._slots = [];
-    this._device = 'keyboard';
     this._potions = -1;
     this._potionsMax = -1;
     this._gold = 0;
@@ -470,8 +467,8 @@ export class CombatHUD {
 
   /**
    * Define the skill slots (three skills + the draught), in order.
-   * @param {SkillDef[]} slots keys: keycaps (e.g. 'U/1'); padKeys: e.g. 'LT+X' (defaults to keys);
-   *   unlock: the level a locked slot shows on its plate (additive)
+   * @param {SkillDef[]} slots keys: keycaps (e.g. 'U/1'); unlock: the level a locked slot shows on
+   *   its plate (additive)
    */
   configureSkills(slots = []) {
     this._defs = slots.map((d) => ({ ...d }));
@@ -484,20 +481,6 @@ export class CombatHUD {
       fonts.ensure(defs.map((d) => d.label)).then(() => { if (!this._disposed && this._defs === defs) this._buildSkills(); });
     }
   }
-
-  /**
-   * Swap every slot's keycaps: 'keyboard' shows `keys`, 'gamepad' shows `padKeys`.
-   * @param {'keyboard'|'gamepad'|'mouse'} device ('mouse' counts as keyboard)
-   */
-  setDevice(device) {
-    const d = device === 'gamepad' ? 'gamepad' : 'keyboard';
-    if (d === this._device) return;
-    this._device = d;
-    this._skillsEl.classList.toggle('is-pad', d === 'gamepad');
-  }
-
-  /** The device whose keycaps the skill slots show. */
-  get device() { return this._device; }
 
   /**
    * Every frame; writes on change.
@@ -762,14 +745,20 @@ export class CombatHUD {
     el.textContent = '';
     // the names under the slots, a line at a time; English breaks at 56 font px (alike at every
     // --px), a CJK name at the translator's hints (U+200B), three characters to a line at most; at
-    // an odd --px English names take G's cap in a Jersey face (`slotNameFace`), broken at G's 28
+    // an odd --px English names take G's cap in a Jersey face (`slotNameFace`), broken at G's 28.
+    // A line may always run as wide as the bar's widest word, which it shows unbroken anyway: a name
+    // no wider breaks no more than that word does ("鐘声の波" beside "カリヨン" stays on one line)
     const u = FONT.line.unit;
-    const face = cjk() ? null : slotNameFace(typePx());
-    this._nameFace = face;
-    const maxW = cjk() ? 25 : 56 * u;
-    const names = this._defs.map((def) => (face ? faceLines(def.label ?? '', face, 28) : lines(def.label ?? '', 'line', maxW)));
     const px = typePx();
-    const widths = names.map((ls) => ls.reduce((m, ln) => Math.max(m, face ? Math.ceil(faceAdvance(ln, face) / px) : measure(ln, 'line')), 0));
+    const face = cjk() ? null : slotNameFace(px);
+    this._nameFace = face;
+    /** A line's width in the names' type (art px). @param {string} s */
+    const lineW = (s) => (face ? Math.ceil(faceAdvance(s, face) / px) : measure(s, 'line'));
+    let widest = 0;
+    for (const def of this._defs) for (const w of nameParts(def.label ?? '')) widest = Math.max(widest, lineW(w));
+    const maxW = Math.max(face ? 28 : cjk() ? 25 : 56 * u, widest);
+    const names = this._defs.map((def) => (face ? faceLines(def.label ?? '', face, maxW) : lines(def.label ?? '', 'line', maxW)));
+    const widths = names.map((ls) => ls.reduce((m, ln) => Math.max(m, lineW(ln)), 0));
     // the pitch: G's 30, or what keeps neighbouring names NAME_GAP apart beyond their outlines (one
     // font pixel: ⅔ of an art px for a half-size role at --px 3)
     const ol = Math.ceil(2 * (face ? face.k / px : u));
@@ -783,7 +772,6 @@ export class CombatHUD {
     const reach = Math.min(X1, ...xs.map((x, i) => Math.min(x, x + 11 - Math.ceil(widths[i] / 2) - 1)));
     const left = Math.min(500, reach);
     anchorGroup(el, 'br', left, 284, 640 - left, 76);
-    el.classList.toggle('is-pad', this._device === 'gamepad');
     // too narrow for G's dialogue window beside the bar (1024 × 768): it steps aside in a dialogue
     const sc = currentScale(this.parent);
     const k = sc?.cornerShrink ?? 1;
@@ -815,7 +803,7 @@ export class CombatHUD {
     const el = box(this._row, x, y, 22, 22, draught ? 'lu-skill lu-skill--draught' : 'lu-skill');
     el.dataset.skill = String(def.id ?? '');
     const bx = box(el, x, y, 22, 22, 'lu-skill__box');
-    const { caps } = parseKeys(def.keys ?? '');
+    const caps = parseKeys(def.keys ?? '');
     // the socket: gold corner gems, or dim gilt while locked (CSS shows one)
     for (const [cls, o] of /** @type {[string, import('./art/frames.js').FrameStyle][]} */ ([
       ['lu-skill__frame', { size: 'XS', socket: true, corners: GEMS.gold(), cornerR: 1, fill: k.ink1 }],
@@ -851,9 +839,8 @@ export class CombatHUD {
       txt(lock, 'Lv', px0 + 4, py0, { font: 'tiny', color: k.g4 });
       txt(lock, n, px0 + 4 + lw + 2, py0, { font: 'num', color: k.g5 });
     }
-    // the keys (U and 1 …; the pad's LT + X), straddling the slot's foot
-    this._keys(bx, def.keys ?? '', x, y, 'lu-skill__keys lu-skill__keys--kb');
-    this._keys(bx, def.padKeys ?? def.keys ?? '', x, y, 'lu-skill__keys lu-skill__keys--pad');
+    // the keys (U and 1 …), straddling the slot's foot
+    this._keys(bx, caps, x, y, 'lu-skill__keys');
     // the name under it, a line at a time (each centred on whole art px), outlined over the world,
     // with a 16 font px pitch (a CJK name: its line box less one; a Jersey face: G's 8 art px)
     const lab = box(el, x, y + 22, null, null, 'lu-skill__label');
@@ -872,27 +859,18 @@ export class CombatHUD {
   }
 
   /**
-   * A slot's keycaps centred under it at y + 17: either keys side by side ('U/1'), or a combo
-   * ('LT+X') with a drawn plus over the gap (its '+' kept as hidden text: the caps read 'LT+X').
+   * A slot's keycaps centred under it at y + 17, side by side ('U/1').
    * @param {Element} parent
-   * @param {string|string[]} spec
+   * @param {string[]} caps the keys (`parseKeys`)
    * @param {number} x
    * @param {number} y
    * @param {string} cls
    */
-  _keys(parent, spec, x, y, cls) {
-    const { caps, combo } = parseKeys(spec);
+  _keys(parent, caps, x, y, cls) {
     const wrap = box(parent, x, y, null, null, cls);
     const total = caps.reduce((a, c) => a + capW(c), 0) + Math.max(0, caps.length - 1);
     let cx = x + 11 - Math.floor(total / 2);
-    caps.forEach((c, i) => {
-      if (i > 0 && combo) {
-        const plus = document.createElement('span');
-        plus.className = 'lu-skill__plus';
-        plus.textContent = '+';
-        wrap.append(plus);
-        put(wrap, comboPlus(), cx - 3, y + 20, 1, 'over');
-      }
+    caps.forEach((c) => {
       const w = key(wrap, c, cx, y + 17);
       // a digit's face on the cap's face rows 2–6 where 'num' outgrows them (odd --px)
       const f = /^[0-9]$/.test(c) ? keyDigitFace(typePx()) : null;

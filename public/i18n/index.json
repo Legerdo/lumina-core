@@ -11,8 +11,10 @@
         "levels/gildhaven",
         "levels/sample-hamlet",
         "levels/starfall-vale",
+        "campaigns/bells-of-evermere",
         "campaigns/emberfall-interiors",
-        "campaigns/ferrymans-lantern"
+        "campaigns/ferrymans-lantern",
+        "campaigns/vanquish-the-evil-dragon"
       ]
     },
     "zh": {
@@ -24,8 +26,10 @@
         "levels/gildhaven",
         "levels/sample-hamlet",
         "levels/starfall-vale",
+        "campaigns/bells-of-evermere",
         "campaigns/emberfall-interiors",
-        "campaigns/ferrymans-lantern"
+        "campaigns/ferrymans-lantern",
+        "campaigns/vanquish-the-evil-dragon"
       ]
     }
   }

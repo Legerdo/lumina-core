@@ -30,7 +30,7 @@ import './hud.css';
  */
 
 /** A row of the controls legend: the keys, the label (translated by the caller), a stable id. */
-/** @typedef {{ keys: string|string[], label: string, id?: string, pad?: boolean }} ControlRow */
+/** @typedef {{ keys: string|string[], label: string, id?: string }} ControlRow */
 
 /**
  * Default legend matching the engine's default Input bindings. The labels are the English source
@@ -41,6 +41,7 @@ export const DEFAULT_CONTROLS = [
   { id: 'move', keys: 'WASD', label: 'Move' },
   { id: 'run', keys: 'Shift', label: 'Run' },
   { id: 'talk', keys: 'Space', label: 'Talk / Confirm' },
+  { id: 'choose', keys: 'F/Enter', label: 'Choose an answer' },
   { id: 'rotate', keys: 'Q/E', label: 'Rotate camera' },
   { id: 'zoom', keys: 'Z/X', label: 'Zoom (or wheel)' },
   { id: 'map', keys: 'N/Tab', label: 'World map' },
@@ -420,7 +421,10 @@ export class HUD {
     /** @type {HTMLElement} the controls legend (`.lu-help`): a group at the bottom left */
     this._help = document.createElement('div');
     this._help.className = 'lu-help is-empty';
-    el.append(this._loc, this._clock, this._help);
+    /** @type {HTMLElement} the folded legend's tab (`.lu-help-tab`): [H] Show controls, at the bottom left while the legend is hidden */
+    this._helpTab = document.createElement('div');
+    this._helpTab.className = 'lu-help-tab is-empty is-hidden';
+    el.append(this._loc, this._clock, this._help, this._helpTab);
     this._toasts = toasts;
 
     /** Key shown in the legend footer as the help toggle ('' hides the footer). */
@@ -493,6 +497,8 @@ export class HUD {
   get locationElement() { return this._loc; }
   /** The controls legend panel element (`.lu-help`). */
   get helpElement() { return this._help; }
+  /** The folded legend's tab (`.lu-help-tab`: [H] Show controls while the legend is hidden). */
+  get helpTabElement() { return this._helpTab; }
   /** Current hours value last passed to setTime. */
   get hours() { return this._hours; }
   /** Current phase id (see TIME_PHASES). */
@@ -561,10 +567,17 @@ export class HUD {
     this._ensure([UP(n), s], () => n === this._locationName && s === this._locationSub, () => this._renderLoc());
   }
 
-  /** Show / hide the controls legend. */
-  showHelp(show) {
+  /**
+   * Show / hide the controls legend. Folded, it leaves a small tab at the bottom left — [H] Show
+   * controls (`.lu-help-tab`) — so the player knows how to open it again; `tab: false` folds it
+   * without one (the game while it starts: `Game.enterGameplay` then opens the legend or the tab).
+   * @param {boolean} show
+   * @param {{ tab?: boolean }} [opts]
+   */
+  showHelp(show, { tab = true } = {}) {
     this._helpVisible = !!show;
     this._help.classList.toggle('is-hidden', !this._helpVisible);
+    this._helpTab.classList.toggle('is-hidden', this._helpVisible || !tab);
   }
 
   toggleHelp() { this.showHelp(!this._helpVisible); return this._helpVisible; }
@@ -578,7 +591,7 @@ export class HUD {
     this._rows = Array.isArray(list) ? list.slice() : [];
     this._renderHelp();
     const want = this._rows.map((r) => r.label ?? '');
-    this._ensure([...want, t('hud.controls'), t('hud.hide')], () => this._rows.every((r, i) => (r.label ?? '') === want[i]), () => this._renderHelp());
+    this._ensure([...want, t('hud.controls'), t('hud.hide'), t('hud.show')], () => this._rows.every((r, i) => (r.label ?? '') === want[i]), () => this._renderHelp());
   }
 
   /**
@@ -776,6 +789,7 @@ export class HUD {
    * would reach into the top-left panels (short windows, long legends).
    */
   _renderHelp() {
+    this._renderHelpTab();
     const el = this._help;
     el.replaceChildren();
     const rows = this._rows;
@@ -833,13 +847,42 @@ export class HUD {
     if (foot) {
       const fy = y0 + R0 + (cols[0].length - 1) * ROW + 11 + 3;
       put(el, hairline(w - PAD * 2, 'r', k.dm1), x0 + PAD, fy).setAttribute('aria-hidden', 'true');
-      const f = layer(el, 'lu-help__foot');
-      const keys = createKeycaps(this.helpKey);
-      keys.classList.add('lu-help__foot-keys');
-      place(keys, PAD, fy + 4 - y0, foot.kw, 11);
-      f.appendChild(keys);
-      txc(f, foot.label, x0 + PAD + foot.kw + 4, fy + 4 + 5.5, { font: 'line', color: k.tx2, drop: true, cls: 'lu-help__hint' });
+      this._keyRow(layer(el, 'lu-help__foot'), x0, y0, fy + 4, foot.kw, foot.label, 'lu-help__foot-keys', 'lu-help__hint');
     }
+  }
+
+  /**
+   * The folded legend's tab: the legend's footer turned round — [H] Show controls — in an XS window
+   * with the legend's gold corner gems, anchored `bl` at x 10 with its bottom at 350 like the legend,
+   * 21 tall (5 art px above and below the keycap, as the footer row). Empty without rows or a help key.
+   */
+  _renderHelpTab() {
+    const el = this._helpTab;
+    el.replaceChildren();
+    const on = this._rows.length > 0 && !!this.helpKey;
+    el.classList.toggle('is-empty', !on);
+    if (!on) return;
+    const kw = keycapsWidth(this.helpKey);
+    const label = tr('hud.show', 'Show controls');
+    const w = PAD + kw + 4 + measure(label, 'line') + PAD + 1;
+    const y0 = 329;
+    anchorBox(el, 'bl', 10, y0, w, 21);
+    win(el, { size: 'XS', corners: GEMS.gold(), cornerR: 2 }, 10, y0, w, 21);
+    this._keyRow(el, 10, y0, y0 + 5, kw, label, 'lu-help-tab__keys', 'lu-help-tab__label');
+  }
+
+  /**
+   * The help key's row — its keycap, 4 art px, then `label` in the line role (`tx2`) — with its
+   * top at frame y `y`, `PAD` in from `parent`'s box at (x0, y0): the legend's footer and its tab.
+   * @param {HTMLElement} parent @param {number} x0 @param {number} y0 @param {number} y
+   * @param {number} kw the keycaps' width @param {string} label @param {string} keysCls @param {string} labelCls
+   */
+  _keyRow(parent, x0, y0, y, kw, label, keysCls, labelCls) {
+    const keys = createKeycaps(this.helpKey);
+    keys.classList.add(keysCls);
+    place(keys, PAD, y - y0, kw, 11);
+    parent.appendChild(keys);
+    txc(parent, label, x0 + PAD + kw + 4, y + 5.5, { font: 'line', color: pal().tx2, drop: true, cls: labelCls });
   }
 
   // ---- toasts --------------------------------------------------------------------------------

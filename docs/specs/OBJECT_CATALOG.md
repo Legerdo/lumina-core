@@ -48,7 +48,7 @@
 9. Types — Structures: [fence](#fence) · [bridge](#bridge)
 10. Types — Water: [waterfall](#waterfall)
 11. Types — Characters: [npc](#npc) · [critters](#critters)
-12. Types — Markers: [emitter](#emitter) · [region](#region) · [exit](#exit) · [entrance](#entrance) · [event](#event) · [marker](#marker) · Combat: [enemy](#enemy) · [chest](#chest) · [waystone](#waystone)
+12. Types — Markers: [emitter](#emitter) · [region](#region) · [exit](#exit) · [entrance](#entrance) · [event](#event) · [marker](#marker) · Combat: [enemy](#enemy) · [chest](#chest) · [waystone](#waystone) · [Set pieces (Vanquish the Evil Dragon)](#set-pieces-vanquish-the-evil-dragon): [fire](#fire) · [debris](#debris) · [crag](#crag) · [garland](#garland) · [skyDragon](#skydragon) · [The Bells of Evermere](#the-bells-of-evermere): [belfry](#belfry) · [ship](#ship) · [monument](#monument) · [smithy](#smithy)
 13. [Text fields and dialogue syntax](#13-text-fields-and-dialogue-syntax)
 14. [NPC actions, behaviours and scripts](#14-npc-actions-behaviours-and-scripts)
 15. [Extending the catalog](#15-extending-the-catalog)
@@ -57,11 +57,11 @@
 
 ## 1. Summary of all types
 
-`OBJECT_TYPES[type]` = `{ label, category, placement, kind, glyph, color, radius, rotatable?, snap?, help?, defaults, fields, combat?, campaign?, story?, interior? }`.
-`combat: true` marks the three combat-only types (`enemy`, `chest`, `waystone`,
-[COMBAT.md §14](../contracts/COMBAT.md#14-level-data)): an `enemy` object turns combat on for its
-level, and the combat demo [Cinderwatch Pass](../design/levels/cinderwatch-pass.md) covers them
-(Starfall Vale's coverage check skips them).
+`OBJECT_TYPES[type]` = `{ label, category, placement, kind, glyph, color, radius, rotatable?, snap?, help?, defaults, fields, combat?, campaign?, story?, interior?, setpiece?, owner? }`.
+`combat: true` marks the combat-only types (`enemy`, `chest`, `waystone`,
+[COMBAT.md §14](../contracts/COMBAT.md#14-level-data), and the set piece `skyDragon`): an `enemy`
+object turns combat on for its level, and the combat demo [Cinderwatch Pass](../design/levels/cinderwatch-pass.md) covers them
+but the set piece (Starfall Vale's coverage check skips them).
 `campaign: true` marks the two campaign types (`exit`, `entrance`): a level played on its own
 ignores them, a campaign uses them to travel between its levels ([the campaign format](CAMPAIGN_FORMAT.md)); Starfall Vale's coverage skips them too.
 `story: true` marks the two story types (`event`, `marker` — [STORY_SCRIPT.md](STORY_SCRIPT.md)):
@@ -71,6 +71,21 @@ campaign's generator covers them, Starfall Vale's coverage skips them.
 `counter`, `rug`, `staircase`, `wardrobe`, `wallWindow`, `sacks` — [Interior](#interior)), category
 **Interior**: ordinary props anywhere, made for the room levels (`environment.interior`); the
 interiors demo's generator covers them, Starfall Vale's coverage skips them (`isInteriorType`).
+`setpiece: true` marks the set-piece types built for *Vanquish the Evil Dragon* (`fire`, `debris`,
+`crag`, `garland`, `skyDragon` — [Set pieces](#set-pieces-vanquish-the-evil-dragon), the binding
+contract is [DRAGON_CAMPAIGN.md](../contracts/DRAGON_CAMPAIGN.md)): the dragon campaign's generator covers them, Starfall Vale's and
+Cinderwatch Pass's coverage skip them (`isSetpieceType`); likewise the set-piece villager
+behaviours (`SETPIECE_BEHAVIOURS`) and enemy kinds (`ENEMY_INFO[k].setpiece`).
+`owner: 'evermere'` marks the types of *The Bells of Evermere* (`belfry`, `ship`, `monument`, `smithy` —
+the binding contract is [EVERMERE_CAMPAIGN.md](../contracts/EVERMERE_CAMPAIGN.md) §5.3): only that
+campaign's generator covers them; every other generator's coverage skips every name
+`src/engine/level/Owners.js` gives another owner (`ownerOf(family, name)`: types, enemy kinds —
+`ENEMY_INFO[k].owner` —, story effects, weathers, stones, tree kinds, villager behaviours —
+`OWNED.evermere` lists them, `ownedElsewhere(family, name, self)` is the filter). They are built by
+the season kit (`src/engine/world/SeasonKit.js`, a lazy chunk only a level that uses an owned name
+downloads — `levelNeedsSeasonKit`; the builders `props/Belfry.js`, `Ships.js`, `Monuments.js`,
+`Smithy.js`, `SeasonTrees.js` and the `ice` / `snow` stones of `props/Crags.js` —, the editor loads
+it at start): [The Bells of Evermere](#the-bells-of-evermere).
 Every type's inspector ends with the story conditions `when` / `unless` (`STORY_FIELDS`: optional,
 no default, absent from files that do not use them; [STORY_SCRIPT.md §3](STORY_SCRIPT.md#3-conditions)).
 `kind` decides who builds the object: **prop** objects are built by `LevelObjectBuilder` (3D
@@ -126,6 +141,15 @@ toggle in the tool options places freely (`snapStep` in
 | `enemy` | Enemy group | Combat | point | actor | no | none (the combat system separates actors itself) | — | — (the creatures fight) |
 | `chest` | Treasure chest | Combat | point | prop | yes | circle r 0.45 | — | Examine; on a combat level Open |
 | `waystone` | Waystone (checkpoint) | Combat | point | prop | no | circle r 0.5 | — (it glows by bloom) | Examine; on a combat level attune by walking close, Rest |
+| `fire` | Fire | Lights | point | prop | no (random yaw) | circle (none for `embers`) | yes, day and night (`light`) | — |
+| `debris` | Debris | Props | point | prop | yes | circles or a box, by kind | — | — |
+| `crag` | Crag | Nature | point | prop | yes | circles, by kind (an arch's opening walkable) | — | — |
+| `garland` | Garland | Structures | line | prop | — | the two posts | — (lanterns: emissive) | — |
+| `skyDragon` | Sky dragon (shadow) | Combat | rect | actor | — | none | — | — (its fireballs hurt the party in a fight; outside one they are harmless) |
+| `belfry` | Belfry | Buildings | point | prop | no | box (the lighthouse: a circle; `hush`: the arch's legs) | the lighthouse's and `lantern: true` | — (`toll <id>` rings its bell: `world.bells`) |
+| `ship` | Ship | Water | point | prop | yes | the bulwarks, castles and mast (open at the gangplank); the rowboat a box — the cog's and the sloop's decks are walk surfaces | — | — |
+| `monument` | Monument | Props | point | prop | no | circles, by kind | a brazier's (`fire`: warm, cold; not out) | — (a chime: `toll <id>`; a warm brazier: `world.warmth`) |
+| `smithy` | Smithy | Interior | point | prop | yes | box | the forge's | — (a bell blank: `toll <id>`) |
 
 Palette categories, in display order (`OBJECT_CATEGORIES`): Buildings, Nature, Lights, Props,
 Interior, Structures, Water, Characters, Markers, Combat. The player start is **not** an object: it is
@@ -136,9 +160,9 @@ Enumerations exported by the catalog:
 
 | Constant | Values |
 | --- | --- |
-| `WALL_TEXTURES` | `timber_frame`, `plaster`, `brick`, `stone_brick`, `log_wall`, `wood_planks`, `wood_planks_dark` |
-| `ROOF_TEXTURES` | `roof_red`, `roof_blue`, `roof_thatch`, `roof_slate` |
-| `TREE_KINDS` | `oak`, `autumn`, `pine`, `birch` |
+| `WALL_TEXTURES` | `timber_frame`, `plaster`, `brick`, `stone_brick`, `log_wall`, `wood_planks`, `wood_planks_dark`; set pieces: `adobe`, `sandstone_brick`, `whitewash`, `charred_wall` |
+| `ROOF_TEXTURES` | `roof_red`, `roof_blue`, `roof_thatch`, `roof_slate`; set pieces: `roof_terracotta`, `roof_charred` |
+| `TREE_KINDS` | `oak`, `autumn`, `pine`, `birch`; set pieces: `juniper`, `deadwood`, `palm`, `cypress`; *The Bells of Evermere* (the season kit): `blossom`, `maple`, `goldbirch`, `snowpine`, `bare` |
 | `CLOTH_TEXTURES` | `cloth_stripe`, `cloth_red` |
 | `FACINGS` | `down`, `left`, `right`, `up` |
 | `CARDINALS` | `N`, `S`, `E`, `W` |
@@ -146,15 +170,18 @@ Enumerations exported by the catalog:
 | `CRITTER_KINDS` | `chicken`, `cat`, `bird`, `dog` |
 | `EMITTER_PRESETS` | `fireflies`, `leaves`, `petals`, `dust`, `embers`, `smoke`, `mist`, `sparkle`, `snow`, `rain` |
 | `NPC_ACTIONS` | `none` (Just talk), `rest` (Innkeeper), `shop` (Merchant), `music` (Bard) |
-| `NPC_BEHAVIOURS` | `wander`, `post`, `perform`, `chase` |
+| `NPC_BEHAVIOURS` | `wander`, `post`, `perform`, `chase`; set pieces: `panic`, `dance`, `cheer`, `cower`; *The Bells of Evermere* (`owner`): `still` |
+| `SETPIECE_BEHAVIOURS` | `panic`, `dance`, `cheer`, `cower` (Starfall Vale's coverage skips them) |
 | `EXIT_MODES` | `walk` (walk into it), `use` (press Space: a door, a cave mouth) |
 | `STORY_FIELDS` | the `when` / `unless` inspector fields every type ends with ([§2](#2-object-shapes-and-normalisation)) |
 | `NPC_SCRIPTS` | `''` (use `dialogue`), `elder`, `innkeeper`, `merchant`, `guard`, `farmer`, `child`, `bard`, `scholar`, `drillmaster`, `shopkeeper` |
-| `ENEMY_KINDS` | `slime`, `goblin`, `archer`, `shaman`, `bat`, `boar`, `dummy`, `golem` |
-| `ENEMY_INFO` | frozen `{ label, flier, boss, passive, humanoid }` per kind: Moss Slime, Bramble Goblin, Thorn Archer, Hex Shaman, Cinder Bat (flier), Ironhide Boar, Straw Dummy (passive), Cinderheart (boss) |
+| `ENEMY_KINDS` | `slime`, `goblin`, `archer`, `shaman`, `bat`, `boar`, `dummy`, `golem`; set pieces: `drakeborn`, `ashhound`, `wyrmcaller`, `kobold`, `whelp`, `emberimp`, `dragon`; *The Bells of Evermere* (`owner`, set pieces): `hushguard`, `frostwolf`, `rimecrow`, `cantor`, `rimehart`, `mawkin`, `gullet`, `hushedking` (the last four bosses) |
+| `ENEMY_INFO` | frozen `{ label, flier, boss, passive, humanoid, setpiece? }` per kind: Moss Slime, Bramble Goblin, Thorn Archer, Hex Shaman, Cinder Bat (flier), Ironhide Boar, Straw Dummy (passive), Cinderheart (boss); set pieces (`setpiece: true`): Drakeborn Ravager, Ashen Hellhound, Wyrmcult Pyromancer, Scalekin Skirmisher, Ashwing Whelp, Ember Imp (flier), Vorthrax (boss); *The Bells of Evermere* (`setpiece: true`, `owner: 'evermere'`): Hushguard (humanoid), Frost Wolf, Rime Crow (flier), Hush Cantor (humanoid), Rimehart (boss), Harvest Mawkin (boss), Old Gullet (boss), Hushed King (boss, humanoid) |
 | `CHEST_UPGRADES` | `none`, `maxHp` (+20 max HP), `maxMp` (+10 max MP), `attack` (+3 ATK) |
 | `BLANKET_COLORS` | `red`, `blue`, `green`, `ochre`, `plum` (a bed's quilt) |
 | `RUG_COLORS` | `red`, `blue`, `green` |
+| `FIRE_KINDS` · `DEBRIS_KINDS` · `CRAG_KINDS` · `CRAG_STONES` · `GARLAND_KINDS` | the set-piece options ([Set pieces](#set-pieces-vanquish-the-evil-dragon)); `CRAG_STONES` also `ice`, `ROCK_STONES` = those and `snow` (*The Bells of Evermere*) |
+| `BELFRY_KINDS` · `SHIP_KINDS` · `MONUMENT_KINDS` · `BRAZIER_FIRES` · `SMITHY_KINDS` | *The Bells of Evermere*: `town` `shrine` `lighthouse` `abbey` `citadel` `hush` · `cog` `sloop` `rowboat` · `grave` `statue` `cairn` `chime` `brazier` `lantern` · `warm` `cold` `out` · `forge` `anvil` `bellows` `mould` `rack` `bellblank` (EVERMERE_CAMPAIGN.md §5.3) |
 
 Helpers for the interior types: `isInteriorType(type)`, `interiorFootprint(obj)` (the local
 footprint rectangle, `solid`, `round`), `staircaseFoot(obj)` (where the player stands to use a
@@ -253,7 +280,8 @@ fails to build is skipped with a console warning (`[Luminati] could not build <t
 
 Static meshes of all props (not trees, lights or waterfalls) are merged per material by
 `PropFactory.mergeStatic`; animated parts (windmill sails, flames, wind-swayed foliage) stay
-separate. On levels larger than 64 tiles on a side the merged batches are additionally cut
+separate — except the set pieces' instanced flames (`fire` objects, burning houses), which the
+world merges into one flame batch of three meshes for the level (`mergeFlames`, [fire](#fire)). On levels larger than 64 tiles on a side the merged batches are additionally cut
 into spatial pieces and culled ([../architecture/PERFORMANCE.md](../architecture/PERFORMANCE.md)).
 
 Interactables in the game (the prompt appears when the player is within the radius, less than
@@ -277,8 +305,9 @@ as `prop` (`open()` / `setAttuned(on)`); the combat system sets the label and `o
 
 ## 4. Point lights: budget and priority
 
-The engine has a fixed budget of **12 point lights**, all created before the first frame
-(changing the light count recompiles every shader). A level may contain any number of light
+The engine has a fixed budget of **12 point lights** for a level's lamps, all created before the
+first frame (changing the light count recompiles every shader; beside them the game always has its
+4 combat VFX lights, for effects only — no level object uses them). A level may contain any number of light
 sources; the game hands every descriptor to a
 [`LightPool`](../../src/engine/lighting/LightPool.js) of 12:
 
@@ -301,6 +330,18 @@ sources; the game hands every descriptor to a
 | `light` | 1 | `color` (`#ffb46b`) | `intensity` (8) | `distance` (8) | `flicker` (0.2) | `nightOnly` (true) |
 | `lamppost` | 2 | `#ffb46b` | 12 | 9 | 0.2 | night |
 | `house` | 3 | `#ffb46b` | 6 | 7 | 0.25 | night (door lantern, only with `light: true`) |
+| `fire` | 0 | `#ff7a2e` | by kind at size 1.5 — blaze 14, bonfire 22, brazier 10, embers 6 — × √(size / 1.5); `opts.intensity` (0–60) overrides | blaze 10, bonfire 14, brazier 8, embers 6, × √(size / 1.5); `opts.distance` (2–30) overrides | 0.55 | day and night, while `opts.light` is not `false` |
+| `house` burning | 0 (the descriptor's `fire: true`) | `#ff7a2e` | 8 + 12 × `burning` | 9 + 5 × `burning` | 0.65 | day and night, while `opts.burning` > 0 — kept whatever `light` says |
+| `smithy` `forge` | 0 | `#ff8a3a` | 9 | 8.5 | 0.38 | day and night (the room's key light) |
+| `monument` `brazier` | 0 (the descriptor's `fire: true`; `LIGHT_PRIORITY.monument` 1 applies to no descriptor) | warm `#ff9a40` · cold `#7fe0ff` | 9 · 7 | 7.5 · 6.5 | 0.32 · 0.15 | day and night (`fire` `warm` or `cold`; `out`: none) |
+| `belfry` `lighthouse` | 2 | `#ffe2a0` | 14 | 18 | 0.04 | night (always: the lantern room) |
+| `belfry` with `lantern: true` | 2 | `#ffc070` | 7 | 10 | 0.12 | night (a lamp in the bell chamber) |
+
+*The Bells of Evermere*'s relit braziers are pairs of objects on one flag (a dark `fire: out` one
+and a lit one; which carries `when` and which `unless` depends on whether the flag lights it or puts
+it out): the lit one's descriptor is faded through the pool while it is absent, the `out` one has
+none. The bell lanterns (`monument` `lantern`) and the lighthouse's glass glow (emissive) and need
+no light.
 
 "Night" lights fade with the night factor; under an overcast sky (rain, snow) lanterns and
 windows glow a little by day too. Before the lights are created the game sanitises the numbers:
@@ -313,7 +354,9 @@ intensity 0–200 (default 8), distance 0.5–100 (default 8), flicker 0–1 (de
 ### house
 
 A timber / plaster / brick house with plinth, gable roof with overhang, door, windows that glow
-at night, optional jettied upper story, chimney smoke, shutters, flower boxes, a door lantern.
+at night, optional jettied upper story, chimney smoke, shutters, flower boxes, a door lantern — or
+an arid one of adobe, whitewash or sandstone under terracotta or a flat roof, damaged, gutted or
+burning (*Set-piece houses* below).
 
 | Field | Type | Default | Editor range / options | Notes |
 | --- | --- | --- | --- | --- |
@@ -334,6 +377,10 @@ at night, optional jettied upper story, chimney smoke, shutters, flower boxes, a
 | `opts.doorHood` | bool | `false` | | |
 | `opts.woodpile` | bool | `false` | | Log pile against a gable wall. |
 | `opts.gableFront` | bool | `false` | | Gable (not the eaves) faces the front. |
+| `opts.flatRoof` | bool | (none) | *Flat roof (adobe)* | Set piece (*Set-piece houses* below): a flat deck within a parapet, vigas, a water spout, no gables. |
+| `opts.ruin` | int | (none) | 0–2 (*Damage*) | Set piece: 0 intact, 1 damaged, 2 gutted. Rounded and clamped to 0–2. |
+| `opts.burning` | number | (none) | 0–1, step 0.05 | Set piece: how fiercely it burns (0: not at all). Clamped to 0–1. |
+| `opts.icicles` | bool | (none) | *Icicles (while frozen)* | *The Bells of Evermere* (EVERMERE_CAMPAIGN.md §5.3; the architecture package): cut-out icicles along the eaves (not the gables; none on a flat or ruined roof), on their own random stream (`house:icicles`, so every other choice of the house stays the same); shown while the thaw field is frozen there, melting in ≈ 1.6 s where it thaws and growing back if the frost returns (`houseIcicles`, `props/Belfry.js`, in the season kit: a house with `icicles: true` loads it). No default: a house without it builds byte for byte as before. |
 | `opts.seed` | int | `1` | 0–9999 | Variation (door offset, pitch, shutter colour…). |
 
 Builder options without an inspector field (`PropFactory.house`, `HouseOptions` in
@@ -352,6 +399,28 @@ step, ≈ 1 unit in front of the door); the prompt also shows when the player wa
 touch the wall and faces the door leaf. Pressing Space shows the text pages without a speaker name. The Level › Check for
 problems command lists houses without a knock text. Roofs receive snow cover.
 
+**Set-piece houses** (*Vanquish the Evil Dragon*; the three options have no default and are
+absent from every file that does not use them — an intact house of the old walls and roofs builds
+exactly as before, the siege's own random choices coming from a second RNG). The arid walls
+(`adobe`, `whitewash`, `sandstone_brick`, `charred_wall`) take a sandstone plinth by default
+(`charred_wall`: a charred one) and the arid trims. `flatRoof: true` replaces the gables and the
+pitched roof by a deck at the eave inside a parapet, vigas jutting from the long walls, a wooden
+spout, a squat chimney; a two-storey flat-roofed house has no jetty and, intact, often a balcony.
+`ruin: 1` holes the roof (charred rims and rafters, the dark attic), breaks the windows and
+shutters, adds soot, cracks, a fallen beam and scorched ground; the chimney is cold and the
+lantern and flower boxes are gone. `ruin: 2` builds the walls as broken courses torn open down to
+the ground floor near one end (the back instead of the front when a door on a narrow front would
+go), with only a stub of the roof frame; a door or window whose wall is gone is not drawn (no door:
+nothing to knock on). `burning` puts flames on the roof (each hole, the ridge, a flat deck), out of
+a share of the windows (25 % + 60 % × `burning`) and up from a gutted floor, sparks over them, an
+orange-red glow in every window day and night (`FIRE_WINDOW_GLOW` `{ day 2.2, night 2.8 }`), a
+`smokeDark` column (rate 1.2 + 2.4 × `burning`) and one fire light ([§4](#4-point-lights-budget-and-priority)).
+The collider stays the box round the footprint whatever the damage. A damaged or burning house is
+≈ 2–4 × the triangles of an intact one; its flames join the level's instanced flame batch (three
+draw calls for every fire of a level). The art and the numbers:
+[SIEGE_AND_FESTIVAL.md §3](../design/SIEGE_AND_FESTIVAL.md#3-houses-flatroof-ruin-burning) (the
+wall and roof textures in §2, the flame batch in §4).
+
 ### windmill
 
 | Field | Type | Default | Editor range | Notes |
@@ -365,7 +434,9 @@ Builder extras: `wall` (upper wall texture, `plaster`), `sailLength` (3.7), `spe
 
 **In the game:** circle collider round the tower; windows emissive (night 1.6); four lattice sails
 that turn every frame (speed scaled by the wind; never merged). Drawn on the 2D maps as a roof
-disc with crossed sails.
+disc with crossed sails. On a frozen level (*The Bells of Evermere*, `environment.frost`) the sails
+stand still where the thaw field is frozen (`thawField.at` < 0.5) and spin up over ≈ 2 s where it
+thaws (down in ≈ 1.5 s if the frost returns); without a frost the factor is exactly 1 (no field).
 
 ### well
 
@@ -403,28 +474,37 @@ interaction; put a merchant `npc` behind it and give it a `talkOffset` in front 
 
 | Field | Type | Default | Editor range | Notes |
 | --- | --- | --- | --- | --- |
-| `opts.kind` | select | `oak` | `TREE_KINDS` | `autumn` drops fallen leaves around its foot (`fallenLeaves: false` disables). Unknown → `oak`. |
+| `opts.kind` | select | `oak` | `TREE_KINDS` | `autumn` drops fallen leaves around its foot (`fallenLeaves: false` disables). The arid kinds (set pieces): `juniper` (gnarled stems under flat pads of blue-green foliage, low), `deadwood` (bare forking limbs, sun-bleached silver, now and then snapped; barely sways), `palm` (a curved ringed trunk, arching fronds, dead ones hanging, dates; sways most), `cypress` (a tall narrow flame of dark foliage). *The Bells of Evermere*'s (owned; built by the season kit, `props/SeasonTrees.js`): `blossom` (a cherry: a wide, flat-topped crown of white and cream blossom shading to lilac pink, dark plum bark), `maple` (red-orange, leaves at its foot), `goldbirch` (the birch's slender shape in gold), `snowpine` (the pine's tiers with snow baked into them: it never thaws), `bare` (a winter tree: trunk and forking limbs, no cards) — [SEASONS_LOOK.md §4](../design/SEASONS_LOOK.md#4-trees). Unknown → `oak`. |
 | `opts.height` | number | `4.5` | 2.5–8, step 0.1 | Actual height varies ±6 %. |
 | `collider` | bool | `true` | | Trunk circle collider; `false` = walk through. |
+| `opts.charred` | bool | (none) | *Charred* | Set piece: a `juniper` or a `deadwood` burnt black (a juniper keeps a few burnt pads); the other kinds ignore it. No default. |
 | `opts.seed` | int | `1` | 0–9999 | |
 
 **In the game:** built with the forest border and outer trees and merged with them
 (`Scenery.mergeTrees`); canopies and their shadows sway with the wind. The forest scatter treats
 every level tree as a keep-out circle of radius 1.2 (1.8 for a tree outside the map) around its
 trunk; ground foliage adds ferns round trees standing on the map. Trees may stand outside the map
-as scenery.
+as scenery. The arid kinds are built and painted as [ARID_LOOK.md §4](../design/ARID_LOOK.md#4-trees)
+describes (their textures painted on first use); on a level with `environment.climate: "arid"` the
+scattered border and outer trees are junipers, dead trees and rock spires instead
+([ARID_LOOK.md §8](../design/ARID_LOOK.md#8-the-arid-border-and-outer-scenery)).
 
 ### rock
 
 | Field | Type | Default | Editor range |
 | --- | --- | --- | --- |
 | `opts.size` | number | `1` | 0.3–2.5, step 0.05 |
+| `opts.stone` | select | (none: the mossy grey) | `''` (*Mossy grey*), `sandstone`, `redrock`, `basalt` (`CRAG_STONES`); *The Bells of Evermere*: also `ice` (an angular ice boulder in the painted ice of the `ice` crags) and `snow` (a soft drift: no collider, no shadow, melting into the ground in ≈ 2.5 s where the thaw field thaws, building up again if the frost returns) — `ROCK_STONES`; both built by the season kit (`buildSeasonRock`, `props/Crags.js`) |
 | `opts.seed` | int | `1` | 0–9999 |
 
 Builder option without an inspector field: `opts.flat` (`true`: a flatter top).
 
 **In the game:** irregular mossy rock (random yaw); a circle collider plus circles for its side
-stones. Rocks standing in water carve the shore foam.
+stones. Rocks standing in water carve the shore foam. With `opts.stone` (a set piece; no default,
+absent or `''` the mossy grey of old) the same boulder wears that stone: its walls the stone's cliff
+texture (strata on sandstone), its top the stone's top, layered stones breaking flatter
+(`STONE_TEXTURES` in [`props/SmallProps.js`](../../src/engine/world/props/SmallProps.js);
+[ARID_LOOK.md §6](../design/ARID_LOOK.md#6-rocks-and-crags)). An unknown stone builds the mossy grey.
 
 ### haystack
 
@@ -866,7 +946,7 @@ A villager who idles, walks, turns to the player and talks.
 | `talkOffset` | `[dx, dz]` | (none) | (no inspector field) | Where the player talks to the NPC, relative to `x, z` (e.g. across a counter). Legacy absolute: `talkPoint: [x, z]`. |
 | `talkRadius` | number | `1.6` | (no inspector field) | Talk distance; the game's floor is 0.5. |
 | `area` | rect | square of `max(0.5, wander)` round home | (no inspector field) | The rect a `chase` NPC roams, relative to `x, z`. Legacy absolute: `bounds`. |
-| `spec` | object | (none) | (no inspector field) | Sprite overrides merged over the preset (`createCharacterSheet` spec fields: `hair`, `hairStyle`, `hat`, `outfit: { top, bottom, accent }` …; palette ramp names or hex). Drawn by the game (since 2026-10-07) and the editor preview; anything but an object is ignored. |
+| `spec` | object | (none) | (no inspector field) | Sprite overrides merged over the preset (`createCharacterSheet` spec fields: `hair`, `hairStyle`, `hat`, `outfit: { top, bottom, accent }` …; palette ramp names or hex). Drawn by the game (since 2026-10-07) and the editor preview; anything but an object is ignored. *The Bells of Evermere*'s parts (additive; drawn only for a spec that asks for them, so every other sheet stays pixel-identical): `weapon: 'hammer'` (the bell-founder's hammer; `gear.hammerGlow`: glow texels on its head), `hat: 'crown'` (a tall frost crown, `hatColor`), `hat: 'greathelm'` (the Hushguard's barrel helm with a T-slit, the eyes glowing in `eyes`' colour through it; it hides pointed ears), `hoodTrim` (a fur rim colour on `hat: 'hood'`), `gear.crest` (`'anchor'` \| `'plain'` on a greatshield's face; absent: the wyvern). A spec using one makes the level fetch the character kit's chunk first (`loadCharacterKit`, `CharacterKit.js`; the editor loads it at start). |
 | `talk` | script | (none) | the script editor | A talk script ([STORY_SCRIPT.md §7](STORY_SCRIPT.md#7-talk-scripts-and-actors)): when it holds a line it replaces `dialogue`, `action` and `script`. |
 | `actor` | text | (none) | | The story character this villager is (story files' `actors`): its talk script when `talk` is empty, its name as a speaker, one visit count across levels. |
 | `flag` | text | (none) | | The story flag set when a conversation with this villager ends (a level with a story, or a campaign). |
@@ -877,6 +957,14 @@ the player and other characters bump into; ground foliage keeps a clearing of
 `min(8, wander) + 0.8` round the home spot. The "Talk" prompt appears above the head (lower for
 the `child` preset). While talking the NPC stops, faces the player and resumes afterwards. The
 game counts visits per NPC (`visits` in scripts). Big levels update far villagers every 4th frame.
+A villager faces a **world** direction (`npc.facing`, unit x / z: from `facing` — `down` is +Z —, its
+walks, its glances, a talk, a story's `face`), and its sprite's row is that direction seen from the
+camera, chosen again whenever the camera's yaw has moved more than ≈ 3°: turning the camera with
+Q / E turns idle villagers' rows with it, and a villager who faced the hero still does after a
+story `shot` from the far side ([SIEGE_AND_FESTIVAL.md §6](../design/SIEGE_AND_FESTIVAL.md#6-villagers)).
+A villager with a set-piece behaviour (`panic`, `dance`, `cheer`, `cower`), or one the level's
+story poses (`pose <who> …`, `Game.posed`), is drawn from the **festival sheet** (the plain sheet's
+six columns and nine poses, `FestivalPoses.js`).
 
 ### critters
 
@@ -1035,7 +1123,8 @@ A named spot for the story's staging commands (`walk ilse well-side`, `camera we
 
 ## Combat
 
-The combat-only types (`combat: true`, category **Combat**). A level with an `enemy` object — or
+The combat-only types (`combat: true`, category **Combat**; the set piece `skyDragon` is one too,
+[below](#skydragon)). A level with an `enemy` object — or
 `environment.combat: true` — plays with combat; `environment.combat: false` forces a peaceful level
 ([LEVEL_FORMAT.md §9.2](LEVEL_FORMAT.md#92-optional-fields)). On a peaceful level `enemy` objects
 spawn nothing and chests and waystones are props with examine text. Older engines that do not know
@@ -1049,8 +1138,8 @@ group with its sprites, home ring and, for the boss, the arena).
 
 | Field | Type | Default | Editor range / options | Notes |
 | --- | --- | --- | --- | --- |
-| `kind` | select | `slime` | `ENEMY_KINDS` (labels from `ENEMY_INFO`) | Unknown: the editor previews slimes, the game spawns nothing for the group. Stats per kind: `src/game/combat/defs.js` (COMBAT.md §7.1). |
-| `count` | int | `3` | 1–8 | The game accepts 0–8 (a `golem` group: 0–1). `null` or `""` = the number of `spotOffsets` (as for critters). |
+| `kind` | select | `slime` | `ENEMY_KINDS` (labels from `ENEMY_INFO`) | Unknown: the editor previews slimes, the game spawns nothing for the group. Stats per kind: `src/game/combat/defs.js` (COMBAT.md §7.1); the seven set-piece kinds' in `src/game/combat/defs/brutes.js` (`drakeborn`, `ashhound`, `wyrmcaller`), `defs/swarm.js` (`kobold`, `whelp`, `emberimp`) and `defs/dragon.js` (`dragon`), their brains `ai/<kind>.js`, their rosters [COMBAT.md §29](../contracts/COMBAT.md#29-vanquish-the-evil-dragon). |
+| `count` | int | `3` | 1–8 | The game accepts 0–8 (a boss group — `golem`, `dragon`: 0–1). `null` or `""` = the number of `spotOffsets` (as for critters). |
 | `radius` | number | `3` | 0.5–12, step 0.1 | Home radius: the default scatter square, the idle wander area, the leash's base. |
 | `level` | int | `1` | 1–10 | Scales non-boss HP ×(1 + 0.2 (L − 1)), ATK ×(1 + 0.12 (L − 1)), XP, gold; display only for the boss. |
 | `elite` | bool | `false` | | HP ×1.8, ATK ×1.25, poise ×1.5, XP ×2.5, gold ×3, a guaranteed heart, an always-visible gold-framed bar. |
@@ -1058,11 +1147,23 @@ group with its sprites, home ring and, for the boss, the arena).
 | `spotOffsets` | `[[dx, dz], …]` | (none) | (no inspector field) | Exact start spots **relative** to `x, z`; the first creatures take them. |
 | `area` | rect | (none) | (no inspector field) | Scatter rect **relative** to `x, z` instead of the radius square. |
 | `seed` | int | `hashString('enemy:' + id)` | (no inspector field) | Scatter seed. |
-| `arena` | rect | (none) | (no inspector field) | **Required for a `golem`:** the boss arena, relative to `x, z`. |
-| `gate` | `[dx0, dz0, dx1, dz1]` | (none) | (no inspector field) | **Required for a `golem`:** the gate segment on the arena's boundary, relative to `x, z`. |
+| `arena` | rect | (none) | (no inspector field) | **Required for a boss** (`golem`, `dragon`): the boss arena, relative to `x, z`. |
+| `gate` | `[dx0, dz0, dx1, dz1]` | (none) | (no inspector field) | **Required for a boss:** the gate segment on the arena's boundary, relative to `x, z`. |
+| `besiege` | `[x, z]` or `[x, z, r]` | (none) | (no inspector field) | Set piece: the **world** point (a house) the idle group attacks from a ring of radius `r` (default 2.6, clamped to 0.5–12). Read by the brutes' idle (`drakeborn`, `ashhound`, `wyrmcaller`): each takes a spot on the ring, walks there and hacks, rakes or flings fire at the house in turn — no hitbox, no damage —, and turns on the party by the normal aggro. Other kinds idle as usual. A boss's adds never besiege. |
+| `swarm` | bool | (none) | *Swarm (rushes the party)* | Set piece: at the first active step after the group appears (a `when` that comes true) — or at the level's first active step when it is there — every foe of it wakes and rushes the party: each takes the player or a nearer companion; no leash, no home zone, aggro at any distance, chase paths up to 80 u, never giving up when stuck (it paths again); a swarm flier is held to the map only. Never in a cutscene's ambient step (a scene's foes stand idle until it ends). After the player's fall the survivors go home and stay calm 6 s, their rush spent ([COMBAT.md §29](../contracts/COMBAT.md#29-vanquish-the-evil-dragon) V4, V19). |
 
-The optional fields are never written by default and are all relative, so moving the object in the
-editor moves them. Start positions: `enemyStartPoints(g, isWalkable)` — the `critterStartPoints`
+*The Bells of Evermere*'s eight kinds (`hushguard`, `frostwolf`, `rimecrow`, `cantor` and the
+bosses `rimehart`, `mawkin`, `gullet`, `hushedking`; `ENEMY_INFO[k].owner: 'evermere'`, set-piece
+kinds) are a **lazy enemy pack**: their stats, brains, sheets, FX frames and presets live in
+`src/game/combat/packs/evermere/`, fetched only by a level whose groups use one of them (the editor
+loads the pack at start for its preview); their bosses need an `arena` and a `gate` as every boss
+does. Their numbers and rules: [COMBAT.md §30](../contracts/COMBAT.md#30-the-bells-of-evermere).
+
+The optional fields are never written by default and are all relative (but `besiege`, a world
+point), so moving the object in the editor moves them. A level with a set-piece kind, a `besiege`,
+a `swarm` or a `skyDragon` is a **set-piece level** for the combat (`CombatSystem.setpiece`): while
+a story scene holds the player there, the idle foes, a boss's intro, the dying and the sky dragons
+go on in the **ambient step**, hurting no one (COMBAT.md §29 V1–V2, V17). Start positions: `enemyStartPoints(g, isWalkable)` — the `critterStartPoints`
 algorithm (spots first, then up to 6 seeded tries per creature onto ground the caller accepts;
 fliers pass a test that also accepts water), identical in the game, the editor and the generators.
 
@@ -1097,6 +1198,301 @@ prop's `controls.setAttuned(on)` switches its emissive colour from `#3a8fb0` to 
 combat level walking within 2 u attunes the stone (the respawn point is 1.2 u south of it) and
 *Rest* heals and returns every non-boss enemy home (COMBAT.md §6.12).
 
+## Set pieces (Vanquish the Evil Dragon)
+
+The types, fields and values built for the campaign *Vanquish the Evil Dragon* (catalog flag
+`setpiece: true`). Their contract is [DRAGON_CAMPAIGN.md](../contracts/DRAGON_CAMPAIGN.md) (§5.3);
+this section lists the data and what the game builds from it; the art, the budgets and the tests are
+[SIEGE_AND_FESTIVAL.md §3–6](../design/SIEGE_AND_FESTIVAL.md#5-set-pieces) (houses, fire, debris,
+garlands, villagers) and [ARID_LOOK.md §4–6](../design/ARID_LOOK.md#6-rocks-and-crags) (trees, rocks,
+crags). All five types are live story types (Travel.js `LIVE_STORY_TYPES`): the props come and go
+with the level's story groups, the sky dragon by the combat system's presence. Every builder reads
+its options as untrusted level data (numbers clamped, kinds looked up in its own tables, an unknown
+kind its default) and draws its randomness from `f.rng(type, x, z, opts.seed)` only.
+
+Additions to existing types (optional, never in `defaults`, absent from files that do not use them):
+`house` `opts.ruin`, `opts.burning`, `opts.flatRoof` and the arid walls and roofs ([house](#house));
+`tree` kinds `juniper`, `deadwood`, `palm`, `cypress` and `opts.charred` ([tree](#tree)); `rock`
+`opts.stone` ([rock](#rock)); `npc` behaviours `panic`, `dance`, `cheer`, `cower`
+([§14.2](#142-behaviours)); `enemy` `besiege` and `swarm` and the seven set-piece kinds
+([enemy](#enemy)).
+
+### fire
+
+A set-piece fire (`PropFactory.fire`, [`props/SetPieces.js`](../../src/engine/world/props/SetPieces.js)):
+a base by kind, a cluster of flames and rising sparks, one light day and night, smoke. Not rotatable
+(a random yaw).
+
+| Field | Type | Default | Editor range / options | Notes |
+| --- | --- | --- | --- | --- |
+| `opts.kind` | select | `blaze` | `FIRE_KINDS`: `blaze`, `bonfire`, `brazier`, `embers` | Below. |
+| `opts.size` | number | `1.5` | 0.3–6, step 0.1 | Scales the base, the flames, the collider and the scorch mark; the light, the sparks and the smoke by √(size / 1.5). |
+| `opts.smoke` | bool | `true` | | The kind's smoke column (none for a brazier). |
+| `opts.light` | bool | `true` | | One point light, day and night, priority 0 (`LIGHT_PRIORITY.fire`, [§4](#4-point-lights-budget-and-priority)). |
+| `opts.seed` | int | `1` | 0–9999 | |
+
+Builder options without an inspector field: `opts.intensity` (0–60) and `opts.distance` (2–30)
+override the light's.
+
+| Kind | What it is | Collider (circle r) | Light at size 1.5 (intensity / range) | Smoke (rate at 1.5) |
+| --- | --- | --- | --- | --- |
+| `blaze` | a fire on a heap of charred beams on an ash bed, a scorch mark | 0.36 × size + 0.2 | 14 / 10 | `smokeDark` (1.6) |
+| `bonfire` | the festival's great fire: a teepee of logs in a ring of stones over glowing coals | 0.62 × size + 0.2 | 22 / 14 | `bonfireSmoke` (2.4) |
+| `brazier` | an iron bowl of coals on a carved sandstone pedestal | 0.3 × size + 0.2 | 10 / 8 | — |
+| `embers` | a smouldering mound: ash over dull coals, charred stubs | none | 6 / 6 | `smokeWisp` (1.2) |
+
+**In the game:** the light is `#ff7a2e`, flicker 0.55, `nightOnly: false`; the coals are emissive
+(`{ day 1.3, night 1.9 }`). The flames, their glow cards and the sparks are instances of the
+instanced flame batch (`FlameBatch.js`): `World` merges every prop's fire — the burning houses'
+too — into three meshes for the whole level, three draw calls; a fire costs one particle emitter
+(its smoke) and no ember emitter ([SIEGE_AND_FESTIVAL.md §4](../design/SIEGE_AND_FESTIVAL.md#4-fire-the-instanced-flame-batch)).
+The three flame materials exist only on a level with set-piece fire (a `fire`, a burning house) and
+compile in its warm-up.
+
+### debris
+
+Set-piece wreckage (`PropFactory.debris`, [`props/SetPieces.js`](../../src/engine/world/props/SetPieces.js)),
+scaled by `size`.
+
+| Field | Type | Default | Editor range / options | Notes |
+| --- | --- | --- | --- | --- |
+| `rotation` | angle | (none: 0) | step 15° | No default (the contract's defaults); written when turned. |
+| `opts.kind` | select | `rubble` | `DEBRIS_KINDS`: `rubble`, `cart`, `timbers`, `wall`, `tent`, `bones`, `barricade` | Below. |
+| `opts.size` | number | `1` | 0.3–8, step 0.1 | |
+| `opts.charred` | bool | `false` | | Burnt black (charred stone, glowing ends on the timbers) on a scorch mark — not the awning or the bones. |
+| `opts.seed` | int | `1` | 0–9999 | |
+
+| Kind | What it is | Colliders |
+| --- | --- | --- |
+| `rubble` | a heap of broken masonry, roof tiles and a plank | a circle r 0.75 × size |
+| `cart` | an overturned cart: a wheel up on its axle, the other in the dust, the shafts, the load spilled | a box 1.8 × 1.3 (× size) |
+| `timbers` | fallen roof beams crossing each other | a circle r 0.95 × size |
+| `wall` | a broken wall stub with a stepped top, rubble below | a box 2.6 × size along the wall, 0.45 × size + 0.2 across |
+| `tent` | a market awning torn down off its posts, a crate tipped over, fruit rolled out | its four posts (circles r 0.2) |
+| `bones` | a dragon's skeleton on its side — the spine, the ribs arching over the ground, a horned skull, the jaw fallen apart; 7.2 × size long | the spine (every third vertebra, r 0.42 × size), the skull (r 0.75 × size) and each unbroken rib's tip (r 0.32 × size): the ground under the ribs stays walkable |
+| `barricade` | a cheval-de-frise of sharpened stakes, a crate and a barrel | a box 2.6 × 1.0 (× size) |
+
+### crag
+
+A rock formation (`PropFactory.crag`, [`props/Crags.js`](../../src/engine/world/props/Crags.js)),
+built as the rock it is: a stack of strata — slabs of one irregular outline, hard ones jutting out
+as ledges, soft ones worn back —, its walls in the stone's cliff texture with the painted strata
+on the geometric ones, its ledges and top in the stone's top texture; flat-shaded, ground occlusion
+at the foot, every part casting shadows. On the painted map a disc in its stone's colour
+(`LEVEL_MAP_TYPES`). Two batches' worth of geometry (the stone's two materials, merged with the
+level's props).
+
+| Field | Type | Default | Editor range / options | Notes |
+| --- | --- | --- | --- | --- |
+| `rotation` | angle | (none: 0) | step 15° | No default; written when turned. |
+| `opts.kind` | select | `spire` | `CRAG_KINDS`: `spire`, `mesa`, `arch`, `pillar`, `boulders`, `hoodoo` | Below. |
+| `opts.stone` | select | `sandstone` | `CRAG_STONES`: `sandstone`, `redrock`, `basalt`; *The Bells of Evermere*: `ice` | Textures `sandstone` / `sandstone_cliff`, `redrock` / `redrock_cliff`, `basalt` / `basalt_cliff` (`STONE_TEXTURES`). `ice` (owned: a crag of it is built from the season kit, never the set-piece kit): painted ice — `ice_crag` walls (vertical fracture planes, internal light streaks, deep teal → pale cyan, a lit left rim), `ice_crag_top` tops dusted with snow, glowing ≈ 0.15 cyan; a spire of fewer, taller facets with a sharp tip; a few crystals at every ice crag's foot. Rimeholt's and the Bell Court's spires, walls and arches (the `hush` belfry's arch is one). |
+| `opts.height` | number | `6` | 1–24, step 0.25 | World units. |
+| `opts.width` | number | `2.5` | 0.8–14, step 0.1 | World units: what it measures depends on the kind (below); the colliders follow it. |
+| `opts.seed` | int | `1` | 0–9999 | |
+
+| Kind | Shape (`width` is …) | Colliders |
+| --- | --- | --- |
+| `spire` | a tapering tower, its axis wandering, hard ledges every 2–4 strata, a bulging waist, fissures, a broken leaning tip (… the foot's diameter) | one circle at the foot, r 0.475 × width |
+| `mesa` | a flat-topped table with ledged walls, a talus apron of fallen blocks, now and then a butte on top (… the long diameter; 0.72–1 of it deep) | circles of 1.1 × the short half-axis along the long axis (one when round) |
+| `arch` | two legs and a span over an elliptic opening, a bevelled cross-section, the legs flaring at the foot (… the span, outside to outside; each leg 0.19 × width, 0.5–2.6) | one circle per leg (r 0.7 × the leg's width); the opening is walkable |
+| `pillar` | a straight column with a few ledges and a flat top; of basalt a hexagonal prism (… its diameter is 0.84 × width) | one circle, r 0.42 × width |
+| `boulders` | a pile: one big block, a few leaning on it, small stones round it (… the pile's spread) | one circle per block |
+| `hoodoo` | a flared, wavy stem of soft stone under a wide darker cap that overhangs it (… the cap is up to half of it across; the stem's radius 0.27 × width) | one circle at the foot, r 0.34 × width |
+
+The level checks (`checkLevel`, `npm run level:check`) and the generators' placer take the set
+pieces' colliders from `setpieceColliders` in [`tools/lib/levelgen.mjs`](../../tools/lib/levelgen.mjs):
+the builders' own (above), a mesa and a boulder pile as one circle (r 0.5 × / 0.72 × width), the
+bones without their rib tips. On a level with `environment.climate: "arid"` the forest border's
+scatter grows crag spires too ([ARID_LOOK.md §8](../design/ARID_LOOK.md#8-the-arid-border-and-outer-scenery)).
+
+### garland
+
+A line object like `fence` (`PropFactory.garland`, [`props/SetPieces.js`](../../src/engine/world/props/SetPieces.js)):
+a sagging rope between (x0, z0) and (x1, z1) (at most 60 u) at `opts.height` above the ground at
+its midpoint (3.4, 1–12; no inspector field), on two posts with a cross-arm, carrying pennants
+(two-sided triangles and swallow-tails on linen in crimson, saffron, sky, sage and cream), paper
+lanterns (red, gold, cream) or both.
+
+| Field | Type | Default | Editor range / options | Notes |
+| --- | --- | --- | --- | --- |
+| `opts.kind` | select | `pennants` | `GARLAND_KINDS`: `pennants`, `lanterns`, `both` | `both`: a lantern every third, pennants between. |
+| `opts.sag` | number | `0.5` | 0–2, step 0.05 | The rope's sag at its middle (units). |
+| `opts.posts` | bool | `true` | | A post at each end, each with a circle collider r 0.18; `false`: no posts, no collider. |
+| `opts.seed` | int | `1` | 0–9999 | |
+
+**In the game:** the lanterns glow their own colours at night (one emissive paper material,
+`{ day 0.08, night 1.5 }`); no point light.
+
+### skyDragon
+
+The dragon's shadow over the level (`combat: true` and `setpiece: true`, category **Combat**): no
+geometry (`build` returns `null`); the combat system flies it
+([`src/game/combat/SkyDragon.js`](../../src/game/combat/SkyDragon.js)), so on a level without combat
+(no `enemy`, or `environment.combat: false` — a `skyDragon` alone does not turn combat on) it does
+nothing. Its fields are top-level, not `opts`; every value is clamped on load.
+
+| Field | Type | Default | Editor range / options | Notes |
+| --- | --- | --- | --- | --- |
+| (rect) | `minX`, `maxX`, `minZ`, `maxZ` | 4 × 4 round the click | drag | Where its shadow flies (clamped to the map). |
+| `interval` | `[least, most]` | `[5, 9]` | 1–60 s each | Seconds between volleys (seeded in the range). |
+| `volley` | int | `2` | 0–10 | Fireballs per volley, 0.22 s apart. |
+| `radius` | number | `2.4` | 0.5–6 | A fireball's telegraph circle. |
+| `power` | number | `1.6` | 0–6 | A fireball's motion value on ATK 26 (`SKY_ATK`): 1.6 is about 25 damage to a level-10 hero. |
+| `leave` | select | `N` | `CARDINALS` | The side it flies off to when the story removes it. |
+| `ambient` | bool | `true` | | It flies in cutscenes (the ambient step), its fireballs harmless; `false`: it holds still while a story scene holds the player. |
+
+**In the game:** one `SkyDragon` per object, present or not, made at load — **at most 2 a level**
+(`MAX_SKY_DRAGONS`; the first two in level order, a console warning names how many more were left
+out). A top-down dragon silhouette draped on the terrain (one shader material, a multiply, no
+light), ≈ 9 u/s, looping over its rect and now and then low over the player; it cannot be
+attacked. It throws a volley only while the player is within its rect grown by 6 u. **In a fight**
+(a boss fight, or a foe aggroed near the player) a fireball is armed: it falls at the player, a
+companion or a house within 24 u inside a telegraph circle that fills over 1.3 s, and hits every
+target once — within 60 % of `radius` the full blow with a knockdown, the rest of the circle × 0.7.
+**Outside a fight and in a scene** a volley is a harmless spectacle on a house or open ground in
+the camera's view, never within 5.5 u of the party. When the story takes it away (its `when` /
+`unless`) it escapes where the player sees it — at 12 u/s first over what the camera looks at, then
+off toward `leave`, its shadow fading out over 5 s; when the same story change brought a boss down
+(the dragon's descent) it dives to the boss's landing point instead. Entering a level applies its
+presence at once (there or not, no flight). `state().combat.sky` lists them. The full rules:
+[DRAGON_CAMPAIGN.md](../contracts/DRAGON_CAMPAIGN.md) §6.5 and
+[COMBAT.md §29](../contracts/COMBAT.md#29-vanquish-the-evil-dragon) (V16, V23).
+
+## The Bells of Evermere
+
+The types built for the campaign *The Bells of Evermere* (catalog flag `owner: 'evermere'`; only
+its generator, `tools/make-bells-of-evermere.mjs`, covers them — [§1](#1-summary-of-all-types)).
+Their contract is [EVERMERE_CAMPAIGN.md](../contracts/EVERMERE_CAMPAIGN.md) (§5.3, §6.3, §7.2); the
+builders are `src/engine/world/props/Belfry.js`, `Ships.js`, `Monuments.js` and `Smithy.js`, all in
+the season kit's chunk (`SeasonKitParts.js`: a level using any of them loads it, the editor at
+start). Every part is a library material or one of the campaign's prop textures
+(`src/engine/pixel/textures/evermereProps.js`, `EVERMERE_PROP_TEXTURE_NAMES`) — no program of their
+own; a fire goes through the level's flame batch (`FlameBatch.js`). All four are live story types
+(Travel.js `LIVE_STORY_TYPES`). Options are untrusted level data (numbers clamped, kinds looked up,
+an unknown kind the default); randomness from `f.rng(type, x, z, opts.seed)` only. Every one reads
+the thaw field (`src/engine/world/ThawField.js`: on a level without `environment.frost` it is never
+frozen), so on a frozen level ([LEVEL_FORMAT.md §9.2](LEVEL_FORMAT.md#92-optional-fields) `frost`)
+what moves stands still until the thaw reaches it.
+
+**Bells and warmth** ([EVERMERE_CAMPAIGN.md §7.2](../contracts/EVERMERE_CAMPAIGN.md#72-bells-propresultbell-collected-by-world)).
+A belfry, a `chime` monument and a `bellblank` smithy piece return `PropResult.bell = { ring(power),
+mouth: [x, y, z], kind }`: `ring` swings the bell (an impulse clamped to 0.1–2: ≈ 0.45 rad at 1,
+0.36 for the heavy `citadel` and `hush` bells, the shrine's struck from the side by its log; a
+damped swing of ≈ 3.5 s, the clapper a free pendulum that strikes the sound bow at once and on the
+swings after), `mouth` follows the swing, `kind` is the belfry's kind (`chime`, `bellblank`). The
+caller plays the sound. `World` collects them in `world.bells` (a Map by object id; the groups
+present as the story stands) — the story's `toll <id>` ([STORY_SCRIPT.md §5](STORY_SCRIPT.md#5-commands))
+and the Hush Bell's toll ring them. A warm brazier returns `PropResult.warmth = { at: [x, z], r: 3.5 }`,
+collected in `world.warmth` (present groups only): the Hush Bell's safe zones
+([COMBAT.md §30](../contracts/COMBAT.md#30-the-bells-of-evermere)).
+
+Additions to existing types (optional, never in `defaults`; the names owned in
+`src/engine/level/Owners.js`): `house` `opts.icicles` ([house](#house)); `rock` and `crag`
+`opts.stone` `ice`, `rock` `snow` ([rock](#rock), [crag](#crag)); `tree` kinds `blossom`, `maple`,
+`goldbirch`, `snowpine`, `bare` ([tree](#tree)); the windmill's sails stopped while frozen
+([windmill](#windmill)); `npc` behaviour `still` ([§14.2](#142-behaviours)) and the cast's sprite
+parts (`spec`, [npc](#npc)); `enemy` kinds `hushguard`, `frostwolf`, `rimecrow`, `cantor`,
+`rimehart`, `mawkin`, `gullet`, `hushedking` (a lazy enemy pack:
+[COMBAT.md §30](../contracts/COMBAT.md#30-the-bells-of-evermere)).
+
+### belfry
+
+A bell tower standing at its point, its front (door, clock, the bell's best side) toward +Z — the
+camera; the catalog gives it no rotation. Each kind is a composed silhouette that holds the toll
+shot's close-up (the bell from below).
+
+| Field | Type | Default | Editor range / options | Notes |
+| --- | --- | --- | --- | --- |
+| `opts.kind` | select | `town` | `BELFRY_KINDS`: `town`, `shrine`, `lighthouse`, `abbey`, `citadel`, `hush` | Below. |
+| `opts.height` | number | `9` | 4–24, step 0.5 | The bell chamber's eaves above the ground. |
+| `opts.bell` | select | `bronze` | `bronze`, `black` | `black`: the frost veins and lip glow cyan, faintly. The toll's sound follows the belfry's kind, not this: give a black bell the `hush` kind. |
+| `opts.lantern` | bool | `false` | *Lantern* | A lamp in the bell chamber: one light (night, `#ffc070`). |
+| `opts.seed` | int | `1` | 0–9999 | |
+
+| Kind | Built | Colliders |
+| --- | --- | --- |
+| `town` | Evermere's square: a stone tower on a two-step plinth, corner pilasters, an arched door, a stopped clock (its hands at 7.54 pm, the hub's blue hour), four round arches, a slate pyramid and a gilt finial with a vane. Its four progress lanterns are separate `monument` `lantern` objects the author stands at `TOWN_LANTERN_SOCKETS` — offsets (−3.4, +2.4), (−2.0, +3.4), (+2.0, +3.4), (+3.4, +2.4) from the belfry, west → east in the order the bells are rung | a box ± 2.2 |
+| `shrine` | the Blossomwood's bell pavilion: a stone base, a flared lower storey of dark boards from a height of 6.5 under a balcony, four vermilion posts, a vermilion roof with upswept corners, a patina finial; a temple bell struck by a hanging log | a box |
+| `lighthouse` | Saltcombe's: a whitewashed round tower with a red band, a gallery and railing, a glazed lantern room under a patina dome (emissive) and **always one light** (night, `#ffe2a0`, 14, range 18); the fog bell on a bracket over the gallery's south edge | a circle |
+| `abbey` | Amberfield's: blue-grey ashlar, stepped buttresses, a lancet window, a belfry stage of pointed arches (open south and north, louvred east and west), a parapet with pinnacles and an octagonal slate spire | a box |
+| `citadel` | the Bell of Rest's: an old stone tower bound in ice — slabs at its foot, sheets on its corners, spires above its roof, icicles under its cornice — the ice a dynamic child without a shadow that sublimates into the stone in ≈ 4 s where the thaw field reads ≥ 0.5 and grows back if the frost returns | a box |
+| `hush` | the black Hush Bell on an iron yoke and a heavy chain under an ice arch (a `crag` arch of `ice`, width max(6.5, 0.75 × height)); on a level with a frost the arch, its yoke and chain sublimate in ≈ 4 s where the thaw field reads ≥ 0.5 (they grow back if the frost returns) and the bell comes down to rest canted on the ground; on a level without a frost the arch stands | the arch's two legs (gone with its ice) |
+
+Draw calls: the tower merges into the level's batches; the bell is one mesh and its shadow, the
+clapper (or the log) one more without a shadow, the citadel's ice one more without a shadow, the
+Hush Bell's arch and its iron three more with their shadows; the
+lighthouse's glass merges (emissive). Painted on the maps as a slate square (`LEVEL_MAP_TYPES`).
+
+### ship
+
+| Field | Type | Default | Editor range / options | Notes |
+| --- | --- | --- | --- | --- |
+| `rotation` | angle | `0` | step 15° | 0 points the bow toward +Z. |
+| `opts.kind` | select | `cog` | `SHIP_KINDS`: `cog`, `sloop`, `rowboat` | A cog (clinker sides, an aftcastle and a forecastle, one mast with a square sail) 8 × 3 u, a sloop (a transom stern, a cabin trunk, a gaff mainsail and a jib) 6 × 2.2 u, a rowboat (thwarts, a pair of oars) 3.2 × 1.25 u (`SHIP_HULLS`). |
+| `opts.frozen` | bool | `true` | *Frozen in* | Locked in the ice while the level is frozen; `false`: afloat from the start. |
+| `opts.sails` | select | `furled` | `furled`, `set` | The sail rolled on its yard or boom, or set. |
+| `opts.seed` | int | `1` | 0–9999 | |
+
+**In the game:** placed at the water surface where there is water (else the ground); the hull,
+deck, castles, spars, sails, rigging and name boards (carved marks, no words) are one mesh on the
+ship atlas: one draw call and its shadow. **Frozen** (`frozen` and the thaw field < 0.5 at the
+ship): heaved up 0.12 and listed — 5° toward its gangplank, the bow up 2° — in a collar of pressed-up
+sea ice (a second mesh, no shadow); where the field thaws the collar sinks away (≈ 2 s), the hull
+settles (≈ 3 s) and then bobs gently. The cog and the sloop are **walkable**: walk surfaces at deck
+height (stepped with the sheer, kept at the hull's pose every frame), a step and the gunwale at the
+gangplank — a static plank down the starboard side (+X) to the waterline in steps of ≤ 0.42 —, and
+colliders along the bulwarks (open at the gangplank), round the castles and the mast; the rowboat
+is a solid box. No light. On the maps a hull-coloured rectangle. The level checks and the
+generators' placer take their colliders and decks from `evermereColliders` / `shipWalkRects`
+(`tools/lib/levelgen.mjs`).
+
+### monument
+
+A small set piece standing at its point, composed to read from the north-looking camera (no
+rotation).
+
+| Field | Type | Default | Editor range / options | Notes |
+| --- | --- | --- | --- | --- |
+| `opts.kind` | select | `grave` | `MONUMENT_KINDS`: `grave`, `statue`, `cairn`, `chime`, `brazier`, `lantern` | Below. |
+| `opts.fire` | select | (none: `warm`) | `BRAZIER_FIRES`: `warm`, `cold`, `out` | A brazier's fire. No default. |
+| `opts.lit` | bool | (none) | *Lit (lantern)* | A lantern's panes glow. No default. |
+| `opts.seed` | int | `1` | 0–9999 | |
+
+| Kind | Built | Colliders · light |
+| --- | --- | --- |
+| `grave` | a round-topped headstone of blue-grey ashlar with a carved bell, leaning a little, over a kerbed plot (the plot walkable) | the stone, a circle r 0.42 |
+| `statue` | a hooded figure holding a bell before its chest, on a moulded plinth | a circle r 0.6 |
+| `cairn` | five stones stacked by a path | a circle r 0.55 |
+| `chime` | a wayside chime: a small vermilion-lacquered gate (two posts, a beam, a little roof) with a bronze hand-bell and its pull cord — `PropResult.bell` (kind `chime`) | the two posts (r 0.2) |
+| `brazier` | a stone pedestal and an iron bowl. `warm` (absent too): coals and flames through the flame batch, sparks, a warm light and `PropResult.warmth` (r 3.5, `BRAZIER_WARMTH`); `cold`: the cyan cold fire (`#7fe0ff`; the batch's program with its own palette — up to three more draw calls, no program), a cyan light, no warmth; `out`: black charcoal, no flame, no light | a circle r 0.5 · one light (warm or cold, day and night) |
+| `lantern` | a bell-lantern (an iron bell-shaped hood over four leaded panes) hanging in a small iron gate; `lit`: the panes glow (`LANTERN_GLOW`, day 0.5 / night 1.8), no light descriptor | the two posts (r 0.18) |
+
+A brazier the story lights or puts out, or a lantern it lights, is a pair of objects on one flag (a
+dark one and a lit one, one `when`, the other `unless`): the Hush Bell's toll puts a lit brazier out
+by setting the flag of its `unless` ([COMBAT.md §30](../contracts/COMBAT.md#30-the-bells-of-evermere)).
+
+### smithy
+
+The Halloway Forge's furniture: `interior: true` **and** `owner` (the interiors demo's coverage
+skips it), snap 0.25. (x, z) is the footprint's centre on the floor; rotation 0 turns the front
+toward +Z and a wall piece's back to the north.
+
+| Field | Type | Default | Editor range / options | Notes |
+| --- | --- | --- | --- | --- |
+| `rotation` | angle | `0` | step 15° | |
+| `opts.kind` | select | `forge` | `SMITHY_KINDS`: `forge`, `anvil`, `bellows`, `mould`, `rack`, `bellblank` | Below. |
+| `opts.seed` | int | `1` | 0–9999 | |
+
+| Kind | Built | Footprint (its box collider) |
+| --- | --- | --- |
+| `forge` | a brick hearth with a stone rim, a firepot of glowing coals and its fire through the flame batch, a brick hood on a timber mantel up into a chimney (to 3.9), the bellows' pipe on its east side, tongs and a bucket; **one light** (day and night: the room's key light) | 2.0 × 1.4 |
+| `anvil` | an anvil (face, horn, heel, waist) on an elm stump | 0.9 × 0.6 |
+| `bellows` | the great bellows on a trestle, the nozzle toward −X, leather pleats between two boards, the rocking pole and its chain | 1.5 × 0.84 |
+| `mould` | the founder's mould stand **without its mould** (the prologue's clue): a brick pit kerb, a loam bed with the pale ring where the cope stood, the spindle and the strickle board, two loam shards | 1.3 × 1.3 |
+| `rack` | a tool board on the wall: two hammers, tongs, a file, callipers — and an empty hook under the pale outline of the tuning fork | 1.6 × 0.4 |
+| `bellblank` | a rough-cast bell of dark bronze hung on a chain from a beam on two trestles — `PropResult.bell` (kind `bellblank`; `toll <id>` rings it with `bellToll`) | 1.9 × 0.7 |
+
 ---
 
 ## 13. Text fields and dialogue syntax
@@ -1115,8 +1511,11 @@ combat level walking within 2 u attunes the stone (the respawn point is 1.2 u so
   editor's one-choice form `[Okay |]` — is shown as a one-item choice list. Blank string pages
   are dropped. An NPC left with no page at all (and no action question) says `…`.
 - The **first choice is the non-committal answer** on pages with two or more choices: built-in
-  actions run on any choice but the first, so mashing the confirm key never buys, rests or changes
-  the music by accident. A one-choice closing page runs the action with its only answer.
+  actions run on any choice but the first, so the answer an early F / Enter takes never buys,
+  rests or changes the music by accident (mashing cannot answer at all: Space never picks an
+  answer, and F / Enter pick only once the answers have armed after a quiet moment). A one-choice
+  closing page runs the action with its only answer, picked with F / Enter once the answers are
+  armed (never by Space) or with a click.
 - `textKeys` (optional, every type with translatable text): the text keys of the object's
   translatable fields, side by side with them ([§13.3](#133-translations)): one key for `title`,
   `sub`, `banner` and `label`; for `text` and `locked` a list parallel to the raw list
@@ -1221,6 +1620,27 @@ Emberfall's merchant script adds to `apples`, a `shop` NPC adds to the lower-cas
 | `post` | Stands at home (walks back if pushed more than 0.15), faces the player within 2.2 units, otherwise looks around every 2.5–5 s (down, left, right or its home facing). |
 | `perform` | Like `post`, but looks mostly down toward the audience (the Emberfall bard). |
 | `chase` | Picks a chicken inside its `area` (± 2 units) and runs after it at 2.6 u/s, clamped to the area; chickens scatter from it. Default area: a square of `max(0.5, wander)` round home. |
+| `panic` | *(Set piece.)* Runs (2.6–4.2 u/s) to random points within `wander` of home; at each it cowers a moment or looks round and runs on. Four times a second it looks for a living foe within 5.5 u and for an enemy telegraph circle it stands in or next to (a sky dragon's fireball, a slam) and flees away from it. Cries out (barks). |
+| `cower` | *(Set piece.)* Crouched at home (back home first if pushed), now and then looking up; whimpers. |
+| `dance` | *(Set piece.)* The four-frame dance at home, turning, now and then a few steps across the floor or a cheer; shouts. |
+| `cheer` | *(Set piece.)* Bursts of cheering (a jump with both arms up) with breaths between; shouts. |
+| `still` | *(The Bells of Evermere, owned.)* Stands at home as a statue does: never walks, glances or looks round, keeps its facing — the facing a script gives it (`face`) included — and does not turn to the player when talked to. Directed by a script it walks and turns as any villager. Evermere's statue knights, Tin at the forge door, the empty armour at the grave and in the Bell Court. Starfall Vale's coverage skips it (`OWNED.evermere.behaviours`). |
+
+The four set-piece behaviours (`SETPIECE_BEHAVIOURS`, built for *Vanquish the Evil Dragon*) play
+on the festival sheet. **The calm after the victory:** on a combat level whose every foe has fallen
+or is out of play, a `panic` or `cower` villager turns to the player and cheers in relief, then
+idles and takes short walks within 2.5 u of home, with relief barks for 45 s; foes back in play
+(a waystone rest, a group the story brings) send it back to its panic or its corner. A level
+without combat never calms them. **Barks** — the `siege` string table's lines (en / ja / zh) in a
+bubble over the villager, on a level with a story only — come every few seconds per villager, at most
+one in the village every 1.8 s, only within 15 u of the player, never a line among the last few, and
+none while a dialog window, a story title card or the end card is up (a cutscene's line, a talk,
+the credits): between a cutscene's lines the village goes on crying out and cheering, and a card
+coming up pops a villager's own bubble still over its head (`Npc.hush`; the story's `bark` lines
+are not touched). When, who and which line are drawn from each villager's own
+seeded bark RNG, so a fixed-step run barks alike every time. `npc.panicking` (a `panic` villager not
+talking, not directed by a script, not calmed) is what the crowd ambience counts. The numbers and
+the tests: [SIEGE_AND_FESTIVAL.md §6](../design/SIEGE_AND_FESTIVAL.md#6-villagers).
 
 ### 14.3 Hand-written scripts (`script`)
 
@@ -1238,7 +1658,7 @@ too) logs a warning and falls back to the dialogue.
 | `child` | Alternates between sneaking up on the chicken Duchess and asking you to stand still like a fence. |
 | `bard` | Introduces the song and starts the music if it is silent. Later visits: while the music plays, a choice [Keep playing · Rest a while] — the second stops it; while it is off, the bard starts it again. |
 | `scholar` | Explains the controls in character (T, R, P, Q/E, Z/X or wheel, ~, H). |
-| `drillmaster` | The combat tutor (combat levels): explains the controls for the keyboard or the pad, asks for a 3-hit combo on a dummy and a dodge, rewards 2 draughts once, and has post-victory pages after the boss falls. On a peaceful level it falls back to the NPC's `dialogue` (COMBAT.md §6.12). |
+| `drillmaster` | The combat tutor (combat levels): explains the controls for the keyboard and mouse, asks for a 3-hit combo on a dummy and a dodge, rewards 2 draughts once, and has post-victory pages after the boss falls. On a peaceful level it falls back to the NPC's `dialogue` (COMBAT.md §6.12). |
 | `shopkeeper` | The combat shop (combat levels; added 2026-09-28): the NPC's `dialogue` pages (all on the first visit, then the last page, with *Tell me again* in the menu for the others), then a menu — *Nothing more* first, then the Healing Draught (25 gold) and the one-time wares not yet bought (Whetstone ATK +2 for 120, Ironbark Tonic max HP +15 for 90, Warding Charm DEF +3 for 150; `SHOP_WARES` in `src/game/combat/rules.js`), marked *(not enough)* when the gold does not reach — repeated after each purchase. Refused while enemies are engaged. On a peaceful level it plays the NPC's own `dialogue` and `action` (COMBAT.md §6.12). |
 
 A conversation is `async (ctx) => void` with `ctx = { say(lines, opts?) → Promise<choiceIndex|undefined>, toast(text), sfx(name), visits, game, npc }`.
@@ -1273,6 +1693,19 @@ keep loading and looking the same). To add an object type:
    value must be placed in Cinderwatch Pass
    ([`tools/make-cinderwatch-pass.mjs`](../../tools/make-cinderwatch-pass.mjs)); a type with
    `campaign: true` or `story: true` in the demo campaign; a piece of furniture
-   (`interior: true`, with its `interiorFootprint` case) in the interiors demo.
+   (`interior: true`, with its `interiorFootprint` case) in the interiors demo; a type with
+   `setpiece: true`, a set-piece enemy kind (`ENEMY_INFO[k].setpiece`) or a set-piece villager
+   behaviour (`SETPIECE_BEHAVIOURS`) in *Vanquish the Evil Dragon*
+   ([`tools/make-vanquish-the-evil-dragon.mjs`](../../tools/make-vanquish-the-evil-dragon.mjs), whose
+   coverage fails until the campaign uses it; Starfall Vale's and Cinderwatch Pass's skip them).
+   A name a campaign **owns** — listed under its owner in
+   [`src/engine/level/Owners.js`](../../src/engine/level/Owners.js) (`OWNED`: types, enemy kinds,
+   story effects, weathers, stones, tree kinds, villager behaviours) and, for a type or a kind, its
+   `owner` flag — is covered by that campaign's generator only: every other generator's `coverage()`
+   skips it (`ownedElsewhere`), so their outputs never change. *The Bells of Evermere*'s
+   ([`tools/make-bells-of-evermere.mjs`](../../tools/make-bells-of-evermere.mjs)) requires every
+   name `OWNED.evermere` lists. A prop type of an owner is built from a lazy kit (the season kit):
+   its `PropFactory` method hands it to the kit (`needSeasonKit`), and `levelNeedsSeasonKit` must
+   find it in a level.
 
 Step-by-step recipes: [../ai/TASK_PLAYBOOKS.md](../ai/TASK_PLAYBOOKS.md).

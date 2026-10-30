@@ -193,10 +193,10 @@ if (COMBAT) {
   UI.useCombatUI({ CombatHUD, BossBar, WorldLabels, Announcer, DeathScreen });
   ui.enableCombat();
   ui.combat.hud.configureSkills([
-    { id: 'skill1', label: 'Whirl Slash', keys: 'U/1', padKeys: 'LT+X', icon: 'whirl' },
-    { id: 'skill2', label: 'Ember Bolt', keys: 'I/2', padKeys: 'LT+Y', icon: 'bolt' },
-    { id: 'skill3', label: 'Radiant Nova', keys: 'O/3', padKeys: 'LT+B', icon: 'nova' },
-    { id: 'draught', label: 'Draught', keys: 'C/4', padKeys: 'Y', icon: 'draught' },
+    { id: 'skill1', label: 'Whirl Slash', keys: 'U/1', icon: 'whirl' },
+    { id: 'skill2', label: 'Ember Bolt', keys: 'I/2', icon: 'bolt' },
+    { id: 'skill3', label: 'Radiant Nova', keys: 'O/3', icon: 'nova' },
+    { id: 'draught', label: 'Draught', keys: 'C/4', icon: 'draught' },
   ]);
   ui.combat.hud.setGold(340);
   ui.combat.hud.setPotions(3, 5);

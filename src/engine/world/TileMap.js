@@ -86,13 +86,28 @@ const DIR_KEYS = ['N', 'E', 'S', 'W'];
 const OPPOSITE = { N: 'S', S: 'N', E: 'W', W: 'E' };
 
 /** Organic tops that may be randomly rotated / mirrored per tile. */
-export const ORGANIC_TOPS = new Set(['grass', 'grass_dark', 'grass_flowers', 'dirt', 'sand', 'riverbed', 'moss_stone']);
+export const ORGANIC_TOPS = new Set(['grass', 'grass_dark', 'grass_flowers', 'dirt', 'sand', 'riverbed', 'moss_stone',
+  'dry_grass', 'arid_dirt', 'cracked_earth', 'scree', 'scorched', 'ash', 'basalt']);
 /** Tops that grow grass fringes / overhangs. */
-export const GRASS_TOPS = new Set(['grass', 'grass_dark', 'grass_flowers']);
+export const GRASS_TOPS = new Set(['grass', 'grass_dark', 'grass_flowers', 'dry_grass']);
 /** Tops that grass fringes spill onto. */
-export const FRINGE_RECEIVERS = new Set(['dirt', 'dirt_path', 'cobblestone', 'stone_tiles', 'sand', 'farmland', 'moss_stone']);
+export const FRINGE_RECEIVERS = new Set(['dirt', 'dirt_path', 'cobblestone', 'stone_tiles', 'sand', 'farmland', 'moss_stone',
+  'arid_dirt', 'cracked_earth', 'red_sand', 'scree', 'flagstone', 'scorched']);
 /** Between grass variants the higher priority spills over the lower (soft organic borders). */
-export const FRINGE_PRIORITY = { grass_dark: 3, grass: 2, grass_flowers: 1 };
+export const FRINGE_PRIORITY = { grass_dark: 3, grass: 2, dry_grass: 2, grass_flowers: 1 };
+
+/**
+ * Add a lazily registered texture set's tops to the sets above (the season kit's: props/
+ * SeasonTrees.js, before any level with them is built): turned per tile, grass (fringes, brims),
+ * fringe receivers, priorities. Additive; again is harmless.
+ * @param {{ organic?: string[], grass?: string[], receivers?: string[], priority?: Record<string, number> }} tops
+ */
+export function registerTops({ organic = [], grass = [], receivers = [], priority = {} }) {
+  for (const t of organic) ORGANIC_TOPS.add(t);
+  for (const t of grass) GRASS_TOPS.add(t);
+  for (const t of receivers) FRINGE_RECEIVERS.add(t);
+  Object.assign(FRINGE_PRIORITY, priority);
+}
 
 // AO sampling pattern (8 directions × 4 distances)
 const AO_DX = [];

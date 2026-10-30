@@ -239,6 +239,9 @@ export function normalizeLevel(raw) {
 
   // (environment and water values String() cannot convert are dropped: the defaults apply, LVL-18)
   const env = { ...DEFAULT_ENVIRONMENT, ...ownCopy(raw.environment) };
+  normalizeSetpieceEnv(env, warnings);
+  normalizeCinematicEnv(env, warnings);
+  normalizeSeasonEnv(env, warnings);
   const water = { ...DEFAULT_WATER, ...ownCopy(raw.water) };
   if (!Array.isArray(water.flow) || water.flow.length !== 2) water.flow = [...DEFAULT_WATER.flow];
 
@@ -325,6 +328,174 @@ export function normalizeLevel(raw) {
     ...extra,
   };
   return { level, warnings };
+}
+
+/** The parts of play `environment.soundtrack` names a track for. */
+export const SOUNDTRACK_PARTS = Object.freeze(['explore', 'battle', 'boss']);
+
+const hasOwn = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+
+/**
+ * The optional environment fields of Vanquish the Evil Dragon (docs/contracts/DRAGON_CAMPAIGN.md
+ * §5.2; absent by default and never written when absent): `climate` ('arid' only), `respawn`
+ * (false only), `soundtrack` (an object; its `explore` / `battle` / `boss` non-empty strings, other
+ * keys kept). A value the game cannot use is dropped from `env` (a fresh object) with a warning.
+ * @param {Record<string, any>} env the level's environment (its own copy)
+ * @param {string[]} warnings
+ */
+function normalizeSetpieceEnv(env, warnings) {
+  if (hasOwn(env, 'climate') && env.climate !== 'arid') {
+    warnings.push(`environment.climate "${showValue(env.climate)}" is not a climate (only "arid"); dropped.`);
+    delete env.climate;
+  }
+  if (hasOwn(env, 'respawn') && env.respawn !== false) {
+    warnings.push(`environment.respawn ${showValue(env.respawn)} dropped: its only value is false (fallen foes never come back).`);
+    delete env.respawn;
+  }
+  if (hasOwn(env, 'soundtrack')) {
+    const st = env.soundtrack;
+    if (!st || typeof st !== 'object' || Array.isArray(st)) {
+      warnings.push(`environment.soundtrack ${showValue(st)} is not an object of track names; dropped.`);
+      delete env.soundtrack;
+      return;
+    }
+    const bad = SOUNDTRACK_PARTS.filter((k) => hasOwn(st, k) && !(typeof st[k] === 'string' && st[k].trim()));
+    if (bad.length) {
+      const copy = { ...st };
+      for (const k of bad) delete copy[k];
+      env.soundtrack = copy;
+      warnings.push(`environment.soundtrack: ${bad.join(', ')} dropped (a track name is a non-empty string).`);
+    }
+  }
+}
+
+/** The strongest lens streaks a level may ask of the cinematic look (`environment.cinematic.streaks`; the debug panel's slider). */
+export const MAX_LEVEL_STREAKS = 4;
+
+/**
+ * `environment.cinematic` (docs/specs/LEVEL_FORMAT.md §9.2; absent by default and never written
+ * when absent): the cinematic look's settings on this level — `streaks`, the lens streaks'
+ * strength, 0–`MAX_LEVEL_STREAKS` (src/game/CinematicLook.js `applyLevelLook`; only a page with the
+ * cinematic look reads it); other keys kept. A value that is no object is dropped from `env` (a
+ * fresh object) with a warning, and so is a `streaks` that is no number in that range.
+ * @param {Record<string, any>} env the level's environment (its own copy)
+ * @param {string[]} warnings
+ */
+function normalizeCinematicEnv(env, warnings) {
+  if (!hasOwn(env, 'cinematic')) return;
+  const c = env.cinematic;
+  if (!c || typeof c !== 'object' || Array.isArray(c)) {
+    warnings.push(`environment.cinematic ${showValue(c)} is not an object of cinematic-look settings; dropped.`);
+    delete env.cinematic;
+    return;
+  }
+  if (hasOwn(c, 'streaks') && !(typeof c.streaks === 'number' && c.streaks >= 0 && c.streaks <= MAX_LEVEL_STREAKS)) {
+    const copy = { ...c };
+    delete copy.streaks;
+    env.cinematic = copy;
+    warnings.push(`environment.cinematic.streaks ${showValue(c.streaks)} dropped (a lens-streak strength is a number from 0 to ${MAX_LEVEL_STREAKS}).`);
+  }
+}
+
+/** `environment.season` values: the look under the frost (EVERMERE_CAMPAIGN.md §5.2). */
+export const SEASONS = Object.freeze(['spring', 'summer', 'autumn', 'winter']);
+/** Weathers a level (`environment.weather`, a state's `weather`) may name; `frost` only by data or the story. */
+export const LEVEL_WEATHERS = Object.freeze(['clear', 'rain', 'snow', 'frost']);
+/** `environment.foliage.cropAreas[].kind` values. */
+export const CROP_KINDS = Object.freeze(['wheat', 'stubble']);
+/** The most `environment.states` a level holds, and `environment.frost.patches`. */
+export const MAX_LEVEL_STATES = 8;
+export const MAX_FROST_PATCHES = 3;
+
+const isNum = (v, lo, hi) => typeof v === 'number' && v >= lo && v <= hi;
+// (a point on a level: within the largest map — a hostile 1e12 would run a thaw front forever)
+const isXZ = (v) => Array.isArray(v) && v.length === 2 && v.every((n) => Number.isFinite(n) && n >= 0 && n <= MAX_SIZE);
+const isCond = (v) => typeof v === 'string' && v.trim() !== '';
+const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+const isBool = (v) => typeof v === 'boolean';
+/** The warning of a value dropped from an environment field of The Bells of Evermere. */
+const dropped = (warnings, path, v) => warnings.push(`environment.${path} ${showValue(v)} dropped.`);
+
+/**
+ * `o` without its keys that fail their test (a copy when one does; else `o`), each with a warning.
+ * @param {Record<string, any>} o @param {Record<string, (v: any) => boolean>} tests
+ * @param {string} path @param {string[]} warnings
+ */
+function keepKeys(o, tests, path, warnings) {
+  let out = o;
+  for (const k of Object.keys(tests)) {
+    if (!hasOwn(o, k) || tests[k](o[k])) continue;
+    if (out === o) out = { ...o };
+    delete out[k];
+    dropped(warnings, `${path}.${k}`, o[k]);
+  }
+  return out;
+}
+
+/**
+ * The entries of `list` that `ok` keeps (it returns the entry to keep, maybe a cleaned copy, or a
+ * falsy value), at most `max`; the others dropped with a warning. `list` itself when it all stays.
+ * @param {any[]} list @param {(x: any, i: number) => any} ok @param {number} max
+ * @param {string} path @param {string[]} warnings
+ */
+function keepEntries(list, ok, max, path, warnings) {
+  const out = [];
+  list.forEach((x, i) => {
+    const y = ok(x, i);
+    if (y && out.length < max) out.push(y);
+    else dropped(warnings, `${path}[${i}]`, x);
+  });
+  return out.length === list.length && out.every((x, i) => x === list[i]) ? list : out;
+}
+
+/** A level state's optional fields and their tests. */
+const STATE_KEYS = {
+  time: (v) => isNum(v, 0, 24), weather: (v) => LEVEL_WEATHERS.includes(v), aurora: (v) => isNum(v, 0, 1),
+  soundtrack: (v) => isObj(v) && SOUNDTRACK_PARTS.every((k) => !hasOwn(v, k) || isCond(v[k])),
+  streaks: (v) => isNum(v, 0, MAX_LEVEL_STREAKS),
+  // (the snow the level keeps while the state holds — a thawed level's soft snow: the thaw package)
+  cover: (v) => isNum(v, 0, 1),
+};
+
+/**
+ * The environment fields of The Bells of Evermere (docs/contracts/EVERMERE_CAMPAIGN.md §5.2; absent
+ * by default and never written when absent): `season`, `frost` (`until` required; `cover` 0.2–1,
+ * `at` [x, z], `ice`, `falls`, `patches` ≤ `MAX_FROST_PATCHES` of { when, at, r 0.5–64 }), `states`
+ * (≤ `MAX_LEVEL_STATES` of { when, time 0–24, weather, soundtrack, aurora 0–1, streaks, cover 0–1 }), `aurora`
+ * 0–1, `cinematic.streakThreshold` 1.2–3, `foliage.cropAreas` ({ x, z, w, h, kind }). A value the
+ * game cannot use is dropped from `env` (fresh objects where anything is dropped) with a warning
+ * naming its path: a whole field when it has the wrong shape, else the bad keys and entries.
+ * @param {Record<string, any>} env the level's environment (its own copy)
+ * @param {string[]} warnings
+ */
+function normalizeSeasonEnv(env, warnings) {
+  const field = (k, ok) => {
+    if (!hasOwn(env, k) || ok(env[k])) return;
+    dropped(warnings, k, env[k]);
+    delete env[k];
+  };
+  field('season', (v) => SEASONS.includes(v));
+  field('aurora', (v) => isNum(v, 0, 1));
+  field('frost', (v) => isObj(v) && isCond(v.until));
+  field('states', Array.isArray);
+  if (env.frost) {
+    const f = keepKeys(env.frost, { cover: (v) => isNum(v, 0.2, 1), at: isXZ, ice: isBool, falls: isBool, patches: Array.isArray }, 'frost', warnings);
+    const p = f.patches && keepEntries(f.patches, (x) => isObj(x) && isCond(x.when) && isXZ(x.at) && isNum(x.r, 0.5, 64) && x, MAX_FROST_PATCHES, 'frost.patches', warnings);
+    env.frost = p && p !== f.patches ? { ...f, patches: p } : f;
+  }
+  if (env.states) env.states = keepEntries(env.states, (s, i) => isObj(s) && isCond(s.when) && keepKeys(s, STATE_KEYS, `states[${i}]`, warnings), MAX_LEVEL_STATES, 'states', warnings);
+  if (isObj(env.cinematic)) env.cinematic = keepKeys(env.cinematic, { streakThreshold: (v) => isNum(v, 1.2, 3) }, 'cinematic', warnings);
+  if (isObj(env.foliage) && hasOwn(env.foliage, 'cropAreas')) {
+    const c = env.foliage.cropAreas;
+    // (on the map and at most 32 fields: a hostile area of 1e6 tiles would plant crops forever)
+    const crop = (a) => isObj(a) && isNum(a.x, 0, MAX_SIZE) && isNum(a.z, 0, MAX_SIZE) && isNum(a.w, 1e-3, MAX_SIZE) && isNum(a.h, 1e-3, MAX_SIZE) && CROP_KINDS.includes(a.kind) && a;
+    const good = Array.isArray(c) ? keepEntries(c, crop, 32, 'foliage.cropAreas', warnings) : dropped(warnings, 'foliage.cropAreas', c) && null;
+    if (good !== c) {
+      env.foliage = { ...env.foliage };
+      if (good) env.foliage.cropAreas = good;
+      else delete env.foliage.cropAreas;
+    }
+  }
 }
 
 /** The selection token of the player start in the editor; reserved (never an object id). */

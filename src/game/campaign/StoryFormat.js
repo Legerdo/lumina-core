@@ -58,17 +58,20 @@ export const storyFile = (name) => `story/${name}`;
  * @typedef {{ title: string, text: string, stages: QuestStage[], goals: QuestGoal[], textKey?: string }} StoryQuest
  *   the content keys of its text, stages and goals come from the file's `textKeys` (`text`,
  *   `stages` by stage id, `goals` by the goal's raw index): each built stage and goal carries its own
- * @typedef {{ name: string, preset: string, portraitColor: string, talk: string }} StoryActor
- *   talk: the id of the script it says when talked to ('' = none: the villager's own dialogue)
+ * @typedef {{ name: string, preset: string, portraitColor: string, talk: string, spec?: Record<string, any> }} StoryActor
+ *   talk: the id of the script it says when talked to ('' = none: the villager's own dialogue);
+ *   spec: sheet fields merged over the preset for its portrait (as a villager's `spec`: plain JSON,
+ *   copied, at most 4 deep and 64 keys a level; absent: the preset's look)
  * @typedef {{ id: string, on: 'change'|'arrive', if: string, once: boolean, level: string, run: string, background: boolean }} StoryEvent
  *   run: a script id; level: `arrive` only in that level ('' = any; always '' for `change`); if: a
  *   condition as scripts write it (`parseCondition`: `if: gold` reads the purse); background: a
  *   background run (the file's `background: true`; anything else is false) — it holds no one and
  *   may use only `BACKGROUND_OPS` (StoryScript.js; the campaign check follows its `call`s)
  * @typedef {{ level: string, entrance: string, vars: Record<string, number>, items: Record<string, number>,
- *   quests: Record<string, string>, gold: number }} StoryStart
+ *   quests: Record<string, string>, gold: number, progress?: { level: number, potions?: number } }} StoryStart
  *   a debug start preset (`&story=<name>`): where a new game begins and what it already has; quests:
- *   quest id → stage id ('done' / 'failed' for the end states)
+ *   quest id → stage id ('done' / 'failed' for the end states); progress: the player's combat level
+ *   (1–10) and draughts (0–5) on that new game (absent: the campaign's `progress`)
  */
 
 /**
@@ -83,6 +86,32 @@ export const storyFile = (name) => `story/${name}`;
  * @property {StoryEvent[]} events
  * @property {Record<string, StoryStart>} starts
  */
+
+/** Prototype keys a copied spec never takes (untrusted data). */
+const UNSAFE_SPEC_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+/**
+ * A copy of plain JSON data (a story actor's `spec`), at most 4 deep and 64 keys a level; anything
+ * else left out (undefined for a value that is none of these) — as campaign.json's `player.spec`.
+ * @param {unknown} v
+ * @param {number} depth
+ * @returns {any}
+ */
+function specCopy(v, depth) {
+  if (v === null || typeof v === 'string' || typeof v === 'boolean') return v;
+  if (typeof v === 'number') return Number.isFinite(v) ? v : undefined;
+  if (depth >= 4) return undefined;
+  if (Array.isArray(v)) return v.slice(0, 64).map((x) => specCopy(x, depth + 1)).filter((x) => x !== undefined);
+  if (!isPlain(v)) return undefined;
+  /** @type {Record<string, any>} */
+  const out = {};
+  for (const [k, x] of Object.entries(/** @type {object} */ (v)).slice(0, 64)) {
+    if (UNSAFE_SPEC_KEYS.has(k)) continue;
+    const c = specCopy(x, depth + 1);
+    if (c !== undefined) out[k] = c;
+  }
+  return out;
+}
 
 /** @returns {Story} */
 export function emptyStory() {
@@ -186,6 +215,11 @@ export function addStoryJSON(story, raw, file, warnings) {
       portraitColor: /^#[0-9a-fA-F]{3,8}$/.test(text(o.portraitColor)) ? text(o.portraitColor) : '',
       talk,
     };
+    if (o.spec !== undefined) {
+      const spec = isPlain(o.spec) ? specCopy(o.spec, 0) : undefined;
+      if (spec && Object.keys(spec).length) story.actors[id].spec = spec;
+      else warnings.push(where(`actor "${id}": "spec" must be an object of sheet fields (as a villager's spec) — ignored`));
+    }
     if (preset && !story.actors[id].preset) warnings.push(where(`actor "${id}": "${preset}" is not a character look — ignored`));
   }
   // (the ids so far, of every file: a Set, so a file of many events stays linear)
@@ -231,6 +265,16 @@ export function addStoryJSON(story, raw, file, warnings) {
       vars: nums(v.vars, isFlagName), items: nums(v.items, (k) => isStoryName(k) && k !== 'gold'), quests,
       gold: Math.max(0, Math.floor(finite(v.gold, 0))),
     };
+    // (the player's combat level and draughts on that new game — a preset deep in the story starts
+    // at the level the journey reaches there)
+    if (v.progress !== undefined) {
+      const pr = isPlain(v.progress) ? /** @type {Record<string, unknown>} */ (v.progress) : null;
+      const lv = pr ? Math.round(finite(pr.level, NaN)) : NaN;
+      if (Number.isFinite(lv) && lv >= 1 && lv <= 10) {
+        const pot = Math.round(finite(pr?.potions, NaN));
+        story.starts[name].progress = Number.isFinite(pot) ? { level: lv, potions: Math.min(5, Math.max(0, pot)) } : { level: lv };
+      } else warnings.push(where(`starts: "${name}": "progress" must be { level: 1–10, potions?: 0–5 } — ignored`));
+    }
   }
 }
 

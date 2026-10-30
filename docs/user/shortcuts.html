@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="light dark">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' rx='3' fill='%231a2238'/%3E%3Cpath fill='%23c9a45c' d='M7 2h2v1h1v2h1v2h1v4h-1v1h-1v1H6v-1H5v-1H4V7h1V5h1V3h1z'/%3E%3Cpath fill='%23f59a2e' d='M7 5h2v2h1v3H9v1H7v-1H6V7h1z'/%3E%3Cpath fill='%23fff6d0' d='M7 8h2v2H7z'/%3E%3C/svg%3E">
 <script>
-  /* Apply a remembered docs theme before the first paint (shared with docs/index.html). */
+  /* Apply a remembered docs theme before the first paint (shared with the other docs pages). */
   (function () {
     try {
       var t = localStorage.getItem('luminati-docs-theme');
@@ -18,7 +18,7 @@
 </script>
 <style>
   /* ---------------------------------------------------------------------------------------
-     Tokens (same palette as docs/index.html). Light is the default; dark follows the system
+     Tokens (the docs pages' palette). Light is the default; dark follows the system
      unless a theme was chosen with the toggle.
      --------------------------------------------------------------------------------------- */
   :root {
@@ -312,7 +312,7 @@
         <svg class="i-sun" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3.2" fill="currentColor"/><path d="M8 .8v2M8 13.2v2M.8 8h2M13.2 8h2M2.9 2.9l1.4 1.4M11.7 11.7l1.4 1.4M2.9 13.1l1.4-1.4M11.7 4.3l1.4-1.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
         Theme
       </button>
-      <a class="btn" href="../index.html">Docs home</a>
+      <a class="btn" href="../INTRODUCTION.md">Introduction</a>
     </div>
   </div>
 </header>
@@ -349,9 +349,11 @@
         <ul class="sc">
           <li><span class="k"><kbd>Space</kbd><span class="sep">/</span><kbd>Enter</kbd><span class="sep">/</span><kbd>F</kbd></span><span class="d">Talk, read, knock, look · next page</span></li>
           <li><span class="k"><span class="g"><svg><use href="#i-mouse"/></svg>Click the dialogue</span></span><span class="d">Next page</span></li>
-          <li><span class="k"><kbd>↑</kbd><span class="sep">/</span><kbd>↓</kbd><span class="sep">or</span><kbd>W</kbd><span class="sep">/</span><kbd>S</kbd></span><span class="d">Choose an answer <small>(or hover and click it)</small></span></li>
+          <li><span class="k"><kbd>↑</kbd><span class="sep">/</span><kbd>↓</kbd><span class="sep">or</span><kbd>W</kbd><span class="sep">/</span><kbd>S</kbd></span><span class="d">Move between answers <small>(or move the mouse over one)</small></span></li>
+          <li><span class="k"><kbd>F</kbd><span class="sep">/</span><kbd>Enter</kbd></span><span class="d">Answer <small>(once the gold band and the F key have shown for a moment — after a short pause —, or right after ↑ / ↓; or click an answer)</small></span></li>
           <li><span class="k"><kbd>Esc</kbd><span class="sep">/</span><kbd>Backspace</kbd></span><span class="d">Show the whole page at once</span></li>
         </ul>
+        <p class="note">Space turns pages but never answers, so tapping through the text cannot pick one.</p>
       </div>
 
       <div class="card">
@@ -371,37 +373,23 @@
           <li><span class="k"><kbd>P</kbd></span><span class="d">Photo mode <small>(P, Esc or Backspace returns)</small></span></li>
           <li><span class="k"><kbd>H</kbd></span><span class="d">Controls legend on / off</span></li>
           <li><span class="k"><kbd>`</kbd><span class="sep">/</span><kbd>F1</kbd></span><span class="d">Debug panel <small>(the legend shows ~)</small></span></li>
-          <li><span class="k"><span class="g">Any key</span></span><span class="d">Leave the title screen <small>(also a click or any gamepad button; not Shift, Ctrl, Alt, Tab, F5, F11, F12…)</small></span></li>
-          <li><span class="k"><kbd>L</kbd></span><span class="d">Title screen: the language row <small>(← / → choose EN · 日本語 · 中文, Enter switches and reloads, Esc back; pad LB / RB, A, B)</small></span></li>
-        </ul>
-      </div>
-
-      <div class="card">
-        <h3><svg><use href="#i-diamond"/></svg>Gamepad</h3>
-        <ul class="sc">
-          <li><span class="k"><kbd>Left stick</kbd><span class="sep">/</span><kbd>D-pad</kbd></span><span class="d">Move · D-pad ↑↓ picks answers</span></li>
-          <li><span class="k"><kbd>Right stick</kbd><span class="sep">/</span><kbd>LB</kbd><kbd>RB</kbd></span><span class="d">Rotate the camera</span></li>
-          <li><span class="k"><kbd>RT</kbd></span><span class="d">Run</span></li>
-          <li><span class="k"><kbd>A</kbd></span><span class="d">Talk / confirm</span></li>
-          <li><span class="k"><kbd>B</kbd></span><span class="d">Cancel · close the map · leave photo mode</span></li>
-          <li><span class="k"><kbd>Y</kbd><span class="sep">/</span><kbd>X</kbd></span><span class="d">Zoom in / out</span></li>
-          <li><span class="k"><kbd>Back</kbd></span><span class="d">World map <small>(open / close)</small></span></li>
-          <li><span class="k"><kbd>Start</kbd></span><span class="d">Controls legend</span></li>
-          <li><span class="k"><kbd>R-stick click</kbd></span><span class="d">Photo mode</span></li>
+          <li><span class="k"><span class="g">Any key</span></span><span class="d">Leave the title screen <small>(also a click; not Shift, Ctrl, Alt, Tab, F5, F11, F12…)</small></span></li>
+          <li><span class="k"><kbd>L</kbd></span><span class="d">Title screen: the language row <small>(← / → choose EN · 日本語 · 中文, Enter switches and reloads, Esc back)</small></span></li>
         </ul>
       </div>
 
       <div class="card">
         <h3><svg><use href="#i-diamond"/></svg>Combat <small>(Cinderwatch Pass)</small></h3>
         <ul class="sc">
-          <li><span class="k"><kbd>J</kbd><span class="sep">/</span><kbd>LMB</kbd></span><span class="d">Attack <small>(again as the blade returns: 3-hit combo) · pad X</small></span></li>
-          <li><span class="k"><kbd>K</kbd><span class="sep">/</span><kbd>RMB</kbd></span><span class="d">Dodge roll <small>(no direction: backstep) · pad B</small></span></li>
-          <li><span class="k"><kbd>U</kbd><kbd>I</kbd><kbd>O</kbd><span class="sep">/</span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd></span><span class="d">Skills <small>Whirl Slash · Ember Bolt · Radiant Nova · pad LT + X / Y / B</small></span></li>
-          <li><span class="k"><kbd>C</kbd><span class="sep">/</span><kbd>4</kbd></span><span class="d">Healing Draught <small>· pad Y</small></span></li>
-          <li><span class="k"><kbd>L</kbd><span class="sep">/</span><kbd>MMB</kbd></span><span class="d">Lock on / next <small>(hold: release) · pad R-stick click</small></span></li>
-          <li><span class="k"><kbd>Space</kbd></span><span class="d">Open a chest · rest at a waystone <small>· pad A</small></span></li>
+          <li><span class="k"><kbd>J</kbd><span class="sep">/</span><kbd>LMB</kbd></span><span class="d">Attack <small>(again as the blade returns: 3-hit combo)</small></span></li>
+          <li><span class="k"><kbd>K</kbd><span class="sep">/</span><kbd>RMB</kbd></span><span class="d">Dodge roll <small>(no direction: backstep)</small></span></li>
+          <li><span class="k"><kbd>U</kbd><kbd>I</kbd><kbd>O</kbd><span class="sep">/</span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd></span><span class="d">Skills <small>Whirl Slash · Ember Bolt · Radiant Nova (the swordmaster of Vanquish the Evil Dragon: Tempest Edge · Dragonfang Wave · Skyfall Judgement)</small></span></li>
+          <li><span class="k"><kbd>C</kbd><span class="sep">/</span><kbd>4</kbd></span><span class="d">Healing Draught</span></li>
+          <li><span class="k"><kbd>L</kbd><span class="sep">/</span><kbd>MMB</kbd></span><span class="d">Lock on / next <small>(hold: release)</small></span></li>
+          <li><span class="k"><kbd>Space</kbd></span><span class="d">Open a chest · rest at a waystone</span></li>
+          <li><span class="k"><kbd>F</kbd><span class="sep">/</span><kbd>Enter</kbd></span><span class="d">Buy from a shop's list · answer a companion's offer</span></li>
         </ul>
-        <p class="note">On combat levels the pad's X / Y attack and drink instead of zooming (zoom moves to the right stick), the right-stick click locks on and a left-stick click takes photos. These keys do nothing on the other levels.</p>
+        <p class="note">These keys do nothing on the other levels. The game is keyboard and mouse only.</p>
       </div>
 
       <div class="card">
@@ -414,7 +402,7 @@
         </ul>
       </div>
     </div>
-    <p class="src">Source of truth: <code>src/engine/core/Input.js</code> (<code>DEFAULT_BINDINGS</code>, <code>DEFAULT_PAD_BINDINGS</code>), <code>src/game/Game.js</code>, <code>src/engine/ui/DialogBox.js</code>, <code>src/game/combat/bindings.js</code> (combat).</p>
+    <p class="src">Source of truth: <code>src/engine/core/Input.js</code> (<code>DEFAULT_BINDINGS</code>), <code>src/game/Game.js</code>, <code>src/engine/ui/DialogBox.js</code>, <code>src/game/combat/bindings.js</code> (combat).</p>
   </section>
 
   <!-- ============================================================================= EDITOR -->

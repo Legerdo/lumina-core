@@ -10,14 +10,43 @@ const _desired = new THREE.Vector3();
 const _look = new THREE.Vector3();
 const _right = new THREE.Vector3();
 const _up = new THREE.Vector3();
+const TAU = Math.PI * 2;
 
 /**
- * What `CameraRig#update` reads from its input: an Input, or a test double with these members
- * (`getLookVector` is optional — the rig checks for it).
+ * What `CameraRig#update` reads from its input: an Input, or a test double with these members.
  * @typedef CameraInput
- * @type {Pick<Input, 'enabled' | 'action' | 'wheelDelta'>
- *   & { getLookVector?: () => { x: number, y: number } }}
+ * @type {Pick<Input, 'enabled' | 'action' | 'wheelDelta'>}
  */
+
+/**
+ * A framing (`setFraming`): what is left out keeps its value. Angles in degrees.
+ * @typedef {{ yaw?: number, pitch?: number, distance?: number, fov?: number, lift?: number }} Framing
+ */
+
+/**
+ * How a framing move eases from where it starts to where it goes: `inOut` (the default: a smooth
+ * start and stop, a half cosine), `in`, `out`, `linear`.
+ * @typedef {'inOut'|'in'|'out'|'linear'} FramingEase
+ */
+
+/** @type {Readonly<Record<FramingEase, (k: number) => number>>} */
+const EASES = Object.freeze({
+  inOut: (k) => (1 - Math.cos(Math.PI * k)) / 2,
+  in: (k) => 1 - Math.cos((Math.PI / 2) * k),
+  out: (k) => Math.sin((Math.PI / 2) * k),
+  linear: (k) => k,
+});
+
+/**
+ * The limits of a framing's values (docs/specs/STORY_SCRIPT.md, `shot`): pitch 2–85°, distance
+ * 4–90, fov 12–70°, lift −10–30 u; the yaw is free. The rig's own limits (`minPitch` …, `freeYaw`)
+ * are never touched by a framing: they hold again when it ends, with what others set meanwhile
+ * (the combat's boss zoom: Targeting).
+ */
+export const FRAMING_LIMITS = Object.freeze({ minPitch: 2, maxPitch: 85, minDistance: 4, maxDistance: 90, minFov: 12, maxFov: 70, minLift: -10, maxLift: 30 });
+
+/** `a` moved by whole turns to the nearest of its equivalents to `ref` (radians). */
+const nearestTurn = (a, ref) => a + Math.round((ref - a) / TAU) * TAU;
 
 /**
  * CameraRig — the 2.5D "diorama" camera: narrow FOV, high pitch, far away, smoothly
@@ -29,6 +58,14 @@ const _up = new THREE.Vector3();
  *
  * All smoothing uses frame-rate independent exponential damping. `update()` also writes
  * `globalUniforms.uCameraYaw` and `globalUniforms.uCameraPosition`.
+ *
+ * **Framing** (a director's shot — the story's `shot`, docs/specs/STORY_SCRIPT.md): `setFraming`
+ * moves the yaw, pitch, distance, fov and `lift` (the look-at point raised) to given values over
+ * some seconds with a smooth ease (0: a cut), `orbit` turns the yaw on and on, `resetFraming` eases
+ * back to the framing the camera had before and ends it, `endFraming` ends it at once. While framed
+ * the yaw is free, the framing's values (within `FRAMING_LIMITS`) replace the damping and the
+ * rig's own limits, the input is ignored; the focus still follows the target. Framing moves advance by
+ * `dt × framingRate` (a story's slow motion keeps them in real time).
  *
  * Typical wiring (camera after gameplay so it follows this frame's player position):
  *   engine.addSystem({ name: 'camera', lateUpdate: (dt) => rig.update(dt, engine.input) }, 100);
@@ -69,12 +106,6 @@ export class CameraRig {
     this.zoomLambda = o.zoomLambda ?? 6;
     this.zoomKeySpeed = o.zoomKeySpeed ?? 14;
     this.wheelZoomScale = o.wheelZoomScale ?? 0.012;
-    /**
-     * Zoom speed (units / s) at full right-stick Y deflection (stick up = zoom in); 0 = off
-     * (default). Combat levels set 14, where pad X / Y no longer zoom (COMBAT.md §5.2 / §5.3).
-     * Uses `input.getLookVector().y`, deadzoned like the X axis that rotates the camera.
-     */
-    this.stickZoom = 0;
     this.minPitch = (o.minPitch ?? 8) * DEG2RAD;
     this.maxPitch = (o.maxPitch ?? 80) * DEG2RAD;
     /** A target jumping farther than this in one frame is treated as a teleport (focus snaps). */
@@ -115,6 +146,23 @@ export class CameraRig {
     this._shakeClock = 0;
     this.shakeFrequency = 14;
     this._basis = { forward: new THREE.Vector3(0, 0, -1), right: new THREE.Vector3(1, 0, 0) };
+
+    /** The look-at point raised above the focus point (world units): a framing's `lift`, else 0. */
+    this.lift = 0;
+    /** Framing moves and the orbit advance by `dt × framingRate` (1; a story's slow motion: 1 / its time scale). */
+    this.framingRate = 1;
+    /**
+     * The framing going on (`setFraming`, `orbit`), else null: the move (`from` → `to`, `t` of
+     * `dur` seconds, its ease), the orbit (rad/s), whether it eases back (`resetting`), what the
+     * camera had before (`saved`: its targets, fov and lift) and who waits for the move.
+     * @type {null | { from: { yaw: number, pitch: number, distance: number, fov: number, lift: number },
+     *   to: { yaw: number, pitch: number, distance: number, fov: number, lift: number }, t: number, dur: number,
+     *   ease: (k: number) => number, orbit: number, resetting: boolean, waiters: (() => void)[],
+     *   saved: { yaw: number, pitch: number, distance: number, fov: number, lift: number } }}
+     */
+    this._fr = null;
+    /** The look-at point of the last `_apply` (the focus point raised by `lift`). */
+    this._lookPoint = new THREE.Vector3();
 
     if (o.fov !== undefined || camera.fov !== 28) {
       camera.fov = o.fov ?? 28;
@@ -200,31 +248,25 @@ export class CameraRig {
    * Advance smoothing and position the camera.
    * @param {number} dt seconds
    * @param {CameraInput | number | null} [input] reads camLeft/camRight (hold to orbit),
-   *   zoomIn/zoomOut (hold), wheelDelta and the gamepad right stick (X orbits; Y zooms when
-   *   `stickZoom` is non-zero). When called as an engine system (`update(dt, t, engine)`) this
-   *   is the elapsed time `t` and the engine's input is used.
+   *   zoomIn/zoomOut (hold) and wheelDelta. When called as an engine system
+   *   (`update(dt, t, engine)`) this is the elapsed time `t` and the engine's input is used.
    * @param {{ input?: CameraInput }} [engine] the Engine, when run as a system
    */
   update(dt, input, engine) {
     if (typeof input !== 'object' || input === null) input = engine?.input ?? null;
     dt = dt > 0 ? dt : 0;
 
-    // --- Input ---------------------------------------------------------------
-    if (input && this.inputEnabled && input.enabled !== false) {
+    // --- Input (not while a framing owns the camera) ------------------------------
+    if (input && this.inputEnabled && input.enabled !== false && !this._fr) {
       let rot = 0;
       if (input.action('camLeft')) rot -= 1;
       if (input.action('camRight')) rot += 1;
-      if (typeof input.getLookVector === 'function') rot += input.getLookVector().x;
       if (rot !== 0) this.rotate(clamp(rot, -1, 1) * this.rotateSpeed * dt);
 
       let z = 0;
       if (input.action('zoomIn')) z -= 1;
       if (input.action('zoomOut')) z += 1;
       if (z !== 0) this.zoom(z * this.zoomKeySpeed * dt);
-      if (this.stickZoom !== 0 && typeof input.getLookVector === 'function') {
-        const ly = input.getLookVector().y;
-        if (ly !== 0) this.zoom(-clamp(ly, -1, 1) * this.stickZoom * dt);
-      }
       if (input.wheelDelta) this.zoom(input.wheelDelta * this.wheelZoomScale);
     }
 
@@ -270,21 +312,217 @@ export class CameraRig {
     }
     this._clampToBounds(this.focusPoint);
 
-    // --- Orbit smoothing -----------------------------------------------------------
-    this._clampYaw();
-    this.pitchTarget = clamp(this.pitchTarget, this.minPitch, this.maxPitch);
-    this.distanceTarget = clamp(this.distanceTarget, this.minDistance, this.maxDistance);
-    this.yaw += (this.yawTarget - this.yaw) * damp(this.rotateLambda, dt);
-    this.pitch += (this.pitchTarget - this.pitch) * damp(this.pitchLambda, dt);
-    this.distance += (this.distanceTarget - this.distance) * damp(this.zoomLambda, dt);
+    // --- Orbit smoothing (a framing writes its own values instead) --------------------
+    if (this._fr) this._stepFraming(dt);
+    else {
+      this._clampYaw();
+      this.pitchTarget = clamp(this.pitchTarget, this.minPitch, this.maxPitch);
+      this.distanceTarget = clamp(this.distanceTarget, this.minDistance, this.maxDistance);
+      this.yaw += (this.yawTarget - this.yaw) * damp(this.rotateLambda, dt);
+      this.pitch += (this.pitchTarget - this.pitch) * damp(this.pitchLambda, dt);
+      this.distance += (this.distanceTarget - this.distance) * damp(this.zoomLambda, dt);
+    }
 
     this._apply(dt);
     return this;
   }
 
-  /** Camera → focusPoint distance (for DOF autofocus). */
+  /** Camera → look-at point distance (the focus point raised by `lift`; for DOF autofocus). */
   get focusDistance() {
-    return this.camera.position.distanceTo(this.focusPoint);
+    return this.camera.position.distanceTo(this._lookPoint);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Framing (a director's shot)
+  // ---------------------------------------------------------------------------
+
+  /** Whether a framing owns the camera (`setFraming` / `orbit` until `resetFraming` ends or `endFraming`). */
+  get framed() {
+    return !!this._fr;
+  }
+
+  /** The orbit's turn while framed (degrees per second; 0 without one). */
+  get orbitRate() {
+    return this._fr ? this._fr.orbit / DEG2RAD : 0;
+  }
+
+  /**
+   * Frame the camera: move to the given yaw, pitch, distance, fov and lift over `seconds` with the
+   * ease (0: a cut, this frame); what is left out keeps its value now. The first framing takes the
+   * camera: what it had (its targets, fov, lift) is kept for `resetFraming`; the yaw is free and
+   * the values are clamped to `FRAMING_LIMITS` (not the rig's own limits) until the framing ends.
+   * A yaw goes the shortest way round. A new framing starts from where the last one is now; an
+   * orbit goes on through it.
+   * @param {Framing} [framing] yaw (the rig's yaw: 0 from +Z looking −Z, 90 from +X), pitch and
+   *   fov in degrees; distance and lift in world units
+   * @param {number} [seconds] the move's length (0: a cut)
+   * @param {FramingEase} [ease]
+   * @returns {Promise<void>} resolves when the move is there (or another framing, a reset or the
+   *   end replaces it)
+   */
+  setFraming(framing = {}, seconds = 0, ease = 'inOut') {
+    const fr = this._beginFraming();
+    const L = FRAMING_LIMITS;
+    const from = this._framingNow();
+    const to = { ...from };
+    const f = framing ?? {};
+    const num = (v) => typeof v === 'number' && Number.isFinite(v);
+    if (num(f.yaw)) to.yaw = nearestTurn(f.yaw * DEG2RAD, from.yaw);
+    if (num(f.pitch)) to.pitch = clamp(f.pitch, L.minPitch, L.maxPitch) * DEG2RAD;
+    if (num(f.distance)) to.distance = clamp(f.distance, L.minDistance, L.maxDistance);
+    if (num(f.fov)) to.fov = clamp(f.fov, L.minFov, L.maxFov);
+    if (num(f.lift)) to.lift = clamp(f.lift, L.minLift, L.maxLift);
+    return this._moveFraming(fr, from, to, seconds, ease, false);
+  }
+
+  /**
+   * Turn the yaw on and on while framed (degrees per second, −360–360; 0 stops it). Takes the
+   * camera as `setFraming` does when no framing owns it; while the framing eases back
+   * (`resetFraming`) the ease stops where it is (its waiters let go) and the camera is framed there
+   * again, turning.
+   * @param {number} degPerSec
+   * @returns {this}
+   */
+  orbit(degPerSec) {
+    const fr = this._beginFraming();
+    if (fr.resetting) {
+      const now = this._framingNow();
+      void this._moveFraming(fr, now, { ...now }, 0, 'inOut', false);
+    }
+    fr.orbit = clamp(Number.isFinite(degPerSec) ? degPerSec : 0, -360, 360) * DEG2RAD;
+    return this;
+  }
+
+  /**
+   * Ease back to the framing the camera had before the first `setFraming` / `orbit` (its yaw — the
+   * shortest way round —, pitch, distance, fov, lift) over `seconds`, the orbit stopped; then the
+   * framing ends (the rig's own limits, free yaw and input hold again). No framing: resolves at
+   * once.
+   * @param {number} [seconds] 0: at once
+   * @param {FramingEase} [ease]
+   * @returns {Promise<void>} resolves when the camera is back (or `endFraming` ended it first)
+   */
+  resetFraming(seconds = 0.8, ease = 'inOut') {
+    const fr = this._fr;
+    if (!fr) return Promise.resolve();
+    const s = fr.saved;
+    const from = this._framingNow();
+    const to = { yaw: nearestTurn(s.yaw, from.yaw), pitch: s.pitch, distance: s.distance, fov: s.fov, lift: s.lift };
+    fr.orbit = 0;
+    return this._moveFraming(fr, from, to, seconds, ease, true);
+  }
+
+  /**
+   * End the framing at once (a cut): the camera has what it had before it began — its yaw, pitch
+   * and distance (current and targets), fov and lift; the rig's own limits hold again as they are
+   * now (a framing never touches them: a boss zoom Targeting set meanwhile stands — the pitch and
+   * distance then ease into them as always). No-op without one.
+   * @returns {this}
+   */
+  endFraming() {
+    const fr = this._fr;
+    if (!fr) return this;
+    this._fr = null;
+    const s = fr.saved;
+    this.yaw = this.yawTarget = s.yaw;
+    this.pitch = this.pitchTarget = s.pitch;
+    this.distance = this.distanceTarget = s.distance;
+    this.lift = s.lift;
+    this._setFov(s.fov);
+    for (const w of fr.waiters.splice(0)) w();
+    return this;
+  }
+
+  /**
+   * Finish the framing move going on at once (a skipped cutscene): the camera is where the move goes
+   * (the orbit goes on), its waiters let go; a reset ends the framing. No-op without one.
+   * @returns {this}
+   */
+  completeFraming() {
+    const fr = this._fr;
+    if (!fr) return this;
+    fr.t = fr.dur;
+    this._stepFraming(0);
+    return this;
+  }
+
+  /** The framing going on, or a new one that keeps what the camera has now. */
+  _beginFraming() {
+    if (this._fr) return this._fr;
+    const saved = { yaw: this.yawTarget, pitch: this.pitchTarget, distance: this.distanceTarget, fov: this.camera.fov, lift: this.lift };
+    const now = this._framingNow();
+    this._fr = { from: now, to: { ...now }, t: 0, dur: 0, ease: EASES.inOut, orbit: 0, resetting: false, waiters: [], saved };
+    return this._fr;
+  }
+
+  /** The framing's values now (the camera's). */
+  _framingNow() {
+    return { yaw: this.yaw, pitch: this.pitch, distance: this.distance, fov: this.camera.fov, lift: this.lift };
+  }
+
+  /**
+   * Start a framing move (the last move's waiters are let go: it was replaced).
+   * @param {NonNullable<CameraRig['_fr']>} fr
+   * @param {{ yaw: number, pitch: number, distance: number, fov: number, lift: number }} from
+   * @param {{ yaw: number, pitch: number, distance: number, fov: number, lift: number }} to
+   * @param {number} seconds
+   * @param {FramingEase} ease
+   * @param {boolean} resetting the move back (the framing ends where it arrives)
+   * @returns {Promise<void>}
+   */
+  _moveFraming(fr, from, to, seconds, ease, resetting) {
+    for (const w of fr.waiters.splice(0)) w();
+    fr.from = from;
+    fr.to = to;
+    fr.t = 0;
+    fr.dur = Number.isFinite(seconds) && seconds > 0 ? seconds : 0;
+    fr.ease = Object.hasOwn(EASES, ease) ? EASES[ease] : EASES.inOut;
+    fr.resetting = resetting;
+    const done = new Promise((resolve) => { fr.waiters.push(() => resolve(undefined)); });
+    // (a cut — or a reset at once — is there this frame)
+    if (fr.dur === 0) this._stepFraming(0);
+    return /** @type {Promise<void>} */ (done);
+  }
+
+  /**
+   * One frame of the framing: the move's eased values (the orbit turning the whole move), written
+   * as the current values and the targets; the move's waiters once it is there; a reset ends the
+   * framing where it arrives.
+   * @param {number} dt seconds (the rig's; × `framingRate`)
+   */
+  _stepFraming(dt) {
+    const fr = this._fr;
+    if (!fr) return;
+    const h = Math.max(0, dt) * (Number.isFinite(this.framingRate) && this.framingRate > 0 ? this.framingRate : 1);
+    if (fr.t < fr.dur) fr.t = Math.min(fr.dur, fr.t + h);
+    if (fr.orbit) {
+      fr.from.yaw += fr.orbit * h;
+      fr.to.yaw += fr.orbit * h;
+      // (whole turns away from zero: the values stay small, the view the same)
+      if (Math.abs(fr.to.yaw) > TAU * 2) {
+        const turns = Math.trunc(fr.to.yaw / TAU) * TAU;
+        fr.from.yaw -= turns;
+        fr.to.yaw -= turns;
+      }
+    }
+    const k = fr.dur > 0 ? fr.ease(fr.t / fr.dur) : 1;
+    const { from, to } = fr;
+    this.yaw = this.yawTarget = from.yaw + (to.yaw - from.yaw) * k;
+    this.pitch = this.pitchTarget = from.pitch + (to.pitch - from.pitch) * k;
+    this.distance = this.distanceTarget = from.distance + (to.distance - from.distance) * k;
+    this.lift = from.lift + (to.lift - from.lift) * k;
+    this._setFov(from.fov + (to.fov - from.fov) * k);
+    if (fr.t >= fr.dur) {
+      if (fr.resetting) this.endFraming();
+      else for (const w of fr.waiters.splice(0)) w();
+    }
+  }
+
+  /** The camera's fov (degrees), its projection updated only when it changes. @param {number} v */
+  _setFov(v) {
+    if (Math.abs(this.camera.fov - v) < 1e-6) return;
+    this.camera.fov = v;
+    this.camera.updateProjectionMatrix();
   }
 
   /**
@@ -344,9 +582,10 @@ export class CameraRig {
     return s.intensity * (1 - s.time / s.duration) ** 2;
   }
 
-  /** Nothing GPU-side to release; present for symmetry. */
+  /** Nothing GPU-side to release; present for symmetry (a framing's waiters are let go). */
   dispose() {
     this.target = null;
+    if (this._fr) for (const w of this._fr.waiters.splice(0)) w();
   }
 
   // ---------------------------------------------------------------------------
@@ -387,7 +626,8 @@ export class CameraRig {
     const sy = Math.sin(this.yaw);
     const cy = Math.cos(this.yaw);
     const d = this.distance;
-    const f = this.focusPoint;
+    // (the look-at point: the focus raised by a framing's lift — the whole view rises with it)
+    const f = this._lookPoint.set(this.focusPoint.x, this.focusPoint.y + this.lift, this.focusPoint.z);
     cam.position.set(f.x + sy * cp * d, f.y + sp * d, f.z + cy * cp * d);
     _look.copy(f);
 

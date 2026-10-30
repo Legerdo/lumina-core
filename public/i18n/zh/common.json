@@ -126,17 +126,9 @@
       "source": "Take these {Healing Draughts}. Drink one with {C} when the world starts to spin. Bram sells more at the stall.",
       "target": "拿着这些{治疗药水}。天旋地转的时候，按{C}喝一瓶。布拉姆的摊子上还有得卖。"
     },
-    "dlg.drillmaster.reward.pad": {
-      "source": "Take these {Healing Draughts}. Drink one with {Y} when the world starts to spin. Bram sells more at the stall.",
-      "target": "拿着这些{治疗药水}。天旋地转的时候，按{Y}喝一瓶。布拉姆的摊子上还有得卖。"
-    },
     "dlg.drillmaster.roll.keys": {
       "source": "Roll with {K (or the right mouse button)} while you move: for a heartbeat nothing can touch you. Roll just as a blow lands and the world slows for you.",
       "target": "移动时按{K／鼠标右键}翻滚：一瞬之间，没有任何东西碰得到你。在攻击落下的刹那翻滚，世界就会为你放慢。"
-    },
-    "dlg.drillmaster.roll.pad": {
-      "source": "Roll with {B} while you move: for a heartbeat nothing can touch you. Roll just as a blow lands and the world slows for you.",
-      "target": "移动时按{B}翻滚：一瞬之间，没有任何东西碰得到你。在攻击落下的刹那翻滚，世界就会为你放慢。"
     },
     "dlg.drillmaster.satchel-full": {
       "source": "I had draughts for you, but your satchel is full. Bram sells more at the stall when you need them.",
@@ -150,41 +142,21 @@
       "source": "Your skills are on {U, I and O (or 1–3)}, your draughts on {C}, and {L} fixes your eyes on one foe.",
       "target": "技能在{U、I、O／1–3}，药水在{C}，按{L}能把目光锁定在一个敌人身上。"
     },
-    "dlg.drillmaster.skills.pad": {
-      "source": "Your skills are on {LT with X, Y or B}, your draughts on {Y}, and {a click of the right stick} fixes your eyes on one foe.",
-      "target": "技能在{LT+X/Y/B}，药水在{Y}，{按下右摇杆}能把目光锁定在一个敌人身上。"
-    },
     "dlg.drillmaster.strike.keys": {
       "source": "Strike with {J (or the left mouse button)} — press it again as the blade comes back and you chain three cuts, the last one a thrust that knocks foes flat.",
       "target": "按{J／鼠标左键}挥砍——剑刃收回时再按一次，就能连出三击，最后一记突刺能把敌人掀翻在地。"
-    },
-    "dlg.drillmaster.strike.pad": {
-      "source": "Strike with {X} — press it again as the blade comes back and you chain three cuts, the last one a thrust that knocks foes flat.",
-      "target": "按{X}挥砍——剑刃收回时再按一次，就能连出三击，最后一记突刺能把敌人掀翻在地。"
     },
     "dlg.drillmaster.wait-both.keys": {
       "source": "Still waiting on a full three-cut combo on a dummy ({J (or the left mouse button)} three times) and one roll ({K (or the right mouse button)}). The dummies are patient. I am less so.",
       "target": "我还在等你对假人打出一套完整的三连击（按{J／鼠标左键}三次），再来一次翻滚（{K／鼠标右键}）。假人有的是耐心，我可没那么多。"
     },
-    "dlg.drillmaster.wait-both.pad": {
-      "source": "Still waiting on a full three-cut combo on a dummy ({X} three times) and one roll ({B}). The dummies are patient. I am less so.",
-      "target": "我还在等你对假人打出一套完整的三连击（按{X}三次），再来一次翻滚（{B}）。假人有的是耐心，我可没那么多。"
-    },
     "dlg.drillmaster.wait-combo.keys": {
       "source": "Still waiting on a full three-cut combo on a dummy ({J (or the left mouse button)} three times). The dummies are patient. I am less so.",
       "target": "我还在等你对假人打出一套完整的三连击（按{J／鼠标左键}三次）。假人有的是耐心，我可没那么多。"
     },
-    "dlg.drillmaster.wait-combo.pad": {
-      "source": "Still waiting on a full three-cut combo on a dummy ({X} three times). The dummies are patient. I am less so.",
-      "target": "我还在等你对假人打出一套完整的三连击（按{X}三次）。假人有的是耐心，我可没那么多。"
-    },
     "dlg.drillmaster.wait-roll.keys": {
       "source": "Still waiting on one roll ({K (or the right mouse button)}). The dummies are patient. I am less so.",
       "target": "我还在等你来一次翻滚（{K／鼠标右键}）。假人有的是耐心，我可没那么多。"
-    },
-    "dlg.drillmaster.wait-roll.pad": {
-      "source": "Still waiting on one roll ({B}). The dummies are patient. I am less so.",
-      "target": "我还在等你来一次翻滚（{B}）。假人有的是耐心，我可没那么多。"
     },
     "dlg.drillmaster.well-done": {
       "source": "Now that is a sword arm! A full combo and a clean roll — the dummies will be telling stories about you.",

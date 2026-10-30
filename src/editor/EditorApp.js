@@ -7,6 +7,9 @@
  * for scripted tests (`EditorHooks`, above the class).
  */
 import { TextureLibrary } from '../engine/pixel/Textures.js';
+import { loadSetPieceKit } from '../engine/world/SetPieceKit.js';
+import { loadSeasonKit } from '../engine/world/SeasonKit.js';
+import { loadCharacterKit } from '../engine/pixel/CharacterSprites.js';
 import {
   createEmptyLevel, validateLevel, parseLevel, tileDef, getHeightLevel, LEVEL_FORMAT,
 } from '../engine/level/LevelFormat.js';
@@ -196,8 +199,24 @@ export class EditorApp {
    * could not start; its first build is `view3d.ready` / `__editor.ready3d`).
    */
   async start() {
+    // the set-piece kit (src/engine/world/SetPieceKit.js: the set-piece props, the siege's houses,
+    // the arid trees, textures and ground — a chunk the game loads per level): the editor paints,
+    // previews and places them on any level, so it loads the kit before the first level opens (the
+    // 2D map's tile colours read its textures), in parallel with the 3D preview's module
+    const kit = Promise.all([
+      loadSetPieceKit().catch((e) => console.error('[editor] the set-piece kit could not load:', e)),
+      // (and The Bells of Evermere's season kit: its object types, tree kinds and textures)
+      loadSeasonKit().catch((e) => console.error('[editor] the season kit could not load:', e)),
+      // (and its characters' sprite parts: the hammer, the crown, the greathelm, fur rims, crests)
+      loadCharacterKit().catch((e) => console.error('[editor] the character sprite kit could not load:', e)),
+      // (and the enemy packs' kinds: their sheets and stats for the 3D preview)
+      Promise.all([import('../game/combat/packs/index.js'), import('../game/combat/packs/editorApi.js')])
+        .then(([p, a]) => p.loadEnemyPacks(Object.keys(p.ENEMY_PACKS), a.EDITOR_PACK_API))
+        .catch((e) => console.error('[editor] the enemy packs could not load:', e)),
+    ]);
     const mounted = this._mount3D();
     try {
+      await kit;
       await this._openFirst();
     } finally {
       await mounted;
@@ -1807,10 +1826,9 @@ function combatIssues(L, exactTest = null) {
     if (gap != null && gap > GATE_EDGE_TOLERANCE) out.push(`The gate of ${b.id} is not on its arena's edge (an end is ${gap.toFixed(1)} units off): the gate's ember wall would not meet the arena's barrier. Drag the gate ends onto the arena's edge.`);
     if (a) arenas.push(a);
   }
-  if (bosses.length > 1) out.push(`There are ${bosses.length} boss groups (${idList(bosses.map((b) => b.id))}); a level has one Cinderheart.`);
   if (stray.length) {
     const one = stray.length === 1;
-    out.push(`${idList(stray)} ${one ? 'has a boss arena but is' : 'have boss arenas but are'} not the boss: the game ignores ${one ? 'it' : 'them'}. Use “Remove arena” in the Inspector, or set Kind to golem.`);
+    out.push(`${idList(stray)} ${one ? 'has a boss arena but is' : 'have boss arenas but are'} not the boss: the game ignores ${one ? 'it' : 'them'}. Use “Remove arena” in the Inspector, or set Kind to a boss (golem, dragon).`);
   }
   const crowding = [];
   for (const o of enemies) {

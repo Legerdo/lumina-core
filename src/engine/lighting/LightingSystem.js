@@ -402,6 +402,12 @@ export class LightingSystem {
     this._follow = null;
     this._clock = 0;
     this._pointLights = [];
+    /**
+     * Point lights made with `indexed: false` (the combat VFX lights, VfxLights.js): they take no
+     * creation index, so the default flicker seeds of the others stay as without them.
+     * @type {Set<PointLightHandle>}
+     */
+    this._unindexed = new Set();
     this._emissives = [];
     this._nightFactor = 0;
 
@@ -537,17 +543,19 @@ export class LightingSystem {
    * @param {{ position?: THREE.Vector3|{x:number,y:number,z:number},
    *           color?: THREE.ColorRepresentation, intensity?: number, distance?: number,
    *           decay?: number, flicker?: number, nightOnly?: boolean, dayIntensity?: number,
-   *           seed?: number, flickerSpeed?: number }} [opts]
-   *   position: the origin when omitted
+   *           seed?: number, flickerSpeed?: number, indexed?: boolean }} [opts]
+   *   position: the origin when omitted; `seed` defaults to one from the light's creation index
+   *   (the indexed lights alive before it); `indexed: false` — the light takes no index (give it a
+   *   `seed`), so lights made after it get the default seeds they would get without it
    * @returns {PointLightHandle}
    */
   addPointLight({ position, color = 0xffb46b, intensity = 8, distance = 8, decay = 2, flicker = 0.3,
-    nightOnly = true, dayIntensity = 0.15, seed, flickerSpeed = 2.6 } = {}) {
+    nightOnly = true, dayIntensity = 0.15, seed, flickerSpeed = 2.6, indexed = true } = {}) {
     const light = new THREE.PointLight(color, 0, distance, decay);
     light.castShadow = false;
     if (position) light.position.set(position.x, position.y, position.z);
     this.pointLightGroup.add(light);
-    const index = this._pointLights.length;
+    const index = this._pointLights.length - this._unindexed.size;
     const system = this;
     const handle = {
       light,
@@ -563,11 +571,13 @@ export class LightingSystem {
       dispose() {
         const i = system._pointLights.indexOf(handle);
         if (i >= 0) system._pointLights.splice(i, 1);
+        system._unindexed.delete(handle);
         light.removeFromParent();
         light.dispose();
       },
     };
     this._pointLights.push(handle);
+    if (!indexed) this._unindexed.add(handle);
     this._updatePointLight(handle);
     return handle;
   }

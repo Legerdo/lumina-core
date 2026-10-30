@@ -113,7 +113,7 @@ spots, props overlapping — all fixed by moving things; it now reports 0 errors
 
 ## Measurements
 
-On the reference desktop GPU (harness, 1600 × 900), every travel from the fade-out to the fade-in: the cellar
+On the GTX 1060 (harness, 1600 × 900), every travel from the fade-out to the fade-in: the cellar
 0.5 s, the quarry 0.9–1.1 s, Mill Road 1.3–1.4 s (the fades take 0.35 s of it; then 0.5 s of fade
 in). Programs: Millbrook 50 at load; after each arrival the count stays put through play and
 through the story's changes (Mill Road 58 → 58 with the bridge built live, the cellar 40 → 40, the

@@ -1,17 +1,18 @@
 import * as THREE from 'three';
 import {
   Engine, CameraRig, PostFX, LightingSystem, TextureLibrary, Particles, GodRays, SpriteManager,
-  AudioSystem, UI, DEG2RAD, DEFAULT_KEYFRAMES, clamp, lerp, smoothstep,
+  AudioSystem, UI, DEG2RAD, DEFAULT_KEYFRAMES, clamp, lerp, smoothstep, EventEmitter,
 } from '../engine/index.js';
 import { computeCameraBounds } from '../engine/level/ObjectBuilder.js';
-import { CHARACTER_PRESET_NAMES, levelHasCombat, levelHasStory } from '../engine/level/ObjectCatalog.js';
+import { CHARACTER_PRESET_NAMES, ENEMY_INFO, levelHasCombat, levelHasStory } from '../engine/level/ObjectCatalog.js';
+import { ownValue } from '../engine/utils/own.js';
 import { renderLevelMap } from '../engine/level/LevelMap.js';
 import { hasStoryCondition } from '../engine/level/Travel.js';
 import { makeShadowOnly, primeShadowPrograms } from '../engine/world/ShadowCasters.js';
 import { BlobBatch } from '../engine/sprite/BlobBatch.js';
 import { LightPool } from '../engine/lighting/LightPool.js';
 import { World, MAX_POINT_LIGHTS } from './World.js';
-import { Player } from './Player.js';
+import { Player, characterKitFor } from './Player.js';
 import { Npc } from './Npc.js';
 import { Critters } from './Critters.js';
 import { Weather } from './Weather.js';
@@ -20,11 +21,13 @@ import { ResolutionGovernor } from './ResolutionGovernor.js';
 import { buildDebugControls } from './DebugControls.js';
 import { conversationFor } from './dialogue.js';
 import { installFogStart, setFogStart } from './AtmosphereFog.js';
-import { cameraFraming, isInterior } from './LevelLook.js';
+import { cameraFraming, isInterior, soundtrackOf } from './LevelLook.js';
+import { applyClimate, seasonReady } from './Climate.js';
+import { needsFestival, loadFestival } from './siege/festival.js';
+import { applyCinematicLook, applyLevelLook, applyStateLook } from './CinematicLook.js';
 import { SHIPPED_LEVELS } from './levels.js';
 // (the CombatSystem is imported dynamically in init, on combat levels only: peaceful levels never
-// download or parse the combat code; bindings.js is a tiny import-free table)
-import { PHOTO_PAD_DEFLECT, PHOTO_PAD_QUIET } from './combat/bindings.js';
+// download or parse the combat code)
 import {
   CAMERA, TIME_SPEED, SUN_PATH, MOON_PATH, KEYFRAME_OVERRIDES, SPRITE_FILL,
 } from './config.js';
@@ -52,6 +55,7 @@ const CONTROLS = [
   { keys: 'WASD', label: 'Move', id: 'move' },
   { keys: 'Shift', label: 'Run', id: 'run' },
   { keys: 'Space', label: 'Talk / Examine', id: 'talk' },
+  { keys: 'F/Enter', label: 'Choose an answer', id: 'choose' },
   { keys: 'Q/E', label: 'Rotate camera', id: 'camera' },
   { keys: 'Z/X', label: 'Zoom (or wheel)', id: 'zoom' },
   { keys: 'N/Tab', label: 'World map', id: 'map' },
@@ -62,21 +66,14 @@ const CONTROLS = [
   { keys: '`', label: 'Debug panel', id: 'debug' },
 ];
 
-/**
- * The story journal's line in the controls legend (levels and campaigns with a story). B has no pad
- * button: `pad: false` — the combat legend's pad variant leaves the line out (KNOWN_ISSUES PARTY-02).
- */
-const JOURNAL_CONTROL = { keys: 'B', label: 'Journal', id: 'journal', pad: false };
-/**
- * The party's line in the controls legend (once someone joined: docs/specs/PARTY.md §4.4). G has
- * no pad button (every one is taken on a combat level; a pad opens the panel through a member's
- * talk): `pad: false` — the combat legend's pad variant leaves the line out.
- */
-const PARTY_CONTROL = { keys: 'G', label: 'Party', id: 'party', pad: false };
+/** The story journal's line in the controls legend (levels and campaigns with a story). */
+const JOURNAL_CONTROL = { keys: 'B', label: 'Journal', id: 'journal' };
+/** The party's line in the controls legend (once someone joined: docs/specs/PARTY.md §4.4). */
+const PARTY_CONTROL = { keys: 'G', label: 'Party', id: 'party' };
 
 /**
  * Legend rows as the player reads them: each label in the page's language (`game.controls.<id>`).
- * @param {{ keys: string, label: string, id: string, pad?: boolean }[]} rows
+ * @param {{ keys: string, label: string, id: string }[]} rows
  */
 const controlRows = (rows) => rows.map((r) => ({ ...r, label: t(`game.controls.${r.id}`) }));
 
@@ -136,6 +133,20 @@ const INTERACT_RANGE = 1.6;
 /** An interactable's `lookSpan` (a door's leaf) counts when the player faces it within 60°. */
 const SPAN_FACING = 0.5;
 const _spanPt = { x: 0, z: 0 };
+/**
+ * True for an element that takes typed text (an input that is not a button, box or slider, a text
+ * area, an editable element): the game leaves its context menu alone.
+ * @param {EventTarget|null} t
+ */
+function isTextField(t) {
+  const el = /** @type {HTMLElement|null} */ (t instanceof Element ? t : null);
+  if (!el) return false;
+  if (el.isContentEditable || el.tagName === 'TEXTAREA') return true;
+  if (el.tagName !== 'INPUT') return false;
+  const type = (/** @type {HTMLInputElement} */ (el).type || 'text').toLowerCase();
+  return !['button', 'checkbox', 'radio', 'submit', 'reset', 'image', 'color', 'file', 'range'].includes(type);
+}
+
 /** Nearest point of a `lookSpan` segment `{ a, b }` to (x, z), horizontally; writes into `out`. */
 function nearestOnSpan(span, x, z, out = _spanPt) {
   const ax = span.a.x;
@@ -158,6 +169,11 @@ const FAR_ACTOR_DISTANCE = 42;
 const FAR_EVERY = 4;
 /** Seconds after a conversation closes during which confirm doesn't start a new one. */
 const TALK_COOLDOWN = 0.8;
+/**
+ * A confirm pressed during that cooldown — the player still tapping through the talk that ended —
+ * keeps at least this much of it: a new talk needs a moment without a press, as a dialog's answers do.
+ */
+const TALK_QUIET = 0.4;
 /** Real frames drawn behind the loading screen with every effect on (see start()). */
 const WARM_FRAMES = 5;
 /**
@@ -183,11 +199,44 @@ const AUTO_BOUNDS_MARGINS = {
 };
 
 /**
+ * A script line `pose <who> …` (the who quoted or one word; also as an alternative of a `cycle` /
+ * `seq` / `pick`: `* pose …`): read as text, so the story parser stays out of this chunk.
+ */
+const POSE_LINE = /^\s*(?:\*\s+)?pose\s+(?:"([^"]+)"|(\S+))/;
+
+/**
+ * Who the story's scripts pose (`pose <who> …`: the level's events and villagers' talk, the story
+ * files' scripts), lower-cased as written (an id, an actor, a name, `player`): they are made with the
+ * festival sheet (FestivalPoses.js) so the poses exist (DRAGON_CAMPAIGN.md §6.3).
+ * @param {{ objects: any[] }} level
+ * @param {{ scripts?: Record<string, { lines?: string[] }> }|null|undefined} story
+ * @returns {Set<string>}
+ */
+function posedNames(level, story) {
+  /** @type {Set<string>} */
+  const out = new Set();
+  const scan = (lines) => {
+    for (const l of Array.isArray(lines) ? lines : []) {
+      const m = typeof l === 'string' ? POSE_LINE.exec(l) : null;
+      if (m) out.add((m[1] ?? m[2]).toLowerCase());
+    }
+  };
+  for (const o of level.objects) {
+    if (o?.type === 'event') scan(o.run);
+    else if (o?.type === 'npc') scan(o.talk);
+  }
+  for (const s of Object.values(story?.scripts ?? {})) scan(s?.lines);
+  return out;
+}
+
+/**
  * Level npc object → Npc definition (object-relative offsets resolved to world positions).
  * @param {ObjectShapeOf<'npc'>} obj (the npc's own fields only)
+ * @param {Set<string>} [posed] who the story's scripts pose (`posedNames`): such a villager gets
+ *   the festival sheet
  * @returns {NpcDef}
  */
-function npcDef(obj) {
+function npcDef(obj, posed) {
   const x = obj.x;
   const z = obj.z;
   // `talkOffset` [dx, dz] and `area` {minX…} are relative to the NPC, so they move with it in the
@@ -222,6 +271,7 @@ function npcDef(obj) {
     // it; level data is untrusted: text only, a well-formed key only)
     title: typeof obj.title === 'string' && obj.title.trim() ? obj.title : undefined,
     titleKey: typeof obj.title === 'string' && obj.title.trim() ? textKeyOf(obj, 'title') || undefined : undefined,
+    ...(posed && [obj.id, obj.actor, name].some((k) => typeof k === 'string' && posed.has(k.toLowerCase())) ? { festival: true } : {}),
   };
 }
 
@@ -250,12 +300,14 @@ export class Game {
   /**
    * @param {{ container: HTMLElement, level: Level,
    *   autostart?: boolean, source?: string, campaign?: CampaignRuntime|null,
-   *   lang?: string, fonts?: import('../engine/ui/FontLoader.js').FontLoader|null }} opts
+   *   lang?: string, fonts?: import('../engine/ui/FontLoader.js').FontLoader|null,
+   *   look?: import('./CinematicLook.js').PostLook }} opts
    *   level: a normalised level (LevelFormat.normalizeLevel / LevelStorage loaders); campaign: the
    *   campaign it belongs to (null: a level played on its own); lang, fonts: the page's language and
-   *   font loader, handed to the UI (src/main.js; docs/specs/I18N.md §1, §5)
+   *   font loader, handed to the UI (src/main.js; docs/specs/I18N.md §1, §5); look: the page's post
+   *   look, `?look=`, else the campaign's `look` (src/main.js; default 'diorama'; 'cinematic': CinematicLook.js)
    */
-  constructor({ container, level, autostart = false, source = '', campaign = null, lang = undefined, fonts = null }) {
+  constructor({ container, level, autostart = false, source = '', campaign = null, lang = undefined, fonts = null, look = 'diorama' }) {
     /** The UI's options (`new UI(document.body, uiOptions)` in init). */
     this.uiOptions = { lang, fonts };
     if (!level || !Array.isArray(level.tiles)) throw new Error('Game: a level is required');
@@ -263,10 +315,57 @@ export class Game {
     this.source = source;
     this.autostart = autostart;
     /**
+     * The page's post look (`?look=`, else the campaign's `look`; `_tunePost`): every level and room of
+     * this page plays with it.
+     * @type {import('./CinematicLook.js').PostLook}
+     */
+    this.look = look === 'cinematic' ? 'cinematic' : 'diorama';
+    /**
      * The campaign being played, or null (a single level: exits and entrances are ignored).
      * @type {CampaignRuntime|null}
      */
     this.campaign = campaign;
+    // a campaign's player and keys (campaign.json `player`, `controls`; DRAGON_CAMPAIGN.md §5.1)
+    const hero = campaign?.campaign.player;
+    /**
+     * The name the story shows for the speaker `player` (a campaign's `player.name`, a term); ''
+     * without one — the speaker is shown as written, as before.
+     * @type {string}
+     */
+    this.playerName = hero?.name ?? '';
+    /**
+     * The player's look (a campaign's `player.preset` / `player.spec`), or null: the traveler.
+     * @type {import('./Player.js').PlayerLook|null}
+     */
+    this.playerLook = hero?.preset || hero?.spec ? { ...(hero.preset ? { preset: hero.preset } : {}), ...(hero.spec ? { spec: hero.spec } : {}) } : null;
+    /**
+     * The player's combat kit (a campaign's `player.kit`): 'traveler' — today's — or 'swordmaster'
+     * (the player package's, DRAGON_CAMPAIGN.md §6.8). Read by the combat's player kit.
+     * @type {import('./campaign/CampaignFormat.js').CampaignPlayer['kit']}
+     */
+    this.playerKit = hero?.kit ?? 'traveler';
+    /**
+     * The keys the player may use (a campaign's `controls`): `time` T, `weather` R — false: the key
+     * does nothing and the controls legend leaves it out (the `cycleTime` / `cycleWeather` hooks
+     * still work).
+     * @type {Readonly<{ time: boolean, weather: boolean }>}
+     */
+    this.controls = Object.freeze({ time: campaign?.campaign.controls?.time !== false, weather: campaign?.campaign.controls?.weather !== false });
+    /** The game's events (`on` / `emit`): 'env' — `envNow` changed (EVERMERE_CAMPAIGN.md §7.4). */
+    this._events = new EventEmitter();
+    /**
+     * The season's per-frame work (the aurora's light; EVERMERE_CAMPAIGN.md §7.3, the seasons
+     * package): made only where a level sets `season` or `aurora` — null until then.
+     * @type {{ update: (dt: number) => void }|null}
+     */
+    this.season = null;
+    /**
+     * The frozen year's runtime (src/game/thaw/LevelStates.js, a chunk of its own): loaded by
+     * `_buildLevel` for the first level with `environment.frost` or `states`, kept for the page —
+     * null until then (no other level loads it).
+     * @type {typeof import('./thaw/LevelStates.js')|null}
+     */
+    this.thaw = null;
     this._applyLevel(level);
     /** 'loading' | 'title' | 'play' | 'travel' (a campaign switching levels behind the fader) */
     this.mode = 'loading';
@@ -294,6 +393,15 @@ export class Game {
     /** @type {CombatSystem|null} */
     this.combat = null;
     /**
+     * The combat VFX lights (src/engine/lighting/VfxLights.js: `VFX_LIGHT_COUNT` point lights
+     * beside the lamps, for combat effects — the ice mage's spells, World.acquireSpellLight): made
+     * by init on every level, before the first level is built (the first frame, the warm-up), and
+     * kept for the game's life — never added or removed, parked at intensity 0 while free. Null only
+     * before init.
+     * @type {import('../engine/lighting/VfxLights.js').VfxLights|null}
+     */
+    this.vfxLights = null;
+    /**
      * The story runtime (docs/specs/STORY_SCRIPT.md): a campaign, or a level with events / talk
      * scripts (`levelHasStory`); null otherwise — such a level plays exactly as before.
      * @type {import('./story/StoryRunner.js').StoryRunner|null}
@@ -308,8 +416,6 @@ export class Game {
     this.party = null;
     /** Whether the party's HUD frames show (`_updatePartyHud`; only once a party exists). */
     this._partyHudShown = false;
-    /** Seconds since the move vector was last deflected > 0.35 (the pad photo guard, combat levels). */
-    this._padQuiet = 0;
     /**
      * Resolves once the first frames (with every effect on) have been drawn behind the loader.
      * @type {Promise<void>}
@@ -340,9 +446,28 @@ export class Game {
     this.highGround = hg && Number.isFinite(finite(hg.minY, NaN)) ? { minY: finite(hg.minY, 0), pitch: clamp(finite(hg.pitch, this.camera.pitch), 10, 80) } : null;
     this.regions = level.objects.filter((o) => o.type === 'region');
     this._bannersShown = new Set();
+    /**
+     * The last area banner raised (`_updateRegion`): its region's name, the title shown and the
+     * game time — a cutscene starting right after takes it down again (StoryRunner
+     * `_retractRegionBanner`). @type {{ name: string, title: string, at: number }|null}
+     */
+    this._regionBanner = null;
     this.region = '';
     /** Combat level (COMBAT.md §3): evaluated per level; `combat` is created by `_buildLevel`. */
     this.combatEnabled = levelHasCombat(level);
+    /**
+     * The level's environment with its holding `states` applied (a frozen copy, replaced on every
+     * change: `on('env', fn)`; EVERMERE_CAMPAIGN.md §7.4) — the level's own until its arrival
+     * applies them (`applyLevelStates`).
+     * @type {Readonly<Partial<LevelEnvironment>>}
+     */
+    this.envNow = this.env;
+    /**
+     * The frost and states as applied to the running level (src/game/thaw/LevelStates.js); null
+     * until its arrival.
+     * @type {{ level: Level, frozen: boolean, key: string }|null}
+     */
+    this.levelStates = null;
     this._cine = { t: 0, target: new THREE.Vector3(), ...this._titleCamera() };
     this._cine.target.set(this._cine.x, this._cine.y, this._cine.z + Math.sin(1) * this._cine.driftZ);
   }
@@ -425,6 +550,11 @@ export class Game {
    */
   async init(onProgress = () => {}) {
     const t0 = performance.now();
+    // a right click opens no browser menu anywhere in the game (the loading screen, the title, the
+    // world, the UI) — a text field (the debug panel's) keeps its own; combat levels also read the
+    // right button as a dodge (Input.enableMouseButtons)
+    this._onContextMenu = (/** @type {MouseEvent} */ e) => { if (!isTextField(e.target)) e.preventDefault(); };
+    window.addEventListener('contextmenu', this._onContextMenu, true);
     /** Loading milliseconds by phase (wall clock, the loading screen's frames included). */
     this.loadStats = {};
     // three's fog chunks read the fog start from a uniform (set per level by _applyLevel)
@@ -466,6 +596,23 @@ export class Game {
     // light count — and with it every lit program — stays the same from level to level
     /** @type {LightPool|null} */
     this.lightPool = this.campaign ? new LightPool(this.lighting, [], { size: MAX_POINT_LIGHTS, fixed: true }) : null;
+    // the combat VFX lights (VfxLights.js — a small chunk of its own, out of the game chunk's
+    // budget), on every page and every level: before the first level is built, never added or
+    // removed later — the point lights are the lamps + VFX_LIGHT_COUNT from the first frame on (they
+    // take no creation index: the lamps' flicker seeds stay)
+    const { VfxLights } = await import('../engine/lighting/VfxLights.js');
+    this.vfxLights = new VfxLights(this.lighting);
+    // the level's climate (Climate.js: the arid sky, fog and dust, or the game's own): the lighting, particles and
+    // post exist, the world is not built yet — again on every travel (`swapLevel`)
+    applyClimate(this, this.env);
+    // the level's own lens streaks on the cinematic look (`environment.cinematic`): before the world
+    // is built — a combat level's CombatLook takes them as its baseline —, again on every travel
+    if (this.look === 'cinematic') {
+      applyLevelLook(this.postfx.settings, this.env);
+      // and a level state's (`environment.states[].streaks`, EVERMERE_CAMPAIGN.md §7.4): the
+      // effective environment's whenever it changes — on a level with states only
+      this.on('env', (env) => applyStateLook(this.postfx.settings, env, this.combat?.look));
+    }
     const tw = performance.now();
     this.loadStats.engine = Math.round(tw - t0);
 
@@ -482,7 +629,9 @@ export class Game {
 
     // ---- UI ----
     const ui = this.ui;
-    ui.hud.showHelp(false);
+    // (folded without its tab until enterGameplay opens the legend — or, on a campaign that opens
+    // with a cutscene, the tab: no tab flashing up for the moment before the legend comes)
+    ui.hud.showHelp(false, { tab: false });
     ui.prompt.keyHint = 'Space';
     ui.dialog.speed = 55;
     ui.dialog.onSound = (name) => this.audio.playSfx(name, { volume: 0.7 });
@@ -500,8 +649,13 @@ export class Game {
     engine.addSystem(this.audio, 20);
     engine.events.on('lateUpdate', (dt) => this.ui.update(dt, { camera, input: engine.input }));
     engine.setRenderFn((dt) => {
-      // DOF follows the player (not the bounds-clamped camera focus point) while playing
-      this.postfx.setFocus(this.mode === 'play' && !this.story?.ownsCamera ? this._playerFocusDistance() : this.rig.focusDistance);
+      // DOF follows the player (not the bounds-clamped camera focus point) while playing; a
+      // story's cut (`focusCut`, StoryRunner `shot`) is in focus at once — the frame after a cut
+      // never eases in from the shot before
+      const story = this.story;
+      const cut = !!story?.focusCut;
+      if (cut) story.focusCut = false;
+      this.postfx.setFocus(this.mode === 'play' && !story?.ownsCamera ? this._playerFocusDistance() : this.rig.focusDistance, cut);
       this.postfx.render(dt);
     });
     engine.events.on('afterRender', (dt) => this.ui.debug.stats.update(renderer, dt));
@@ -543,6 +697,8 @@ export class Game {
     if (this.env.weather && this.env.weather !== 'clear' && !isInterior(this.env)) this.weather.setWeather(this.env.weather, { instant: true });
     // a continued campaign: its saved time, weather, inventory, visits and combat progress
     this.campaign?.onStart();
+    // the level's frost and states as the story stands (src/game/thaw/LevelStates.js)
+    this.applyLevelStates();
     // the party a save holds (docs/specs/PARTY.md §2)
     await this.syncParty();
     this._exposeGlobal();
@@ -570,6 +726,14 @@ export class Game {
     const { scene } = engine;
     // (the story reads `level` and `done:` for this level already while its world is built)
     this.story?.setLevelId(this.campaign?.levelId ?? this._storyLevelId());
+    // the frozen year's runtime for a level with a frost or states (EVERMERE_CAMPAIGN.md §7.3)
+    const env = this.level.environment;
+    if (!this.thaw && (env?.frost || env?.states)) this.thaw = await import('./thaw/LevelStates.js');
+    // the season's look (its keyframes, the aurora's light: Climate.js, a chunk of its own), still
+    // loading for a level with a season or an aurora: there before the level's first frame
+    await seasonReady();
+    // the level's music renders while it builds (Vanquish's score tracks; nothing anywhere else)
+    this.primeLevelMusic(this.level, 'level');
     // (Japanese and Chinese: the glyphs of the level's names and the game's lines load while the
     // world builds; awaited before the HUD below)
     const glyphs = this._glyphsFor();
@@ -596,6 +760,8 @@ export class Game {
       });
       await this.world.build((f, label) => onProgress(f * 0.9, label));
     }
+    // (the running world hands out the game's combat VFX lights: World.acquireSpellLight)
+    this.world.vfxLights = this.vfxLights;
     this.tileMap = this.world.tileMap;
     // big level: the shadow pass only draws casters that can shade what the camera sees
     const B = this.world.batching;
@@ -608,6 +774,10 @@ export class Game {
 
     // ---- characters ----
     if (kept) {
+      // (who this level's story poses: the members' festival sheets read it — `posed` below)
+      this.posed = posedNames(this.level, this.campaign?.story);
+      // (the festival kit — loaded when this level was built — for the party's festival sheets)
+      if (needsFestival(this.level, this.posed)) await loadFestival();
       // the level's own traveler, villagers and critters, as they were left (the villagers and
       // the animals go on from where they were): back into the scene
       this.player = kept.player;
@@ -624,7 +794,21 @@ export class Game {
     } else {
       onProgress(0.92, t('game.load.villagers'));
       await wait(0);
-      this.player = new Player({ tileMap: this.tileMap, rig: this.rig, particles: this.particles, audio: this.audio, spawn, combat: this.combatEnabled });
+      // (who the story poses gets the festival sheet: villagers, and the player on a peaceful level)
+      const posed = posedNames(this.level, this.campaign?.story);
+      /**
+       * Who this level's story poses (`pose <who>`, lower-cased as written: ids, actors, names,
+       * `player`): made with the festival sheet on a peaceful level (villagers, the player, party
+       * members — PartyMember reads it).
+       * @type {Set<string>}
+       */
+      this.posed = posed;
+      // the festival sheets and the barks (src/game/siege/FestivalKit.js, a chunk of its own): only
+      // for a level with set-piece villagers or a story that poses someone
+      if (needsFestival(this.level, posed)) await loadFestival();
+      // The Bells of Evermere's sprite parts (a chunk of their own) where a character here uses them
+      await characterKitFor({ level: this.level, look: this.playerLook, combat: this.combatEnabled, kit: this.playerKit, records: this.party?.records });
+      this.player = new Player({ tileMap: this.tileMap, rig: this.rig, particles: this.particles, audio: this.audio, spawn, combat: this.combatEnabled, look: this.playerLook, kit: this.playerKit, festival: !this.combatEnabled && posed.has('player') });
       scene.add(this.player.sprite);
       this.spriteManager.add(this.player.sprite);
       this.lighting.followTarget(this.player.sprite);
@@ -638,7 +822,7 @@ export class Game {
       for (const obj of this.level.objects) {
         if (obj.type !== 'npc') continue;
         try {
-          const npc = new Npc({ def: npcDef(obj), tileMap: this.tileMap, sheetCache });
+          const npc = new Npc({ def: npcDef(obj, posed), tileMap: this.tileMap, sheetCache });
           npc.storyObj = obj;
           npc.talk = conversationFor(obj);
           // campaigns: the story flag this villager sets after a conversation
@@ -658,7 +842,7 @@ export class Game {
     this.npcById = new Map(this.npcs.map((n) => /** @type {[string, Npc]} */ ([n.id, n])));
     // chickens scatter from the player and from villagers who chase them
     this._threats = [this.player.position, ...this.npcs.filter((n) => n.behaviour === 'chase').map((n) => n.position)];
-    this._npcCtx = { player: this.player.position, chickens: this.critters.chickens };
+    this._npcCtx = { player: this.player.position, chickens: this.critters.chickens, game: this };
     this._critterCtx = { player: this.player.position, threats: this._threats };
     // far actors are throttled on big levels only (a small level keeps its exact behaviour)
     this._throttle = this.world.batching ? { far2: FAR_ACTOR_DISTANCE ** 2, every: FAR_EVERY, frame: 0, npcDt: new Float32Array(this.npcs.length) } : null;
@@ -702,16 +886,25 @@ export class Game {
       audio: this.audio, lighting: this.lighting, weather: this.weather, tileMap: this.tileMap,
       // (both live arrays: a story's campfires and waterfalls come and go in them)
       fires: this.world.fires, falls: this.world.fallAnchors,
+      // (the `blaze` and `crowd` ambience: the big fires and burning houses, the panicking villagers,
+      // heard from the camera's focus — DRAGON_CAMPAIGN.md §6.9)
+      blazes: this.world.blazes, npcs: this.npcs, focus: this.rig.focusPoint,
+      // (The Bells of Evermere: the frozen year's ambience and music read the environment as it
+      // stands — EvermereAudio.js `direct`)
+      env: () => this.envNow,
     });
 
     // ---- HUD ----
     const ui = this.ui;
     ui.hud.setControls(this._controls());
-    // combat: the combat legend (keyboard or pad; with the journal line when there is a story, the
-    // party's once someone joined), vitals and skill slots
+    // combat: the combat legend (with the journal line when there is a story, the party's once
+    // someone joined), vitals and skill slots
     if (this.combat) {
       const extra = this._legendExtra();
       if (extra.length) this.combat.legendExtra = extra;
+      // (a campaign without T or R: the combat legend's *T/R/P/M* row goes; `_legendExtra` lists
+      // the keys still on)
+      if (this._togglesSplit()) this.combat.legendSkip = ['toggles'];
     }
     this.combat?.setupUI();
     // (names translated at display: the level keeps its English — I18N.md §4.5)
@@ -721,6 +914,9 @@ export class Game {
     this._setupMaps(kept);
     // the story: the level's events, talk scripts, who is there as the story stands
     this.story?.attachLevel(this.campaign?.levelId ?? this._storyLevelId());
+    // the music an opening starts on black renders now (its lead: the rest of the build and the
+    // title) and is kept for the story until a run with music lines starts (StoryRunner `_exec`)
+    this.story?.primeMusicAhead();
     // the party's members arrive with the player (docs/specs/PARTY.md §4) — and its G key: a combat
     // level left put back the bindings it saved at its load, from before the party was made
     if (this.party) this._bindParty();
@@ -876,6 +1072,10 @@ export class Game {
     this.mode = 'travel';
     this.toggleMap(false);
     this.ui.prompt.hide();
+    // (the level left's area banner — a region's, its own arrival's — ends with it, under the
+    // covered screen: a quick travel showed it over the next level's fade in; that level brings
+    // its own)
+    this.ui.banner.hide(true);
     if (this.photoMode) this.togglePhotoMode({ instant: true });
     const t0 = performance.now();
     // (never a combat level: its CombatSystem goes with the detach; a campaign only — a world
@@ -894,6 +1094,10 @@ export class Game {
     this.source = source;
     this._applyLevel(level);
     this._applyBackdrop();
+    applyClimate(this, this.env);
+    // (the level left's CombatLook put its baseline back in `_detachLevel`; the new level's streaks
+    // go in before its CombatLook takes them as its baseline)
+    if (this.look === 'cinematic') applyLevelLook(this.postfx.settings, this.env);
     const rig = this.rig;
     rig.minDistance = this.camera.minDistance;
     rig.maxDistance = this.camera.maxDistance;
@@ -1065,6 +1269,9 @@ export class Game {
       this.combat = null;
       delete window.__game?.combat;
     }
+    // (the combat VFX lights stay — the count never changes —, parked and free for the next level)
+    this.vfxLights?.releaseAll();
+    if (old.world) old.world.vfxLights = null;
     return old;
   }
 
@@ -1255,13 +1462,19 @@ export class Game {
     if (this.mapOpen) this.ui.worldMap.update(dt, m);
   }
 
-  /** Diorama post look tuned for this scene (DOF band around the player, warm grade, teal shadows). */
+  /**
+   * The post look: the diorama look tuned for these scenes (DOF band around the player, warm grade,
+   * teal shadows), and with `?look=cinematic` the film look on top of it (CinematicLook.js). Once, at
+   * init: the warm-up then compiles the look's programs. (A level's own lens streaks on the
+   * cinematic look go on per level: `applyLevelLook`, in `init` and `swapLevel`.)
+   */
   _tunePost(S) {
     Object.assign(S.dof, { focusRange: 6, maxBlur: 13, nearScale: 1.5, farScale: 1.15, tiltShift: 0.42, tiltCenter: 0.5, tiltWidth: 0.3, bokehBoost: 1.6 });
     // threshold above 1: sunlit sprites / white hair / spray stop blooming; lantern glass still does
     Object.assign(S.bloom, { strength: 0.5, radius: 0.58, threshold: 1.05 });
     // lifted, slightly teal shadows (ARCHITECTURE §1.5), saturation compensating the lower contrast
     Object.assign(S.grade, { exposure: 1.03, contrast: 1.04, saturation: 1.3, temperature: 0.04, vignette: 0.55, grain: 0.03, shadowsTint: [-0.04, 0.05, 0.15] });
+    if (this.look === 'cinematic') applyCinematicLook(S);
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -1367,29 +1580,37 @@ export class Game {
     this.mode = 'play';
     this.player.setSilhouetteEnabled(true);
     this.lighting.paused = false;
-    const rig = this.rig;
-    rig.setTarget(this.player.sprite);
-    rig.setAngles(0, this.camera.pitch);
-    rig.distanceTarget = this.camera.distance;
-    if (instant) {
-      this._updateCameraBounds();
-      rig.snap();
-      this.postfx.setFocus(this._playerFocusDistance(), true);
-      // ?autostart skips the title (whose key press unlocks WebAudio): unlock on the first gesture
-      this._armAudioUnlock();
-    }
-    this.audioDirector.enabled = true;
-    this.audioDirector.update(1, this.player.position);
-    if (!instant && this.env.music !== false) this.audio.startMusic();
-    this._later(instant ? 0.2 : 0.9, () => {
-      this.ui.banner.show(...this._levelPlate(), { duration: 3.2 });
-      this.ui.hud.showHelp(true);
-    });
-    this._bannersShown.clear();
     // the story: the level's `arrive` events (they run once the player is free) — a continued
     // game arrived before it was saved: the event runs it was in the middle of run again instead
     if (this.campaign?.hasSave) this.story?.resumePending();
     else this.story?.onArrive();
+    // an opening cutscene (its script fades in before anything else: StoryRunner.openingRun)
+    // starts on black — no frame of play, no level banner; its own music when it starts some
+    // (docs/specs/STORY_SCRIPT.md, DRAGON_CAMPAIGN.md §6.10)
+    const opening = this.story?.openingRun() ?? null;
+    const rig = this.rig;
+    rig.setTarget(this.player.sprite);
+    rig.setAngles(0, this.camera.pitch);
+    rig.distanceTarget = this.camera.distance;
+    if (instant || opening) {
+      this._updateCameraBounds();
+      rig.snap();
+      this.postfx.setFocus(this._playerFocusDistance(), true);
+    }
+    // ?autostart skips the title (whose key press unlocks WebAudio): unlock on the first gesture
+    if (instant) this._armAudioUnlock();
+    if (opening) this.ui.fader.set(1, '#000');
+    this.audioDirector.enabled = true;
+    this.audioDirector.update(1, this.player.position);
+    if (!instant && this.env.music !== false && !opening?.music) this.audio.startMusic(this._levelMusic());
+    // (the controls legend opens, except on a campaign that opens with a cutscene: there it stays
+    // folded — H opens it —, or it would come up over the first fight the opening leads into)
+    const legend = !(opening && this.campaign);
+    this._later(instant ? 0.2 : 0.9, () => {
+      if (!opening) this.ui.banner.show(...this._levelPlate(), { duration: 3.2 });
+      this.ui.hud.showHelp(legend);
+    });
+    this._bannersShown.clear();
   }
 
   /**
@@ -1405,7 +1626,7 @@ export class Game {
     if (!c) state.seed = journeySeed();
     this.story = new StoryRunner({ game: this, story: c?.story ?? null, state, levelId: c?.levelId ?? this._storyLevelId() });
     c?.attachStory(this.story);
-    this.engine.input.addBindings({ journal: ['KeyB'] }, {});
+    this.engine.input.addBindings({ journal: ['KeyB'] });
     const { storyUIClasses } = await import('./story/storyUI.js');
     this.ui.useStoryUI(storyUIClasses());
     if (this.ui.journal) this.ui.journal.onSound = (name) => this.audio.playSfx(name, { volume: 0.5 });
@@ -1433,14 +1654,13 @@ export class Game {
   }
 
   /**
-   * The party's key: G (`party`) — keyboard only: every pad button is taken on a combat level (and
-   * the pad opens the panel through a member's talk, *Tactics…*; PARTY.md §4.4). Bound by
+   * The party's key: G (`party`; also a member's talk, *Tactics…*: PARTY.md §4.4). Bound by
    * `ensureParty` and again by every level built while a party exists (a combat level's
    * CombatSystem puts back, when it goes, the bindings it saved at its load — from before the
    * party was made, maybe).
    */
   _bindParty() {
-    this.engine.input.addBindings({ party: ['KeyG'] }, {});
+    this.engine.input.addBindings({ party: ['KeyG'] });
   }
 
   /**
@@ -1486,17 +1706,88 @@ export class Game {
 
   /**
    * The controls legend of a level without combat: the journal's line with a story, the party's
-   * once someone joined. Rows `{ keys, label, id, pad? }`, the labels in the page's language.
+   * once someone joined. Rows `{ keys, label, id }`, the labels in the page's language.
    */
   _controls() {
     const party = this.party?.count ? [PARTY_CONTROL] : [];
-    if (this.story) return controlRows([...CONTROLS.slice(0, 6), JOURNAL_CONTROL, ...party, ...CONTROLS.slice(6)]);
-    return controlRows(party.length ? [...CONTROLS.slice(0, 6), ...party, ...CONTROLS.slice(6)] : CONTROLS);
+    // (the keys a campaign turned off are left out: `controls`)
+    const rows = this._keysOn(CONTROLS);
+    // (the journal's and the party's lines come after the world map's)
+    const at = rows.findIndex((r) => r.id === 'map') + 1;
+    if (this.story) return controlRows([...rows.slice(0, at), JOURNAL_CONTROL, ...party, ...rows.slice(at)]);
+    return controlRows(party.length ? [...rows.slice(0, at), ...party, ...rows.slice(at)] : rows);
   }
 
-  /** The lines the game adds to the combat legend (`combat.legendExtra`), the labels translated. */
+  /**
+   * The lines the game adds to the combat legend (`combat.legendExtra`), the labels translated: a
+   * campaign that turned T or R off (`controls`) has the combat legend's *T/R/P/M* row left out
+   * (`combat.legendSkip`) and the keys still on listed here one by one; then the journal's line
+   * with a story, the party's once someone joined.
+   */
   _legendExtra() {
-    return controlRows([...(this.story ? [JOURNAL_CONTROL] : []), ...(this.party?.count ? [PARTY_CONTROL] : [])]);
+    const toggles = this._togglesSplit() ? this._keysOn(CONTROLS.filter((r) => ['time', 'weather', 'photo', 'music'].includes(r.id))) : [];
+    return controlRows([...toggles, ...(this.story ? [JOURNAL_CONTROL] : []), ...(this.party?.count ? [PARTY_CONTROL] : [])]);
+  }
+
+  /** Has a campaign turned T or R off (`controls`): the combat legend's toggles row is split? */
+  _togglesSplit() {
+    return !this.controls.time || !this.controls.weather;
+  }
+
+  /**
+   * Legend rows without the keys a campaign turned off (`controls`: T `time`, R `weather`).
+   * @template {{ id: string }} R
+   * @param {readonly R[]} rows
+   * @returns {R[]}
+   */
+  _keysOn(rows) {
+    return rows.filter((r) => (r.id !== 'time' || this.controls.time) && (r.id !== 'weather' || this.controls.weather));
+  }
+
+  /**
+   * The level's own track for exploring (`environment.soundtrack.explore`, LevelLook.js
+   * `soundtrackOf`) as `startMusic`'s options — undefined without one: the AudioSystem's track, as
+   * before.
+   * @returns {{ track: string }|undefined}
+   */
+  _levelMusic() {
+    // (the environment as it stands: a level's states may change its soundtrack — EVERMERE_CAMPAIGN.md §7.4)
+    return this.envNow.soundtrack ? { track: soundtrackOf(this.envNow, 'explore') } : undefined;
+  }
+
+  /**
+   * Render a level's music ahead (AudioSystem `primeMusic`, kept for `owner`: `retainMusic`) — the
+   * tracks it plays (`environment.soundtrack`, LevelLook.js `soundtrackOf`): exploring, and on a
+   * combat level the fight's, and the boss's only when an enemy group of the level is a boss
+   * (Sunhallow names `dragon` but has none). Only Vanquish's score tracks render anything: on any
+   * other level this keeps nothing, fetches nothing and returns at once. The level being built
+   * (`_buildLevel`: 'level') and the one a campaign builds ahead (CampaignRuntime: 'next'). Its
+   * first track renders at once, the others once the game's load is over (`warmedUp`: at the
+   * game's first load their renders do not run inside its long tasks).
+   * @param {Level} level
+   * @param {'level'|'next'} owner
+   * @returns {string[]} the tracks
+   */
+  primeLevelMusic(level, owner) {
+    const env = /** @type {Partial<LevelEnvironment>} */ (level?.environment ?? {});
+    /** @type {string[]} */
+    const tracks = [];
+    if (env.music !== false) {
+      // (and the tracks a level's states name — EVERMERE_CAMPAIGN.md §5.2: the story may switch to them)
+      const states = Array.isArray(env.states) ? env.states.filter((s) => s?.soundtrack && typeof s.soundtrack === 'object') : [];
+      for (const e of [env, ...states.map((s) => ({ soundtrack: s.soundtrack }))]) {
+        tracks.push(soundtrackOf(e, 'explore'));
+        if (levelHasCombat(level)) {
+          tracks.push(soundtrackOf(e, 'battle'));
+          const boss = level.objects.some((o) => o.type === 'enemy' && !!ownValue(ENEMY_INFO, o.kind)?.boss);
+          if (boss) tracks.push(soundtrackOf(e, 'boss'));
+        }
+      }
+    }
+    const unique = [...new Set(tracks)];
+    this.audio.retainMusic(owner, unique);
+    unique.forEach((track, i) => (i ? this.warmedUp.then(() => this.audio.primeMusic(track)) : this.audio.primeMusic(track)));
+    return unique;
   }
 
   /** The party changed (a join, a leave): the controls legend gains / loses *G — Party*. */
@@ -1692,9 +1983,10 @@ export class Game {
       this._removeAudioUnlock?.();
       this.audio.unlock();
       // the level's music starts like after the title screen (?autostart: editor play-tests) —
-      // unless that first key is the music key itself, which toggles it on in the same frame
+      // unless that first key is the music key itself, which toggles it on in the same frame, or a
+      // story stopped the music before it (a cold open's `music off`: a written silence)
       const musicKey = e?.type === 'keydown' && (this.engine?.input?.bindings?.music ?? ['KeyM']).includes(e.code);
-      if (this.mode === 'play' && this.env.music !== false && !this.audio.musicPlaying && !musicKey) this.audio.startMusic();
+      if (this.mode === 'play' && this.env.music !== false && !this.audio.musicPlaying && !this.audio.musicStopped && !musicKey) this.audio.startMusic(this._levelMusic());
     };
     window.addEventListener('keydown', unlock, true);
     window.addEventListener('pointerdown', unlock, true);
@@ -1714,6 +2006,36 @@ export class Game {
     // (the preset's phase name as the clock writes it: Weather.js TIME_PRESETS `id`, HUD.js `phaseName`)
     this.ui.hud.toast(phaseName(p.id), 1.6);
     return p.h;
+  }
+
+  /**
+   * The running level's frost and states, as the story stands, at once (an arrival: init, a
+   * campaign's `_enterLevel`; src/game/thaw/LevelStates.js).
+   * @param {Level} [level]
+   */
+  applyLevelStates(level = this.level) {
+    if (this.thaw) this.thaw.applyLevelStates(this, level);
+    else this.emit('env', (this.envNow = level.environment ?? {}));
+  }
+
+  /** The story changed (StoryRunner, before World.applyStory) or a thaw ended: the frost and states follow. */
+  levelStatesChanged() {
+    this.thaw?.levelStatesChanged(this);
+  }
+
+  /**
+   * Listen to the game's events ('env': `envNow` changed, with it as the argument).
+   * @param {string} event
+   * @param {Function} fn
+   * @returns {() => void} unsubscribe
+   */
+  on(event, fn) {
+    return this._events.on(event, fn);
+  }
+
+  /** @param {string} event @param {any} [a] */
+  emit(event, a) {
+    this._events.emit(event, a);
   }
 
   /** Set the hour (non-numbers are ignored). Returns the current time of day. */
@@ -1738,7 +2060,7 @@ export class Game {
     // (a campaign's next level starts the music again unless the player turned it off)
     this.musicWanted = !!on;
     // combat levels restart the track combat wants (battle / boss while fighting)
-    if (on) this.audio.startMusic(this.combat ? { track: this.combat.musicTrack } : undefined);
+    if (on) this.audio.startMusic(this.combat ? { track: this.combat.musicTrack } : this._levelMusic());
     else this.audio.stopMusic();
     return this.audio.musicPlaying;
   }
@@ -1931,8 +2253,11 @@ export class Game {
       const d = Math.hypot(dx, dz);
       if (d > radius || Math.abs(pos.y - p.y) > 1.3) continue;
       const dot = d > 1e-3 ? (dx * f.x + dz * f.z) / d : 1;
-      // must be (roughly) in front, unless the player stands on it
-      let score = d <= 0.55 || dot >= 0.25 ? d - dot * 0.7 : Infinity;
+      // must be (roughly) in front, unless the player stands on it — or in its rectangle (an exit,
+      // a Space event: the player may have walked past its centre to its far end)
+      const area = isNpc ? null : ref.area;
+      const inArea = !!area && p.x >= area.minX && p.x <= area.maxX && p.z >= area.minZ && p.z <= area.maxZ;
+      let score = d <= 0.55 || dot >= 0.25 ? d - dot * 0.7 : inArea ? d + 0.7 : Infinity;
       // a story event over a door or a sign wins at the same spot (it is what the story wants now)
       if (!isNpc && ref.storyEvent) score -= 0.3;
       // an object's `lookSpan` (a door's leaf) is a second target within the same reach: its
@@ -1955,8 +2280,10 @@ export class Game {
     }
     // the party's members offer Talk like villagers (not while a fight, a script or a talk holds
     // one, nor while it is down — nor on the move: a party walking behind the player flashes no
-    // prompts; docs/specs/PARTY.md §4.3)
-    const members = this.party?.members;
+    // prompts; docs/specs/PARTY.md §4.3) — but an object in reach wins over them: the members follow
+    // the player everywhere, so a waystone, a chest or a door the player walked up to would lose its
+    // prompt to the companions standing round it (rv-play #11)
+    const members = bestIt ? null : this.party?.members;
     if (members) {
       for (const m of members) {
         if (!m.sprite || m.talking || m.directed || m.combat?.active || m.combat?.down || m.follow.speed > 0.5) continue;
@@ -2067,12 +2394,15 @@ export class Game {
     const input = engine.input;
     const playing = this.mode === 'play';
     const talking = this.busy || ui.dialog.isOpen;
-    if (this._talkCooldown > 0) this._talkCooldown -= dt;
+    if (this._talkCooldown > 0) {
+      this._talkCooldown -= dt;
+      if (!talking && input.actionPressed('confirm')) this._talkCooldown = Math.max(this._talkCooldown, TALK_QUIET);
+    }
 
     // ---- shortcuts (the game, not the UI, owns these) ----
     if (playing) {
       if (input.actionPressed('debug')) ui.debug.toggle();
-      // world map: N / Tab (gamepad Back) opens it; the map key or Esc closes it
+      // world map: N / Tab opens it; the map key or Esc closes it
       if (this.mapOpen) {
         if (input.actionPressed('map') || input.actionPressed('cancel')) this.toggleMap(false);
       } else if (this.journalOpen) {
@@ -2093,20 +2423,13 @@ export class Game {
     }
     // (the journal and the party's tactics panel pause play like the map)
     const mapOpen = this.mapOpen || this.journalOpen || this.partyMenuOpen;
-    // combat levels: photo mode is on an LS click, ignored while (and 0.3 s after) the move
-    // vector is deflected (COMBAT.md §5.2)
-    let photoPad = false;
-    if (this.combat) {
-      const mv = input.getMoveVector();
-      this._padQuiet = Math.hypot(mv.x, mv.y) > PHOTO_PAD_DEFLECT ? 0 : this._padQuiet + dt;
-      photoPad = input.actionPressed('photoPad') && this._padQuiet >= PHOTO_PAD_QUIET - 1e-6;
-    }
     if (playing && !mapOpen) {
       if (input.actionPressed('help')) ui.hud.toggleHelp();
       if (!talking) {
-        if (input.actionPressed('photo') || photoPad || (this.photoMode && input.actionPressed('cancel'))) this.togglePhotoMode();
-        if (input.actionPressed('time')) this.cycleTime();
-        if (input.actionPressed('weather')) this.cycleWeather();
+        if (input.actionPressed('photo') || (this.photoMode && input.actionPressed('cancel'))) this.togglePhotoMode();
+        // (a campaign may turn T / R off: `controls`)
+        if (this.controls.time && input.actionPressed('time')) this.cycleTime();
+        if (this.controls.weather && input.actionPressed('weather')) this.cycleWeather();
         if (input.actionPressed('music')) {
           const on = this.setMusic(!this.audio.musicPlaying);
           ui.hud.toast(t(on ? 'game.toast.musicOn' : 'game.toast.musicOff'), 1.4);
@@ -2119,18 +2442,24 @@ export class Game {
     // mode and the combat locks (death, boss intro) also freeze the player
     const combat = this.combat;
     const active = playing && !talking && !mapOpen && !this.photoMode;
+    // combat's *ambient* step (DRAGON_CAMPAIGN.md §6.4): inactive only because a story run holds
+    // the player (a cutscene, a talk script) — the world goes on around the scene
+    const ambient = !active && playing && !mapOpen && !this.photoMode && !!this.story?.run;
     player.frozen = !playing || talking || mapOpen || (!!combat && (this.photoMode || combat.locksPlayer));
-    combat?.update(dt, active);
+    combat?.update(dt, active, ambient);
     player.update(dt, input);
-    combat?.afterPlayer(dt, active);
+    combat?.afterPlayer(dt, active, ambient);
     // the story: triggers, the run going on (its walks, waits, camera)
     this.story?.update(dt);
     // the party's members: the follow (the combat drives a member in a fight)
     if (playing && !mapOpen) this.party?.update(dt);
     player.setSilhouetteLevel(lerp(1, 0.5, this.lighting.nightFactor));
     // (a member in front of the player on the screen: the player's x-ray silhouette fades out — it
-    // painted a pale ghost of the player over that member; docs/specs/PARTY.md §4.2)
-    if (this.party) player.fadeSilhouette(this.party.coversPlayer, dt);
+    // painted a pale ghost of the player over that member; docs/specs/PARTY.md §4.2. A story's
+    // camera — `camera`, a `shot`'s framing and its ease back — has none at all, at once: it
+    // painted the player hidden in the scene over the subject of a close-up)
+    const storyShot = !!this.story && (this.story.ownsCamera || this.rig.framed);
+    if (this.party || this.story) player.fadeSilhouette(storyShot || !!this.party?.coversPlayer, storyShot ? 1 : dt);
 
     // ---- interaction prompt / confirm ----
     // the villager the player can talk to (kept while talking): its x-ray silhouette where hidden
@@ -2150,7 +2479,7 @@ export class Game {
         }
       } else ui.prompt.hide();
     } else if (!talking) ui.prompt.hide();
-    player.setTalkSilhouette(talkSprite);
+    player.setTalkSilhouette(storyShot ? null : talkSprite);
     // campaigns: walk exits, levels fetched ahead
     if (this.campaign && playing) this.campaign.update(dt, { blocked: talking || this.photoMode || mapOpen || !!combat?.locksPlayer });
 
@@ -2191,6 +2520,8 @@ export class Game {
     // fog scales with zoom: the fog start is fixed, so far zoom would bury the focus band in haze
     this.weather.zoomFog = clamp(((this.camera.distance - 7) / Math.max(1, rig.distance - 7)) ** 2, 0.4, 1);
     this.weather.update(dt);
+    // the season's light on top (the aurora: the seasons package; null on every other level)
+    this.season?.update(dt);
     // combat look: grade / DOF offsets on top of what Weather wrote this frame
     combat?.applyLook(dt);
     if (this._warmFrames > 0) {
@@ -2218,11 +2549,14 @@ export class Game {
     this.audioDirector.update(dt, pp);
   }
 
-  /** Gameplay camera extras: zoom-dependent bounds, the hill tilt, edge-aware yaw. */
+  /**
+   * Gameplay camera extras: zoom-dependent bounds, the hill tilt, edge-aware yaw — not the tilt and
+   * the yaw while a story's framing eases back after its run (CameraRig `framed`: it owns them).
+   */
   _updatePlayCamera() {
     const rig = this.rig;
     const p = this.player.position;
-    if (!this.photoMode) {
+    if (!this.photoMode && !rig.framed) {
       // high ground (Windmill Hill): tilt down a little so the blurred roofs below don't fill the frame
       const hg = this.highGround;
       rig.pitchTarget = (hg && p.y > hg.minY ? hg.pitch : this.camera.pitch) * DEG2RAD;
@@ -2336,9 +2670,14 @@ export class Game {
     // enterGameplay (after the title) and made anew by _applyLevel (a campaign's travel), so
     // walking back into a region shows none (Windmill Hill's waits for the plateau itself: its
     // region has minY, the stair below it is a separate region without a banner)
-    if (r.banner && !this._bannersShown.has(r.name)) {
+    // A story run going on (a cutscene, a talk script) holds it until it ends: shown then if the
+    // player is still in the region (else the region they are in decides) — and one raised just
+    // before a cutscene starts is taken down for it (`_regionBanner`, StoryRunner `cutscene`)
+    if (r.banner && !this._bannersShown.has(r.name) && !this.story?.run) {
       this._bannersShown.add(r.name);
-      this.ui.banner.show(term(r.name), loc(textKeyOf(r, 'banner'), r.banner, 'title'), { duration: 2.6 });
+      const title = term(r.name);
+      this.ui.banner.show(title, loc(textKeyOf(r, 'banner'), r.banner, 'title'), { duration: 2.6 });
+      this._regionBanner = { name: r.name, title, at: this.engine.time.elapsed };
     }
   }
 
@@ -2367,6 +2706,8 @@ export class Game {
       weather: this.weather.weather,
       // (what the level shows of it: 'clear' in a room)
       weatherShown: this.weather.shown,
+      // the page's post look (`?look=`, else the campaign's)
+      look: this.look,
       dialogOpen: this.ui.dialog.isOpen,
       busy: this.busy,
       photoMode: this.photoMode,
@@ -2388,8 +2729,11 @@ export class Game {
       lang: getLang(),
       fonts: this._fontsState(),
     };
-    // combat levels only (COMBAT.md §20.2)
-    if (this.combat) s.combat = this.combat.state();
+    // combat levels only (COMBAT.md §20.2), once their combat has loaded (a travel builds it)
+    if (this.combat?.loaded) s.combat = this.combat.state();
+    // the combat VFX lights (beside the lamps of `pointLights`; every level)
+    const vfx = this.vfxLights;
+    s.vfxLights = { count: vfx?.count ?? 0, held: vfx?.held ?? 0, lit: vfx?.lit ?? 0 };
     // campaigns only (docs/specs/CAMPAIGN_FORMAT.md)
     if (this.campaign) s.campaign = this.campaign.info();
     // a story only (docs/specs/STORY_SCRIPT.md)
@@ -2520,6 +2864,7 @@ export class Game {
     for (const id of this._timeouts) clearTimeout(id);
     this._timeouts.clear();
     this._removeAudioUnlock?.();
+    if (this._onContextMenu) window.removeEventListener('contextmenu', this._onContextMenu, true);
     this._resolveWarm?.();
     this.engine?.stop();
     // game objects first (the renderer is still alive), then the engine (systems: lighting, audio;
@@ -2538,6 +2883,7 @@ export class Game {
       () => this.player?.dispose(),
       () => this.world?.dispose(),
       () => this.lightPool?.dispose(),
+      () => this.vfxLights?.dispose(),
       () => this.campaign?.dispose(),
       () => this.spriteManager?.dispose(),
       () => this.godRays?.dispose(),

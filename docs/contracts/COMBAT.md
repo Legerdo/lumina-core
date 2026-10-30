@@ -2,10 +2,12 @@
 
 > **Status.** **Binding contract** for the ARPG combat system, its engine additions, the combat
 > catalog types and the demo level *Cinderwatch Pass*. Like the other contracts it may only be
-> changed additively ([contracts/README.md](README.md)). Document any necessary deviation
-> alongside the code change and record its reason in §27.
+> changed additively ([contracts/README.md](README.md)); where an implementation finds this text
+> impossible to follow as written, the deviation is recorded (§27) and this file amended — nobody
+> silently diverges.
 >
-> **Audience.** Contributors changing combat, its engine dependencies, level data or tests.
+> **Audience.** Anyone changing the combat system, its engine additions, its art, audio or UI, or
+> Cinderwatch Pass (the work packages of §22 divide it by file ownership).
 >
 > **Revision 2** (after the design review): the review findings and how each was resolved —
 > including the ones rejected, with the reason — are listed in §26.
@@ -38,8 +40,7 @@
 > hits on them, separation, the boss arena, hooks and state. Recorded in **§28**; with no
 > companion every rule above is unchanged (the fixed-step bot's digest stays `1d81f069`).
 >
-> **Revision 12** (a party of four, 2026-10-11,
-> [Party balance](../specs/PARTY.md#9-the-demo-the-companions-of-cinderwatch-pass)):
+> **Revision 12** (a party of four, 2026-10-11):
 > Cinderwatch Pass gains two companions who join at the Waystone Camp — Sister Ilse (a mystic, the
 > healer) and Rook (a ranger) — beside Sela (a warden) at the Crossroads Waystone, and its enemy
 > groups and Cinderheart's HP are balanced for the player with that full party. Nothing scales
@@ -47,6 +48,60 @@
 > (only the golem's `hp`, data). Recorded in **§27.24** and amended in place in §7.1, §8.3, §9.4,
 > §15, §21, §23 and §28, marked *(rev. 12, …)*. The fixed-step bot now recruits the party: its
 > digest is `cf165213` (`combat.play.human.json`: `8c4ef71b`).
+>
+> **Revision 13** (companions after a fight, 2026-10-14, KNOWN_ISSUES PARTY-17,
+> [PARTY.md §11 PC27](../specs/PARTY.md#11-deviations)): a companion fights while a fight is on —
+> the new `fightOn()` —, not in `engaged`'s 3 s linger after the last foe, so it can be talked to
+> as soon as a fight ends. `engaged` and every rule above are unchanged; recorded in §28 A12. The
+> party bot's digests are now `30e63b5f` (`combat.play.human.json`: `8295fcc7`); alone
+> (`start({ party: false })`) it gives `cc3395ac` before and after.
+>
+> **Revision 14** (keyboard and mouse only; mash-proof answers, 2026-10-14): the game reads no gamepad, so no
+> input change has to be designed and tested for a pad layout as well. The pad
+> bindings and their legend, the skill slots' pad keycaps, the one-time pad hint, the actions
+> `skillMod` and `photoPad`, `Input`'s pad half and `CameraRig.stickZoom` are gone — a removal,
+> like the engine's rename, not an addition. The sections below are amended
+> in place, marked *(rev. 14, §27.25 Rn)*, and describe the keyboard and the mouse only. A
+> dialog's answers (the shop's menu, a companion's offer, every talk with answers) are picked with
+> the new `choose` action (F / Enter) once they are ready (a quiet moment, then 0.2 s of the armed
+> look); Space never answers. Recorded in **§27.25**.
+> The fixed-step bot answers with F once the answers are armed and holds the companions back with
+> *Heal: Never* in its planned fall: `combat.play.json` = `combat.play.fast.json` `978c16d7`,
+> `combat.play.human.json` `fe4f3190`, alone `d8d773df`.
+>
+> **Revision 15** (the cinematic look, 2026-10-15): with
+> `game.html?look=cinematic` the combat look's baseline vignette is 0.85, so the hurt and low-HP
+> pulses now go at least 0.3 / 0.15 above the baseline (§11.4); the diorama's values are unchanged.
+> Recorded in **§27.26**.
+>
+> **Revision 16** (Vanquish the Evil Dragon, 2026-10-15,
+> [DRAGON_CAMPAIGN.md §6.4](DRAGON_CAMPAIGN.md#64-combat-core-core)): the combat core of the set
+> pieces — the **ambient step** while a story scene holds the player on a set-piece level, bosses
+> by their def (several boss groups, an intro on appearing), swarms, `environment.respawn: false`,
+> status effects (chill, freeze, stun), big hits' feel, a companion's taunt, the party's ward, the
+> sky dragons' `strike`, packages' frames as effects and projectile looks. Recorded in **§29**;
+> every level without set-piece content plays as before (the fixed-step bot's digest stays
+> `978c16d7`). The content built on it is recorded there too: Vorthrax, the second boss kind
+> (§29.1), the sky dragon (§29.2), the player's `swordmaster` kit (§29.3), the brutes (§29.4) and
+> the swarm (§29.5) — seven new enemy kinds in all — and the FX atlas grown to 1024 × 1024 (§10.4).
+> The sections above are amended in place, marked *(rev. 16, …)*, where the feature made them
+> stale.
+>
+> **Revision 17** (The Bells of Evermere, 2026-10-22,
+> [EVERMERE_CAMPAIGN.md §6.4, §7.5](EVERMERE_CAMPAIGN.md#64-combat-core)): the combat core of the
+> fourth campaign — a pack's level systems, a boss arena's look by its def, adds as a list,
+> resonance marks, the submerged state, a hazard pulse with safe zones, two marker styles, a
+> boss's victory by its def and **released** bosses. Recorded in **§30**; what only that campaign
+> uses lives in its pack's chunk, and every other level plays as before (the bot `978c16d7`).
+> The integration and the review fix round added E13–E16 (a waiting arena engages only near its
+> boss — on every campaign —, a defeat a cutscene carries on, a player kit's own frames, a pack's
+> own marker style) and the campaign's content: the pack's foes and bosses (§30.17, §30.18), the
+> Hush Bell's toll (§30.19) and the third player kit, the bellwarden (§30.20).
+>
+> **Revision 18** (world labels, 2026-10-28, KNOWN_ISSUES UI-35): the party hitting a guarded boss
+> fused the words Guard / Perfect! with the numbers beside them. `WorldLabels.number` now places a
+> word clear of every live label and merges the same word at one anchor, and each label's motion
+> counts from its spawn. Recorded in **§27.27**; visuals only, no combat rule changes.
 >
 > **Relation to the other contracts.** [`ARCHITECTURE.md`](../../ARCHITECTURE.md) (engine
 > conventions, §4 module contracts) and [`LEVEL_EDITOR.md`](LEVEL_EDITOR.md) (level format,
@@ -79,6 +134,9 @@ drop coins, hearts, mana motes and draughts; the player gains XP and levels; dea
 player to the last attuned Waystone. The new demo level **Cinderwatch Pass** (`cinderwatch-pass`,
 96 × 120) showcases all of it. Every shipped level — Starfall Vale included — stays peaceful and
 byte-identical; Starfall's coverage check skips the combat-only types, which Cinderwatch covers.
+*(rev. 16, §29: the campaign Vanquish the Evil Dragon adds seven hostile kinds — the brutes
+`drakeborn`, `ashhound`, `wyrmcaller` and the swarm `kobold`, `whelp`, `emberimp` — and a second
+three-phase boss, Vorthrax (`dragon`), plus a second player kit, the `swordmaster`.)*
 
 | # | Decision | Chosen | Rejected (why) |
 | --- | --- | --- | --- |
@@ -89,12 +147,12 @@ byte-identical; Starfall's coverage check skips the combat-only types, which Cin
 | D5 | Enemy collision | Enemies have **no TileMap colliders**; they move with `tileMap.move` against the static world and combat separates actors itself. | Dynamic colliders (block the dodge roll, every query tests them, count changes re-sign the water shore). |
 | D6 | Combat poses | Frames driven by the combat state machine with `sprite.setFrame(col, row)` (frame = hitbox frame). Locomotion keeps `play('idle')` / `play('walk')` / `play('run')`. | fps-driven `play()` (hitbox/frame desync, approximate hit-stop). |
 | D7 | Hit flash & selective glow | One opt-in Sprite3D program variant `luminati-sprite3d-lit-fx-v1` with per-sprite `uFlash` and `uGlow` uniforms, used only on combat levels. | Per-enemy materials / emissive writes (rewritten by `LightingSystem` every frame). |
-| D8 | VFX | One instanced atlas-quad batch (`FxQuads`) + one instanced, terrain-draped ground-marker batch (`GroundMarkers`) + 6 new override-free burst presets that add **one** burst pool (§11.3). **No new point lights.** | A Sprite3D per effect (1–4 draws each); runtime lights (count frozen after the first frame); flat markers (float / sink on steps). |
+| D8 | VFX | One instanced atlas-quad batch (`FxQuads`) + one instanced, terrain-draped ground-marker batch (`GroundMarkers`) + 6 new override-free burst presets that add **one** burst pool (§11.3). **No new point lights** (the combat makes none; the game's 4 combat VFX lights, 2026-10-21, exist on every level — §28 A13). | A Sprite3D per effect (1–4 draws each); runtime lights (count frozen after the first frame); flat markers (float / sink on steps). |
 | D9 | World-anchored UI | DOM pools under `#luminati-ui` (0 draw calls, crisp, not DOF-blurred). Not depth-occluded — accepted. | WebGL bars (draw calls, blurred, tone-mapped). |
-| D10 | Space / pad A | Stay **confirm only** (talk / read / rest / open). Dodge has its own keys. | Context-sensitive Space dodge (rolls when trying to talk; fights `DialogBox` over the key). |
+| D10 | Space | Stay **confirm only** (talk / read / rest / open). Dodge has its own keys. *(rev. 14, §27.25 R1: no pad A any more; and Space never picks a dialog's answer — F / Enter do.)* | Context-sensitive Space dodge (rolls when trying to talk; fights `DialogBox` over the key). |
 | D11 | Stamina | Dodge costs 25 SP (needs ≥ 12). Attacks cost a little SP but are never refused: at 0 SP the player is *winded* (slower recovery). Sprinting stays free. | Attacks refused at 0 SP (least fun failure). |
 | D12 | Catalog | Three new types, all flagged `combat: true`, category `Combat`: `enemy` (actor spawn group), `chest` (prop), `waystone` (prop, checkpoint). No gate type — the boss object carries relative `arena` and `gate` fields. | A gate / trigger type (one more type to cover everywhere for one use). |
-| D13 | Starfall coupling | Starfall's `coverage()` line "every OBJECT_TYPES type" checks only the types **without** `combat: true`; `starfall-vale.json` stays **byte-identical** and Starfall stays peaceful. Cinderwatch's `coverage()` requires every `combat: true` type, every `ENEMY_KINDS` kind and every `CHEST_UPGRADES` value (§15.6). | A camp appended to Starfall (revision 1): auto-enable would turn the festival village into a combat level for 5 enemies — sword sheet, combat HUD, pad X/Y no longer zoom, RS no longer photographs — and Bramble Hollow (a stargazing picnic corner ~35–45 u from the spawn) does not fit hostile goblins. A later opt-in is sketched in §16.2. |
+| D13 | Starfall coupling | Starfall's `coverage()` line "every OBJECT_TYPES type" checks only the types **without** `combat: true`; `starfall-vale.json` stays **byte-identical** and Starfall stays peaceful. Cinderwatch's `coverage()` requires every `combat: true` type, every `ENEMY_KINDS` kind and every `CHEST_UPGRADES` value (§15.6). | A camp appended to Starfall (revision 1): auto-enable would turn the festival village into a combat level for 5 enemies — sword sheet, combat HUD, pad X/Y no longer zoom, RS no longer photographs (pad parts moot since rev. 14) — and Bramble Hollow (a stargazing picnic corner ~35–45 u from the spawn) does not fit hostile goblins. A later opt-in is sketched in §16.2. |
 | D14 | Demo level | `cinderwatch-pass`, 96 × 120 (> 64 → big-level batching path), generated by `tools/make-cinderwatch-pass.mjs` with its own `validate()` / `coverage()`, 12 static light descriptors, clock stopped at golden hour, reachable from `?level=` and a new title-screen destination row. | Hand-built level (no validation, no byte-stable reproduction). |
 
 ---
@@ -121,8 +179,9 @@ at integration (§23).
 4. **Existing bindings keep their meaning everywhere**: WASD / arrows move, Shift run,
    Space / Enter / F confirm (talk / knock / read), Esc / Backspace cancel, Q / E camera,
    Z / X / = / − and the wheel zoom, T time, R weather, P photo, H help, M music, N / Tab map,
-   `` ` `` / F1 debug; pad A confirm, B cancel, LB / RB camera, RT run, d-pad move, Start help,
-   Back map. The only binding changes are on **combat levels only** and are listed in §5.2.
+   `` ` `` / F1 debug. *(rev. 14, §27.25 R1: the pad bindings once listed here are gone with the
+   gamepad; F / Enter also `choose` a dialog's answer, which Space never does.)* The only binding
+   changes are on **combat levels only** and are listed in §5.2.
    On peaceful levels J, K, L, U, I, O, C, digits and mouse clicks do nothing and are not
    `preventDefault`ed.
 5. **Engine APIs.** No existing export, option, method, event or program key is renamed or given
@@ -138,8 +197,8 @@ at integration (§23).
    `SFX_NAMES` is unchanged (combat sounds are listed in a separate `COMBAT_SFX_NAMES`, §12.1).
 7. **`window.__game` / `state()`** stay backward compatible: new members only; `state()` gains a
    `combat` key **only on combat levels** (absent otherwise).
-8. **Engine invariants ([ARCHITECTURE.md](../../ARCHITECTURE.md))**: ≤ 12 point lights fixed after the first frame, no runtime
-   lights; shader warm-up against `postfx.sceneTarget`; tone mapping only in PostFX's OutputPass;
+8. **Invariants from `CLAUDE.md`**: ≤ 12 lamp lights + the 4 combat VFX lights, fixed from the
+   first frame, no runtime lights (an effect takes a VFX light, never a lamp); shader warm-up against `postfx.sceneTarget`; tone mapping only in PostFX's OutputPass;
    Weather keeps rewriting grade temperature / saturation (combat applies offsets after it).
 
 ---
@@ -161,8 +220,7 @@ export function levelHasCombat(level)   // → env.combat === true
 - `Game` evaluates it once in the constructor: `this.combatEnabled = levelHasCombat(level)`.
 - Chests and waystones on a peaceful level are ordinary props with examine text (§9.8, §14.3).
 - **What the combat inputs do on a peaceful level:** nothing. The combat bindings are never
-  registered, so J, K, L, U, I, O, C, 1–4 and mouse buttons are unbound (not `preventDefault`ed)
-  and pad X / Y keep zooming, RS keeps taking photos.
+  registered, so J, K, L, U, I, O, C, 1–4 and mouse buttons are unbound (not `preventDefault`ed).
 - Older builds that do not know the new types drop them with a `normalizeLevel` warning — accepted
   and documented.
 
@@ -185,7 +243,7 @@ export function levelHasCombat(level)   // → env.combat === true
 | fx | `src/engine/fx/Particles.js` *edit* | new presets (§11.3) | fx-audio-input |
 | audio | `src/engine/audio/AudioSystem.js` *edit* | combat SFX, music tracks, stingers (§12) | fx-audio-input |
 | core | `src/engine/core/Input.js` *edit* | `addBindings`, mouse-button edges, `lastDevice` (§5.3) | fx-audio-input |
-| core | `src/engine/core/CameraRig.js` *edit* | `stickZoom` (§5.3) | fx-audio-input |
+| core | `src/engine/core/CameraRig.js` *edit* | `stickZoom` (§5.3) *(rev. 14, §27.25 R3: removed)* | fx-audio-input |
 | ui | `src/engine/ui/{CombatHUD,BossBar,WorldLabels,Announcer,DeathScreen}.js` | combat UI components (§13) | ui |
 | ui | `src/engine/ui/{UI,HUD,Minimap,TitleScreen}.js`, `ui.css` *edit* | `enableCombat`, key labels, enemy dots, destinations (§13) | ui |
 | world | `src/engine/world/props/CombatProps.js`, `Props.js` *edit* | chest and waystone props (§14.3) | level |
@@ -202,14 +260,21 @@ export function levelHasCombat(level)   // → env.combat === true
 | editor | `src/editor/viewport3d/SpriteBatch.js` *(rev. 5, §27.16 D7)* | the instanced batch of the editor's enemy previews | known-issues pass |
 | sandbox | `sandbox/combat_audio.{html,js,actions.json}`, `sandbox/combat.play.{fast,human,realtime}.json` *(rev. 5, §27.17 M3, §27.18 T3)* | the combat audio QA page; the play-through bot's variants | known-issues pass |
 | editor | `src/editor/…` *edit* | enemy preview, 2D glyphs, inspector stats, settings (§17) | editor |
+| game | `src/game/combat/defs/{brutes,swarm,dragon}.js`, `src/game/combat/ai/{drakeborn,ashhound,wyrmcaller,kobold,whelp,emberimp,dragon}.js` *(rev. 16, §29.1, §29.4, §29.5)* | the seven kinds of Vanquish the Evil Dragon: stats spread into `ENEMY_DEFS`, brains in `BRAINS` (15 in all) | brutes, swarm, dragon |
+| game | `src/game/combat/SkyDragon.js` *(rev. 16, §29.2)* | the sky dragon and the draped `DragonShadow` | dragon |
+| game | `src/game/combat/PlayerCombat.js`, `rules.js` *edit* *(rev. 16, §29.3)* | the `swordmaster` kit (`PLAYER_KIT_RULES`, `SWORD_SKILLS`, `HeroFx`) | player |
+| pixel | `src/engine/pixel/monsters/*.js`, `src/engine/pixel/fx/*Fx.js` *(rev. 16, §10.3, §10.4)* | the new kinds' sheets; the packages' FX atlas frames | brutes, swarm, dragon, player, party |
+| fx | `src/engine/fx/presets/*.js` *(rev. 16, §11.3)* | the packages' particle presets (in the combat's pools) | the packages |
+| game | `src/game/combat/packs/{index,api,editorApi}.js`, `packs/evermere/core.js` *(rev. 17, §30 E1–E16)* | the lazy enemy packs' registry and APIs; the core's part of the Evermere pack (the ice gate, the marker styles, the pulse rings, the marks' look, the release's words) | core |
+| game | `src/game/combat/packs/evermere/*.js` *(rev. 17, §30.17–§30.19)* | The Bells of Evermere's kinds (defs, brains, the arms, the ice holes, the Hush Bell's toll) — one lazy chunk; their sheets `src/engine/pixel/monsters/{hushguard,frostwolf,rimecrow,cantor,rimehart,mawkin,gullet,tentacle,hushedking}.js`, frames `src/engine/pixel/fx/ev*Fx.js`, presets `src/engine/fx/presets/ev*.js` | foes, guardians, gullet, king |
+| game | `src/game/combat/kits/bellwarden.js`, `BellwardenFx.js`, `src/engine/fx/SpectralBells.js`, `PlayerCombat.js` / `rules.js` *edit* *(rev. 17, §30.20)* | the `bellwarden` kit (lazy) and its look | hero |
 
 ### 4.2 Frame order (Game.update, `src/game/Game.js`)
 
 Existing order is kept; new lines are marked. Line numbers refer to the file before the change.
 
 ```js
-// 1. shortcuts (828-847) — unchanged, plus: togglePhotoMode refused while combat?.engaged (§6.12);
-//    on combat levels the pad photo toggle is `photoPad` (LS) and ignored while the move stick is deflected (§5.2)
+// 1. shortcuts (828-847) — unchanged, plus: togglePhotoMode refused while combat?.engaged (§6.12)
 const active = playing && !talking && !this.mapOpen && !this.photoMode;          // NEW
 player.frozen = !playing || talking || this.mapOpen
   || (!!this.combat && (this.photoMode || this.combat.locksPlayer));              // CHANGED (850, additive:
@@ -278,8 +343,8 @@ nothing attacks.
   behind them. On peaceful levels the player keeps walking in photo mode exactly as today.
 - **Resume guard (symmetric, no dead time):** when `active` turns from false to true, combat
   (a) drops every combat action edge that arrives in the resume frame, and (b) ignores an action
-  whose binding was **held** at the resume frame until that binding is released (the B press that
-  closed the map must not also dodge; a held J does not auto-attack). Both sides resume at once —
+  whose binding was **held** at the resume frame until that binding is released (a key pressed as
+  the map closes must not also act; a held J does not auto-attack). Both sides resume at once —
   no enemy advantage.
 - **Respawn guard:** after a respawn, combat ignores player action edges for **0.25 s** (the key
   that dismissed the death screen must not attack); the player has 2.0 s of i-frames anyway.
@@ -300,13 +365,13 @@ if (this.combatEnabled) {
   onProgress?.('Sharpening blades');
   this.combat = new CombatSystem({ game: this });
   await this.combat.load();            // sheets, enemies (added to scene + spriteManager), FxQuads,
-                                       // GroundMarkers, pools, ui.enableCombat(), bindings, rig.stickZoom
+                                       // GroundMarkers, pools, ui.enableCombat(), bindings
 }
 // sprite loop (329-337): same body, two changes
 this.blobs = (this.world.batching || this.combat) ? new BlobBatch() : null;
 //   iterate also this.combat?.actorSprites; the makeShadowOnly condition becomes (world.batching || combat)
 // after ui.hud.setControls(CONTROLS) (347)
-this.combat?.setupUI();               // setControls(COMBAT_CONTROLS or COMBAT_PAD_CONTROLS), vitals, skill slots
+this.combat?.setupUI();               // setControls(COMBAT_CONTROLS + legendExtra), vitals, skill slots
 // _setupMaps() (359 → 422-441), which creates this._map, gains at its end:
 if (this.combat) this.combat.attachMaps(this._map);
 //   sets map.enemies = combat.minimapEnemies; removes the `chest` interactable markers (a chest's
@@ -335,20 +400,22 @@ while the game runs (BlobBatch shares the blob texture refcount).
 
 ### 5.1 Combat actions (combat levels only)
 
-| Action name | Keyboard | Mouse (on the canvas) | Gamepad |
-| --- | --- | --- | --- |
-| `attack` (combo) | J | LMB (`Mouse0`) | X |
-| `dodge` | K | RMB (`Mouse2`) | B |
-| `skill1` / `skill2` / `skill3` | U / I / O and 1 / 2 / 3 | — | hold LT (`skillMod`) + X / Y / B |
-| `draught` | C and 4 | — | Y |
-| `lock` (tap: lock / next, hold 0.35 s: release) | L | MMB (`Mouse1`) | RS click |
-| confirm (talk / read / rest / open) | Space / Enter / F (unchanged) | — | A (unchanged) |
-| run | Shift (unchanged) | — | RT (unchanged) |
-| photo | P (unchanged) | — | LS click (`photoPad`; ignored while the move vector is > 0.35 and for 0.3 s after) |
-| zoom | Z / X / wheel (unchanged) | wheel | right stick Y |
+| Action name | Keyboard | Mouse (on the canvas) |
+| --- | --- | --- |
+| `attack` (combo) | J | LMB (`Mouse0`) |
+| `dodge` | K | RMB (`Mouse2`) |
+| `skill1` / `skill2` / `skill3` | U / I / O and 1 / 2 / 3 | — |
+| `draught` | C and 4 | — |
+| `lock` (tap: lock / next, hold 0.35 s: release) | L | MMB (`Mouse1`) |
+| confirm (talk / read / rest / open) | Space / Enter / F (unchanged) | — |
+| choose (a dialog's answer: the shop's menu, a companion's offer) | F / Enter, once the answers arm *(rev. 14, §27.25 R4)* | a click on the answer |
+| run | Shift (unchanged) | — |
+| photo | P (unchanged) | — |
+| zoom | Z / X (unchanged) | wheel |
 
-- While `skillMod` (LT) is held, pad X / Y / B produce `skill1` / `skill2` / `skill3` and **not**
-  `attack` / `draught` / `dodge`. Keyboard and mouse are unaffected by LT.
+*(rev. 14, §27.25 R2: the Gamepad column — X attack, B dodge, LT + X / Y / B skills, Y draught, RS
+lock, LS-click photo, right-stick zoom — went with the gamepad.)*
+
 - Action priority when several edges arrive in one sub-step: `dodge` > `skill*` > `attack` >
   `draught`. `lock` is independent.
 - Input buffer: a pressed action is remembered for **10 f** and fires as soon as the current
@@ -356,16 +423,10 @@ while the game runs (BlobBatch shares the blob texture refcount).
 
 ### 5.2 Rebinding on combat levels (and only there)
 
-| Binding | Peaceful levels (unchanged) | Combat levels | Why |
-| --- | --- | --- | --- |
-| pad X / Y | zoomOut / zoomIn | attack / draught | Face buttons are the only fast inputs (genre convention). |
-| pad zoom | X / Y | **right stick Y** (`rig.stickZoom = 14`) | The right stick's Y axis is unused today. |
-| pad RS click | photo | **lock** | Souls-style lock-on convention. |
-| pad LS click | — | **photo** (`photoPad`), ignored while the left stick / move vector is deflected > 0.35 and for 0.3 s after | Keeps photo mode on the pad without firing when a runner clicks the stick by accident. |
-| pad B | cancel | cancel **and** dodge | `cancel` is only consumed while the map, photo mode or a dialog is up, where combat is inactive; the resume guard (§4.4) covers the closing frame. |
-
 Keyboard bindings are only **added** (J K L U I O C 1–4 were unbound); nothing is moved.
-Combat registers them at runtime with `input.addBindings(COMBAT_BINDINGS, COMBAT_PAD_BINDINGS)`:
+*(rev. 14, §27.25 R2: the pad's rebinding table that stood here — X / Y attack and draught, the
+right-stick zoom, RS lock, LS photo, B dodge — went with the gamepad; nothing is rebound now.)*
+Combat registers them at runtime with `input.addBindings(COMBAT_BINDINGS)`:
 
 ```js
 // src/game/combat/bindings.js
@@ -374,77 +435,52 @@ export const COMBAT_BINDINGS = {
   skill1: ['KeyU', 'Digit1'], skill2: ['KeyI', 'Digit2'], skill3: ['KeyO', 'Digit3'],
   draught: ['KeyC', 'Digit4'], lock: ['KeyL', 'Mouse1'],
 };
-export const COMBAT_PAD_BINDINGS = {
-  attack: ['GamepadX'], dodge: ['GamepadB'], draught: ['GamepadY'], lock: ['GamepadRS'],
-  skillMod: ['GamepadLT'], zoomIn: [], zoomOut: [], photo: [], photoPad: ['GamepadLS'],
-};
-//   Game's photo shortcut (combat-core owns Game.js) becomes, on combat levels only:
-//   input.actionPressed('photo') || (input.actionPressed('photoPad') && |input.getMoveVector()| <= 0.35
-//                                    && no deflection > 0.35 in the last 0.3 s)
-export const COMBAT_CONTROLS = [            // HUD legend (ui.hud.setControls), 12 rows
-  { keys: 'WASD', label: 'Move' },
-  { keys: 'Shift', label: 'Run' },
-  { keys: 'J/Mouse0', label: 'Attack (combo)' },
-  { keys: 'K/Mouse2', label: 'Dodge roll' },
-  { keys: 'U/I/O', label: 'Skills (or 1-3)' },
-  { keys: 'C', label: 'Healing Draught' },
-  { keys: 'L/Mouse1', label: 'Lock on / next' },
-  { keys: 'Space', label: 'Talk / Rest / Open' },
-  { keys: 'Q/E', label: 'Rotate camera' },
-  { keys: 'Z/X', label: 'Zoom (or wheel)' },
-  { keys: 'N/Tab', label: 'World map' },
-  { keys: 'T/R/P/M', label: 'Time / Weather / Photo / Music' },
+export const COMBAT_CONTROLS = [            // HUD legend (ui.hud.setControls), 13 rows
+  { keys: 'WASD', label: 'Move', id: 'move' },
+  { keys: 'Shift', label: 'Run', id: 'run' },
+  { keys: 'J/Mouse0', label: 'Attack (combo)', id: 'attack' },
+  { keys: 'K/Mouse2', label: 'Dodge roll', id: 'dodge' },
+  { keys: 'U/I/O', label: 'Skills (or 1-3)', id: 'skills' },
+  { keys: 'C', label: 'Healing Draught', id: 'draught' },
+  { keys: 'L/Mouse1', label: 'Lock on / next', id: 'lock' },
+  { keys: 'Space', label: 'Talk / Rest / Open', id: 'interact' },
+  { keys: 'F/Enter', label: 'Choose an answer', id: 'choose' },
+  { keys: 'Q/E', label: 'Rotate camera', id: 'rotate' },
+  { keys: 'Z/X', label: 'Zoom (or wheel)', id: 'zoom' },
+  { keys: 'N/Tab', label: 'World map', id: 'map' },
+  { keys: 'T/R/P/M', label: 'Time / Weather / Photo / Music', id: 'toggles' },
 ];
-export const COMBAT_PAD_CONTROLS = [        // legend while input.lastDevice === 'gamepad', 12 rows
-  { keys: 'LS', label: 'Move' },
-  { keys: 'RT', label: 'Run' },
-  { keys: 'X', label: 'Attack (combo)' },
-  { keys: 'B', label: 'Dodge roll' },
-  { keys: 'LT+X/Y/B', label: 'Skills' },
-  { keys: 'Y', label: 'Healing Draught' },
-  { keys: 'RS', label: 'Lock on / next' },
-  { keys: 'A', label: 'Talk / Rest / Open' },
-  { keys: 'LB/RB', label: 'Rotate camera' },
-  { keys: 'R-Stick', label: 'Zoom' },
-  { keys: 'Back', label: 'World map' },
-  { keys: 'LS-Click', label: 'Photo' },
-];
-export const PAD_HINT = 'Pad: X attack · B roll · LT+X/Y/B skills · Y draught · RS lock · right stick zoom · LS click photo';
 ```
 
 `HUD` `KEY_LABELS` gains `Mouse0 → 'LMB'`, `Mouse1 → 'MMB'`, `Mouse2 → 'RMB'`.
 
-**Device-aware legend (combat levels only).** Combat watches `input.lastDevice` in `afterPlayer`;
-when it changes between `'gamepad'` and keyboard / mouse it calls
-`ui.hud.setControls(COMBAT_PAD_CONTROLS | COMBAT_CONTROLS)` and
-`ui.combat.hud.setDevice('gamepad' | 'keyboard')` (skill-slot keycaps swap, §13.2). On the first
-gamepad edge of the session on a combat level it shows `ui.hud.toast(PAD_HINT, 6)` once. Peaceful
-levels keep today's single legend. *(revision 11, §27.23 P2: the toast shows `t('combat.padHint')`,
-the page's language; `PAD_HINT` stays exported as its English source. The legend rows carry an `id`
-and translated labels.)*
+**The legend (combat levels only).** `setupUI` shows `COMBAT_CONTROLS` (each label translated by
+id, `t('combat.controls.<id>')`) followed by the game's own lines (`legendExtra`: *B — Journal*
+with a story, *G — Party* once someone has joined); `refreshLegend()` builds it again when the game
+changes `legendExtra`. Nothing switches it per frame, whatever device was used last. Peaceful
+levels keep the single legend of `Game`'s `CONTROLS`. *(rev. 11, §27.23 P2: rows with an `id` and
+translated labels. rev. 14, §27.25 R2: the device-aware switch to a pad legend, the skill slots'
+pad keycaps and the one-time pad hint toast are gone; the `choose` row was added — 13 rows.)*
 
 ### 5.3 Engine input / camera additions (`fx-audio-input` package)
 
 ```js
 // src/engine/core/Input.js — all additive, defaults reproduce today's behaviour
-input.addBindings(keyboard = {}, pad = {})
-//   For every action key: bindings[action] = [...codes] / padBindings[action] = [...codes]
-//   (replaces that action's array; other actions untouched; new action names such as `skillMod`
-//   and `photoPad` are allowed). Invalidates the `_isBound` / preventDefault cache so the new keys
-//   are preventDefault'ed (unless Ctrl/Alt/Meta).
+input.addBindings(keyboard = {})
+//   For every action key: bindings[action] = [...codes] (replaces that action's array; other
+//   actions untouched; new action names such as `attack` and `lock` are allowed). Invalidates the
+//   `_isBound` / preventDefault cache so the new keys are preventDefault'ed (unless Ctrl/Alt/Meta).
 input.enableMouseButtons(target)
 //   target: the renderer canvas. pointerdown whose e.target === target adds 'Mouse' + e.button
 //   to _down and _pressed; pointerup anywhere (and blur / visibility reset) removes it from
 //   _down and adds it to _released. contextmenu on target is preventDefault'ed.
 //   Clicks on UI panels (dialog, choices, title, lil-gui, death screen) never reach the codes
 //   because their target is not the canvas. Not called on peaceful levels.
-input.lastDevice  // 'keyboard' | 'mouse' | 'gamepad' — updated on every pressed edge (default 'keyboard')
-
-// src/engine/core/CameraRig.js
-rig.stickZoom = 0 // u of zoom per second at full right-stick Y deflection; 0 = off (default).
-                  // When non-zero, update() applies zoom from input.getLookVector().y (stick up = zoom in),
-                  // with the same deadzone as the X axis.
+input.lastDevice  // 'keyboard' | 'mouse' — updated on every pressed edge (default 'keyboard')
 ```
+
+*(rev. 14, §27.25 R3: the pad argument of `addBindings`, `'gamepad'` in `lastDevice` and
+`CameraRig.stickZoom` — the right-stick zoom — are gone.)*
 
 Mouse aim: when an attack, skill or dodge was triggered by a `Mouse*` code, the aim point is the
 intersection of the camera ray through `input.pointer` with the plane `y = player.y + 0.8`
@@ -478,6 +514,7 @@ Upgrades (chests, boss): `maxHp` +20, `maxMp` +10, `attack` +3, Cinderheart Core
 *(rev. 5, §27.19 W2 / W3: `upgrades` also holds `def`; the shop's one-time wares add ATK +2, max HP
 +15 and DEF +3.)*
 Skills unlock at Lv 1 (Whirl Slash), Lv 2 (Ember Bolt), Lv 4 (Radiant Nova).
+*(rev. 16, §29.3: the swordmaster's three skills unlock at Lv 10; its campaign starts there.)*
 
 ### 6.2 Resources
 
@@ -486,6 +523,9 @@ Skills unlock at Lv 1 (Whirl Slash), Lv 2 (Ember Bolt), Lv 4 (Radiant Nova).
 | SP | 45/s after 0.5 s without spending; after reaching 0 the delay is 1.2 s | perfect dodge +15 | A1 5, A2 5, A3 8, roll 25 (needs SP ≥ 12), backstep 15 (needs ≥ 12) |
 | MP | 0.8/s | +2 per melee hit landed (max +4 per swing, dummies count), mana mote +8, perfect dodge +5 | skills (§6.6) |
 | HP | none | heart +12 % max, draught 40 % max, level-up / rest full | — |
+
+*(rev. 16, §29.3: the MP regeneration is the kit's — `PLAYER_KIT_RULES[kit].mpRegen`: the
+traveler 0.8/s (`MP_REGEN`), the swordmaster 1.5/s.)*
 
 **Winded:** when SP hits 0 the player is winded until SP ≥ 30: attack recovery frames (after the
 active frames) last ×1.35 and the SP bar flashes. Attacks are never refused for SP.
@@ -555,15 +595,19 @@ arrives by the action's last frame the combo resets to A1.
 
 | Skill | Slot / keys | Unlock | MP | Cooldown | Total | Timeline | Hit | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Whirl Slash | skill1 — U / 1 / LT+X | Lv 1 | 10 | 4.0 s | 32 f | pose `spin` f0–31; hits f6–8 and f14–16 (two tags) | circle r 2.2 around the player, mv 1.2 each, kb 1.4 radial, poise 15 each | super armour f0–24 (damage taken, no hitstun); dodge from f24; FX `spin`, SFX `whirl` |
-| Ember Bolt | skill2 — I / 2 / LT+Y | Lv 2 | 8 | 1.5 s | 20 f | pose `cast` f0–19; projectile at f8 released at player ground + 0.9, aimed (with `vy`, §7.6) at the target's body middle, else level | projectile `emberBolt`: 14 u/s, range 12, radius 0.35, mv 2.0, kb 0.8, poise 20; splash r 1.0 at mv 0.6 (not on the primary target) | auto-aim cone ±45° up to 12 u; dodge from f12, attack from f14; SFX `bolt` / `boltHit` |
-| Radiant Nova | skill3 — O / 3 / LT+B | Lv 4 | 18 | 12.0 s | 40 f | pose `cast` f0–19, `spin` f20–27, `follow` f28–39; player gold marker ring grows r 0 → 3.2 over f0–20 | at f20: circle r 3.2, mv 2.6, kb 2.2 radial, poise 60, knockdown (non-boss) | i-frames f4–20; dodge from f30; `magicBurst` 24, shake 0.2/0.3, SFX `nova` |
+| Whirl Slash | skill1 — U / 1 | Lv 1 | 10 | 4.0 s | 32 f | pose `spin` f0–31; hits f6–8 and f14–16 (two tags) | circle r 2.2 around the player, mv 1.2 each, kb 1.4 radial, poise 15 each | super armour f0–24 (damage taken, no hitstun); dodge from f24; FX `spin`, SFX `whirl` |
+| Ember Bolt | skill2 — I / 2 | Lv 2 | 8 | 1.5 s | 20 f | pose `cast` f0–19; projectile at f8 released at player ground + 0.9, aimed (with `vy`, §7.6) at the target's body middle, else level | projectile `emberBolt`: 14 u/s, range 12, radius 0.35, mv 2.0, kb 0.8, poise 20; splash r 1.0 at mv 0.6 (not on the primary target) | auto-aim cone ±45° up to 12 u; dodge from f12, attack from f14; SFX `bolt` / `boltHit` |
+| Radiant Nova | skill3 — O / 3 | Lv 4 | 18 | 12.0 s | 40 f | pose `cast` f0–19, `spin` f20–27, `follow` f28–39; player gold marker ring grows r 0 → 3.2 over f0–20 | at f20: circle r 3.2, mv 2.6, kb 2.2 radial, poise 60, knockdown (non-boss) | i-frames f4–20; dodge from f30; `magicBurst` 24, shake 0.2/0.3, SFX `nova` |
 
 A skill press is refused (slot shakes, SFX `cancel`) when locked, on cooldown or MP too low.
 
+*(rev. 16, §29.3: these are the `traveler` kit's slots, `SKILLS` in `rules.js`. A campaign's
+`player.kit: 'swordmaster'` puts Tempest Edge, Dragonfang Wave and Skyfall Judgement
+(`SWORD_SKILLS`) on the same actions and keys.)*
+
 ### 6.7 Healing Draught
 
-`draught` (C / 4 / pad Y): 30 f, pose `aim` (raising the flask), no movement; heals 40 % max HP
+`draught` (C / 4): 30 f, pose `aim` (raising the flask), no movement; heals 40 % max HP
 at f18 (green number, `healGlow` 12, SFX `drink`). The draught is consumed at f18 — a hit before
 f18 interrupts it without consuming. 1.0 s cooldown after it ends. Carry max 5, start with 3.
 Refused at full HP (toast "Already at full health").
@@ -655,7 +699,9 @@ The initial checkpoint is the level spawn (`{ id: 'spawn', name: 'the camp' }` �
   `Not enough gold` / `You cannot carry more`). Other items and peaceful levels keep today's
   inventory behaviour. *(rev. 5, §27.19 W3: the gold sink — the NPC script `shopkeeper` (Bram, Odo)
   offers a menu of `SHOP_WARES` in `rules.js`: the Healing Draught (25) and the one-time Whetstone
-  ATK +2 (120), Ironbark Tonic max HP +15 (90) and Warding Charm DEF +3 (150); *Nothing more* first,
+  ATK +2 (120), Ironbark Tonic max HP +15 (90) and Warding Charm DEF +3 (150); *Nothing more* first
+  (*rev. 14, §27.25 R4:* a ware is bought with F / Enter once the menu's answers arm — Space never
+  picks one),
   refused while engaged, bought wares kept through death and rest. `buy(item)` also returns
   `reason: 'sold'`; `priceOf` covers the wares; new `shopOffers()`, event `purchase`,
   `state().combat.shop`.)*
@@ -663,7 +709,7 @@ The initial checkpoint is the level spawn (`{ id: 'spawn', name: 'the camp' }` �
   **Examine** (§9.8); combat overwrites `it.label` at load — `Rest` for waystones, `Open` for
   chests (an opened chest's item is `disabled`).
 - **Drillmaster** (`script: 'drillmaster'`, `dialogue.js`): first visit explains the controls,
-  printing keyboard or pad keys by `input.lastDevice`, and asks for a full 3-hit combo on a dummy
+  naming the keyboard and mouse keys *(rev. 14: no pad variant)*, and asks for a full 3-hit combo on a dummy
   and one dodge; `combat.tutorial = { combo, dodge }` tracks them. When both are done the next
   visit rewards 2 draughts once (toast). After the boss is defeated (`combat.bossDefeated`) the
   script plays 2 post-victory pages instead. On a peaceful level the script falls back to the
@@ -693,6 +739,9 @@ The initial checkpoint is the level spawn (`{ id: 'spawn', name: 'the camp' }` �
 *(rev. 5, §27.19 W1: `bat` HP 24, ATK 8; `golem` ATK 22.)*
 *(rev. 12, §27.24 Q2: `golem` HP 5200 — Cinderwatch Pass, the golem's one level, is balanced for a
 party of four; phases at 70 % / 35 % = 3640 / 1820 HP.)*
+*(rev. 16, §29: `ENEMY_DEFS` also holds the seven kinds of Vanquish the Evil Dragon, spread in from
+one module per package — `defs/brutes.js` (§29.4), `defs/swarm.js` (§29.5), `defs/dragon.js`
+(§29.1); their rosters are in those sections.)*
 
 - **Radii:** the *hurt* radius is used by every hit test (hitboxes, projectiles); the *move*
   radius by `moveGround`, separation and the stuck test. The player's hurt and move radius is 0.3.
@@ -788,6 +837,8 @@ dormant ─(within 32 u or woken)→ idle ─(sees player)→ notice ─→ enga
 - Budgets: **melee 3**, **ranged 2** (costs in §7.1). `ctx.requestToken(e)` succeeds if the budget
   allows; enemies without a token keep their engage movement (circle, orbit, kite) — nobody stands
   still waiting. A failed request retries after 18 f. The boss and the dummy do not use tokens.
+  *(rev. 16, §29.5: a cost may be fractional — a kobold or a whelp takes 0.75 of a melee token,
+  so four of them strike at once; the budget test is the sum of the costs held.)*
 - Dormancy is recomputed every 0.25 s; aggroed enemies are never dormant and never throttled
   (the big-level far-actor throttle does not apply to enemies).
 
@@ -952,6 +1003,11 @@ draws in the order gold, heart, mana, draught.
 
 ## 8. Boss: Cinderheart (`ai/golem.js`, arena from `BossArena.js`)
 
+*(rev. 16, §29 V3: core no longer tests for the `golem` kind. Every boss kind
+(`ENEMY_INFO[kind].boss`) gets an arena, a fight, the bar's phase gems
+(`def.phases.length + 1`) and its adds pool (`def.adds`); "the golem" below reads "a boss" for
+those rules. The second boss kind is Vorthrax, `dragon` (§29.1); this section stays Cinderheart's.)*
+
 ### 8.1 Arena and intro
 
 - The golem group's relative `arena` rect and `gate` segment (§14.1) define the arena. Core
@@ -1053,8 +1109,8 @@ draws in the order gold, heart, mana, draught.
   every chest and shop ware 83.5 s (24.8 / 30.1 / 28.6 s) — the floor holds (was 38.9 / 39.9 /
   34.7 s). The human model beside the party: 85–153 s; alone it wins, barely, in 164.5 s with 5
   draughts. A greedy run now steps ≈ 5 900 frames in one evaluate: run `combat.boss.json` and
-  `combat.boss.cw.json` alone — under a loaded GPU one can pass the harness's 180 s protocol
-  timeout.)*
+  `combat.boss.cw.json` alone — under a loaded GPU one could pass the harness's 180 s protocol
+  timeout; since 2026-10-22 that timeout is 30 min, KNOWN_ISSUES TOOL-23.)*
 
 ---
 
@@ -1076,7 +1132,7 @@ export class CombatSystem {
   constructor({ game })                 // reads game.engine, scene, tileMap, level, world, player, rig,
                                         // ui, audio, particles, lighting, spriteManager
   async load()                          // everything of §4.5; no DOM before ui.enableCombat()
-  setupUI()                             // legend (keyboard or pad by input.lastDevice), vitals, skill slots
+  setupUI()                             // legend (COMBAT_CONTROLS + legendExtra), vitals, skill slots
   attachMaps(map)                       // called at the end of Game._setupMaps (§4.5): enemies list,
                                         // chest markers on discovery, boss marker
   warmup(far)                           // §19; keeps warm instances until endWarmup()
@@ -1107,6 +1163,9 @@ export class CombatSystem {
   // rev. 7 (§27.22): exportProgress / importProgress, openedChests / markChestsOpened (K2),
   // rebuildNav(rect?) (K4); rev. 8: applyPresence(present) (K6), defeatedGroups() /
   // markGroupsCleared(ids) (K5)
+  // rev. 16 (§29): bossDefeated is any boss's; setpiece, ambientFrame, respawn, skyDragons,
+  // strike / marker / setMarker / freeMarker, taunt, ward / wardFrac, legendSkip, releaseLock,
+  // fallenFoes / markFoesFallen (V1–V23)
 }
 ```
 
@@ -1126,9 +1185,9 @@ Sub-step order inside `update` (per step `h`):
 
 `afterPlayer`: separation (§7.6), arena clamp, pickups (magnet / collect), waystone attune checks
 (every 0.25 s), chest discovery (every 0.25 s), dormancy (every 0.25 s), lock-on / boss focus,
-`engaged`, music (via `CombatMusic`), enemy sprite animation speeds (§4.3), device-aware legend
-(§5.2), HUD values (`ui.combat.hud.setVitals` …), enemy bars / pips / edge arrows (§13.2),
-`minimapEnemies`.
+`engaged`, music (via `CombatMusic`), enemy sprite animation speeds (§4.3), HUD values (`ui.combat.hud.setVitals` …), enemy bars / pips / edge arrows (§13.2),
+`minimapEnemies`. *(rev. 14, §27.25 R2: the device-aware legend that was switched here is gone; the
+legend is built once, §5.2.)*
 
 At the start of each `update` the camera's view-projection matrix is cached for `ctx.onScreen`
 (one multiply per frame; the matrix is the one rendered last frame, identical in stepped mode).
@@ -1183,7 +1242,9 @@ resolution and from the `emit` signals. The boss arena reaches the golem through
 (§9.3). A mock context (the enemies sandbox) implements exactly this list. *(rev. 6, §27.21 J1–J3:
 `spawnAdd` ignores its `level` — adds are pooled at level 5 —, `emit` forwards only one extra
 argument — the `bossPhase` phase —, `marker` takes a partial spec, and a mock may leave out
-`PlayerView.swing` / `sealed`.)*
+`PlayerView.swing` / `sealed`.)* *(rev. 16, §29 V2 / V3: `spawnAdd` serves every boss with a
+`def.adds` kind (the dragon's whelps), not only the golem; `ctx.ambient` is true during the
+ambient step; `fx` also takes the packages' atlas frames with `FxOptions` (V9).)*
 
 ### 9.3 `Enemy` (`src/game/combat/Enemy.js`, enemies)
 
@@ -1244,6 +1305,8 @@ frozen enemy's hit flash still fades.)*
 is the `BossArena`, typed `EnemyArena` with the members core reaches through it. §27.21 J9: the
 `Brain` members are all optional in the type, but `Enemy` calls `engage` and `attack` unguarded for
 every kind but the boss, and `update` for the boss.)*
+*(rev. 16, §29 V3 / V8: `arena` is set for every boss kind — the golem and the dragon; a brain may
+also have `dead(e, h, ctx)`, its death throes.)*
 
 ### 9.4 `ENEMY_DEFS` (`src/game/combat/defs.js`, enemies; stub written by foundation)
 
@@ -1265,6 +1328,10 @@ export function scaledDef(kind, level = 1, elite = false)   // §7.2; returns a 
 the brains), golem `epithet` and `phaseSpeeds`; `scaledDef` adds `kind`, `level`, `elite` and
 `guaranteedHeart` — typedefs `EnemyDef` / `ScaledEnemyDef` in `defs.js`.)*
 *(rev. 12, §27.24 Q2: golem `hp` 5200.)*
+*(rev. 16, §29: `ENEMY_DEFS` spreads in `BRUTE_DEFS`, `SWARM_DEFS` and `DRAGON_DEFS` from
+`defs/brutes.js`, `defs/swarm.js` and `defs/dragon.js` — pure data, Node-safe like `defs.js`; the
+optional `EnemyDef` fields `adds` (a boss's add kind) and `introOnSpawn` (V3); `token.cost` may be
+fractional (0.75).)*
 
 ### 9.5 Shapes
 
@@ -1476,15 +1543,31 @@ export function createEnemySheet(kind) → EnemySheet     // throws on an unknow
 - Painting is RNG-free per frame (or seeded with `hashString('enemy:' + kind)`), done once at load
   (budget: all 8 sheets + player ≤ 120 ms CPU).
 
+*(rev. 16, §29: `ENEMY_SHEET_KINDS` holds 15 kinds. Each of the seven new ones is painted by its
+package's module, `src/engine/pixel/monsters/<kind>.js` — a factory of its `KINDS` entry built from
+`MONSTER_KIT` (the material ids, the column lists, the ramp makers, the shape painters) — with
+`DIRECTIONS` rows, the `COMMON` columns and its own. Frames: `drakeborn` 76×72, `ashhound` 64×48,
+`wyrmcaller` 56×56, `kobold` 24×24, `whelp` 32×24, `emberimp` 24×24 (§29.4, §29.5). The `dragon`
+paints 192×176 frames laid out in strips instead of rows (a kind's optional `layout`,
+`MonsterLayout`: the side view facing left, the same mirrored for right, a front view), and its sheet
+gains `cells` and `cell(name, dir)` (§29.1). `sprite_art.combat.json` still hashes the 8 kinds
+above; the new sheets are checked by their packages' scripts.)*
+
 ### 10.4 FX atlas (`FxSprites.js`, sprites)
 
 ```js
 export const FX_FRAMES = { /* name → { w, h, n, fps } */ };
 export function createFxAtlas() → { texture, canvas, frames: Record<name, { w, h, n, fps, rects: [u0,v0,u1,v1][] }> }
+// rev. 16: BASE_FX_FRAMES — the frames of the table below; FX_FRAMES = them + the packages' frames
 ```
 
-Atlas ≤ 512 × 512, NEAREST, sRGB, ClampToEdge, 1 px transparent gutter around every frame. White /
-near-white cores so instance colours tint them; alpha is binary (0 / 255).
+Atlas **1024 × 1024** *(rev. 16, §29; it was ≤ 512 × 512)*, NEAREST, sRGB, ClampToEdge, 1 px
+transparent gutter around every frame. White / near-white cores so instance colours tint them;
+alpha is binary (0 / 255).
+*(rev. 16: the frames of the table below (`BASE_FX_FRAMES`) fill the top-left 512 × 512 exactly
+as the 512 × 512 atlas had them — the same layout, byte for byte: `sprite_art.combat.json` checks
+that the atlas is 1024² and that region's FNV-1a hash `58faf4d5`, taken on the old atlas. The rest
+holds the packages' frames, after the table.)*
 
 | Frame | Size × n | fps | Use |
 | --- | --- | --- | --- |
@@ -1505,6 +1588,27 @@ near-white cores so instance colours tint them; alpha is binary (0 / 255).
 | `stun` | 16×8 × 4 | 10 | dizzy stars |
 | `pillar` | 24×64 × 4 | 12 | level-up column |
 | `wallFlame` | 16×24 × 4 | 10 | boss ember wall |
+
+*(rev. 16, §29)* **The packages' frames.** The rest of the atlas holds the frames of Vanquish the Evil
+Dragon's packages, merged from one module each under `src/engine/pixel/fx/`: each exports `FRAMES`
+(`{ w, h, n, fps }`; names prefixed by the package and unique across the atlas — a repeated name
+throws) and `paint(name, pen, i, kit)` (a pen clipped to the frame, grey levels 0–255 at alpha 255;
+the kit `FX_KIT`). `createFxAtlas` shelf-packs them, tallest first, then by name, into the right half
+of the top 512 rows, then the bottom 512 rows, and throws when they do not fit. The rules above hold:
+grey levels the instance colour tints, binary alpha, the gutter. *(2026-10-21)* Frames added to a
+layout in use say which batch they came in, `late: <generation>` (`true` = 1): a generation packs
+after every frame of a lower one, so no older frame moves; a retired frame keeps its cells, with its
+`late`, in its module's `RESERVED` ([pixel.md §5.6](../architecture/modules/pixel.md#56-fx-atlas-createfxatlas)).
+Generation 1 is the ice mage's ten `partyIce*` frames (2026-10-19), generation 2 the swordmaster's
+eight (2026-10-21, frozen); the next batch says `late: 3`.
+
+| Module (package) | Frames (w×h × n) | Used by |
+| --- | --- | --- |
+| `heroFx.js` (player) | `heroGale` 64×32 × 4, `heroBlade` 40×12 × 2, `heroCyclone` 96×96 × 4, `heroWave` 64×32 × 4, `heroSword` 40×128 × 2, `heroSigil` 160×160 × 1, `heroCrack` 96×96 × 1; *2026-10-21*, `late: 2`: `heroGaleLit` 64×32 × 4, `heroThrustLit` 48×12 × 3, `heroWaveLit` 64×32 × 4 (the lit layers of `heroGale`, `thrust`, `heroWave`), `heroFangCrest` / `heroFangCrestLit` 48×40 × 4, `heroCut` 24×12 × 3, `heroBite` 32×32 × 3, `heroRunes` 48×16 × 2. `heroBlade` and `heroSword` are no longer drawn (the 3D swords of the swordmaster's look replaced them) but keep their cells | the swordmaster's `HeroFx`, drawn by its look `SwordmasterFx` (§29.3) |
+| `partyFx.js` (party) | 22 frames: `partyGlyphHoly`, `partyGlyphFrost`, `partyGlyphWard`, `partyRing`, `partyWardRing`, `partyCrack`, `partySwirl`, `partyPillar`, `partyDome`, `partySunburst`, `partyRockSpike`, `partyHolyOrb`; the ice mage's two-layer ice (a body and its lit layer: `partyIceLance` / `…Lit` 24×8 × 2, `partyIceShard` / `…Lit` 10×10 × 4, `partyIceShell` / `…Lit` 30×38 × 2) and `partyIceFlake` 9×9 × 2, `partyIceMist` 40×16 × 3, `partyIceGlow` 56×56, `partyIceBokeh` 10×10 (*2026-10-19*: `partyFrostFloor`, `partyIceSpike` and `partyFrostLance` went with the ice mage's old look, §28 A13; *2026-10-21*: `partyDome` and `partyRockSpike` are no longer drawn — the greatshield's look draws a 3D dome and stone spikes, §28 A16 — but keep their cells) | the heroes' spells ([PARTY.md §12](../specs/PARTY.md#12-the-heroes-of-vanquish-the-evil-dragon-party-package)) |
+| `dragonFx.js` (dragon) | `dragonFireball` 24×24 × 4, `dragonBlast` 48×48 × 6, `dragonRing` 64×64 × 4, `dragonScorch` 48×48 × 2, `dragonEmbers` 48×48 × 2 | Vorthrax and the sky dragon (§29.1, §29.2) |
+| `bruteFx.js` (brutes) | `bruteCleave` 80×44 × 4, `bruteQuake` 64×64 × 3, `bruteBreath` 56×56 × 3, `bruteFireball` 16×16 × 4, `brutePillar` 24×56 × 4, `bruteSigil` 48×48 × 2, `bruteFlames` 24×24 × 4, `bruteBite` 24×20 × 3, `bruteClaw` 24×24 × 3 | the brutes (§29.4) |
+| `swarmFx.js` (swarm) | `swarmOrb` 12×12 × 4, `swarmSpit` 10×10 × 3, `swarmBurst` 32×32 × 4 | the swarm (§29.5) |
 
 ---
 
@@ -1533,6 +1637,18 @@ export class FxQuads {
   dither fade (depth-writing, sharp in the DOF); fog applied. One draw call, `visible = count > 0`.
   `customProgramCacheKey` **`luminati-fxquads-v1`**. Renders into the HDR scene target like every
   material (no tone mapping in the shader).
+- *Additions (2026-10-19, the ice mage's look, §28 A13; additive — every existing effect draws as
+  before):* `set` also takes `soft` (0 … 1, default 0: a radial dither falloff from the quad's
+  centre, still cut-out and depth-writing — mist, a soft rim) and `halo` (0 … 1, default 0: the
+  weight of an additive glow round the quad's bright texels). The halo exists only after
+  **`enableHalo(strength = 0.7)`**: a second instanced mesh (a child of `object`, sharing its
+  geometry and instance data; additive, depth-tested, no fog; `luminati-fxquads-halo-v1`) drawn
+  only while a live quad has a weight; a quad without one is collapsed in its vertex shader. Only
+  the heroes' look stages call it (§28 A14; the ice mage's `IceStage` first, since 2026-10-21 also
+  the cleric's, the greatshield's and the swordmaster's, each with no argument: one shared
+  `HALO_STRENGTH`, 0.7, so the order does not matter), so a combat level without one of those
+  heroes has neither its program nor its draw call. The instance attribute `iMode` is a vec3
+  (mode, soft, halo).
 
 ### 11.2 `GroundMarkers` (`src/engine/fx/GroundMarkers.js`, fx-audio-input)
 
@@ -1607,6 +1723,13 @@ asserts the growth is exactly 1. Rules: always call `burst(preset, pos, count)` 
 count and **no overrides** on hot paths; ≤ 12 particles per hit, ≤ 24 per death / level-up; reuse
 `footstep`, `sparkle`, `splash`.
 
+*(rev. 16, §29: `PARTICLE_PRESETS` spreads in the packages' presets, one module each under
+`src/engine/fx/presets/` — `hero.js`, `party.js`, `dragon.js`, `brutes.js`, `swarm.js` (bursts) and
+`siege.js` (three emitter presets of the burning village and the festival, no burst). Every burst
+copies the pool-key fields of one of the four pools above and sets only per-particle fields, so the
+count stays 4: no new pool, no new program. Status bursts and `ctx.burst(…, opts)` overrides are
+per-particle too (V5, V9).)*
+
 ### 11.4 Feedback tables (`Feel.js`, combat-core)
 
 **Hit-stop** (combat freeze, §4.3):
@@ -1642,8 +1765,8 @@ Weather every frame, so its offset is added after `weather.update`.
 | State | Offsets |
 | --- | --- |
 | engaged (eased over 0.8 s) | `dof.focusRange` 6 → 8.5, `dof.tiltShift` 0.42 → 0.30, `dof.tiltWidth` 0.30 → 0.40 |
-| player hurt (0.35 s pulse) | `grade.vignette` → 0.85, `vignetteColor` toward red `#ff3020` |
-| HP < 25 % | saturation −0.25, vignette 0.7 pulsing at 1 Hz, SFX `heartbeat` every 0.9 s |
+| player hurt (0.35 s pulse) | `grade.vignette` → 0.85 (at least the baseline + 0.3 *(rev. 15, §27.26 L1)*), `vignetteColor` toward red `#ff3020` |
+| HP < 25 % | saturation −0.25, vignette 0.7 (at least the baseline + 0.15 *(rev. 15, §27.26 L1)*) pulsing at 1 Hz, SFX `heartbeat` every 0.9 s |
 | perfect dodge (0.6 s) | saturation −0.35, `chromaticAberration` 0.004 |
 | boss phase change (1 s) | `chromaticAberration` 0.004 pulse |
 | player death | saturation → −1 over 1 s (reset on respawn) |
@@ -1727,6 +1850,15 @@ audio.playStinger(name, { volume, duck = 0.3 })    // rev. 5 (§27.17 M2): duck 
 - `AudioDirector.combatIntensity` (0..1, default 0 → unchanged): birds × (1 − 0.8·i). Combat sets
   1 while engaged, easing back over 3 s.
 
+*(rev. 16, §29: the sounds of the new kinds, the sky dragon and the swordmaster are
+`VQ_SFX_NAMES`, rendered by the lazily imported `VanquishAudio.js`
+([audio.md §4.2](../architecture/modules/audio.md#42-vanquish-the-evil-dragons-sound-effects-vq_sfx_names)).
+A level's `environment.soundtrack` names the tracks `CombatMusic` plays for exploring, a fight and
+a boss (`CombatMusic.tracks`, `soundtrackOf`; the defaults are the three above); a boss phase picks
+its section on the boss track — `MUSIC_ROLE_SECTIONS` where the track has them (the `dragon` track
+A / B / C by phase), else B from phase 2 (`CombatMusic.setPhase`;
+[audio.md §6.2](../architecture/modules/audio.md#62-vanquish-the-evil-dragons-tracks-score_tracks)).)*
+
 ---
 
 ## 13. UI (`src/engine/ui/`, ui package)
@@ -1759,9 +1891,9 @@ UI.useCombatUI({ CombatHUD, BossBar, WorldLabels, Announcer, DeathScreen })   //
 class CombatHUD {
   constructor(hudElement, { anchor /* .lu-loc element */ })
   setVitals({ hp, hpMax, mp, mpMax, sp, spMax, level, xp, xpNext, winded })  // every frame; writes on change
-  configureSkills([{ id, label, keys /* createKeycaps input */, padKeys /* e.g. 'LT+X' */,
-                     icon: 'whirl'|'bolt'|'nova'|'draught' }])
-  setDevice(device /* 'keyboard'|'gamepad' */)   // swaps every slot's keycaps (keys ↔ padKeys)
+  configureSkills([{ id, label, keys /* createKeycaps input, e.g. 'U/1' */,
+                     icon: 'whirl'|'bolt'|'nova'|'draught', unlock? }])
+                     // rev. 14 (§27.25 R5): no padKeys, no setDevice / device
   setSkill(i, { cooldown /* 0..1 remaining */, seconds /* int */, locked, affordable })
   setPotions(n, max); setGold(n); setCalm(on)
   loot(text, kind /* 'gold'|'heart'|'mana'|'draught'|'upgrade'|'core' */)
@@ -1784,7 +1916,7 @@ class WorldLabels {
 class Announcer { announce(title, sub = '', { duration = 2.4, kind = 'level' /* | 'results' */ } = {}) → Promise }  // queued
                 // 'results': the M-window results card (rev. 11), stays for `duration`
 class DeathScreen {
-  show({ title, subtitle = '', prompt, armDelay = 1.0 }) → Promise<'key'|'pointer'|'gamepad'>
+  show({ title, subtitle = '', prompt, armDelay = 1.0 }) → Promise<'key'|'pointer'|undefined>
   hide(); get visible
 }
 // additive: CombatHUD.refuse(i), Announcer.clear() (§27.1 I8); rev. 4 (§27.9 G13):
@@ -1792,6 +1924,10 @@ class DeathScreen {
 // Announcer.announce(title, sub, { …, compact: true })   // the card higher on the screen (a level-up mid-fight)
 // WorldLabels.number(…) stacks numbers spawned at the same anchor within 0.52 s
 //   (one line up, alternating 18 px left / right)
+// rev. 18 (§27.27 W1–W4): a word (Guard, Perfect!) never overlaps another label — a stacked word
+//   one line up over the middle, every word at the nearest clear height; a number moves off a word
+//   in its way; the same word at the same anchor within 0.52 s of a live one is merged (no label,
+//   no pool slot); each label's motion counts from its spawn (a late frame shows it at its age)
 // rev. 5 (§27.14 X6 / X7): WorldLabels.setPanels(list) — the HUD panels labels keep out of;
 // DeathScreen.prime({ title, subtitle, prompt }) + getter primed; HUD.locationElement / helpElement,
 // CombatHUD.skillsElement
@@ -1846,8 +1982,8 @@ written.)*
 - **Reticle:** pixel-art SVG (char-map like the prompt bubble), gold diamond corners,
   `shape-rendering: crispEdges`.
 - **DeathScreen:** TitleScreen-like (vignette gradient, Cinzel gold title, divider, blinking
-  prompt); input via a window capture-phase keydown with `stopPropagation`, pointer, and rAF
-  gamepad polling; `armDelay` before accepting.
+  prompt); input via a window capture-phase keydown with `stopPropagation` and a pointer press
+  (*rev. 14:* no gamepad polling); `armDelay` before accepting.
 
 ### 13.3 Other UI additions
 
@@ -1864,13 +2000,14 @@ written.)*
 - `TitleScreen.show({ ..., destinations, current })`: optional `destinations: [{ value, label }]`
   draws a `◂ label ▸` row under the prompt (*rev. 11:* the pixel title's chooser — a plate with ◀ ▶
   and the key hint; [ui.md §5](../architecture/modules/ui.md#5-titlescreen)).
-  - **Cycling:** only ArrowLeft / ArrowRight, d-pad left / right, and clicks on the `◂` / `▸`
+  - **Cycling:** only ArrowLeft / ArrowRight and clicks on the `◂` / `▸`
     glyphs (which stop propagation) change the selection. **A / D do not cycle** (they are the
     first keys many players press).
-  - While the selection differs from `current`, the prompt reads `Enter / A — Travel to <label>`
-    (*rev. 11:* the Enter / A keycaps and `t('title.travelTo', { label })`).
-    Only confirm (Enter, Space, pad A, or a click on the label) resolves with the new destination.
-    Any other key or button first resets the selection to `current` and dismisses as today.
+  - While the selection differs from `current`, the prompt reads `Enter — Travel to <label>`
+    (*rev. 11:* the keycaps and `t('title.travelTo', { label })`; *rev. 14:* the Enter keycap
+    alone).
+    Only confirm (Enter, Space, or a click on the label) resolves with the new destination.
+    Any other key or click first resets the selection to `current` and dismisses as today.
   - Getter `title.destination` → the selected `value` at resolve time. Without `destinations`
     the title is unchanged (no row, no new key handling).
 
@@ -1975,6 +2112,16 @@ export function isCombatType(type); export function levelHasCombat(level);   // 
 Byte stability: no existing default changes; new objects follow `createObject`'s key order (id,
 type, x, z, defaults, overrides); generators pin it with `canonicalObject`.
 
+*(rev. 16, §29: `ENEMY_KINDS` holds 15 kinds — the 8 above, then `drakeborn`, `ashhound`,
+`wyrmcaller`, `kobold`, `whelp`, `emberimp`, `dragon` — and `ENEMY_INFO` gains the flag
+`setpiece: true` on those seven (`dragon`: `label: 'Vorthrax (boss)'`, `boss: true`; `emberimp`:
+`flier: true`). `arena` and `gate` are required for every boss kind (`golem`, `dragon`), and
+`enemyStartPoints` clamps any boss group's count to 1. Two more optional `enemy` fields, absent by
+default: `besiege` — `[x, z]` or `[x, z, r]`, **world** coordinates, the house an idle group
+attacks (no inspector field; V4) — and `swarm` (bool, an inspector field: the group wakes and
+rushes the party, V4). The `skyDragon` type (`combat: true`, `setpiece: true`, a rect) places a
+sky dragon (§29.2). Field details: [OBJECT_CATALOG.md](../specs/OBJECT_CATALOG.md).)*
+
 ### 14.2 Why exactly these three types
 
 - `enemy` — without it there is no content; one object is a whole pack (count, radius, level).
@@ -2045,7 +2192,7 @@ caldera's south cliff; the caldera keeps embers only (the brazier campfires make
 ### 15.3 Combat objects (explicit ids)
 
 **Enemy groups** (54 hostile + boss + 3 dummies; *rev. 12, §27.24 Q2:* counts and levels for the
-player with three companions, [Party balance](../specs/PARTY.md#9-the-demo-the-companions-of-cinderwatch-pass)):
+player with three companions):
 
 | id | kind | count | level | x, z | radius | extra |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -2282,10 +2429,13 @@ background event with `party rule` (the party demo, PARTY.md §9); the story's c
 party of four the enemies are balanced for — a villager who joins as a warden, one as a ranger
 and one as a mystic (`party join … as <class>` in its talk script; Sela, Rook, Ilse).
 
-**Coupling rule (see [AGENTS.md](../../AGENTS.md) and TASK_PLAYBOOKS §0):** a new `OBJECT_TYPES` type with
+**Coupling rule (goes into `CLAUDE.md` and TASK_PLAYBOOKS §0):** a new `OBJECT_TYPES` type with
 `combat: true`, a new `ENEMY_KINDS` value or a new `CHEST_UPGRADES` value makes
 `make-cinderwatch-pass.mjs` fail its `coverage()` until placed there; every other new
 `OBJECT_TYPES` type must still be placed in Starfall as today.
+*(rev. 16, §29: except set-piece content — a type flagged `setpiece: true` (`isSetpieceType`, e.g.
+`skyDragon`) and a kind with `ENEMY_INFO[k].setpiece` are skipped here ("every ENEMY_KINDS kind but
+the set-piece ones") and covered by `tools/make-vanquish-the-evil-dragon.mjs` instead.)*
 
 ### 15.7 Reachability
 
@@ -2310,7 +2460,7 @@ link, `editor.html?open=cinderwatch-pass`, the launcher's Play and Edit links (`
 - `public/levels/starfall-vale.json` is **byte-identical** (verify:
   `node tools/make-starfall-vale.mjs --out=<scratch>.json` and `cmp` against the committed file;
   `git diff public/levels` empty). Starfall stays peaceful: no combat HUD, traveler sheet
-  unchanged, pad X / Y still zoom, RS still takes photos, 59 programs.
+  unchanged, no combat binding, 59 programs.
 - Docs: `docs/design/levels/starfall-vale.md` ("keep coverage green" now says "every non-combat
   object type") and TASK_PLAYBOOKS §0 / §1 (the coupling rule of §15.6).
 - **Not planned — a later opt-in** (the lead's call, a separate change): if Starfall should one day
@@ -2318,7 +2468,7 @@ link, `editor.html?open=cinderwatch-pass`, the launcher's Play and Edit links (`
   sightline (e.g. deep Emberwood or the Old Quarry — not Bramble Hollow, which is only ~35–45 u
   away and a stargazing picnic spot), every spot must have crown cover < 0.25, it needs a guard
   NPC with the `drillmaster` script (Starfall has no tutorial), and it re-baselines Starfall's
-  fingerprint (≈ +4 programs; the traveler gains a sword; pad X / Y become attack / draught).
+  fingerprint (≈ +4 programs; the traveler gains a sword).
 
 ---
 
@@ -2349,7 +2499,10 @@ more than 0.5 u off the arena boundary, an arena left on a non-boss group).
 Play-test needs no change (it runs the real game path; the `__playtest__` level auto-enables
 combat). Editor draw cost: enemy previews ≈ 2–3 calls each (accepted; the Objects visibility
 toggle hides them). *(rev. 5, §27.16 D7–D10: ≈ 0.3 calls per sprite through an instanced batch; a
-boss group's Count capped at 1 in the Inspector; exact start dots in every layout; graded 2D hits.)* The user-facing text for the `Combat: Auto / On / Off` setting in
+boss group's Count capped at 1 in the Inspector; exact start dots in every layout; graded 2D hits.)*
+*(rev. 16, §29: "the boss" in these warnings is every kind with `ENEMY_INFO[k].boss` — `golem` and
+`dragon`; the "more than one boss group" warning stays, though core runs several boss groups (V3).
+`swarm` has an inspector field, `besiege` none.)* The user-facing text for the `Combat: Auto / On / Off` setting in
 `docs/contracts/LEVEL_EDITOR.md` is written by the level package from this section (it owns that
 file); the editor package documents the dialog in `EDITOR.md` and `LEVEL_EDITOR_GUIDE.md`.
 
@@ -2380,12 +2533,13 @@ file); the editor package documents the dialog in `EDITOR.md` and `LEVEL_EDITOR_
   0.15 ms measured); DOM writes ≤ 0.3 ms; no per-frame allocation in steady state (reused
   vectors, preallocated hit queues, pooled DOM, override-free bursts).
 - **Lights:** no runtime lights; Cinderwatch has 12 static descriptors; Starfall is unchanged.
+  *(2026-10-21: every level also has the 4 combat VFX lights, parked while free; the heroes' looks
+  take them, at most one field light and one spark per hero, the ice mage two short ones —
+  §28 A13–A16, §29.3.)*
 - **Colliders:** none added or removed at runtime (enemies have none; chests / waystones are
   static props built at load).
 - **Load:** sheets + atlas ≤ 150 ms; marker height texture ≤ 40 ms; Cinderwatch total load ≤ 6 s
-  under the historical desktop benchmark conditions in
-  [PERFORMANCE.md](../architecture/PERFORMANCE.md#2-measurements). Re-measure for the target
-  browser and hardware. *(rev. 5, §27.14 X1: the height texture bakes in ≤ 6 ms slices, never
+  on [the reference hardware](../architecture/PERFORMANCE.md#reference-hardware). *(rev. 5, §27.14 X1: the height texture bakes in ≤ 6 ms slices, never
   a long task; §27.13 R1: the walk grid ≈ 20 ms at load.)*
 - *(rev. 5, §27.13 R1)* **Path searches:** ≤ 2 per combat sub-step (`NAV_SEARCHES`), each ≤ 6000
   expanded cells (≈ 1.5 ms warm for the longest), allocation-free; ≤ 3 sub-steps after a hitch give
@@ -2410,6 +2564,10 @@ file); the editor package documents the dialog in `EDITOR.md` and `LEVEL_EDITOR_
 6. `endWarmup()` records `programsAtLoad = renderer.info.programs.length`; in dev builds
    (`import.meta.env.DEV`) a growth during play logs one `console.warn('[combat] program compiled
    mid-game: …')`.
+7. *(2026-10-19 / 21, §28 A13–A14)* Each look stage of `looks`: `warmup(far)` after the bursts
+   (and the sky dragons) draws one of every 3D piece it owns — the ice mage's crystal and frost
+   patch, the swordmaster's steel and gold sword, the greatshield's spike and dome — and one
+   halo-weighted quad far below the world; `endWarmup()` frees them before `programsAtLoad` is read.
 
 ---
 
@@ -2421,7 +2579,7 @@ file); the editor package documents the dialog in `EDITOR.md` and `LEVEL_EDITOR_
 | --- | --- |
 | `state()` | `CombatState` (§20.2) |
 | `seed(n)` | combat RNG = `new RNG(n >>> 0)`; every enemy's `e.rng = new RNG((hashString(uid) ^ n) >>> 0)`; the loot seed input (§7.8) becomes `n`; the WorldLabels scatter RNG is untouched (visual only) |
-| `reset()` | full reset to a reproducible state: player Lv 1 defaults at full HP / MP / SP, gold 0, draughts 3, action null, combo 0, cooldowns 0, lock released; all enemies home / full HP / full poise / alive / idle / not aggro, `deathCount` 0, tokens returned (budgets full), boss reset (phase 1, dormant, adds hidden, arena open, not defeated); projectiles, markers, pickups, FX handles and edge arrows cleared; hit-stop, time scales, slow motion, look offsets, perfect-dodge cooldown, winded state, input buffer, virtual queue, resume and respawn guards cleared; counters `kills`, `deaths`, `perfectDodges` 0; tutorial flags false; combat time and frame 0; `engaged` false, music back to the level track; every RNG re-created from the current seed (the last `seed(n)`, default `hashString(level.name)`), so `seed(n); reset()` and `reset(); seed(n)` give the same state. Chests stay as they are. |
+| `reset()` | full reset to a reproducible state: player Lv 1 defaults at full HP / MP / SP, gold 0, draughts 3, action null, combo 0, cooldowns 0, lock released; all enemies home / full HP / full poise / alive / idle / not aggro, no detour and the next detour's side back to the first (KNOWN_ISSUES COMBAT-26), `deathCount` 0, tokens returned (budgets full), boss reset (phase 1, dormant, adds hidden, arena open, not defeated); projectiles, markers, pickups, FX handles and edge arrows cleared; hit-stop, time scales, slow motion, look offsets, perfect-dodge cooldown, winded state, input buffer, virtual queue, resume and respawn guards cleared; counters `kills`, `deaths`, `perfectDodges` 0; tutorial flags false; combat time and frame 0; `engaged` false, music back to the level track; every RNG re-created from the current seed (the last `seed(n)`, default `hashString(level.name)`), so `seed(n); reset()` and `reset(); seed(n)` give the same state. Chests stay as they are. |
 | `step(n = 1, dt = 1/60)` | `engine.stop()`, `n × engine.step(dt)`, restart the loop if it was running; returns `state()` |
 | `stepUntil(pred, maxFrames = 600, dt = 1/60)` *(rev. 5, §27.13 R7)* | steps until `pred(hooks)` holds; returns the frames stepped, −1 if it never did |
 | `press(action, frames = 1)` / `hold(action, frames)` | virtual edge / held action in `CombatInput` (`attack, dodge, skill1–3, draught, lock`); obeys the resume / respawn guards like real input |
@@ -2437,14 +2595,14 @@ file); the editor package documents the dialog in `EDITOR.md` and `LEVEL_EDITOR_
 | `enemies()` | `[{ uid, kind, hp, hpMax, state, x, z, aggro, dormant }]` *(rev. 5: `zone`)* |
 | `stats()` | `{ programs, programsAtLoad, drawCalls, tickMsP50, tickMsP95, pools: { fx, markers, projectiles, pickups } }` *(rev. 5: `nav` — the walk grid's search counters and build time)* |
 
-### 20.2 `state().combat` (added to `Game.state()` only when combat is on)
+### 20.2 `state().combat` (added to `Game.state()` only when combat is on and loaded)
 
 ```js
 {
   player: { hp, hpMax, mp, mpMax, sp, spMax, level, xp, xpNext, gold, potions, atk, def,
             action, actionFrame, invulnerable, combo, winded, lock /* uid|null */,
             checkpoint /* id */, cooldowns: [s1, s2, s3], deaths, perfectDodges },
-  engaged, time, frame, seed, kills, bossDefeated, device /* input.lastDevice */,
+  engaged, time, frame, seed, kills, bossDefeated, device /* input.lastDevice: 'keyboard'|'mouse' */,
   enemies: { total, alive, active, aggro, absent },   // rev. 8 (§27.22 K6): absent = foes of groups the story has away (not in the others)
   boss: { uid, hp, hpMax, phase, state, broken, defeated, fightTime, phaseTimes: [t1, t2, t3] } /* or null */,
   projectiles, markers, pickups, fx, edgeArrows,
@@ -2491,15 +2649,17 @@ c.press('attack'); const s = c.step(60);   // 60, not 45: hit-stop freezes whole
 ```
 
 Run twice in the same page (`seed(1); reset()` again) and compare the two `state()` JSON strings —
-they must be identical.
+they must be identical. The state after `seed(n); reset()` must not depend on what the page did before either (the
+seconds of real-time play before a test takes over vary with the load): a field the brains read
+that `reset()` leaves is a digest that flips between page loads.
 
 | Script (all under `sandbox/`) | Owner | Page | Checks |
 | --- | --- | --- | --- |
 | `sprite_art.combat.json` | sprites | `sprite_art.html?mode=combat` | every enemy sheet × every pose and direction, player combat sheet, FX atlas; flash / glow sprites; **existing-sheet hashes equal `sprite_art.hashes.json`**; value-contrast ratios ≥ 1.6 (§10.3) |
-| `combat_fx.actions.json` | fx-audio-input | `combat_fx.html` | FxQuads modes; every marker shape / style with progress on flat **and stepped** ground (draped); every new burst and `_poolList` growth exactly 1; `COMBAT_SFX_NAMES` (no warnings) and `SFX_NAMES` unchanged; `battle` / `boss` tracks at their tempo and a crossfade; mouse edges on / off the canvas; `stickZoom` |
-| `ui.combat.actions.json` | ui | `ui.html?combat=1` | vitals (fixed position while the plate text changes), skills incl. `setDevice` keycap swap, loot feed, boss bar, 40 numbers, 30 bars incl. pips, 8 edge arrows, reticle, announcer queue incl. a `results` card, death screen, title destinations: **D then W leaves the destination unchanged**, ArrowRight + Enter selects the next level, ArrowRight + W resets and dismisses |
+| `combat_fx.actions.json` | fx-audio-input | `combat_fx.html` | FxQuads modes; every marker shape / style with progress on flat **and stepped** ground (draped); every new burst and `_poolList` growth exactly 1; `COMBAT_SFX_NAMES` (no warnings) and `SFX_NAMES` unchanged; `battle` / `boss` tracks at their tempo and a crossfade; mouse edges on / off the canvas *(rev. 14: the `stickZoom` check is gone; 11 checks)* |
+| `ui.combat.actions.json` | ui | `ui.html?combat=1` | vitals (fixed position while the plate text changes), skills and their keycaps (`__sandbox.combat.keycaps()`: one group per slot, `U1 | I2 | O3 | C4`; *rev. 14:* the `setDevice` swap is gone), loot feed, boss bar, 40 numbers, 30 bars incl. pips, 8 edge arrows, reticle, announcer queue incl. a `results` card, death screen, title destinations: **D then W leaves the destination unchanged**, ArrowRight + Enter selects the next level, ArrowRight + W resets and dismisses |
 | `enemy_ai.actions.json` | enemies | `enemy_ai.html` | each brain against a scripted fake player with a mock `CombatContext` (§9.2); telegraph shots; a **ledge case** (an archer on a 1 u ledge hits a fake player on the floor below); off-screen rule (mock `onScreen` false → no wind-up); a state-dump determinism check (run twice) *(rev. 5: 141 checks with the real walk grid — the chase up the stair, the walled-off give-up and its calm, the path home, zones)* |
-| `combat.fight.json` | combat-core | fixture | stepped combo (above); SP / MP costs; cooldown refusal; level-up (`setPlayer({ xp: xpNext − 1 })` + `damage(uid, 9999)` → level +1 and `.lu-announce` visible); **ledge shots** (ledge archer hits the player on the floor; the player's Ember Bolt from the floor hits the ledge archer; melee from below does not); photo mode on a combat level freezes the player (P, `move(1, 0)`, step 30 → position unchanged); resume guard (open map, close with a held B → no dodge until released); `input.lastDevice = 'gamepad'` → pad legend, swapped keycaps, one toast *(rev. 5: also `tests.zones()`, `tests.shop()` and a shop-menu shot; the combo and costs tests wait with `stepUntil`)* |
+| `combat.fight.json` | combat-core | fixture | stepped combo (above); SP / MP costs; cooldown refusal; level-up (`setPlayer({ xp: xpNext − 1 })` + `damage(uid, 9999)` → level +1 and `.lu-announce` visible); **ledge shots** (ledge archer hits the player on the floor; the player's Ember Bolt from the floor hits the ledge archer; melee from below does not); photo mode on a combat level freezes the player (P, `move(1, 0)`, step 30 → position unchanged); resume guard (open map, close with a held dodge → no dodge until released); *(rev. 14, §27.25 R6:)* `tests.legend` — the 13 combat rows and the game's own lines, the same legend with `lastDevice = 'mouse'`, one keycap group per skill slot (was the pad legend, swapped keycaps and the toast, `tests.padLegend`) *(rev. 5: also `tests.zones()`, `tests.shop()` and a shop-menu shot; the combo and costs tests wait with `stepUntil`)* |
 | `combat.iframes.json` | combat-core | fixture | slime lunge: dodge pressed when its windup has ≤ 4 f left → HP unchanged and `perfectDodges` +1; control run without dodge → HP lower |
 | `combat.death.json` | combat-core | fixture | `damagePlayer(9999)` → wait 2.5 s → `press` a key → wait 3 s → player within 1.5 u of the checkpoint, HP full, gold −10 %, killed enemies still dead |
 | `combat.boss.json` | combat-core | fixture (then Cinderwatch at integration) | `setPlayer({ level: 6 })`, teleport into the arena → intro, barrier, a goblin woken beforehand is sent home and never enters the arena; `setBossHp(0.69)` → phase 2 adds; `setBossHp(0.34)` → phase 3 kneel damage cap; charge into a brazier → stun, into the rim → 45 f skid; Shockwave ring: standing still → hit, roll inward timed in the 8 f window → no damage (stepped); kill → arena open, victory, results card; **greedy run** (Lv 5, `god(true)`, move toward the boss + attack + skills every step): greedy fight time ≥ 30 s and phase 3 ≥ 7 s (§8.3), times logged *(rev. 12, §27.24 Q5: at 5200 HP the greedy run steps ≈ 5 900 frames in one evaluate — run it, and `combat.boss.cw.json`, alone)* |
@@ -2508,46 +2668,108 @@ they must be identical.
 | `combat.peaceful.json` | combat-core | `game.html?autostart=1` (Emberfall), then `?level=starfall-vale&autostart=1` | `state().combat === undefined`, `__game.combat === undefined`; J / K / L / 1 / C and a canvas click change nothing; programs 57 (Starfall 59) |
 | `cinderwatch.tour.json` | level | `game.html?level=cinderwatch-pass&autostart=1` | teleport to each zone (yaw 0 and ±60°, zoom 42), screenshots, baseline `drawCalls` with enemies hidden ≤ 200; yaw ±60° shots of the Ruins' east edge and the arena edges; a boar charge lane across the z 37 step and a ledge-archer lane (draped markers) screenshotted; an attuned and an unattuned waystone by day; **night readability** shots after `setTime(21.5)` in the camp, the Ruins and the arena (T lets players choose night) |
 | `editor_shell.combat.json` | editor | `editor.html?open=cinderwatch-pass` | 2D glyphs, 3D enemy previews, inspector stats, settings dialog, place / move / delete an enemy group, save under a temporary name and delete it *(rev. 5, §27.16: the enemy batch's draw cost and look, the boss Count cap, the 2D-only dots, the graded 2D hits)* |
-| `combat.play.json` (§27.1) | lead | `game.html?level=cinderwatch-pass&autostart=1` | a bot (`sandbox/combat_play.js`) plays the whole level in real time with real key events: the drill and its reward, 5 chests, a rest, the Ruins branch, the quarry, a death and the respawn, Cinderheart, the results card; `verify()` fails the run on a missed goal *(rev. 5, §27.18: in **fixed step** — its first step loads `…&fixedstep=1` — deterministic, compared by its `summary` / `digest`; also `combat.play.fast.json`, `combat.play.human.json`, `combat.play.realtime.json`)* *(rev. 12, §27.24 Q4: it recruits the party — Rook and Sister Ilse at the camp after the drill reward, Sela at the Crossroads after the rest — and `verify()` wants the party of three at the end; `start({ party: false })` plays alone; digests `cf165213` (= `.fast`), human `8c4ef71b`)* |
+| `combat.play.json` (§27.1) | lead | `game.html?level=cinderwatch-pass&autostart=1` | a bot (`sandbox/combat_play.js`) plays the whole level in real time with real key events: the drill and its reward, 5 chests, a rest, the Ruins branch, the quarry, a death and the respawn, Cinderheart, the results card; `verify()` fails the run on a missed goal *(rev. 5, §27.18: in **fixed step** — its first step loads `…&fixedstep=1` — deterministic, compared by its `summary` / `digest`; also `combat.play.fast.json`, `combat.play.human.json`, `combat.play.realtime.json`)* *(rev. 12, §27.24 Q4: it recruits the party — Rook and Sister Ilse at the camp after the drill reward, Sela at the Crossroads after the rest — and `verify()` wants the party of three at the end; `start({ party: false })` plays alone; digests `cf165213` (= `.fast`), human `8c4ef71b`)* *(rev. 14, §27.25 R7: it answers a talk's answers with F once they are ready, and holds the companions back with *Heal: Never* in its planned fall; digests `978c16d7` (= `.fast`), human `fe4f3190`, alone `d8d773df`)* |
 | `combat_audio.actions.json` *(rev. 5, §27.17 M3)* | known-issues pass | `combat_audio.html` | the combat audio QA: 12 checks over offline renders of every combat SFX, the stingers, the music sections, dense scenes and the victory sequence; `identity()` of the peaceful audio |
 
-`combat.fight.cw.json` and `combat.boss.cw.json` repeat the fixture steps against
+Combat-core also writes `combat.fight.cw.json` and `combat.boss.cw.json`: the same steps against
 `game.html?level=cinderwatch-pass&autostart=1` with Cinderwatch coordinates (the camp dummies,
-the Ruins ledge archers, Cinderheart). Run them when changing either the combat rules or the level.
+the Ruins ledge archers, Cinderheart). They are run at integration, once the level has landed.
 
 ---
 
 ## 22. Work breakdown
 
-### 22.1 Foundation
+### 22.1 Foundation (written by the lead before the packages start)
 
-Combat is opt-in. The level catalog detects combat levels; the game loads the combat runtime,
-sprites, effects, audio and UI only when needed. Keep the module interfaces in §9 and the typed
-copies in `src/game/combat/types.d.ts` consistent when changing these dependencies. Peaceful
-levels must retain their existing render and loading behavior (§2).
+The stubs are **shape-complete placeholders**, not inert shells: every dependent package must be
+able to run its sandbox or the game against them on day one.
 
-### 22.2 Implementation map
+1. This document.
+2. `src/engine/level/ObjectCatalog.js` — **complete** implementation of §14.1 (enums,
+   `ENEMY_INFO`, the three types, `objectBounds` case, `enemyStartPoints`, `isCombatType`,
+   `levelHasCombat`, `'Combat'` category, `'drillmaster'` script).
+3. `src/engine/index.js` — exports: `FxQuads`, `GroundMarkers`, `createFxAtlas`, `FX_FRAMES`,
+   `createEnemySheet`, `ENEMY_SHEET_KINDS`, `CombatHUD`, `BossBar`, `WorldLabels`, `Announcer`,
+   `DeathScreen`.
+4. `tools/make-starfall-vale.mjs` — the one-line coverage change of §16.1 (so the generator stays
+   green from the moment the catalog gains the combat types); verify with `--out=<scratch>.json`
+   and `cmp` that the output equals the committed `starfall-vale.json`.
+5. **Placeholders** (final export names, signatures and return shapes):
+   - `src/engine/pixel/MonsterSprites.js`: `ENEMY_SHEET_KINDS`; `createEnemySheet(kind)` returns a
+     real `SpriteSheet` with the §10.3 frame size, column count and 4 direction rows, painted as
+     flat-colour silhouettes (one colour per kind, dark outline, a 1 px facing mark per row), the
+     `idle_` / `walk_` / `run_` animations, the **full** `poses` map (with every alias) and valid
+     `spriteOptions`; throws on an unknown kind.
+   - `src/engine/pixel/CharacterSprites.js` (additive only, inside `if (opts.combat)` after the
+     plain sheet is built): `COMBAT_POSE_NAMES` export; `createCharacterSheet(spec, { combat: true })`
+     returns a separate sheet (own canvas copy) named `character:<preset>:combat` with the plain
+     6 columns and a `poses` map in which `idle0…walk3` are 0–5 and every combat pose is 0.
+     Without the option nothing changes.
+   - `src/engine/sprite/Sprite3D.js`: option `combatFx` accepted and ignored; `setFlash()` /
+     `setGlow()` no-op methods (no shader change).
+   - `src/engine/pixel/FxSprites.js`: `FX_FRAMES` (the §10.4 table) and `createFxAtlas()` returning
+     a real 512² texture with packed rects (white placeholder frames) and `frames`.
+   - `src/engine/fx/FxQuads.js`, `src/engine/fx/GroundMarkers.js`: constructors accept the final
+     options; `object` is a real, empty `THREE.Group`; `alloc()` returns −1; `set / free / clear /
+     update / dispose` are no-ops; `count` is 0.
+   - `src/engine/fx/Particles.js`: the six presets of §11.3 as data (final values).
+   - `src/engine/audio/AudioSystem.js`: `COMBAT_SFX_NAMES`; `playSfx` returns `null` for those
+     names without a warning; `startMusic({ track })` with a non-default track is a no-op;
+     `musicTrack` getter; `setMusicSection` / `playStinger` no-ops. The default song is untouched.
+   - `src/engine/core/Input.js`: a working `addBindings` (it is ~10 lines, including the
+     preventDefault-cache invalidation); `enableMouseButtons` no-op; `lastDevice = 'keyboard'`.
+   - `src/engine/core/CameraRig.js`: the `stickZoom = 0` field (no behaviour yet; *rev. 14:*
+     removed with the gamepad).
+   - `src/engine/ui/UI.js`: `enableCombat()` creating the placeholder components as `ui.combat`;
+     `src/engine/ui/{CombatHUD,BossBar,WorldLabels,Announcer,DeathScreen}.js` with every §13.2
+     method (no-ops; `bar()` / `edge()` return a shared no-op handle; `announce` resolves after
+     `duration`; `DeathScreen.show` resolves `'key'` on the next keydown after `armDelay`).
+   - `src/game/combat/defs.js`: the **full** `ENEMY_DEFS` data of §7.1 / §7.8 / §9.4 and `scaledDef`.
+   - `src/game/combat/Enemy.js`: `createEnemy` returns a minimal but functional `Enemy` — every
+     §9.3 field, `pose / anim / face` working through the sheet, `update` idles in place facing the
+     player, `receiveHit` without reaction, `die` fades out over 30 f, `reset / wake / sleep`,
+     `targetable`.
 
-| Area | Implementation | Reference |
-| --- | --- | --- |
-| Core rules and player | `src/game/combat/` | §4–§6, §9 |
-| Enemies and boss | `Enemy.js`, `ai/`, `defs.js`, `BossArena.js` | §7–§9 |
-| Sprites | `src/engine/pixel/`, `src/engine/sprite/Sprite3D.js` | §10 |
-| Effects and audio | `src/engine/fx/`, `src/engine/audio/AudioSystem.js` | §11–§12 |
-| UI | `src/engine/ui/`, `src/game/combat/strings.js` | §13 |
-| Level and editor | `tools/make-cinderwatch-pass.mjs`, `src/engine/level/`, `src/editor/` | §14–§17 |
-| Companions | `src/game/party/MemberCombat.js` | §28, [PARTY.md](../specs/PARTY.md) |
+   After the foundation each placeholder belongs to the package listed in §22.2.
+6. Verify: `npm run build`; Emberfall, Willowmere, Brightwater and Starfall fingerprints unchanged
+   (the placeholders only add code paths peaceful levels never take). The sprites package records
+   its hash baseline (§10) at its start — valid because the foundation's CharacterSprites edit is
+   confined to the `opts.combat` branch.
 
-Update a shared interface and its callers together. The executable fixtures and scripts in §21
-exercise these boundaries; no placeholder implementation is required.
+### 22.2 Packages (disjoint file ownership)
+
+| Key | Title | Owns | Depends on |
+| --- | --- | --- | --- |
+| `sprites` | Combat sprite art and Sprite3D fx variant | `src/engine/pixel/CharacterSprites.js`, `src/engine/pixel/MonsterSprites.js`, `src/engine/pixel/FxSprites.js`, `src/engine/sprite/Sprite3D.js`, `sandbox/sprite_art.js`, `sandbox/sprite_art.html`, `sandbox/sprite_art.combat.json`, `sandbox/sprite_art.hashes.json`, `docs/architecture/modules/pixel.md`, `docs/architecture/modules/sprite.md` | — |
+| `fx-audio-input` | FX batches, particles, audio, input, camera | `src/engine/fx/FxQuads.js`, `src/engine/fx/GroundMarkers.js`, `src/engine/fx/Particles.js`, `src/engine/audio/AudioSystem.js`, `src/game/AudioDirector.js`, `src/engine/core/Input.js`, `src/engine/core/CameraRig.js`, `sandbox/combat_fx.html`, `sandbox/combat_fx.js`, `sandbox/combat_fx.actions.json`, `docs/architecture/modules/fx.md`, `docs/architecture/modules/audio.md`, `docs/architecture/modules/core.md`, `docs/specs/INPUT_AND_CONTROLS.md` | — |
+| `ui` | Combat UI components | `src/engine/ui/UI.js`, `src/engine/ui/HUD.js`, `src/engine/ui/Minimap.js`, `src/engine/ui/TitleScreen.js`, `src/engine/ui/ui.css`, `src/engine/ui/CombatHUD.js`, `src/engine/ui/BossBar.js`, `src/engine/ui/WorldLabels.js`, `src/engine/ui/Announcer.js`, `src/engine/ui/DeathScreen.js`, `sandbox/ui.html`, `sandbox/ui.js`, `sandbox/ui.combat.actions.json`, `docs/architecture/modules/ui.md` | — |
+| `enemies` | Enemy actor, stats and AI brains | `src/game/combat/Enemy.js`, `src/game/combat/defs.js`, `src/game/combat/ai/index.js`, `src/game/combat/ai/slime.js`, `…/goblin.js`, `…/archer.js`, `…/shaman.js`, `…/bat.js`, `…/boar.js`, `…/dummy.js`, `…/golem.js`, `sandbox/enemy_ai.html`, `sandbox/enemy_ai.js`, `sandbox/enemy_ai.actions.json` | sprites (sheets), fx-audio-input (markers in the sandbox) — placeholders suffice to start |
+| `combat-core` | Combat system, player kit and game integration | `src/game/combat/CombatSystem.js`, `CombatInput.js`, `PlayerCombat.js`, `Targeting.js`, `Hitboxes.js`, `Projectiles.js`, `Pickups.js`, `Loot.js`, `Waystones.js`, `BossArena.js`, `CombatFx.js`, `Feel.js`, `CombatMusic.js`, `rules.js`, `bindings.js`, `hooks.js` (all under `src/game/combat/`), `src/game/Game.js`, `src/game/Player.js`, `src/game/dialogue.js`, `src/game/levels.js`, `src/main.js`, `sandbox/combat_fixture.js`, `sandbox/combat.fight.json`, `sandbox/combat.fight.cw.json`, `sandbox/combat.iframes.json`, `sandbox/combat.death.json`, `sandbox/combat.boss.json`, `sandbox/combat.boss.cw.json`, `sandbox/combat.programs.json`, `sandbox/combat.perf.json`, `sandbox/combat.peaceful.json`, `docs/specs/AUTOMATION_API.md`, `docs/architecture/GAME.md` | all others at integration; works against the placeholders and the fixture level from day one |
+| `level` | Chest / waystone props, Cinderwatch Pass generator and level | `src/engine/world/props/CombatProps.js`, `src/engine/world/Props.js`, `src/engine/level/ObjectBuilder.js`, `src/engine/level/LevelMap.js`, `src/game/World.js`, `tools/lib/levelgen.mjs`, `tools/make-cinderwatch-pass.mjs`, `public/levels/cinderwatch-pass.json`, `sandbox/props.js`, `sandbox/cinderwatch.tour.json`, `docs/design/levels/cinderwatch-pass.md`, `docs/design/levels/starfall-vale.md`, `docs/architecture/modules/world.md`, `docs/architecture/modules/level.md`, `docs/specs/OBJECT_CATALOG.md`, `docs/specs/LEVEL_FORMAT.md`, `docs/contracts/LEVEL_EDITOR.md` | — (catalog from the foundation) |
+| `editor` | Editor support for combat types | `src/editor/viewport3d/ActorPreview.js`, `src/editor/viewport3d/Ghost.js`, `src/editor/viewport3d/Viewport3D.js`, `src/editor/viewport3d/Overlays.js`, `src/editor/map2d/Map2DView.js`, `src/editor/tools/SelectTool.js`, `src/editor/tools/common.js`, `src/editor/ui/Inspector.js`, `src/editor/ui/dialogs.js`, `src/editor/EditorApp.js`, `sandbox/editor_shell.combat.json`, `docs/architecture/EDITOR.md`, `docs/user/LEVEL_EDITOR_GUIDE.md` | sprites (`createEnemySheet`) — placeholder suffices to start |
+
+Lead-owned (foundation and integration; nobody else edits them): `README.md`, `CLAUDE.md`,
+`ARCHITECTURE.md`, `docs/README.md`, `docs/index.html`, `docs/contracts/README.md`,
+`docs/contracts/COMBAT.md`, `docs/ai/*.md`, `docs/architecture/PERFORMANCE.md`,
+`docs/architecture/modules/README.md`, `docs/features/FEATURES.md`,
+`docs/user/PLAYING_THE_GAME.md`, `docs/user/shortcuts.html`,
+`docs/development/TESTING_AND_VERIFICATION.md`, `sandbox/index.html` (links to `combat_fx.html`
+and `enemy_ai.html`, the `mode=combat` / `mode=hashes` sprite views and `ui.html?combat=1`),
+`src/engine/level/ObjectCatalog.js`, `src/engine/index.js`, `tools/make-starfall-vale.mjs`.
+`public/levels/starfall-vale.json` and the other shipped levels are owned by nobody in this change
+(they must not change).
+
+A package that needs a change in a file it does not own writes the exact request in its report;
+the lead applies it.
 
 ---
 
-## 23. Integration and verification sequence
+## 23. Integration and verification sequence (lead)
 
-1. Check the affected module interfaces and typed copies (§9, §22.1).
-2. Run `npm run typecheck` and `npm run build`, then compare the peaceful-level fingerprints
-   against the documented baselines (TASK_PLAYBOOKS §16).
+1. Land the foundation (§22.1); start all packages.
+2. Merge in dependency order: sprites, fx-audio-input, ui, level, editor, enemies, combat-core.
+   After each merge: `npm run build`; Emberfall fingerprint (57 programs, 229–231 calls, 12
+   lights, identical photo-mode screenshot).
 3. Regenerate: `node tools/make-cinderwatch-pass.mjs`, then `--check` for Cinderwatch and
    sample-hamlet; `node tools/make-starfall-vale.mjs --out=<scratch>.json` and `cmp` with the
    committed Starfall file (identical).
@@ -2555,29 +2777,32 @@ exercise these boundaries; no placeholder implementation is required.
    errors, console errors, warnings and failed requests. *(rev. 12, §27.24 Q4: the play-through
    bot (`sandbox/combat_play.js`) recruits the party by talking — a `join` task each for Rook
    and Ilse at the camp and Sela at the Crossroads — and plays beside it; compare its digests:
-   `combat.play.json` = `combat.play.fast.json` `cf165213`, `combat.play.human.json` `8c4ef71b`.
+   `combat.play.json` = `combat.play.fast.json` `cf165213`, `combat.play.human.json` `8c4ef71b`
+   — *rev. 13, §28 A12:* `30e63b5f` and `8295fcc7`; *rev. 14, §27.25 R7:* `978c16d7` and
+   `fe4f3190`.
    A chunk the game loads mid-run (the party's, at the first join) is awaited between two frames
    (`chunkLoads`), so the two expert scripts agree. In the planned fall beside Old Ironhide the
-   members hold back; with no Old Ironhide left the fall is skipped.)*
+   members hold back (*rev. 14:* and heal no one, *Heal: Never*); with no Old Ironhide left the
+   fall is skipped.)*
 5. Fingerprints (TASK_PLAYBOOKS §16): Emberfall / Willowmere / Brightwater / Starfall unchanged;
    record Cinderwatch's values. Editor open / save round trip of every shipped level leaves
    `git diff` empty.
 6. Docs (§24), `npm run build`, `npm run docs:check`; check `git status public/levels` (no stray
-   test levels).
+   test levels); commit.
 
 ---
 
 ## 24. Docs to update
 
-| Doc | Area | Change |
+| Doc | Owner | Change |
 | --- | --- | --- |
-| `docs/architecture/modules/{pixel,sprite,fx,audio,core,ui,world,level}.md` | engine modules | new APIs, options, presets, program keys |
-| `docs/specs/{INPUT_AND_CONTROLS,AUTOMATION_API,OBJECT_CATALOG,LEVEL_FORMAT}.md` | input / combat / level | bindings (incl. the pad legend), hooks, types, optional fields |
+| `docs/architecture/modules/{pixel,sprite,fx,audio,core,ui,world,level}.md` | module packages | new APIs, options, presets, program keys |
+| `docs/specs/{INPUT_AND_CONTROLS,AUTOMATION_API,OBJECT_CATALOG,LEVEL_FORMAT}.md` | fx-audio-input / combat-core / level | bindings, hooks, types, optional fields |
 | `docs/contracts/LEVEL_EDITOR.md` §1–§2, §5 | level | `environment.combat`, the 3 types and their optional fields, the editor's `Combat: Auto / On / Off` setting (text from §17) |
 | `docs/architecture/{GAME,EDITOR}.md` | combat-core / editor | frame order, combat wiring; editor enemy preview |
 | `docs/design/levels/{cinderwatch-pass,starfall-vale}.md` | level | new level page; Starfall's coverage now "every non-combat object type" |
 | `docs/user/LEVEL_EDITOR_GUIDE.md` | editor | placing enemies, chests, waystones; Combat setting |
-| `ARCHITECTURE.md` §4.1 / §4.3 / §4.8, `README.md`, `AGENTS.md` (coupling rule, levels on disk), `docs/README.md`, `docs/index.html`, `docs/contracts/README.md` (this contract), `docs/ai/{AGENT_ONBOARDING,TASK_PLAYBOOKS,KNOWN_ISSUES}.md` (level table, §0 / §1 / §16 fingerprints, COMBAT-xx traps), `docs/architecture/PERFORMANCE.md`, `docs/features/FEATURES.md`, `docs/user/{PLAYING_THE_GAME.md,shortcuts.html}`, `sandbox/index.html` | shared documentation | integration notes |
+| `ARCHITECTURE.md` §4.1 / §4.3 / §4.8, `README.md`, `CLAUDE.md` (coupling rule, levels on disk), `docs/README.md`, `docs/index.html`, `docs/contracts/README.md` (this contract), `docs/ai/{AGENT_ONBOARDING,TASK_PLAYBOOKS,KNOWN_ISSUES}.md` (level table, §0 / §1 / §16 fingerprints, COMBAT-xx traps), `docs/architecture/PERFORMANCE.md`, `docs/features/FEATURES.md`, `docs/user/{PLAYING_THE_GAME.md,shortcuts.html}`, `sandbox/index.html` | lead | integration pass |
 
 ---
 
@@ -2595,8 +2820,9 @@ exercise these boundaries; no placeholder implementation is required.
 | Real-time non-determinism | All assertions in stepped mode; real-time scripts only check coarse outcomes. *(rev. 5, §27.18: the play-through bot runs in fixed step — deterministic, with a digest.)* |
 | Title destination row on every shipped level | The only visible change on peaceful levels (title screen only; fingerprints use `autostart`); A / D never cycle, only a confirm travels. |
 | Two copies of generator helpers | `tools/lib/levelgen.mjs` vs Starfall's inline helpers until a later, byte-verified migration. |
-| Pad rebinding on combat levels | Device-aware legend and skill keycaps, a one-time pad hint toast, the drillmaster's pad text; every moved function keeps a pad button (zoom on the right stick, photo on LS with a deflection guard). |
+| Pad rebinding on combat levels | Device-aware legend and skill keycaps, a one-time pad hint toast, the drillmaster's pad text; every moved function keeps a pad button (zoom on the right stick, photo on LS with a deflection guard). *(rev. 14: moot — the gamepad is gone, §27.25.)* |
 | Balance | First-pass numbers; `defs.js` and `rules.js` are pure data; the boss length has a measurable greedy-run floor (§8.3). *(rev. 5, §27.19: tuned against the bot's expert and human settings; a human play-test remains.)* |
+| Combat-core on the critical path | Shape-complete placeholders and the fixture level let it verify from day one (§21, §22.1). |
 
 
 ---
@@ -2631,8 +2857,8 @@ in the section named; the **Decisions** column explains every rejection or chang
 | B6 | With the clock on, most of a 20-minute run happens at night | Accepted — `clock: false` (§15.1), required by coverage (§15.6); night readability shots in the tour because T still sets night | — |
 | B7 | Boss phase 3 too short; every charge gives a free stun | Accepted — HP 1800, thresholds 70 / 35 %, threshold clamp, 90 f kneel with an 8 % damage cap, stun only on a brazier (rim: 45 f skid), counters in Odo's pages (§7.1, §8.2, §8.3, §15.3) | **Changed:** the "optimal player ≥ 25 s / ≥ 90 s" assertion becomes a greedy-player floor (god mode, always attacking: fight ≥ 30 s, phase 3 ≥ 7 s). An optimal human cannot be scripted; the greedy run is reproducible and a strict lower bound. |
 | B8 | The Starfall camp turns a peaceful flagship level into a combat level | Accepted — Starfall stays byte-identical and peaceful (D13, §16) | — |
-| B9 | A / D on the title cycle the level; D then W travels to another level | Accepted — only arrows / d-pad / glyph clicks cycle, only a confirm travels, any other key resets and dismisses (§13.3); tested in `ui.combat.actions.json` | Stick flicks are not used for cycling either (a resting thumb would change the selection). |
-| B10 | Pad layout undiscoverable; LS click fires while running | Accepted — `COMBAT_PAD_CONTROLS`, `CombatHUD.setDevice`, a one-time pad hint (§5.2, §13.2); LS photo ignored while the stick is deflected (§5.1, §5.2) | **Rejected:** photo on a Back hold — Back opens the map on its press edge, so a hold would need the map to wait for the release, a behaviour change on the pad for every level. |
+| B9 | A / D on the title cycle the level; D then W travels to another level | Accepted — only arrows / d-pad / glyph clicks cycle (*rev. 14:* arrows and glyph clicks), only a confirm travels, any other key resets and dismisses (§13.3); tested in `ui.combat.actions.json` | Stick flicks are not used for cycling either (a resting thumb would change the selection). |
+| B10 | Pad layout undiscoverable; LS click fires while running | *(rev. 14: moot, the gamepad is gone, §27.25.)* Accepted — `COMBAT_PAD_CONTROLS`, `CombatHUD.setDevice`, a one-time pad hint (§5.2, §13.2); LS photo ignored while the stick is deflected (§5.1, §5.2) | **Rejected:** photo on a Back hold — Back opens the map on its press edge, so a hold would need the map to wait for the release, a behaviour change on the pad for every level. |
 | B11 | Shockwave rings leave a 2 f dodge window | Accepted — `HitSpec.thin`: rings test the player's centre, an 8 f window; roll inward is the stated answer (§8.2, §9.5, Odo) | — |
 | B12 | Input guard is one-sided | Accepted — symmetric resume guard with no dead time; the 0.25 s guard stays only after respawn (§4.4) | — |
 | B13 | Loot can land in water | Accepted — standable landing search and instant magnet over water (§7.8) | — |
@@ -2650,7 +2876,7 @@ in the section named; the **Decisions** column explains every rejection or chang
 Recorded by the integrator on 2026-09-28 after merging the seven packages, running every script of
 §21 and playing Cinderwatch Pass end to end with real key events (§27.1, `combat.play.json`). Every
 row is additive to the sections above; where a row and the text above disagree, the row describes
-the code. The package rows condense the builders' reports. §27.9–§27.12 (revision 4) record the
+the code. The package rows summarise each package's deviations. §27.9–§27.12 (revision 4) record the
 three fix passes after the code and play review and the final regression pass; §27.13–§27.20
 (revision 5) the known-issues pass; §27.21 (revision 6) what the typed copy of §9 records where the
 text and the code differ; §27.22 the campaigns (revisions 7 and 8); §27.23 (revision 11) the pixel UI
@@ -2713,7 +2939,7 @@ and the languages; §27.24 (revision 12) Cinderwatch Pass balanced for a party o
 | U5 | §13.2 | Announcer `duration` is the whole time on screen, fades included (in 0.45 s, out 0.55 s, minimum 1.2 s); getter `visible`; `clear()` (I8). |
 | U6 | §13.2 | DeathScreen: a new `show()` or `hide()` resolves a pending promise with `undefined`; keys before `armDelay` are not captured; the title's ignored keys are ignored; while shown the root gets `.lu-root--death` (world labels, prompt, announcer and banner step aside); photo mode does not hide it. |
 | U7 | §13.2 | BossBar draws gems only when `phases > 1` (lit up to `phase`, the current one breathes); getter `visible`. |
-| U8 | §13.2 | CombatHUD: `padKeys` defaults to `keys`; `setDevice('mouse')` counts as keyboard; getters `device`, `vitalsElement`; an HP ≤ 25 % pulse, a gold flash when a skill is ready again, a coin pop when gold rises; loot rows live 3.4 s; `refuse(i)` (I8). The two-line plate height is measured with a hidden copy of the plate. |
+| U8 | §13.2 | CombatHUD: `padKeys` defaults to `keys`; `setDevice('mouse')` counts as keyboard; getters `device`, `vitalsElement` (*rev. 14:* `padKeys`, `setDevice` and `device` removed); an HP ≤ 25 % pulse, a gold flash when a skill is ready again, a coin pop when gold rises; loot rows live 3.4 s; `refuse(i)` (I8). The two-line plate height is measured with a hidden copy of the plate. |
 | U9 | §13.3 | TitleScreen: Space and NumpadEnter also confirm; key repeats never cycle; a "← → Choose a level" hint under the row; a `current` not in the list stays the result unless the player picks an entry; `SVG_DIVIDER` exported. |
 | U10 | §13.3 | WorldMap: the combat legend rows go after "Campfire"; the boss marker is a larger diamond. Helper exports `pixelSvg`, `svgUrl` in `WorldLabels.js` (not in the barrel). |
 
@@ -2820,17 +3046,17 @@ listed in EDITOR.md §10 as duplicated logic and checked on all 24 Cinderwatch g
 
 | # | Section | Change / result |
 | --- | --- | --- |
-| V1 | §18 | `vite.config.js` sets `server.watch.ignored: ['**/.check/**', '**/dist/**']`: Vite's watcher walked a large `.check/` directory of generated harness output at every dev-server start and served the first module ≈ 3.8 s late (KNOWN_ISSUES TOOL-16). Measured load to the first gameplay frame: production build Emberfall 2.7–2.8 s (as before combat), Cinderwatch 3.6–3.7 s; cold dev server 3.4 s / 4.5 s — inside the 6 s budget. |
+| V1 | §18 | `vite.config.js` sets `server.watch.ignored: ['**/.check/**', '**/dist/**']`: Vite's watcher walked `.check/` (≈ 19 GB of harness output) at every dev-server start and served the first module ≈ 3.8 s late (KNOWN_ISSUES TOOL-16). Measured load to the first gameplay frame: production build Emberfall 2.7–2.8 s (as before combat), Cinderwatch 3.6–3.7 s; cold dev server 3.4 s / 4.5 s — inside the 6 s budget. |
 | V2 | §21 | `greedy()` in `sandbox/combat_fixture.js` clears the announcer after its setup kills (their "Level 2" card showed over the victory shot). Greedy runs unchanged: fixture 38.933 s, Cinderwatch 39.083 s (12.5 / 12.983 / 13.6 s). |
 | V3 | §2, §23 | Regression results: the 4 shipped levels byte-identical to the baseline hashes; `make-cinderwatch-pass --check` and `make-sample-hamlet --check` byte-identical, Starfall `--out` `cmp`-identical; round trip byte-stable for all 5 levels; Willowmere, Brightwater and Starfall fingerprints identical, Emberfall 230 calls (inside 229–231), 57 programs, 12 lights; every §21 script clean (combo goldens 21 · 13 · 23 = 57; 63 programs at load and after the full tour, max frame gap 16.9 ms; worst 230 draw calls, tick p95 0.4 ms); Cinderwatch fingerprint 165–166 calls, ≈ 617 600 triangles, 12 lights for 12 descriptors, 63 programs, 278 objects; the play-through bot beat Cinderheart in 64.3 s, results card `5:54 · 36 foes · 1 fall · 3 perfect dodges · Lv 6`. |
 
 ### 27.13 Runtime (revision 5)
 
 Revision 5 records the known-issues pass of 2026-09-28 (KNOWN_ISSUES, the COMBAT rows and ED-25):
-seven builders on disjoint files — runtime, FX and UI, art and level, editor, audio, tooling,
+seven work packages on disjoint files — runtime, FX and UI, art and level, editor, audio, tooling,
 balance — then a code / play / visual / regression review, three fix passes (game, art-level,
 editor) and a final verification (§27.20). The rows give the **final** state after the fix
-passes; where a fix pass changed a builder's first version, the *Why* column says so. Values the
+passes; where a fix pass changed a package's first version, the *Why* column says so. Values the
 pass changed are also amended in place above, marked *(rev. 5, §27.x Nn)*.
 
 | # | Section | Change | Why |
@@ -2920,7 +3146,7 @@ pass changed are also amended in place above, marked *(rev. 5, §27.x Nn)*.
 
 ### 27.21 Type-check pass (revision 6)
 
-The type-check pass (2026-09-30, [JSDoc type checking](../development/CONVENTIONS.md))
+The type-check pass (2026-09-30)
 wrote the §9 and §20 interfaces as types from the code — [`src/game/combat/types.d.ts`](../../src/game/combat/types.d.ts)
 and the typedefs of [`defs.js`](../../src/game/combat/defs.js) — and checked the core, the brains,
 the hooks and the enemies sandbox's mock against them. It changed no runtime code; these rows
@@ -2942,14 +3168,13 @@ record where the text above and the code differ (each is also noted on the membe
 
 ### 27.22 Campaigns (revision 7)
 
-Additive (2026-10-07, [CAMPAIGN_FORMAT.md](../specs/CAMPAIGN_FORMAT.md),
-[Campaign lifecycle](../specs/CAMPAIGN_FORMAT.md)): a
+Additive (2026-10-07, [CAMPAIGN_FORMAT.md](../specs/CAMPAIGN_FORMAT.md)): a
 campaign switches between combat and peaceful levels inside one page, so the combat system can now
 be created and disposed more than once per page.
 
 | # | Section | Change | Why |
 | --- | --- | --- | --- |
-| K1 | §4.5, §9.1 | `CombatSystem.dispose()` undoes what `load()` installed on the shared objects: the key and pad bindings it replaced (`input.saveBindings()` before `addBindings`, `restoreBindings` on dispose), the mouse buttons (`input.disableMouseButtons()`), `rig.stickZoom` (0) and the combat UI (`ui.disableCombat()`). `Game.swapLevel` disposes combat before the next level is built, so a next combat level installs its own. | A peaceful level after a combat level must not notice combat: no combat HUD, bindings or `window.__game.combat` (the campaign tour checks it). |
+| K1 | §4.5, §9.1 | `CombatSystem.dispose()` undoes what `load()` installed on the shared objects: the key bindings it replaced (`input.saveBindings()` before `addBindings`, `restoreBindings` on dispose), the mouse buttons (`input.disableMouseButtons()`) and the combat UI (`ui.disableCombat()`) *(rev. 14: the pad bindings and `rig.stickZoom` are gone)*. `Game.swapLevel` disposes combat before the next level is built, so a next combat level installs its own. | A peaceful level after a combat level must not notice combat: no combat HUD, bindings or `window.__game.combat` (the campaign tour checks it). |
 | K2 | §6.1 | `exportProgress()` → `{ level, xp, gold, potions, upgrades, wares }` and `importProgress(p)` (clamped; full HP / MP / SP): the campaign carries the player's progress from one combat level to the next. `openedChests()` / `markChestsOpened(ids)`: chests opened on an earlier visit stay open and empty. Enemies are back on every visit *(revision 8, K5: a defeated group stays defeated until a waystone rest)*. | — |
 | K3 | §19 | A combat level reached by travel gets the warm-up `init` gives the first level (`combat.warmup`, both compiles, five frames, `endWarmup`), behind the fader: the quarry of the demo campaign keeps 63 programs through `showcase()`. | No program may compile during play. |
 | K4 | §7.6 | **Partial walk-grid rebuild** (2026-10-07, KNOWN_ISSUES STORY-04). `Nav.build(blocked)` remembers `blocked` (`nav.blocked`); `Nav.buildRect(minX, maxX, minZ, maxZ)` (world units; returns the cells whose flags it recomputed) recomputes the heights and open bits of the cells whose centre lies within `CLEAR` (0.2 u) of the rect, plus one cell, and the wall / tight bits one cell further (the wall test reads the 8 neighbours, the tight test the ground 0.3 u from the centre) — 2 cells (1 u) beyond the rect grown by 0.2 u — and keeps `stats.open` / `stats.tight` by difference: `h`, `flags` and the counts end byte-identical to a full `build` of the TileMap as it is (a rect that is not one — NaN, min > max — rebuilds everything). The search state needs nothing (each search starts a new generation of `_seen` / `_closed`). `CombatSystem.rebuildNav(rect = null)`: with `{ minX, maxX, minZ, maxZ }` — the union of the changed colliders and walk surfaces, as `World.applyStory` returns it — `buildRect` on it; without, the full build as before. Measured (`sandbox/combat.navrect.json`): 0 mismatches against a fresh full build in 300 random changes on Cinderwatch and 150 each on Gildhaven and Starfall Vale (colliders and walk surfaces added and removed, bridges with posts, at cliffs, stairs, water, the boss arena and the map edge); a 10 × 3 u bridge with four posts (275 cells) 0.05–0.1 ms against a full build of 5 ms on Cinderwatch (warm; ≈ 20 ms cold at load) and 14–20 ms on the 128 × 128 levels. The fixed-step bot's digest is unchanged (no story there). | A presence change on a combat level rebuilt the whole grid at once: 14–42 ms on a big level, one hitch per change. |
@@ -2970,7 +3195,7 @@ fight (63 = 63).
 | # | Section | Change | Why |
 | --- | --- | --- | --- |
 | P1 | §13.1, §13.2, U2 | The five components are pixel art at the UI root's scale (`--px`, `--fpx` = ⌈px / 2⌉; U2's private `--lu-px` is gone), placed as groups in art px of G's 640 × 360 frame: the vitals a `tl` group under the place plate (36 art px down, 42–43 in CJK), the skill bar a `br` group, the boss bar a `bc` group, the cards `tc`, the death screen `mc`. `CombatHUD.js` exports `anchorGroup(el, at, x, y, w, h, sc)` for elements the components keep. | The mockup. |
-| P2 | §5.2, §13.2 | Every combat string is in `src/game/combat/strings.js` (the `combat` namespace, registered by the `CombatSystem` constructor before `ui.enableCombat()`): the legend rows (`{ keys, label, id }`), the pad hint (`t('combat.padHint')`; `PAD_HINT` stays as its English source), toasts, the death screen, cards, the shop's menu. Enemy, ware and place names are translated by id; identities stay English (`buy(name)`, `state().combat`). Additive: `shopOffers()` rows gain `label` and `gainLabel`; `wareLabel(item)`, `displayName(e)` (an elite's bar), `upgradeText(what)` (`upgraded.*` sentences per language), `Checkpoint.place` and `placeName(cp)`. Chinese loot gold reads `+{n} G`. `pixelSvg` / `svgUrl` (U10) stay exported, unused. | Three languages. |
+| P2 | §5.2, §13.2 | Every combat string is in `src/game/combat/strings.js` (the `combat` namespace, registered by the `CombatSystem` constructor before `ui.enableCombat()`): the legend rows (`{ keys, label, id }`), the pad hint (`t('combat.padHint')`; `PAD_HINT` stays as its English source — *rev. 14:* both removed), toasts, the death screen, cards, the shop's menu. Enemy, ware and place names are translated by id; identities stay English (`buy(name)`, `state().combat`). Additive: `shopOffers()` rows gain `label` and `gainLabel`; `wareLabel(item)`, `displayName(e)` (an elite's bar), `upgradeText(what)` (`upgraded.*` sentences per language), `Checkpoint.place` and `placeName(cp)`. Chinese loot gold reads `+{n} G`. `pixelSvg` / `svgUrl` (U10) stay exported, unused. | Three languages. |
 | P3 | §6.11, X7 | `UI.enableCombat()` primes the death screen once `fontsReady` has resolved, with the translated title and prompt; the stepped vignette costs ≈ 18 ms per screen size (KNOWN_ISSUES COMBAT-02). | The prime must render the texts and faces the screen will show. |
 | P4 | §13.1 | `BossBar` sets the root class `lu-root--boss` from `show()` until 600 ms after `hide()` (at once on `dispose()`); the controls legend steps aside under it and under the death screen; `WorldLabels` stops counting a panel CSS hides. | G's combat screen has no legend; it ran under the boss's cartouche and bar. |
 | P5 | §13.2 | `Announcer.announce(…, { y })`: the card's top in art px (a number, or a function read when the card shows). Combat puts a level card at 108 while the area banner shows and the results card at 104 (`CombatSystem._announceAt`). | Cards covered the area banner. |
@@ -2989,8 +3214,7 @@ probe expects 6 panels: the legend steps aside under the boss bar).
 
 ### 27.24 A party of four (revision 12)
 
-Additive (2026-10-11,
-[Party balance](../specs/PARTY.md#9-the-demo-the-companions-of-cinderwatch-pass)):
+Additive (2026-10-11):
 Cinderwatch Pass gains two companions, and its data is balanced for the player with all three —
 a static table, no scaling by the party's size; alone the pass is hard by design. No rule of the
 combat code changes: the level's enemy groups and banners (`tools/make-cinderwatch-pass.mjs`)
@@ -3003,6 +3227,62 @@ and the golem's HP (`defs.js`) are data. The companions' side of the fight is §
 | Q3 | §15.5, §15.6 | `validate()` rule 16 also checks each banner's `· Lv a–b` against the level range of the hostile packs at home in its zone (the first region holding the home). The four banners: `Slimes and goblins · Lv 2`, `Goblins, archers and a shaman · Lv 7–8`, `Bats, slimes and a shaman · Lv 6–7`, `Ironhide boars and archers · Lv 8` (translated anew in ja / zh). `coverage()` gains three rows: a villager who joins as a warden, a ranger and a mystic (`party join … as <class>`) — Sela, Rook, Ilse. The level's `description` says it is balanced for a party of four. | The banners name the danger and can no longer drift from the table; the coverage rows keep the party the balance assumes. |
 | Q4 | §21, §23 | **The play-through bot plays beside the party** (`sandbox/combat_play.js`). New task `join`: talk to the villager (every page, its offer's *Walk with me*); it fails unless the villager is a member then. The plan recruits Rook and Ilse at the camp after the drill reward and Sela at the Crossroads after the rest (tasks marked `party: true`). Start option `party` (default true; `false`: alone, no `join` task, `/solo` in the summary). `verify()` wants the party of three at the end (with `party`). `summary().line` adds `\| party 3 kills <n> downs <n>`; `report()` gains `party` (`members`, `kills`, `dmg`, `hurt`, `downs`, `healed`, `playerDmg`, `playerKills`) and per zone `allyKills` / `allyDowns`. The planned fall beside Old Ironhide: with a party its members hold back (`__game.party.rule(id, 'passive')`, the test hook — a player would pick *Hold Back*) while the player falls, and the respawn task gives them their rules back; with no Old Ironhide left (a fight woke and killed him first — the expert alone does) the fall and its respawn check are skipped, a note, not a failure (`verify()` still wants a death and a respawn on the Ruins route). Fixed step: a chunk the game loads mid-run (the party's, at the first join: `Game.ensureParty` → `_partyLoad`) arrives in real time; `runFixed` now waits for it between two frames (`chunkLoads`), so the run no longer depends on how fast frames go. | The level is balanced for the party, so its play-through recruits it. Before `chunkLoads`, `combat.play.json` and `combat.play.fast.json` gave different digests (`f0646668` vs `60e442e4`). |
 | Q5 | §8.3, §18, §21 | **Measured** (fixed step). The human model beside the party, three runs (seed 1 and 2 on the Ruins route, seed 1 on the Mire; per zone time / damage taken in shares of max HP): the glade 28–35 s / 0–0.06, the Ruins 65 s / 0.46 and 99 s / 0.32, the Mire 61 s / 0.18, the quarry 77–98 s / 0.19–0.32, Cinderheart 87 s (1 draught), 95 s and 153 s (5 draughts; all three companions down in phase 3; won); companions down 0–3 per run in the boss fight, never elsewhere; the player's own kills 46–51 % (18–20 of 39–41). `combat.play.human.json`: 477.1 s, Lv 6, 39 kills, Cinderheart in 85.1 s, no companion down, digest `8c4ef71b` (was `920a4269`). `combat.play.json` = `combat.play.fast.json`: `ok`, f 21924 (365.400 s), Lv 6 xp 483, kills 39 (companions 9), deaths 1 (the planned fall), chests 5, pickups 133, Cinderheart down in 57.917 s [16.083 22.000 19.833], digest `cf165213` (was `1d81f069`, alone). Alone (`start({ party: false })`, report only): the human model on the Ruins route drinks 4 draughts in the Ruins (219 s, 3.0 max HP of damage) and 5 for Cinderheart (164.5 s, 2.82) and wins, barely; the expert drinks 2 in the Ruins (1.89) and falls once to Cinderheart (phase 2) before winning (153.8 s). Greedy runs (§8.3, alone at Lv 5): the fixture 99.8 s (29.4 / 37.1 / 33.4 s), Cinderwatch 96.6 s (29.5 / 33.3 / 33.8 s), with every chest and shop ware 83.5 s (24.8 / 30.1 / 28.6 s); was 38.9 / 39.9 / 34.7 s. A greedy run steps ≈ 5 900 frames in one evaluate: run `combat.boss.json` / `combat.boss.cw.json` alone (under a loaded GPU it can pass the harness's 180 s protocol timeout). At the spawn (`sandbox/fingerprint.json`): 175 draw calls (was 166: Rook and the glade's extra foes in view), 611 932 triangles, 12 lights, 63 programs, 283 objects, 373 colliders, story on; `combat.perf.json` worst 240 draw calls (≤ 300), tick p95 0.4 ms, 63 programs; `combat.programs.json` 63 = 63. `combat.fight.cw`, `combat.navrect`, `cinderwatch.tour`, `editor_shell.combat` (the round trip) and the other Cinderwatch suites pass unchanged. | Solo is hard by design; a human play-test remains (KNOWN_ISSUES COMBAT-12). |
+
+### 27.25 Keyboard and mouse only; mash-proof answers (revision 14)
+
+2026-10-14. Not additive: the gamepad's
+part of this contract is **removed** — the game is played with the keyboard and the mouse, so no
+input change has to be designed and tested for a pad layout as well — and nothing reads a pad any more — no
+binding, legend, keycap, hint or stored value stands in for it (no pad binding was ever saved, so
+no player data stops loading). Keyboard and mouse behaviour is unchanged: the fixed-step bot gave
+the same digest before and after the removal alone (`30e63b5f`; alone `cc3395ac`). The second
+change — a dialog's answers taken only with F / Enter after a quiet moment — is
+[ui.md §3](../architecture/modules/ui.md#3-dialogbox) and
+[INPUT_AND_CONTROLS.md §4](../specs/INPUT_AND_CONTROLS.md#4-what-the-game-does-with-each-action);
+here it touches the shop's menu, the companions' offers and the bot.
+
+| # | Section | Change | Why |
+| --- | --- | --- | --- |
+| R1 | §1 D10, §2 | The pad bindings of §2 item 4 (A confirm, B cancel, LB / RB camera, RT run, d-pad move, Start help, Back map) are gone. Space stays confirm-only and no longer picks a dialog's answer; the new default action `choose` (Enter, F) does. | The user: keyboard and mouse only; answers that a mashed Space cannot pick. |
+| R2 | §5.1, §5.2 | `bindings.js` keeps `COMBAT_BINDINGS`, `COMBAT_ACTIONS` and `COMBAT_CONTROLS` (13 rows: the `choose` row *F/Enter · Choose an answer* came with the action); `COMBAT_PAD_BINDINGS`, `PAD_SKILL_CODES`, `COMBAT_PAD_CONTROLS`, `PAD_HINT`, `PHOTO_PAD_DEFLECT` / `PHOTO_PAD_QUIET` and `STICK_ZOOM` are removed, with the actions `skillMod` and `photoPad`. `CombatSystem` registers `addBindings(COMBAT_BINDINGS)` only; the legend is built once by `setupUI` / `refreshLegend` (`_showLegend`) — `_device`, `_padHinted`, `_syncDevice` and the one-time pad hint toast are gone, and `legendExtra` rows lost `pad`. Strings removed (en / ja / zh): `combat.padHint`, `combat.controls.skillsPad`, `zoomPad`, `photo`. | No pad. |
+| R3 | §5.3 | `Input`: `addBindings(keyboard)` (no pad argument), `saveBindings()` → `{ keyboard }`, `lastDevice` `'keyboard' \| 'mouse'` (kept: `state().combat.device`); `DEFAULT_PAD_BINDINGS`, `GAMEPAD_BUTTON_CODES`, `padBindings`, `gamepad`, `deadzone`, `triggerThreshold`, `update()` and `getLookVector()` removed ([core.md §3](../architecture/modules/core.md#3-input)). `CameraRig.stickZoom` and the right-stick orbit removed. `CombatInput` has no LT skills (and no `lastEdgeDevice`: nothing read it). | No pad. |
+| R4 | §6.12 | A dialog's answers — the shop's menu (*Nothing more* first), a companion's offer, every talk with answers — come up locked; a Space / Enter / F press restarts a 0.4 s quiet (`DialogBox.choiceQuiet`); then they arm, and F / Enter (`choose`) picks once the armed look has shown for 0.2 s (`choiceReact`; a press sooner locks them again and restarts the quiet); ↑ / ↓ arm them and make them ready at once; a click on an answer picks. Space never picks a ware: mashing through Bram's lines leaves the menu up. | Mashing Space picked the pre-selected first answer once the 0.25 s `choiceGuard` had passed (KNOWN_ISSUES UI-29); `choiceReact` came with the review the same day — a mash with one gap of 0.40–0.52 s still picked, before the armed look had faded in (UI-31). |
+| R5 | §13.2, §13.3 | `CombatHUD`: `setDevice`, `device`, `padKeys` (also `SKILLS[].padKeys` in `rules.js`), the pad keycap set and the combo keycap (`comboPlus`, `.lu-skill__plus`, `.lu-skills.is-pad`) removed — one keycap group per slot. `DeathScreen` and `TitleScreen` poll no pad and resolve `'key' \| 'pointer'`; the title's changed-destination prompt shows the Enter keycap alone (was Enter / A). The drillmaster speaks only the keyboard lines (`drillLines()`; the 14 ja / zh units `dlg.drillmaster.*.pad` pruned). | No pad. |
+| R6 | §21 | `combat.fight.json`: `tests.padLegend` → `tests.legend` (13 combat rows plus Journal / Party, the same legend with `lastDevice = 'mouse'`, one keycap group per slot; shot `04_legend`); the shop test picks with F once the menu is ready (`isChoiceReady`) and checks that a Space on the locked and on the armed menu picks nothing (`05_shop_menu`: the armed menu with its F keycap). `combat_fx` lost its `stickZoom` check (11 checks); `ui.combat.actions.json` its pad title / death cases and `c18_pad_keycaps` (`__sandbox.combat.keycaps()` instead); `combat.peaceful.json` its pad steps; the core sandbox's simulated pad became `tests.moveVector`. | — |
+| R7 | §21, §23 | **The bot** (`sandbox/combat_play.js`) presses no confirm key while answers show: it waits for `ui.dialog.isChoiceReady` and taps F (after its ArrowDown to the answer it wants). Its planned fall beside Old Ironhide holds the companions back **and** sets *Heal: Never* (`__game.party.set(id, 'heal', 'never')`; their rules come back at the respawn) — with the new timing Sister Ilse's healing kept the human model standing until its fall timed out. Digests, with the review's fixes (`choiceReact`, the talk quiet, R8): `combat.play.json` = `combat.play.fast.json` **`978c16d7`** (301.117 s, 18 067 frames, Lv 6 with 483 XP, 39 kills — companions 12, downs 0 —, one death, 5 chests, 131 pickups, Cinderheart down in 61.300 s: 16.367 / 23.683 / 21.250 s); `combat.play.human.json` **`fe4f3190`** (338.583 s, 20 315 frames, Lv 6, 39 kills — companions 17 —, one death, 139 pickups, Cinderheart 88.200 s: 21.133 / 34.567 / 32.500 s, no companion down); alone (`party: false`) **`d8d773df`** (607.550 s, 57 kills, 4 deaths, Cinderheart 107.683 s at the fourth try; its verdict is now ok — Old Ironhide lives long enough for the planned fall). Before: `30e63b5f` / `8295fcc7` / `cc3395ac` (solo: FAIL "no death / respawn"); between, without the review's fixes, `43c735fc` / `e6a8b315`. | Only the talks with answers moved (each answer ≈ 0.4 s later than before: the quiet, the reaction time, the bot's F tick). The party runs are shorter because of the planned fall: 109.6 s on `30e63b5f` (*Hold Back* alone: Ilse mended ≈ 970 HP into the standing player), ≈ 19 s with *Heal: Never*; the play outside it stayed ≈ 294 s. |
+| R8 | §21, §23 | The bot's `collect()` skips every pickup the game would refuse (`CombatSystem.wantsPickup`, [§27.9](#279-review-fix-pass-game-revision-4) G10: a heart at full HP, a mana mote at full MP, a draught at the cap), as a player would; a planned fall (`die`, planned) that times out also skips its planned `respawn` check, as `_do_die` does when no foe is left to fall beside. | The review (2026-10-14): the human model stood on such a pickup until its 40 s lifetime ran out (a 25.6 s stall), and a timed-out fall's respawn check added three failures of its own (KNOWN_ISSUES COMBAT-25). |
+
+### 27.26 The cinematic look (revision 15)
+
+2026-10-15:
+`game.html?look=cinematic` gives any page a film look whose vignette (0.85) is heavier than the
+diorama's (0.55); `CombatLook` takes it as its baseline. Combat data and rules are unchanged; the
+fixed-step bot's digest too (`978c16d7`).
+
+| # | Section | Change | Why |
+| --- | --- | --- | --- |
+| L1 | §11.4 | The hurt pulse's vignette target is `max(0.85, baseline + 0.3)`, the low-HP heartbeat's `max(0.7, baseline + 0.15)` (`LOOK.hurtLift`, `lowLift` in `Feel.js`): the diorama's 0.55 gives the contract's 0.85 / 0.7, the cinematic look's 0.85 gives 1.15 / 1.0. | With the fixed targets a baseline of 0.85 left the hit and the low-HP beat nothing to deepen: only the red tint showed. |
+
+### 27.27 World labels: words apart (revision 18)
+
+2026-10-28 (`9906757`, [KNOWN_ISSUES UI-35](../ai/KNOWN_ISSUES.md#resolved-2026-10-28)): the
+fix round of *The Bells of Evermere*. The party hitting the guarded Hushed King, and Vanquish's
+dragon after an air kill, drew the words over the numbers beside them ("Gu8rd10d", "Guardiard").
+`WorldLabels.number` keeps its signature. These are visuals only: no combat rule, timing or RNG
+changes, because the labels' scatter has its own RNG. The whole behaviour is in
+[ui.md §10](../architecture/modules/ui.md#10-combat-ui-combat-levels-only), `WorldLabels`.
+
+| # | Section | Change | Why |
+| --- | --- | --- | --- |
+| W1 | §13.2 | **A word never overlaps another label.** A word (Guard, Perfect!, any text in the `name` role) stacked on earlier labels starts a full line up over the middle, not 18 px sideways. Every word takes the nearest clear height (up on a tie): 1 art px clear of every live label at every step of both motions for as long as both are seen, where the keep-out draws them, out of the keep-out zones and on screen (`_avoid`, `_forbid`, `_nearest`, at the spawn; anchors as the camera sees them then). | The side step (9 art px) is narrower than a word. |
+| W2 | §13.2, X6 | A number keeps its stacking, scatter and keep-out place unless a live word is in its way, or the keep-out moves it; then it takes the nearest height clear of every live label. | The boss's title card's keep-out pushed a stack's rows down onto one line at its edge. |
+| W3 | §13.2 | **Merge.** The same word (its shown text, whatever the kind) again at the same anchor (±0.8 u across, ±1.2 u up) within 0.52 s of a live one draws nothing and takes no pool slot: two quick guarded hits, the player's and a companion's, show one `Guard`. The pool reuses the oldest label only for a label actually spawned. | A second word would need a line of its own over the same hit. |
+| W4 | §13.2, X6 | **Motion from the spawn.** `update` sets the start time of the CSS animations of the numbers spawned since the last frame to their spawn time (`_pin`: one `getAnimations({ subtree: true })` style update, no layout read). A frame that comes late (a long task, a stepped test's stretch of play) shows each label at its age, and a label more than 0.8 s old by then is never seen. Over 120 sandbox frames, `update` takes 0.16–0.21 ms mean and 7–11 ms max in the first frame after 40 numbers spawn at once. With 2 numbers it takes 0.12–0.15 ms mean and 4–6 ms max; with none, 0.08 ms mean. The max is the frame's own style recalc, moved from its render. | The placement predicts both motions from the spawn times. A motion that started fresh in a late frame broke those predictions. |
+
+Checked by `ui.combat.actions.json` (no label under a panel, drift ≤ 0.56 px in the open, 0 layout
+reads, the pools unchanged), `king.look.json`, `dragon.fix.json` and `campaign.travel.json --strict`,
+plus probes on `sandbox/ui.html?combat=1` (en, ja, zh) and in the King's court: 0 overlaps of a
+word with any label.
 
 ## 28. Party allies
 
@@ -3025,10 +3305,12 @@ field that is never read without one (`Enemy.target` stays null, `allyHits` stay
 63 programs; `combat.programs.json` is unchanged. MemberCombat is imported by CombatSystem (the
 combat chunk; a peaceful level loads neither). *(rev. 12, §27.24: the rule still holds, but those
 numbers were measured at revision 9 — since then Cinderwatch's data changed and the bot recruits
-the party: its digest is `cf165213`, the spawn shows 175 draw calls with Rook in view.)*
+the party: its digest is `cf165213`, the spawn shows 175 draw calls with Rook in view.)* *(rev. 13,
+A12: `fightOn()` is called only by `MemberCombat`; the solo bot gives `cc3395ac` before and after
+it, the party bot `30e63b5f`.)* *(rev. 14, §27.25 R7: the party bot `978c16d7`, alone `d8d773df`,
+its answers taken with F once ready.)*
 
-**Cinderwatch Pass is tuned for a full party** *(rev. 12, §27.24 Q2,
-[Party balance](../specs/PARTY.md#9-the-demo-the-companions-of-cinderwatch-pass))*: its
+**Cinderwatch Pass is tuned for a full party** *(rev. 12, §27.24 Q2)*: its
 enemy groups' counts and levels and Cinderheart's HP (5200) assume the player with three
 companions — Rook and Sister Ilse from the camp, Sela from the Crossroads
 ([PARTY.md §9](../specs/PARTY.md#9-the-demo-the-companions-of-cinderwatch-pass)). Nothing scales
@@ -3038,7 +3320,7 @@ pass is hard by design.
 
 | # | Section | Addition |
 | --- | --- | --- |
-| A1 | §9.1 | **Allies.** `addAlly(member)` → a `MemberCombat` (also `member.combat`; null before `load`; the same one again for the same member; its sheet texture uploaded at once), kept in `allies` (join order); `removeAlly(member)` → the foes after it turn to the player, its shots in flight go, its sprite's flash / blink / speed are plain again; **`healAllies()`** → every companion full HP / MP and up again (the story's `heal`, PARTY.md §7.3), returns how many; `dispose()` releases every companion (`member.combat = null`). Also `sealedArena()` (the closed arena or null), `bossFight` (the running boss fight), `isTargeted(a)`, `targetedBy(a)`, `hurtAlly(a, n)`, `addAllyHit(a, spec, source)`, `spawnAllyProjectile(a, spec)`, `allyNumber(x, y, z, text)`, `onAllyDown(a)`; `refreshLegend()` builds the combat legend again at once (after the game changed `legendExtra`, e.g. the party's *G — Party* line; it replaces setting the private `_device = null`). `legendExtra` lines are `{ keys, label, pad? }`: with the gamepad the legend leaves out those with `pad: false` (no pad button). |
+| A1 | §9.1 | **Allies.** `addAlly(member)` → a `MemberCombat` (also `member.combat`; null before `load`; the same one again for the same member; its sheet texture uploaded at once), kept in `allies` (join order); `removeAlly(member)` → the foes after it turn to the player, its shots in flight go, its sprite's flash / blink / speed are plain again; **`healAllies()`** → every companion full HP / MP and up again (the story's `heal`, PARTY.md §7.3), returns how many; `dispose()` releases every companion (`member.combat = null`). Also `sealedArena()` (the closed arena or null), `bossFight` (the running boss fight), `isTargeted(a)`, `targetedBy(a)`, `hurtAlly(a, n)`, `addAllyHit(a, spec, source)`, `spawnAllyProjectile(a, spec)`, `allyNumber(x, y, z, text)`, `onAllyDown(a)`; `refreshLegend()` builds the combat legend again at once (after the game changed `legendExtra`, e.g. the party's *G — Party* line; it replaces setting the private `_device = null`). `legendExtra` lines are `{ keys, label }` (*rev. 14:* the `pad: false` flag, which the pad legend read, is gone). |
 | A2 | §4.2 | **Frame order.** In `_substep`, after the player's kit (`pc.step`, `cin.tick`, the player's view): `allies[i].step(hp)` (player-scaled; one walk-grid search per sub-step for all of them, `allySearches`), then the enemies, projectiles, `_resolve`. Hit-stop and inactive frames stop the companions with everything else. `afterPlayer`: `_allySeparation()` after `_separation()`, the closed arena clamps the companions inside it (`_arenaClamp`), then `allies[i].afterFrame(dt, active, playing, realAdvanced)` (velocity for its view, the pose row after camera turns, hurt flash, i-frame blink, sprite speed). |
 | A3 | §9.2 | **Targets.** `Enemy.target` (null: the player; else a companion), `targetHold`, `targetCheck`, `playerHitAt` — core-owned, cleared by `reset`, `sendHome`, `die`, `vanish`. Before an enemy's update core sets `ctx.player = target.view` (the companion's `PlayerView`: live position, radius 0.3, body [0, 1.8], facing, velocity, alive = not down, invulnerable, dodging, action in the player's names, swing, sealed = the player's) and back to `_pv` after it — in a `finally`, so a throwing brain cannot leave the next enemies seeing the companion; brains are unchanged. A companion's hit switches a foe to it when the companion is nearer to it than `ALLY.threat` (1.25) × the player's distance — an archer or a shaman (token `ranged`) also when the companion's shot came from within `ALLY.rangedAggro` (10 u) — (held 2.5 s, renewed by its hits; not a foe held on another companion); `_retarget` turns it back to the player at once when the companion is down or gone, the player fell or the foe walks home, else every 0.5 s once the hold is over when the player is nearer than 0.6 × the companion's distance — and a companion falling back behind the player (`mode` 'retreat') is let go at that check as soon as the player is the nearer, hold or not. The boss and its adds never switch. `engaged` stays the player's (§6.12). Events `allyTargeted` (enemy, id), `allyDown` (id). |
 | A4 | §6.3, §9.1 | **Their hits.** `allyHits` (a HitQueue, owner the MemberCombat) resolved after the player's hitboxes (`_resolve` step 1b); a companion's shots are player shots owned by it (`Projectiles.spawn('player', spec, ally)`: `LiveProjectile.owner` / `.ally`, `ProjectileContact.ally`) resolved in the player-shot loop (step 2) — both through `_allyHitEnemy`: the player's formula with the companion's ATK, the roll and crit (base, rear, exposed) from its own RNG, the boss's floors (`_bossClamp`), the kill through `_kill` (XP and loot for the player, the kill counted; event `allyKill`), `receiveHit` and the switch of A3; the number in `ALLY_NUMBER` (`'ally'`: WorldLabels' teal kind, `.lu-num--ally`), a star at scale 0.55, quieter sounds, **no hit-stop and no shake**; event `allyHit` (id, enemy, damage, crit). Splashes: `_allySplash`. No friendly fire (they test enemies only). A companion's attacks show no ground marker. `_hitEnemy` records `e.playerHitAt` (the `assist` rule). |
@@ -3049,3 +3331,645 @@ pass is hard by design.
 | A9 | §20.1, §20.2 | **Hooks and state.** `allies()`, `allyHurt(id, n)`, `allyTarget(uid, who?)`, `allySet(id, { hp, mp })`, `allyGod(on)`, `healAllies()`; `seed(n)` reseeds the companions' RNGs, `reset()` resets them (`MemberCombat.reset`: full, counters, cooldowns, plans, facing +z, RNG). `state().combat.allies` (`AllyState[]`, only once a companion was added). [AUTOMATION_API.md §3.4](../specs/AUTOMATION_API.md#34-window__gamecombat-combat-levels-only). |
 | A10 | §18, §19 | **Budgets.** Per companion and sub-step: a 48-slot marker scan (evade), one walk-grid line test per move, a target pick every 0.25 s (each at its own phase; between those beats only when the target it has stops being valid — none while it has none), the 8 spots of a shooter's or a warden's approach on the same beat (a stand test, a line test, a projection each), at most one path search per sub-step for all of them (≤ 36 u). Its sprite is the member's (the player's lit `combatFx` material: no new program — 63 before a join = after every fight of `party.combat.json`), its effects the combat's warmed FX, bursts and projectiles; no light, no marker. `warmup()` uploads the sheets of the companions already there. |
 | A11 | §21 | **Tests.** [`sandbox/party.combat.json`](../../sandbox/party.combat.json) (helpers [`sandbox/party_combat.js`](../../sandbox/party_combat.js)) on Cinderwatch, manual stepping: each class fights a glade pack alone (the player in god mode never attacks: every kill is the companion's, XP and kill count credited; the warden's foes turn on it and hit back), presets `passive` (no attack in 10 s) and `guardian` (≤ leash + reach from the player), heals by threshold (the player at 25 %, then itself), evade (a filling circle and lane under it; no roll with `evade: off`), the shaman's hex forced onto it (it rolls; less damage than with evade off), down → foes back to the player → up with 30 % → full, rest / `healAllies` / the player's death and respawn, the boss arena inside and at the gate, determinism (one fight twice: one digest), programs; and the review fixes (PARTY.md §11 PC15–PC26): one Mend at a time from three Support healers, Hold Back members holding still, Guard Me shooters within the leash while the player walks off, the lead on a crossing foe, the party level kept through `setPlayer` / `importProgress`, a sleeping elite never targeted, a ledge given up and the player gone round. The balance probe [`sandbox/party.combat.balance.json`](../../sandbox/party.combat.balance.json) (report only) has the fixed-step bot of `combat_play.js` play as a careful human beside one companion of each class and preset, and the full party, in the Ruins and the quarry: kills, damage dealt and taken, downs, foes turned, HP healed, screen cover. |
+| A12 | §6.12, §9.1 | **A fight on** *(rev. 13, 2026-10-14, KNOWN_ISSUES PARTY-17, PARTY.md §11 PC27)*. `fightOn()` (pure, read live): `engaged`, and the boss fight runs, the combat clock is held or slowed (`stop`, `_slow`), or an awake foe is still aggroed — `_engagement`'s filter without its range. A companion fights (`MemberCombat.active`) and counts its regeneration / get-up from it instead of `engaged`, which lingers `ENGAGE.linger` (3 s of free play, paused by a dialog, kept by a teleport) after the last foe within `ENGAGE.range` for the music, the look, the HUD, the rest and shop refusals and photo mode — all unchanged, as is everything without a companion (only `MemberCombat` calls `fightOn`; the solo bot keeps its digest). In the linger only a Mend due keeps a healer. A companion is talked to on the frame after the last foe dies (or when its running action ends); `sandbox/party_combat.js` `talkAfterFight`. |
+| A13 | §11, §19 | **The ice mage's look** *(2026-10-19; [DRAGON_CAMPAIGN.md §6.8](DRAGON_CAMPAIGN.md#68-heroes-party-player))*. Lyra's Frost Lance, Blizzard and Glacial Tomb are drawn by [`src/game/party/IceSpellFx.js`](../../src/game/party/IceSpellFx.js) (visuals only: `MemberCombat` keeps the moves' timing, aim, hits, statuses, hit-stop, shake and sounds, and calls its hooks — `gather`, `released`, `launch`, `lanceEnd`, `open`, `step`, `visuals`; its own RNG `ice:<id>`, so the fights repeat exactly: `party.vq.fight.json`'s digest `c690fe24` before and after). `CombatSystem.load` imports the module (its own chunk) and makes **`ice`** (`IceStage`) only where an ice mage can fight — `classMayFight('icemage', …)` ([`mayFight.js`](../../src/game/party/mayFight.js)): a party record of class `icemage`, a villager of the level carrying an ice staff, or a script line of the level or the campaign's story files joining someone `as icemage` (Vanquish's levels, the `party-vq` fixture); elsewhere `ice` is null and nothing of it exists (Cinderwatch 63 programs, the bot's digest `978c16d7`). The stage owns the Tomb's 3D crystals (`IceCrystals`, lit and shadow-casting), the ground frost and racing cracks (`GroundFrost`), the FX batch's halo (`enableHalo`; her bright quads ask with `halo` 1, every other effect draws as before — the atlas's ten new `partyIce*` frames pack `late`, after the older frames, which keep their cells, and `partyFx.RESERVED` holds her three retired frames' cells), the storms' gust (`Weather.gust`; capped at 0.5 on a level with set-piece fire, eased out while a scene holds the fight); an ice-mage member gets an `IceSpellFx` (`stage.director`). Spell lights are the game's **combat VFX lights** *(2026-10-21)* (`World.acquireSpellLight`; [`VfxLights.js`](../../src/engine/lighting/VfxLights.js): 4 point lights beside the lamps, made by `Game.init` on every level, peaceful ones included, parked at intensity 0 while free; the lamps are never touched, so every spell of hers is lit — the lair's too): one at a time per ice mage (a new spell takes the older one's light over), a lance's spark only from a free light (`minor`: a spell may take it over, and the spark ends at once); dimmer by day, as is the frost's and the crystals' own glow (Sunhallow at noon stays readable), dark while a scene holds the fight. The ground frost paints over six frames (no frame pays the ≈ 10–15 ms paint of a cold JIT); the Tomb's cracks run from then. `warmup` / `endWarmup` draw one crystal, one frost patch and one halo quad far below (programs after load = after every spell: 70 on the Wyrmspine, 53 on the fixture — 75 and 56 since the other heroes' looks, A14); `dispose` (a travel included) frees the crystals, the frost and the gust and gives every VFX light back (a death or a rest too: `IceStage.dropLights`); `MemberCombat.release` / `reset` clear her look. A villager without an ice staff made an ice mage by the `__game.party.join` / `story.run` hooks on a level `classMayFight` did not foresee (the sandbox fixtures `combat_vq.js`, `brutes.js`, `dragon.js` do) has no look: her spells are unseen but for the lance's launch shards, its trail and the sounds; `MemberCombat` says so in the console (`console.info`). Her old billboard spikes, frost floor, frost-lance frame and blended frost mist are gone. `heroInfo().ice` (HeroState) reports it; checks `sandbox/party.ice.json` / `party.ice.lair.json` / `party.ice.none.json`. *(2026-10-21: `IceStage` is one of the combat's look stages, A14; since 2026-10-22 her look also settles out in a story scene as the other heroes' do — the quads, crystals, frost, drifts, lances and sparks fade over 0.25 s of frames, the ice shells fade and come back after the scene.)* |
+| A14 | §4.2, §11, §19 | **The heroes' look stages** *(2026-10-21; [design/COMBAT_VFX.md](../design/COMBAT_VFX.md))*. `CombatSystem` has a field per hero look — **`ice`**, **`holy`**, **`earth`**, **`sword`** (null where the look is not made) — and **`looks`**, the stages made, in that order; their common type is `LookStage` ([`types.d.ts`](../../src/game/combat/types.d.ts): `warmup(far)`, `endWarmup()`, `update(dt, active, frameDt, ambient)`, `dropLights()`, `dispose()`, `info()`). `load` imports them in parallel, each its own lazy chunk, **before** `PlayerCombat` and any ally (they take their directors from the stages): [`IceSpellFx.js`](../../src/game/party/IceSpellFx.js) / [`HolySpellFx.js`](../../src/game/party/HolySpellFx.js) / [`EarthSpellFx.js`](../../src/game/party/EarthSpellFx.js) where `classMayFight('icemage' \| 'cleric' \| 'greatshield', level, story, records)` holds ([`mayFight.js`](../../src/game/party/mayFight.js), which replaced `iceMage.js` / `iceMageMayFight`: a party record of the class, a villager of the level carrying its weapon — `classForWeapon` —, or a script line of the level's events and talk or of the campaign's story files joining someone `as <class>`; all three hold on Vanquish's Sunhallow, the Wyrmspine and the lair and on the `party-vq` fixture, none on Cinderwatch Pass or Emberfall), [`SwordmasterFx.js`](../../src/game/combat/SwordmasterFx.js) where `game.playerKit === 'swordmaster'` (§29.3). The chunks (`b4926bf`): Ice 64.52 kB, Holy 31.42 kB, Earth 45.28 kB, Sword 44.83 kB and a shared `glowSpots` (0.83 kB; [`glowSpots.js`](../../src/game/combat/glowSpots.js), the glow-texel locator moved out of IceSpellFx); the game chunk is unchanged (371.31 kB), and Cinderwatch and Emberfall fetch none of them (dev, `--dist`, `--dist --base=project`). **Lifecycle**: `warmup` / `endWarmup` in the combat's warm-up (before `programsAtLoad`); `update` once a frame in `afterPlayer`, after the allies' `afterFrame` and before `quads.update()` — `dt` the combat seconds advanced (0 while it does not run and in a hit-stop), `frameDt` the frame's own seconds, `ambient` a story run holds the player on a set-piece level (V2) —; `dropLights` in `resetEncounter` (a death's respawn, a rest); `dispose` in `dispose` (a travel). A member gets its director in `MemberCombat`'s constructor (`_ice`, `_holy`, `_earth` by class), the player's kit in `PlayerCombat`'s (`pc.look`). **Rules every look keeps**: visuals only — `MemberCombat` / `PlayerCombat` keep every gameplay line (hits, tags, RNG draws, heals, wards, taunts, hit-stop, shake, sounds, MP) and call the look's hooks at the moves' moments; a look reads state, never draws from `sys.rng` / `mc.rng` / `sys.tags`, never shakes, never writes an enemy sprite, and has its own seeded RNG (`<package>:<id>` ^ the combat seed); a stage that draws a `halo: 1` quad enables the FX batch's halo (§11.1) and warms one; at most **one field light** per hero (re-targeted across its own moves) and `minor` sparks only from a free light (one at a time; the ice mage a short one per lance, at most two), through `World.acquireSpellLight` — with four heroes at most four fields, so a field request is never refused; the swordmaster's, the cleric's and the greatshield's lights: warm × dayK(0.4), cool × dayK(0.55), a flash's part above its hold × dayK(0.25), every flash aging on the frame's own time (a hit-stop holds a lit frame, not a glare), none above 6 (the night's peak), the swordmaster's and the cleric's none lower than 2 u over the ground (the ice mage's look predates this hit-frame rule — her Tomb's flash of 12 on the field clock × dayK(0.55), her charge and lance sparks 0.6 u up —, and the greatshield's short charge (1.2 u) and swing and block sparks (0.9 u) stayed low: [COMBAT_VFX.md §4.8](../design/COMBAT_VFX.md#48-spell-lights--the-combat-vfx-lights), §7.4); dark while hushed (`!active` and not photo mode: a talk, the map); the **scene settle** — in the ambient step every look darkens its lights at once (the swordmaster's and the greatshield's give them back) and fades its effects out over 0.25 s of frames (3D pieces sink or dissolve), the marks of something still standing (ward rings, Sanctuary, ice shells, the Fang wave) fade and come back after the scene, nothing new starts; fire, embers, lingering glowing cracks and red-orange ground rings stay the foes' language (the palette registry of COMBAT_VFX.md). `setGlow` writes only its own caster's sprite; the heroes' highlights (`setHighlight` on the player and the members) only the cleric's look (A15). **Measured** (2026-10-22, master `b4926bf`): programs at load = after a full fight — Sunhallow 79, the Wyrmspine and the lair 75 (82 after arriving by travel: the known stale programs), the `party-vq` fixture 56, the `combat.hero` fixture the traveler kit's + 3, Emberfall 57 and Cinderwatch 63 unchanged; the four heroes casting together ([`sandbox/vq_vfx.stack.json`](../../sandbox/vq_vfx.stack.json), `vq_vfx.stack.lair.json`, helpers [`vq_vfx_stack.js`](../../sandbox/vq_vfx_stack.js)): `fieldRefused` 0 per hero, at most 1 field and 1 minor light held per hero, the point lights lamps + 4 throughout, FX quads at most ≈ 185–257 of 512, ≤ 179 draw calls; digests `c690fe24` (`party.vq.fight.json`), `f63d48d7` (`party.combat.json`), `978c16d7` (the bot), `combat.hero.json`'s determinism the same. A cleric or a greatshield made by the `__game.party.join` / `story.run` hooks on a level `classMayFight` did not foresee (the in-page fixtures `combat_vq.js`, `brutes.js`, `dragon.js`) has no look, only a `console.info`, as the ice mage (A13). **Open** ([COMBAT_VFX.md §9.2](../design/COMBAT_VFX.md#92-open-items)): the foes' own hit flash is now the main white at hit frames and the point lights amplify it (proposed as a core change, not made); the foes' hit flash stays frozen white through a story scene (before this work too); an ally's ground glyph can cover an enemy telegraph (draw order). |
+| A15 | §11, §19 | **The cleric's look** *(2026-10-21, review fixes 2026-10-22; [DRAGON_CAMPAIGN.md §6.8](DRAGON_CAMPAIGN.md#68-heroes-party-player))*. Seraphine's Holy Bolt, Judgement, Sanctuary, Mend and the raise are drawn by [`HolySpellFx.js`](../../src/game/party/HolySpellFx.js) (the cleric's old visuals moved out of `MemberCombat` behind hooks, then rebuilt). `MemberCombat` calls (`mc._holy`): `gather(id)` (Holy Bolt frame 4; Judgement / Sanctuary every 6th wind-up frame), `launch(ms)`, `trail(ms)` (every 0.05 s of a bolt's flight), `boltEnd(ms, hit)`, `open(fl)` (Judgement, Sanctuary), `pillar(fl, n, x, y, z)`, `payoff(fl)` (the great pillar's hit), `healed(fl, q, n)` and `tick(fl)` (Sanctuary's heal ticks), `mended(q)`, `fizzled()`, `raiseStart(who)`, `raiseMote(who)`, `raised(who)`, `raiseFailed()`, `closed(fl)`, and `step`, `visuals`, `clear`, `dispose`, `count`, `info`. Stage **`holy`** (`HolyStage`: the halo, one warm quad; a `HolySpellFx` per cleric, `stage.director(mc)`) draws her quads in a `SpellFx` of her own (a record she keeps has `life: Infinity`). The look: a pale champagne gold for her light (on screen at noon the pillar's spine G/R 0.91–0.93, B/R 0.63–0.70, fire ≈ 0.72 / 0.42: light, not the burning world's orange) and a deep life green (0.06, 0.62, 0.1) for Sanctuary's ring, glyph and pulses and the ward rings — red near none, or ACES and the noon grade turn it yellow on the sand —; × (1 − 0.35 uNight). **Lights**: one `field` light (Judgement, the raise) and one `minor` (the bolt riding its orb, Mend, Sanctuary's dim fill), each handed back to an older spell of hers when a newer one ends; never lower than 2 u; standing lights × dayK(0.4), flashes and pulses × dayK(0.25) on the frame's own time; Judgement's payoff light stays at its inhale level through the move's hit-stop and flashes after it; none above 6. **Highlights**: the only writer of the heroes' highlights (ward shimmer, heal pulses, the raised hero's) — `HolyStage.highlight(sprite, rgb, a, owner)` (the strongest ask per sprite and frame is written once), `forget(director)` (a director's own, at its reset or release), `clearHighlights()` (a rest, a death, a travel); off while hushed and in a scene. A ward's look ends when its member leaves the party. **Scene settle** (A14): one-shot effects fade out over 0.25 s of frames and are removed; Sanctuary's ring and glyph, the ward rings and their stars and Judgement's glyph fade to nothing and come back over 0.25 s when the fight runs again; the map or a talk only holds her look. No program of her own (the halo's is shared with the other stages: on Vanquish's levels the ice mage's has made it too); one draw call more while a haloed quad lives; quads at most ≈ 46–54. `heroInfo().holy` (PARTY.md §12.7), `sys.holy.info()` (`directors`, `lights` { held, asks, refused }, `halo`, `highlights`); checks [`sandbox/party.holy.json`](../../sandbox/party.holy.json) (Sunhallow at noon, golden hour and night: every move held at its moments, lights, programs, the scene settle mid-Judgement, the map, a fizzled and a switched Mend, a failed raise, a stagger, her fall in Sanctuary, a warded member leaving, the death reset, a travel), `party.holy.lair.json`, `party.holy.none.json` (Cinderwatch and Emberfall: no look, nothing fetched; self-contained, so it runs on `--dist` too); helpers [`party_holy.js`](../../sandbox/party_holy.js). Her old `partyHoly*` bursts went (`presets/holy.js` instead). |
+| A16 | §11, §19 | **The greatshield's look** *(2026-10-21, review fixes 2026-10-22; [DRAGON_CAMPAIGN.md §6.8](DRAGON_CAMPAIGN.md#68-heroes-party-player))*. Brannoc's combo, block, Bulwark and Earthshatter are drawn by [`EarthSpellFx.js`](../../src/game/party/EarthSpellFx.js). `MemberCombat` calls (`mc._earth`): `melee(k, H)` (at the swing's `fxAt`; k 0 the bash, 1 the mace — the warden's path is untouched), `block(dirX, dirZ)` (his super armour holds), `windup(S, f)` (every 6th wind-up frame), `bulwark(S, cx, cz)` (after the taunt and the ward), `slam(fl, S)`, `erupt(fl, K)` (after the spikes' ring hit), `closed(fl)`, and `step`, `visuals`, `clear`, `dispose`, `count`, `info`. Stage **`earth`** (`EarthStage`): the 3D stone spikes ([`RockSpikes`](../../src/engine/fx/RockSpikes.js), capacity 24: one draw call and one in the shadow pass while any stands), the 3D ward dome ([`WardDome`](../../src/engine/fx/WardDome.js): one draw call while shown, one dome at a time — `domeOwner`), the halo; a `GreatshieldFx` per greatshield, drawing in three `SpellFx` of its own (magic, matter, metal glints: one night dim each). The look — matte stone and dust, a brief warm metal clang, the azure ward, amber cues under the bloom: *Earthshatter* — grit lifting where the mace will fall (f8, f14, f20), a low warm charge light from f14; at the slam a light flash, the crack bursting gold and cooling to dark earth within ≈ 0.45 s, a matte shock ring, a low dust ring (no veil); the spikes at the ring hit's own angles and radii in a sweep from his side round to the far side, the median's overshoot on the ring hit, small ones on the far half; a spike never rises inside a character's clearance (it moves along its radial line within the ring hit's band, 1.2–3.6 u, else a stub or none) nor tall between the camera and a character; fractures, then they sink spitting chips. *Bulwark* — a ward glyph seeding under him; the cry: a clang at the shield's crest (left out when the cell he shows has no crest texels), an amber roar ring, dust, sparks, a warm flash sliding into the azure ward light over the dome; the dome rises (a cut-out hex lattice, open in the middle), two bands sweep up it, it dissolves top-down into motes; a glint on each warded hero, a one-shot amber snap ring at each foe the cry drew; the ward rings pulse azure for its 6 s and breathe out over the last 1.2 s (a member's ring goes with it when it leaves). *Combo and block* — a ring-of-rays clang and warm sparks on the bash, a steel smear under the bloom on the mace, a spark light per landed swing; a block's glint at most every 0.15 s, its light every 0.3 s. Night: magic quads × (1 − 0.6 uNight), matter × (1 − 0.72), metal glints × (1 − 0.35). **Lights**: one field light per greatshield re-targeted from skill to skill (never released and asked again between them) and at most one `minor` spark, only from a free light; warm × dayK(0.4), the ward × dayK(0.55), a flash's part above its hold × dayK(0.25) on the frame's own time (through the slam's hit-stop); peaks at night ≈ 6 (the slam 6 — 12 in the design —, the ring hit's kick 3, the cry 6). The crest's glow texels (`gear.crestGlow`, `setGlow`) charge through a skill's wind-up and flash at its moment. **Scene settle** (A14): lights given back at once, his quads fading from the opacity they had over 0.25 s of frames, the spikes sinking, the dome dissolving, then every one-shot ended; the ward rings only fade (the ward still holds) and come back over 0.25 s after the scene; a move a scene interrupted resumes without its wind-up effects. **Programs** +3 (`luminati-rockspikes-v1`, `luminati-rockspikes-depth-v1`, `luminati-warddome-v1`, warmed by the stage: a spike, the dome, a halo quad); quads at most 16. `heroInfo().earth` (PARTY.md §12.7), `sys.earth.info()` (`directors`, `spikes`, `dome`, `halo`); checks [`sandbox/party.earth.json`](../../sandbox/party.earth.json) (Sunhallow at noon and 21:00, a travel during Bulwark, the Wyrmspine at golden hour: clearance, no pop, the map, the scene settle frame by frame, a member leaving), `party.earth.lair.json` (beside Vorthrax and the magma), `party.earth.none.json` (self-contained, also `--dist`; in dev it fails at ≥ 250 resource-timing entries); helpers [`party_earth.js`](../../sandbox/party_earth.js). His old `partyRoarSpark` / `partyWardSpark` bursts went (`presets/earth.js` instead). |
+
+## 29. Vanquish the Evil Dragon
+
+Revision 16 (2026-10-15). The combat core of the campaign *Vanquish the Evil Dragon* — its build
+contract is [DRAGON_CAMPAIGN.md](DRAGON_CAMPAIGN.md) (§6.4 the core's part, §6.5 the sky dragon,
+§6.6 the dragon boss, §6.7 the monsters, §6.8 the heroes). Code: `CombatSystem.js`, `Enemy.js`,
+`Projectiles.js`, `CombatFx.js`, `Hitboxes.js`, `hooks.js`; types in
+[`types.d.ts`](../../src/game/combat/types.d.ts) (`HitStatus`, `HitFeel`, `ProjectileLook`,
+`EnemyStatusState`, the widened `HitSpec`, `ProjectileSpec`, `FxOptions`, `CombatContext`, `Brain`,
+`CombatState`, `CombatHooks`).
+
+**Nothing changes on a level without set-piece content.** The ambient step runs only on a
+set-piece level (V1); every other addition is a field that defaults to none (the status fields of
+a hitbox, a projectile's look, an empty ward list, `def.introOnSpawn` and `swarm` absent), a loop
+over nothing, or a multiplication by 1 (the ward). The fixed-step bot keeps `978c16d7`, the party
+combat's determinism digest `beacde39` (the same before and after; `f63d48d7` since the detour fix
+of 2026-10-21, KNOWN_ISSUES COMBAT-26), Cinderwatch Pass and the
+combat fixture their checks and programs. One visual change reaches every level: a hitbox that hits
+three or more foes in a sub-step shows only the soft half of their hit flashes (V6).
+
+| # | Section | Addition |
+| --- | --- | --- |
+| V1 | §3, §9.1 | **Set-piece levels.** `CombatSystem.setpiece` (at `load`): the level has a `skyDragon`, an enemy group of a set-piece kind (`ENEMY_INFO[k].setpiece`), a besieging (`besiege`) or a swarming (`swarm`) group. `state().combat.setpiece`. |
+| V2 | §4.2, §9.1 | **The ambient step** (`_ambientStep`). `Game.update` passes `ambient` — combat is inactive only because a story run holds the player (a cutscene, a talk) — and on a set-piece level `update` then runs it, in sub-steps like an active frame: an **idle** foe (awake, not aggroed, state `idle` / `dormant`) runs its idle — wander, a brain's besieging — with `ctx.ambient` true (no aggro check: `Enemy._idle`); a **boss in its intro** plays it; the **dying** fade (a boss's death throes, V8); foes near the camera's look-at point or the player (≤ 32 u) wake from dormancy first (`_ambientWake`, every 0.25 s); shots fly on and touch no one (`Projectiles._contact` → none), every hitbox, landing and contact of the step is dropped unresolved, `strike` hurts no one, the sky dragons fly (`update(dt, true)`); `afterPlayer` runs the effects, the arena's flames and the engagement's linger, and the foes it updated play their sprites at speed 1 (`Enemy.ambientRun`). The sub-step counter, `enemyTime`, the wards and the boss intro's player lock run; the combat clock, the player's kit, the companions' fights, foes in a fight, pickups, waystones and timers stay frozen as in any inactive frame. The combat look eases on those frames (a hit's red pulse fades in a scene). A fight never starts in it. `state().combat.ambient` (the last frame ran it), `CombatSystem.ambientFrame`. |
+| V3 | §8 | **Bosses by their def.** Every boss group (`ENEMY_INFO[k].boss`, `def.boss`) gets an arena; `_bosses` lists them (level order), `_boss` is the one whose fight runs or ran last (the first until a fight starts; `state().boss`); the see-through works for each. A boss's adds: `def.adds` (kind) → 6 foes at level 5 (`bossAdds`); the bar's phases and the phase-time slots: `def.phases.length + 1`. **`def.introOnSpawn`**: a boss whose group appears through the story — or is there at the level's first step — enters its `intro` at the next step, the ambient step's too (`_introPending`, `_startIntros`; its brain plays it: the dragon's descent). Its `bossIntro` closes the arena on a player inside it (the companions pulled in at the next active frame when it closed in a scene); a player outside: the arena waits (`_closePending`) and closes when the player stands 0.6 u inside it (`_closeCheck`), the companions near the player come in (companions already inside stay where they are). A `bossAwake` in the ambient step shows nothing: the bar and the boss framing come at the next active frame (`_awakePending`), with **no name banner** (the story's title card names it). After a death reset such a boss waits in its dormant state as any boss (its brain's rule). |
+| V4 | §7.4, §7.5 | **Swarms and besiegers.** A `swarm` group's foes (`e.swarm`) wake — `notice`, then rush — at the first active step after the group appears or at the level's first active step when it is there (`_swarmPending`, `_wakeSwarms`; never in the ambient step: a scene's foes stand idle until it ends); each takes the player, or the companion that is nearer (`target`, held as after a companion's hit). A swarm foe has no leash, no zone (`zone` −1, also for `_wakeGroup`), aggroes at any distance (after a give-up's calm), accepts chase paths up to 80 u, never gives up when stuck or unreachable (it paths again), and a swarm flier is held to the map only. `e.besiege` (the group's `besiege` [x, z] or [x, z, r], level data clamped) is read by the brutes' idle. |
+| V5 | §7.4, §10.1 | **Status effects** on enemies, from a player-side hit — a player or companion hitbox, a player-side shot — carrying `HitStatus` (`chill`, `slow`, `freeze`, `stun`, seconds ≤ 30; enemy-side records carry none: the party takes no status), applied after the hit's reaction to a living foe it hurt (`_applyStatus`; not a guarded hit), and through `e.chill(s, slow)` / `e.freeze(s)` / `e.stun(s)` directly. **Chill**: the foe's whole step — moves, attack timelines — and (core) its sprite's animation × (1 − slow) (slow 0 → 0.35, ≤ 0.9; the longer time and the stronger slow win), a frost look (a cold colour ratio through the highlight — red × ≈0.74, blue × ≈1.65, breathing — and a faint rime mix that stays under the wind-up pulse), frost motes (the healGlow pool). **Freeze**: held — at its next update the attack is cancelled (brain `cancel`, markers, token) and it enters the shared `stun` state with no brain call (its timers paused), no knockback, its animation stopped (sprite speed 0), an ice look (a mix 0.3 toward pale glacier ice under a strong cold ratio), ice glints; it thaws with a shatter (ice chips, streaks, a high `guard`) back to `engage` (or `idle`). A boss is only chilled (slow 0.5); a passive kind only tinted. **Stun**: held in the hurt pose, core's dizzy stars over it (the `stun` effect, 0.35 u over the head); not a boss or a passive kind. A held foe that is woken (its group noticed the player, a taunt) keeps its hold and fights when it ends. Status timers run on the foe's unscaled time; `statusOn`, `frozen`, `held`, `timeScale`, `statusInfo()`. Every burst is an override of a warmed combat preset (per-particle fields only): no pool, no program. |
+| V6 | §6.3, §11.4 | **Big hits.** `HitSpec.feel` / `ProjectileSpec.feel` = `HitFeel { stop (hit-stop frames, ≤ HIT_STOP.cap), shake [amplitude ≤ 0.6, seconds ≤ 1.5] }`: applied once per hitbox per sub-step (the first foe it hit jitters) — a companion's big spell may stop and shake (their hits have none otherwise). **Crowds**: a player or companion hitbox that hits ≥ 3 foes in a sub-step gives each only the soft half of its hit flash (`Enemy.softenFlash`: 0.4, not 0.85), so a crowd frozen in a hit-stop does not turn into white blobs. |
+| V7 | §6.3, §28 A3 | **Taunt and ward.** `sys.taunt(ally, x, z, r, seconds)` → the foes drawn: every foe within `r` (+ its radius) of (x, z) — idle ones woken; not a boss, an add, a passive kind, a foe walking home or one the story took away — targets the companion (`target`, `tauntT`: `_retarget` keeps it on the companion until the taunt ends, the companion falls or leaves; event `allyTargeted`). `sys.ward(frac, seconds)` (frac ≤ 0.9, ≤ 60 s; up to 8 wards, the strongest counts, each runs out in its time, hit-stop included): every hit on the player and the companions — mv, flat ticks, shots, `strike` — × (1 − frac) (flat ≥ 1), a gold glint on the one spared; a death reset or a rest clears them. `wardFrac` (getter), `state().combat.wardFrac`. |
+| V8 | §9.3 | **A brain's death throes.** `Brain.dead(e, h, ctx) → boolean`: every sub-step while dead and not faded (the ambient step too: a death cutscene); returning true keeps the default fade off — the brain fades `e.sprite.opacity` itself (core stops updating the dead at opacity ≤ 0.001). |
+| V9 | §11.5 | **Effects from the packages' frames.** `CombatFx.play` / `ctx.fx` take any atlas frame (FxSprites `FX_FRAMES`, the packages' `./fx/*Fx.js`) besides the named effects; its look comes from `FxOptions` — `mode` (billboard / flat / screen), `lift`, `color`, `loops` or `loop` + `duration`, `rot`, `spin` (rad/s), `grow` (scale/s), `back`, `fps` — in the same quad batch (no program, no draw call). Named effect `swarmBurst` (the ember imp's diving burst, flat). Capacity: 128 live effects; the FxQuads batch 512 quads. `ctx.burst(…, opts)` overrides per-particle fields of a preset. |
+| V10 | §7.6 | **Projectile looks.** `ProjectileSpec.look` = `ProjectileLook` (kept by reference: a package's constant): its atlas frame, mode, colour, scale, rot, spin, fps instead of the kind's; a particle `trail` along the flight (`trailEvery`, `trailCount`); at a target, a wall or an arc's landing its `hitBurst` / `hitCount`, `hitFx` (a named effect or a frame) / `hitFxScale`, `hitSfx` / `hitVolume` / `hitPitch` instead of the kind's impact; at the end of its range `fadeBurst` / `fadeCount`. The kind keeps the flight rules (straight or arc). Kinds `swarmOrb` (the imp's orb) and `swarmSpit` (the whelp's spit): the swarm frames, sparks (`swarmSpark`) at a wall (5, a soft high `boltHit`) or at the end of their range (3). Player-side shots carry `HitStatus` and `feel`, copied into their contact. |
+| V11 | §6.12 | **`environment.respawn: false`** (`CombatSystem.respawn`): a rest heals the player (and the companions) but brings no fallen foe back; the death reset leaves the dead dead as always. |
+| V12 | §20.1, §20.2 | **Hooks and state.** `ward(frac?, seconds?)` (a new ward first; → `{ frac, wards: [{ frac, t }] }`), `statusOf(uid)` (`EnemyStatusState`: chill, slow, freeze, stun, held, timeScale, taunt, tauntT, target, aggro, swarm, besiege), `status(uid or 'all', HitStatus)`, `taunt(id, x, z, r, s)`, `strike(spec)`; `reset()` clears the wards, arms the intros on appearing and the swarms again (`_armSetPieces`), makes the first boss the focus one and restarts the level's own track (`CombatMusic.tracks.emberfall`: its `environment.soundtrack`). `state().combat`: `wardFrac`, `setpiece`, `ambient`, `player.kit` (the player's kit: `traveler` / `swordmaster`); `sky` (the sky dragons, DRAGON_CAMPAIGN.md §6.5). |
+| V13 | §19 | **Warm-up and budgets.** Nothing new to warm: the status bursts override warmed presets, frame effects and looks are FxQuads instances, no marker style or material is added (programs after every check of `combat.vq.json` = at load, 56 on its fixture). The ambient step updates the idle foes near the camera (about the cost of their idle in play); no allocation per frame (the burst overrides are frozen constants). |
+| V14 | §21 | **Tests.** [`sandbox/combat.vq.json`](../../sandbox/combat.vq.json) (helpers [`sandbox/combat_vq.js`](../../sandbox/combat_vq.js): a 64 × 56 fixture built in-page — three besieging packs at three houses, two ember imps, two swarms (`wave0` there at load, `wave1` on a flag), a sky dragon, the dragon boss with an arena on a flag, a second boss group, `respawn: false`, three heroes to join), `--page=game.html --query= --wait=0 --fps=0`, stepped and repeatable (a scene's script goes on between frames: `frames()` yields a macrotask per frame). It checks the load (a set piece; the swarm present at load rushed; the absent groups hidden; two bosses), the ambient step (a scene beside an idle pack: 200 ambient frames, no aggro, the pack moving at sprite speed 1, the sky dragon updated with `ambient`, its strikes and an arrow through the player harmless, the combat clock still, a woken foe frozen; after the scene the pack notices the player), the besiegers in a scene (they keep at their houses, no damage, no fight), the swarm (all five rush on the flag, the nearer companion drawn, no leash 50 u away), the status effects (chill halves a chaser's ground and its sprite speed; freeze holds with no slide and thaws; stun about 1 s with stars; a boss only chilled; a player hitbox with `freeze` and `feel`, a player shot with `chill`), the taunt, the ward (a flat 40 → 20, a companion too, the wards running out), `respawn: false` (A/B with `respawn` on), the dragon's intro on appearing in a scene with the player outside and inside the arena (no bar or banner in the scene; the bar after; the arena closing as the player walks in, the companions in), `Brain.dead`, a frame effect and a projectile look, programs. [`sandbox/combat.vq.looks.json`](../../sandbox/combat.vq.looks.json): screenshots — plain / chilled / frozen / stunned foes side by side on the combat fixture's arena floor, and an ambient scene over a besieged house. |
+| V15 | — | **Deviations from DRAGON_CAMPAIGN.md §6.4.** (1) The ambient step runs only on set-piece levels (V1): on any level a story run holds the player for a talk script too, and Cinderwatch Pass's companions join through talk scripts — its foes wandering in those talks would change its play and the bot's digest. (2) A boss's adds keep the pool of 6 at level 5 (`def.adds` names the kind only; a count or a level would need `EnemyDef` fields in `defs.js`). (3) Status effects ride on the player side's hits only (the party takes no chill, freeze or stun). (4) A boss that wakes in a scene shows no name banner (V3). (5) The taunt also wakes idle foes in reach (a roar is heard). |
+| V16 | §9.1 | **The foundation's API (DRAGON_CAMPAIGN.md §8).** `strike(spec)` → `StrikeResult { player, allies }`: one enemy-side area hit from no enemy (a sky dragon's fireball) resolved at once against the player and every companion — `HitSpec` shapes, `y` the ground when absent, ATK `atk` with `mv` or a `flat` hit, i-frames (a perfect dodge unless flat), god mode, knockdown, knockback from (`fromX`, `fromZ`), a `tag` hits each target once while it lives, the ward (V7); none in the ambient step. `marker(spec)` / `setMarker(id, spec)` / `freeMarker(id)`: ground markers owned by core for a combat actor that is no enemy (a death reset leaves them: their owner frees them). `skyDragons` (one `SkyDragon` per `skyDragon` object, present or not, made at `load`, warmed, updated every frame combat runs and in the ambient step, disposed). `applyPresence(present, { instant })`: `instant` on entering a level (a sky dragon is simply there or gone). `legendSkip`: combat legend rows the game leaves out by id (a campaign's `controls`). |
+| V17 | §4.2 | *(review round, 2026-10-15)* **Nothing lands in the ambient step** (rv-tech M2): `_hitEnemy`, `_allyHitEnemy`, `_hitPlayer`, `_hitAlly`, `queueSplash`, `_splash` and `_allySplash` return at once while `_ambient` (a bolt that hits a wall in a scene bursts and splashes no one: before, its splash hurt and woke a pack). **The enemy clock and the wards stand** in a scene like the combat clock (rv-tech minor 5: `enemyTime` / `ctx.time` and the wards' time no longer run in `_ambientSubstep`; the sub-step counter and the boss intro's player lock still do). |
+| V18 | §6.12 | *(review round)* **Nothing respawns, across a reload** (rv-play #8): on a level with `environment.respawn: false`, `fallenFoes()` lists the foes fallen in groups not yet defeated (uids) and `markFoesFallen(uids)` takes them out as the level is entered (as `markGroupsCleared` does for whole groups: not drawn, no event, XP or drop); the campaign keeps them in its save (`CampaignState.fallen`, base level id → uids; written only when a level has some, version 2 unchanged; `CampaignRuntime._leaveLevel` / `_restoreCombat`). A level whose foes come back keeps none. |
+| V19 | §6.11, §7.4 | *(review round)* **The player does not rise into a swarm** (rv-play #10): the death reset `settle`s every surviving swarm foe (home again: calm `RESPAWN_CALM` 6 s — no sight aggro —, and its rush spent, `Enemy.rushed`: it aggroes like any foe until its group comes back or a reset). Other foes are unchanged (their sight range and zone keep them home). |
+| V20 | §7.4 | *(review round)* **A boss resists the cold** (rv-play #4: an ice mage's lances kept Vorthrax at half speed and frost-blue for a whole fight): on a boss a chill's slow is at most 0.2 (`BOSS_SLOW_MAX`), one chill lasts at most 3 s however often it is renewed (`BOSS_CHILL_MAX`), then the boss rests 6 s when no chill takes (`BOSS_CHILL_REST`; `statusOf(uid).chillRest`); a freeze on a boss is that chill; its frost look is half a common foe's (`BOSS_TINT`). At most a third of a fight chilled, at 0.8 speed. |
+| V21 | §11.4 | *(review round)* **The cinematic look's streaks in a fight** (rv-play #6: full-width lens streaks from every brazier, blaze, vent and the arena's fire wall crossed the party frames, the boss bar and the telegraphs): while `engaged`, `CombatLook` eases `postfx.settings.cinematic.streaks` to 0.35 × its baseline (2.2 → 0.77) with the engaged DOF's easing, and back when the fight ends — only while the cinematic stage is on (`cinematic.enabled`); the diorama's settings are never touched. |
+| V22 | §13 | *(review round)* **One gold line for a pack's coins** (rv-play #7): coins collected in a row add up into one loot-feed line ("+9 gold") — shown 0.45 s after the last coin or 1.6 s after the first (`GOLD_FEED`, `_goldFeedStep`); the gold is counted at once, each coin still chimes. |
+| V23 | §9.1 | *(review round)* **The sky dragons are capped** (rv-tech minor 13): at most 2 a level (`MAX_SKY_DRAGONS`, `skyDragonObjects(objects)` → `{ kept, left }`, a warning names how many are left out). **`releaseLock()`**: the player's lock-on released (for the director at a cutscene's start; the boss framing stays). **A companion's talk yields to an object** (rv-play #11, `Game._findInteractable`): with a waystone, a chest, a door — any interactable object — the best in reach, the party's members offer no talk (they follow the player everywhere and stood round the stone). |
+| V24 | §21 | *(review round)* **Tests**: `combat.vq.json` adds `ambientSplash` (a splash bolt into a pack in a scene: 1950 → 1950 HP, no aggro; the A/B in play: 1950 → 1886, 3 aggroed), `ambientClocks`, `skyCap`, `bossChill` (3 s at 0.2, the rest, a common foe's full chill), `fallen`, `respawnCalm` (the swarm rushing at the start; none for 10 s after the fall), `goldFeed` (nine coins: one "+9 gold"), `interactPriority` (the waystone wins; the A/B: the companion's talk alone); `fresh()` puts joined heroes on *Hold Back*. [`sandbox/fix_core.fallen.json`](../../sandbox/fix_core.fallen.json): Vanquish the Evil Dragon's Sunhallow, three of a pack of five killed, saved, reloaded with Continue (`--page=game.html --query= --wait=0 --fps=0 --strict`): three fallen, two alive. [`sandbox/fix_core.streaks.json`](../../sandbox/fix_core.streaks.json): the lair (Cinder Vents wave 6, then Vorthrax) calm / fight with the old streaks / fight with the eased ones (screenshots; `--page=game.html --query= --wait=0 --fps=0`). |
+| V25 | §8 | *(review round)* **A boss that climbs back to the sky ends its fight**: while its arena waits open for the player (`_closePending`, the intro played with the player outside), a boss whose brain turns `dormant` again (Vorthrax out of reach for 10 s, `ai/dragon.js` `outside`) ends the fight in `_closeCheck` → `_resetBoss()`: the bar hidden, the arena open, the boss framing off, the music back to section A, `engaged` settles; the boss stays as its brain left it, and the brain's dormant rule starts the next intro when the player comes in. Test: `tests.outside` in [`sandbox/dragon.js`](../../sandbox/dragon.js) (`dragon.fix.json`). |
+| V26 | §6.3, §28 A4 | *(the party, 2026-10-15)* **The heroes' hits carry `HitStatus` and `feel`.** A companion's hitboxes and shots set them as the player's do — Frost Lance and Blizzard `chill` / `slow`, Glacial Tomb `freeze`, the shield bash `stun`, the big spells' `feel.stop` — and core applies them by V5 / V6; every other hit leaves them unset. Which hit carries what: [PARTY.md §12.6](../specs/PARTY.md#126-the-combat-cores-side). The party itself takes no status (V15 (3)). |
+| V27 | §10.4, §11.3 | **The packages' art rides on the combat's batches.** The FX atlas is 1024 × 1024: the frames of §10.4 unchanged in its top-left 512 × 512 (hash `58faf4d5`), the packages' frames (`src/engine/pixel/fx/*Fx.js`) in the rest. Their burst presets (`src/engine/fx/presets/*.js`) share the four warmed pools (§11.3). No new program, pool or draw call. |
+| V28 | §29.2 | *(the cutscene revision after the promo, 2026-10-17)* **The escape crosses the shot from wherever the dragon is.** `SkyDragon.applyPresence(false)` without a landing boss also starts the escape 20 u behind the camera's look point (`ESCAPE.from` along −`leave`, ≤ 3 u to a side, alpha 1, then `_aim`) when the dragon is level with the look point or past it along `leave` — its offset from the look point along `leave` > −`ESCAPE.ahead` (−5) — not only when it is farther than `ESCAPE.far` (30 u): before, a dragon north-west of the look point at `village-saved` flew straight off north, never over the shot (the victory's escape out of view). The sweep, the leave, the hold and the fade are unchanged; a story cut on the same frame as the `set` hides the move. Tests: `tests.escape` (`dragon.sky.json`), `dragon.escape.json` (the first sample behind the look point, ≥ 16 samples — 4 s — in view). |
+| V29 | §20.2 | *(the cutscene revision, 2026-10-17; the story runtime's side)* **A fallen boss stays a look target while its body is seen.** `shot on <group>` / `camera <group>` (StoryRunner `_groupFoe`) skip foes out of play (their sprite hidden: a boss's pooled adds not spawned — alive, at home — and a group the story has away) and, with none of the group alive, return its fallen boss while its sprite is visible with opacity > 0 (the death's heap, until its fade: a dragon's 6 s + 2 s of game time); after that the group's home as before. A look already following the boss when it falls stays on its body (no re-focus). The death scene's push then centres on the body wherever the fight left it in the 28 × 22 u arena; before, a shot asked after the kill looked at a pooled add at the group's home. Tests: `tools/test-story-runtime.mjs` (the director section), [`sandbox/story.fallen-boss.json`](../../sandbox/story.fallen-boss.json) (VQ+`lair`). |
+
+The content of the campaign built on the rows above follows: the boss (§29.1), the sky dragon
+(§29.2), the player's second kit (§29.3) and the six new foes (§29.4, §29.5). Their scripted checks
+and queries are listed in
+[TESTING_AND_VERIFICATION.md](../development/TESTING_AND_VERIFICATION.md) and on the campaign's
+design page ([vanquish-the-evil-dragon.md](../design/campaigns/vanquish-the-evil-dragon.md)).
+
+### 29.1 Vorthrax, the dragon boss
+
+The `dragon` kind — Vorthrax, the Ashen Tyrant, the boss of the Wyrmspine's lair
+([DRAGON_CAMPAIGN.md §6.6](DRAGON_CAMPAIGN.md#66-the-dragon-boss-dragon)): data
+[`defs/dragon.js`](../../src/game/combat/defs/dragon.js), brain
+[`ai/dragon.js`](../../src/game/combat/ai/dragon.js) (its header lists the moves), sheet
+[`monsters/dragon.js`](../../src/engine/pixel/monsters/dragon.js), frames
+[`fx/dragonFx.js`](../../src/engine/pixel/fx/dragonFx.js), bursts
+[`presets/dragon.js`](../../src/engine/fx/presets/dragon.js). Like the golem's (§8) its brain drives
+every state (`update`); the Enemy supplies timers, markers, hazards and movement; core owns the
+arena, the bar, the hit-stop, the music and the HP clamps (`e.hpFloor`), as for any boss by its def
+(V3). Its randomness is `e.rng` only.
+
+**The def** (a boss: `scaledDef` leaves its numbers unscaled; its `level` is display-only), tuned
+for a level-10 party of four — the hero with 208 HP, ATK 39, DEF 13, and three companions — and a
+1.5–2 minute fight (8000 HP since 2026-10-18, halved for a shorter fight; 16000 before, a 3–5
+minute fight):
+
+| Field | Value | Notes |
+| --- | --- | --- |
+| `name`, `epithet` | Vorthrax, The Ashen Tyrant | the boss bar's name; woken in a scene it shows no banner (V3): the story's title card names it |
+| `hp` | 8000 | `phases` [0.65, 0.30]: thresholds 5200 / 2400 HP, shares 2800 / 2800 / 2400 (the threshold clamp of §8.3) |
+| `atk` / `def` | 34 / 12 | against DEF 13 (× 40 / 66): a claw ≈ 29 (14 % of 208), the bite ≈ 39, the stomp's slam ≈ 33 and a ring ≈ 21, a barrage fireball ≈ 27, the dive ≈ 35, a breath tick ≈ 10, the burning ground 10 HP/s; the hero's hits × 0.63 |
+| `poise` | 1800 per phase | Broken 150 f (vuln 1.3, exposed): a focused party breaks it about once a phase (at 420 it broke every ~10 s, a stun lock) |
+| `speed`, `phaseSpeeds` | 2.2 → 2.6 → 3.0 u/s | it turns 90 / 110 / 140 °/s by phase |
+| `radius`, `moveRadius`, `body`, `labelY` | 2.6, 1.6, [0, 5], 7.5 | the hurt radius covers the body and chest (the claws and the snout reach past it); `mass` ∞, `aggro` 0, `leash` ∞, `token` null |
+| `adds` | `'whelp'` | three Ashwing Whelps at the phase-2 roar, three more at phase 3 when fewer than two live: core's pool of 6 at level 5 (V15 (2)), placed at the arena corners farthest from the player |
+| `introOnSpawn` | true | its group appears through the story (the lair's `when: dragon-descends`): the descent starts at the next step, in a scene too (V3) |
+| `xp`, `gold`, `drops` | 1200, [500, 500], none | like every boss's, its kill drops its gold and the `core` pickup (+20 max HP) |
+
+**Balance** (the def's notes): `sandbox/dragon.lair.balance.json` — 120 s of the lair fight in god
+mode, the swordmaster's combo without pause and its skills on cooldown, Seraphine, Lyra and Brannoc
+on their presets — took 11534 HP (measured at 16000 HP), ≈ 112 DPS while it stands, ≈ 17 s of the
+120 in the air (guarded); the traveller kit on the fixture (`dragon.balance.json`) 11307 HP,
+103 DPS. At 8000 HP the probe kills it in 77.6 s (phase 3 reached; it stops at the kill) and the
+careless-player probe (`fix_party.boss.json`) in 109.7 s: a human party ≈ 1.5–2 minutes (at 16000:
+≈ 3 and 4–5); a hero alone far longer (the lair is
+meant for four: a level is tuned for the party it offers, and nothing scales with the party).
+
+**States.** `dormant` (in the sky: not drawn, guarded) until the player stands in its arena
+(|dy| < 1; without an arena, within 12 u) → `intro` (270 f, guarded: the descent out of the sky
+with its shadow under it, darkening, f0–140; the flare; touchdown at f150 with a harmless
+shockwave, dust and a shake; the impact crouch; the roar from f215 — `bossIntro` at f0,
+`bossAwake` at the roar) → `engage` (it turns toward the player, walks in, picks a move) ⇄
+`windup` / `active` / `recover`; interrupts `phase` (the transition roar, guarded), `stagger`
+(Broken) and `stun` (after the dive's crash). With `introOnSpawn` the intro starts when the group
+appears, wherever the player is (V3). `die` / `dead`: the death below.
+
+**Moves.** Seeded and weighted by distance (the weights in brackets), each with a cooldown from its
+start; never the same move three times in a row (waived after 90 f with nothing legal); 45–75 f
+between moves (phase 2: 36–60, phase 3: 24–45). Wind-ups × 0.8 in phase 3, never below 18 f; every
+area is telegraphed by an enemy marker that fills over its wind-up. `boss.force(move)` takes
+`claw | bite | tail | breath | gust | stomp | flight` (`DragonMove`; `rise` is the get-up).
+
+| Move | Phases | Condition (weight), cooldown | Wind-up / telegraph | Hit | After |
+| --- | --- | --- | --- | --- | --- |
+| Claw | 1–3 | d ≤ 5.8, in front (3) | 32 f; sector r 5.6 ±55° ahead | 8 f: mv 1.4, kb 2.6 | 34 f |
+| Bite | 1–3 | 3 ≤ d ≤ 7, in front (2.4); 60 f | 26 f; circle r 1.9 at the snout, 4.6 u ahead, tracking | 6 f: mv 1.9, kb 1.6 | 40 f: the punish window |
+| Tail sweep | 1–3 | the player behind or beside it for 36 f, or d ≤ 6 (0.8); 360 f | 40 f; sector r 6.6 ±115° behind | 10 f: mv 1.25, kb 3.6, knockdown | 40 f |
+| Fire breath | 1–3 | d ≤ 11, in front (2); 600 f | 54 f inhale (throat and cracks kindling); the whole sweep marked | 96 f of flame sweeping ±35° across the locked aim: a sector r 9.5 ±16° every 10 f (mv 0.5, kb 0.8); four burning patches along it (magma hazards r 1.4, 5 s, flat 5 per 0.5 s) | 40 f |
+| Wing gust | 2–3 | d ≤ 8, in front (1.4); 540 f | 36 f; sector r 10 ±38° | 18 f: mv 0.3, kb 5.5 (a dust storm) | 30 f |
+| Stomp | 1–3 | d ≤ 4.2 (2.2); 420 f | 42 f reared up; circle r 3.4 | the slam: mv 1.6, kb 2.8, knockdown; then 1 / 2 / 3 rings by phase, 16 f apart, to r 11 at 7.5 u/s, 0.8 wide (mv 1.0, kb 1.8) | 44 f |
+| Flight | 2–3 | at once after the phase-2 roar, then by weight (1.5 at d > 7, else 0.8); 32 s | the take-off (50 f, a downbeat push), the climb out of sight (60 f; guarded, not drawn — only its shadow on the ground) | circling the arena while the barrage falls — 6 circles (phase 3: 10) r 1.7, each filling 66 f under a falling fireball (mv 1.3, kb 1.5); the dive's lane from the arena's far side through the player, 3.2 wide, tracking 54 f, locked 18 f; the swoop along it at 22 u/s (armoured, mv 1.7, kb 3, knockdown); the crash at its end (a ring, mv 0.8) | **stunned** 180 f (vuln 1.5, exposed), then it rises (`rise`, 40 f) |
+
+**Phases** (`uGlow` (1.0, 0.42, 0.12) × a on the eyes and the cracks; + 2.6 × the breath's charge;
+halved while stunned or Broken):
+
+| Phase | HP | Walk | Glow a | Moves and events |
+| --- | --- | --- | --- | --- |
+| 1 | 100–65 % | 2.2 | 0.8 | claw, bite, tail sweep, fire breath, stomp |
+| 2 | 65–30 % | 2.6 | 0.8 → 1.3 over 1 s | + wing gust, flight. The transition: a roar of 120 f, guarded, a push ring at f50 (r 0.5 → 7 at 10 u/s, no damage, kb 3.0), three whelps; the first flight right after it; the boss track's section B |
+| 3 | 30–0 % | 3.0 | 1.8 ↔ 2.4 pulsing at 2 Hz | wind-ups × 0.8, three rings to the stomp, ten fireballs to the barrage; the roar cracks the arena open — 6 lava pools (magma hazards r 1.6–2.2, 12 s, flat 6 per 0.5 s, spitting), 3 new ones 3 s after the last has closed; three more whelps when fewer than two live; tint (1.0, 0.9, 0.86); section C |
+
+The boss track is the level's `environment.soundtrack.boss` (the Wyrmspine's `dragon`, whose
+`MUSIC_ROLE_SECTIONS` phases are A / B / C; §12.2).
+
+**The player outside its open arena** (`outside`, `OUTSIDE`; the dragon fix round, 2026-10-15).
+After an intro played with the player outside, while core keeps the arena open (`_closePending`,
+V3), it walks to the point of its ground nearest the player and, while the player is within 24 u,
+lobs a telegraphed volley of 3 barrage fireballs (2.5 u apart, landing outside the arena) every
+4.5 s — it never just waits. A player out of that reach for 10 s is given up on: a roar, a 90 f
+climb back into the sky (guarded, fading, its shadow under it) to `dormant`; core then ends the
+fight (V25), and the dormant rule starts the next intro when the player walks in.
+
+**On core's interfaces.**
+
+- **Death throes** (`Brain.dead`, V8). `die` shows the throes' first frame (a roar at pitch 0.72, a
+  shake 0.45 / 1.2) and hides its ground shadow, so a kill in the air leaves none behind; `dead`
+  plays the throes (rearing 0–0.7 s, the sway, the collapse with a quake and dust at 1.5 s, the
+  heap from 2.8 s), an ember storm (`dragonDeath` bursts) until 5 s, and fades the heap itself from
+  6 s over 2 s (it returns true).
+- **The barrage** (`ProjectileSpec.look`, V10). Each fireball is an enemy hazard circle r 1.7 that
+  fills 66 f and hits (mv 1.3, kb 1.5, `dragonFireBurst`, `explosion`), and, 0.75 s before it
+  resolves, a `boulder` arc shot from the shadow's head with the look `BALL_LOOK` (frame
+  `dragonFireball`, trail `dragonTrail`, `dragonSmoke` at its end) — harmless itself: the circle
+  hits.
+- **Frame effects** (`ctx.fx` with the frames of `dragonFx.js` under constant `FxOptions`, V9):
+  `dragonBlast` for a fireball's blast and the dive's crash, `dragonRing` for the fire ring, the
+  quake of a landing, a slam or the crash and the push of a roar or a take-off, `dragonEmbers` on
+  the ground where a fireball fell. Quads of the combat batch: no draw call.
+- **Its shadow** is a `DragonShadow` (§29.2): a child of its sprite, made once per enemy, freed when
+  the sprite leaves the scene, drawn under it in the descent, the air phase and the climb back.
+
+**The sheet** ([`monsters/dragon.js`](../../src/engine/pixel/monsters/dragon.js)): **192 × 176**
+frames (≈ 12 × 11 u: room for the raised wings), a parametric 3D rig rasterised per pose (a z-buffer
+with normals, 5-tone ramps, scales, belly plates with magma between them, ember cracks, a
+golden-hour rim and the lava's bounce), RNG-free. The 54 poses (`DRAGON_COLUMNS`: idle, walk,
+hover, land, roar, bite, claw, tail, breath, take-off, dive, hurt, stagger, death, gust, stomp) come
+in three strips — the side view facing left, the same mirrored for right, and a **front strip**
+(`DRAGON_FRONT`, every pose turned to the camera) — wrapped into 9 rows of 21 cells, a 4032 × 1584
+sheet, through the kind's `layout` (§10.3). The brain shows every frame itself
+(`sheet.cell(name, dir)` → `sprite.setFrame`): the front view while the sprite faces the camera
+(direction `down`), else the side its facing points to on screen; idle breathes at 3.5 fps, the walk
+follows the distance walked, the wings beat at 9 fps. Glow texels: the eyes, the ember cracks, the
+maw and the throat in the breath poses.
+
+Tests: [`sandbox/dragon.html`](../../sandbox/dragon.html) with
+[`sandbox/dragon.js`](../../sandbox/dragon.js) — `dragon.sheet.json`, `dragon.fight.json`,
+`dragon.sky.json`, `dragon.balance.json`, `dragon.fix.json` (`tests.outside`)
+(`--page=sandbox/dragon.html "--query=view=poses&set=idle0" --fps=0 --wait=500`; the sheet
+`--query=view=sheet --wait=800`); the lair in the campaign: `dragon.lair.json`,
+`dragon.lair.balance.json`
+(`--page=game.html "--query=campaign=vanquish-the-evil-dragon&autostart=1&new=1&story=lair" --wait=0 --fps=0`).
+
+### 29.2 The sky dragon
+
+The evil dragon as a shadow in the sky: a `skyDragon` level object (a rect; `combat: true`,
+`setpiece: true`) flies loops over its rect and hurls fireballs; it cannot be attacked. The design
+is [DRAGON_CAMPAIGN.md §6.5](DRAGON_CAMPAIGN.md#65-the-sky-dragon-dragon); the code is
+[`SkyDragon.js`](../../src/game/combat/SkyDragon.js), made, warmed, updated and disposed by
+`CombatSystem` (V16), its state a row of `state().combat.sky` (V12). As built:
+
+| Rule | As built |
+| --- | --- |
+| Object fields | the rect `minX` … `maxZ` (world; the map when absent), `interval` [least, most] s ([5, 9], 1–60), `volley` 0–10 (2), `radius` 0.5–6 u (2.4), `power` 0–6 (1.6: the motion value of `SKY_ATK` 26), `leave` N / S / E / W (N), `ambient` (true: it flies in the ambient step) |
+| Flight | ≈ 9 u/s, turning ≤ 50°/s toward a seeded point of its rect or (one target in three) a low pass over the player; wing-beats at 1.4 Hz, a glide of 1.5–3 s one beat cycle in five; a `wingbeat` whoosh on a downstroke within 11 u of the player, a distant `roarFar` every 14–28 s |
+| Volleys | every `interval` s, only while the player is within its rect grown by 6 u: `volley` fireballs 0.22 s apart, each falling 1.3 s from 15 u above along a slanted line out of the shadow's head (a quad turned along its flight, sparks and smoke shed behind) |
+| In a fight (`sys.engaged`, not in a scene) | **armed** fireballs: at a point ≤ 2.5 u from the player, at a companion (a roll below 0.25), or at a house within 24 u (a roll above 0.85). **Each ball has its own marker spec** (a circle of `radius`, core's `marker` API) filling over its fall; **the `armed` flag is apart from the marker**: an armed ball hurts whether or not its circle got a marker slot. At the impact `sys.strike` (one shared tag): within 60 % of the radius ATK 26 × `power`, kb 2.5, knockdown; the rest of the circle × 0.7, kb 1.5 |
+| Outside a fight and in a scene | a **harmless spectacle** (`SPECTACLE`): no circle, no strike; on a house in the camera's view (7 times in 10 when one is there) or on open ground in view — from 4 u behind its look point to 18 u ahead (open ground from 7 u), 12 u either side — never within **5.5 u** of the player or a present companion; no ball when nothing qualifies. The village burns round the party; the party is not worn down between fights. A ball that starts to fall in a scene, or is falling when one begins, is disarmed (its circle freed) |
+| The impact | a flash, the blast's frames (`dragonBlast`), a fire ring, flames, smoke, debris, a scorch with glowing embers fading over 9 s, a shake by distance (≤ 0.55 within 16 u), `explosion` |
+| The escape (`ESCAPE`: absent through presence, no boss coming down) | at **12 u/s** it first sweeps over what the camera looks at (the story's shot, else the player): it aims 5 u past the look point along `leave`, turning × 2.6, live — following a shot that moves the camera and **keeping pace with a look point moving up to 26 u/s**; a look point farther than 30 u — or the dragon **already level with it or past it along `leave`, or less than 5 u behind it** (its offset along `leave` > −5: V28) —: it starts 20 u behind the look point (along −`leave`, ≤ 3 u to a side), out of view and dark at once; the sweep ends past the point or after 8 s. Then it flies off toward `leave` at 12 u/s, its shadow **dark 2.5 s more, then fading over 5 s** |
+| The dive (absent with a boss coming down) | when the same story change brought a boss whose intro starts on appearing (`introOnSpawn`, V3), it banks hard (turn × 4.8) and dives at 22 u/s **to the boss's landing point**, fading within 7 u of it as the boss's own descent shadow darkens there — at the latest 2.6–3.8 s into the dive; no level data needed |
+| The shadow (`DragonShadow`, exported; Vorthrax flies with one too) | a top-down silhouette in 4 wing-beat frames of 112 × 96 texels at 8 per u (a 14 × 12 u footprint, two neighbouring frames cross-faded), soft-edged, draped on a 29 × 25 grid the CPU fits to the ground each frame, the head ahead along the heading (the grid's leading row samples the mask's first rows; KNOWN_ISSUES VQ-18); drawn as a **multiply** — the colour written is what the shadow takes away, the blending keeps `dst × (1 − src)` at `uAlpha` 0.45, so the ground darkens as it is, fog and all (a shadow colour blended over fogged ground washed out); one `ShaderMaterial`, `luminati-dragonshadow-v1`, compiled with the level's warm-up |
+| Caps and budget | at most **2** a level (`MAX_SKY_DRAGONS`, V23); 12 live fireballs, 48 impact effects (FX quads of the combat batch); bursts from the warmed pools; no light |
+| Randomness | its own `RNG(hashString(obj.id))`, never the combat's (the bot's digest is unchanged on levels without one) |
+
+Tests: `dragon.sky.json` on the dragon fixture (`tests.escape`: from the north-west past the look
+point, level with it, 4 u and 8 u behind it); `dragon.escape.json` (the escape starting behind the
+look point and in the camera's view window ≥ 4 s) and `dragon.village.json` in the campaign
+(`--page=game.html "--query=campaign=vanquish-the-evil-dragon&autostart=1&new=1" --wait=0 --fps=0`).
+
+### 29.3 The swordmaster kit
+
+A campaign's `player.kit: 'swordmaster'` (campaign.json `player`, `PLAYER_KITS` in
+`CampaignFormat.js`; `Game.playerKit`;
+[DRAGON_CAMPAIGN.md §6.8](DRAGON_CAMPAIGN.md#68-heroes-party-player)) gives `PlayerCombat` the kit
+`PLAYER_KIT_RULES.swordmaster` of [`rules.js`](../../src/game/combat/rules.js): the skill slots
+`SWORD_SKILLS` and an MP regeneration of **1.5/s** (the traveler's 0.8, §6.2: a hero who lives on
+skills, MP 85 at level 10). Everything else is the traveler's (§6): stats, the combo's frames and
+hits, the roll, the draught, the actions and the keys — the three skills sit on `skill1`–`skill3`,
+**U / I / O and 1 / 2 / 3** (§5.1). The `traveler` stays the default; its code paths, tags and
+numbers are unchanged (the bot's digest stays `978c16d7`). `pc.kit`, `pc.skills`, `pc.hfx`;
+`state().combat.player.kit` (V12). Tuned for a level-10 hero (ATK 39); the campaign starts at level
+10 (campaign.json `progress`), where all three open.
+
+| Skill | Slot / keys | Unlock | MP | Cooldown | Total | Timeline | Hit | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Tempest Edge (`TEMPEST`) | skill1 — U / 1 | Lv 10 | 16 | 6.0 s | 50 f | wind f0–5, spin f6–41 (a quarter turn every 3 f), follow f42–49; hits f12–14, f24–26, f36–39 (three tags) | circle r 3.6 round the player: mv 1.2 / 1.2 / 1.7, kb 0.8 / 0.8 / 2.4 radial, poise 16 / 16 / 32 | super armour f0–40; a drift of 1.6 u/s with move input; dodge from f40; hit-stop 3 (the third hit 5); four spectral blades orbit from f4, open to r 3.0 by f14 and fly outward at f40, inside a storm ring (3D steel swords since 2026-10-21: the look below); SFX `bladeStorm` |
+| Dragonfang Wave (`DRAGONFANG`) | skill2 — I / 2 | Lv 10 | 12 | 3.5 s | 30 f | wind f0–9, slash f10–15, follow f16–29; a lunge of 0.5 u over f5–10; the wave released at f10 | a crescent 3.0 u wide running 10 u along the aim at 24 u/s, piercing: every foe it passes is hit once, mv 3.2, kb 2.2 along the lane, poise 45 | aims like Ember Bolt (a soft target within ±45° and 12 u); breaks where the ground rises more than 0.9 u or drops more than 2.6 u (a cliff, a wall); dodge from f16, attack from f20; hit-stop 5 |
+| Skyfall Judgement (`SKYFALL`) | skill3 — O / 3 | Lv 10 | 30 | 15.0 s | 66 f | tuck f0–7, cast f8–19, slash f20–27, thrust f28–35, follow f36–57, wind f58–65; airborne f8–28 on an arc 2.4 u high; the giant spectral sword falls from f12 (10 u up) | at f28: circle r 5.5 round the landing point, mv 5.0, kb 3.0, poise 120, knockdown (not a boss) | the leap carries toward a soft target within 7 u (landing 0.8 u short of it, at most 5.5 u), else 2.5 u ahead; i-frames f3–34; dodge from f46; hit-stop 8, shake 0.42 / 0.6; a ground glyph, a light pillar, the sword, cracks, two shock rings (core-owned ground markers) — since 2026-10-21 an engraved sigil and its rune plates, a giant 3D sword, a crack, the two rings; no pillar (the look below) |
+
+- **The combo** keeps the traveler's frames, hits and numbers; A1 / A2 leave a pale wind-blade
+  crescent (`heroGale`) where the traveler's slash is, A3 flings one forward along the facing — FX
+  only. Hit metadata: `PLAYER_HIT_META` `tempest`, `tempestEnd`, `fang`, `skyfall` (source `skill`).
+- **The HUD** reads the kit's slots (`pc.skills`): names `combat.skill.<str>` (`tempest`,
+  `dragonfang`, `skyfall`; en / ja / zh in `strings.js`), the icons `tempest`, `dragonfang`,
+  `skyfall` (`icons/combat.js` `SKILL_ICONS`, the `SkillDef.icon` type), a locked slot's *Lv N*
+  plate from `unlock`.
+- **`HeroFx`** (`PlayerCombat.js`; made for the swordmaster only, `pc.hfx`): 32 pooled effects in the
+  combat FxQuads batch — one draw call with every other combat effect — playing the frames of
+  `heroFx.js` (§10.4: `heroGale`, `heroBlade`, `heroCyclone`, `heroWave`, `heroSword`, `heroSigil`,
+  `heroCrack`, ≈ 104 k texels) tinted by `HERO_TINT` (a pale steel blue for the wind and Tempest
+  Edge, crimson-gold for the fang, holy gold for Skyfall); they hold in hit-stop. Seven burst
+  presets ([`presets/hero.js`](../../src/engine/fx/presets/hero.js): `heroWindSpark`,
+  `heroFangEmber`, `heroHoly`, `heroGlint`, `heroGust`, `heroDustRing`, `heroDebris`) share the
+  warmed pools: no pool, no program. *(2026-10-21: the pool holds 96 effects — measured peaks: the
+  combo 8, Tempest Edge 8, Dragonfang Wave 11–12, Skyfall 12, a wave chained into a Skyfall 17 —,
+  which the look below spawns; `HERO_TINT` is gone, the tints are the look's. Every `set` writes
+  `soft` and `halo` (§11.1); `pair(spec, frame, color, halo = 1)` spawns a body under the halo's
+  gate and its lit layer over it (a hair above a flat body, toward the camera for an upright one);
+  every tint × (1 − 0.6 uNight); `settle(dt, seconds)` fades them out on the frame's own time (a
+  story scene), the Fang wave's quads only veiled; `fadeTag`, `countTag`, `endWave`,
+  `alive(rec, id)` (a record is recycled once it dies). An eighth preset, `heroMote`, and retuned
+  colours: steel, crimson and burnished gold, `hdr` ≤ 1.6; [fx.md §9.4](../architecture/modules/fx.md#94-the-packages-presets-fxpresetsjs).)*
+- **The look** *(2026-10-21, review fixes 2026-10-22; [DRAGON_CAMPAIGN.md §6.8](DRAGON_CAMPAIGN.md#68-heroes-party-player),
+  [design/COMBAT_VFX.md](../design/COMBAT_VFX.md))*. [`SwordmasterFx.js`](../../src/game/combat/SwordmasterFx.js),
+  a chunk of its own (44.83 kB) that `CombatSystem.load` imports only when the player's kit is the
+  swordmaster's (§28 A14): **`sys.sword`** (`SwordStage`: the 3D swords —
+  [`SpectralBlades`](../../src/engine/fx/SpectralBlades.js), capacity 16 —, the FX batch's halo,
+  one warm sword of each palette and a halo quad at the warm-up) and its `director(pc)`, the
+  player's **`pc.look`** (`SwordmasterFx`; null for the traveler). The moves' timings reach it at
+  run time through **`pc.moves`** (`{ F, TEMPEST, DRAGONFANG, SKYFALL }` of `rules.js`): a lazy chunk
+  importing `rules.js` itself made the bundler split `rules.js` out of the combat chunk. Visuals
+  only: `PlayerCombat` keeps every frame, hit, tag, hit-stop, shake and sound and calls the look's
+  hooks — `windup(S)` / `swing(S)` (a combo step), `draught()`, `tempest(beat, i)` (`'start'`,
+  `'wind'`, `'blades'`, `'spin'`, `'hit'`, `'release'`), `fang('windup' | 'release')`,
+  `waveBeat(W)` / `waveEnd(W, wall)`, `skyfall('crouch' | 'leap' | 'sword' | 'impact')`,
+  `skyfallEnd(frame)` (the action cleared: run out or cut short), `visuals(dt)` (in
+  `_applyVisuals`, before `HeroFx` writes), `clear()` (`_clearHeroFx`: a reset, a revive). The
+  stage listens to the combat's `'hit'` event **read only**: `onHit(e)` tells which move struck `e`
+  by the hit's tag (`sys.tags.has(tag, e)` with Tempest Edge's three tags in their hit windows, the
+  wave's tag) and marks it — a cut (`heroCut`) or a bite (`heroBite`), at most 8 live —; it never
+  registers a tag or draws from the fight's RNG (its own: `sword:player` ^ the combat seed), so the
+  bot keeps `978c16d7` and `combat.hero.json`'s determinism is the same (the swordmaster's A/B
+  trace `78e36589` too). The moves: *the combo* — a slate gale crescent with its silver lit edge
+  (`heroGale` / `heroGaleLit`; A3 the thrust streak and a blade flung on with two after-images,
+  a spark of light); *Tempest Edge* — a gathering ring and light, four 3D steel swords on their
+  orbit (two motion ghosts each), their runes filling hit by hit, a cut on each foe struck, flying
+  out and dissolving at the release, a dithered storm ring at knee height, a dim steel light orbiting
+  over the storm (a death mid-skill flies the swords out and gives the light back); *Dragonfang
+  Wave* — three gathering stars, a crimson crescent skimming the ground with after-images and a
+  crest of fangs at its front, a bite on each foe it passes, a crimson light riding the front;
+  *Skyfall Judgement* — a crouch star, a dark engraved sigil whose eight rune plates ignite in turn,
+  a giant 3D sword (6.4 u, its point sunk 0.8 u: blackened steel, gold edge bevels and fittings,
+  pale-gold runes) falling point first from f12 with its shadow converging on the landing point,
+  biting at the slam, standing through the hold, dissolving point to pommel; a crack that flashes
+  gold and is dark within 0.45 s, a low dark dust ring (the old white copy, crit star, light pillar
+  and cream veil are gone). A foe the camera sees behind the sword's upper part (from 1.5 u up),
+  standing at least 1 u past it and not the one struck, makes it a cut-out ghost (0.45 of its texels
+  cut); the boss only while the blade overlaps it on screen (0.25). **Lights**: one move light at a
+  time (`World.acquireSpellLight`; a new skill takes its predecessor's over) and a `minor` spark
+  for A3 and the draught (a free light only); steel × dayK(0.55), crimson and gold × dayK(0.4), a
+  flash's part above its hold × dayK(0.25) on the frame's own time, no pulse at a hit (the foe
+  struck is in its core flash), none above 6, every one ≥ 2 u up; the gold lit layers and
+  Skyfall's light also dim under a low sun (× (1 − 0.35 · low), low = 1 − smoothstep(0.3, 0.65,
+  the sun's height): 0.73 at the Wyrmspine's 17.3); dark while hushed, given back after every move,
+  at a reset (`dropLights`) and a travel. **Skyfall's two rings** stay the core's gold
+  `GroundMarkers` (`player` style) but dim × (1 − 0.5 uNight) after dark and × (1 − 0.6 · low)
+  under a low sun (`RING_NIGHT_DIM`, `RING_LOW_SUN` in `PlayerCombat.js`: 0.54 at 17.3; their
+  colour is GroundMarkers'). **Scene settle** (§28 A14): the lights given back at once, every
+  effect fading out over 0.25 s of frames, the swords dissolving, the wave's quads only veiled
+  (the wave hits on after the scene) and shown again; a move resumes without its ornaments (a slam
+  after a settle lands without crack, star or sigil pulse); the map or a talk only holds the look.
+  The blade's glow texels (`gear.bladeGlow`, Aldric's spec; `setGlow` steel, crimson or gold)
+  charge through each move and flash at its release (≤ 2.5). Programs: the swords' two
+  (`luminati-spectralblades-v1`, `-depth-v1`) and the halo's where no other stage made it — the
+  `combat.hero` fixture + 3 over the traveler kit; Sunhallow 79 and the Wyrmspine 75 with every
+  hero's look; draw calls + 3 while the swords stand (the swords, their shadow, the halo of the
+  lit quads beside them). **Open**: at golden hour Skyfall's slam frame (f28) is still ≈ 3 points
+  over master in the fire band (one frame); at noon its slam frame's
+  brightest white is 1.04–1.35 against master's 0.7–0.84 (not his lights); the rings stay gold
+  (recolouring them needs a GroundMarkers style).
+
+Tests: `sandbox/combat.hero.json` ([`combat_hero.js`](../../sandbox/combat_hero.js): the kit on the
+combat fixture through `Game.swapLevel` at level 10 — the kit, each skill, determinism, programs,
+peak-frame screenshots) and `combat.hero.ui.json` (the HUD); `--page=game.html --query= --fps=0`.
+`combat_hero.js` `gpuAt` reads the GPU in a busy mode (several redraws per task, the minimum): the
+frame-paced reading swung ±30 % with the GPU's clock. The look *(2026-10-21)*:
+[`sandbox/combat.sword.json`](../../sandbox/combat.sword.json) (helpers
+[`combat_sword.js`](../../sandbox/combat_sword.js); `"--query=campaign=vanquish-the-evil-dragon&autostart=1&new=1" --wait=0 --fps=0 --strict`:
+every move on a held pack at noon, at night and on the Wyrmspine at golden hour, at most one move
+light and one spark held and none refused, programs at load = after, the scene settle and a slam
+after it, the wave veiled in a scene, the map, the ghost — never over the foe struck —, a death
+mid-Tempest, a travel) and `combat.sword.none.json` (Cinderwatch and Emberfall: no look, nothing
+fetched; inline, so it runs on `--dist` too).
+
+### 29.4 The brutes
+
+The Drakeborn Ravager, the Ashen Hellhound and the Wyrmcult Pyromancer
+([DRAGON_CAMPAIGN.md §6.7](DRAGON_CAMPAIGN.md#67-monsters-brutes-swarm)): medium, strong foes that
+besiege houses in groups of 3–5, placed at level 8–10. Data
+[`defs/brutes.js`](../../src/game/combat/defs/brutes.js); brains
+[`ai/drakeborn.js`](../../src/game/combat/ai/drakeborn.js),
+[`ashhound.js`](../../src/game/combat/ai/ashhound.js),
+[`wyrmcaller.js`](../../src/game/combat/ai/wyrmcaller.js); sheets `monsters/<kind>.js`; frames
+`fx/bruteFx.js`; bursts `presets/brutes.js`.
+
+Base stats at enemy level 1, scaled by §7.2 (the level-10 HP and ATK in brackets):
+
+| kind | Display name | Role | HP | ATK | DEF | Poise | Mass | Speed | Aggro / leash | Hurt r / move r | Body | XP | Gold | Heart / mana / draught | Token | Frame |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `drakeborn` | Drakeborn Ravager | heavy brute | 250 (700) | 16 (33) | 7 | 110 | 3.5 | 2.5 / gore 9.5 | 9 / 14 | 0.7 / 0.5 | [0, 2.9] | 40 | 12–24 | 22 / 12 / 5 % | melee 1 | 76×72 |
+| `ashhound` | Ashen Hellhound | fast pack hunter | 290 (812) | 16 (33) | 4 | 40 | 1.8 | 4.4 | 10 / 14 | 0.55 / 0.4 | [0, 1.4] | 26 | 6–14 | 16 / 8 / 3 % | melee 1 | 64×48 |
+| `wyrmcaller` | Wyrmcult Pyromancer | fire caster | 125 (350) | 18 (37) | 2 | 25 | 1.0 | 2.5 | 11 / 14 | 0.4 / 0.3 | [0, 2.3] | 30 | 8–16 | 12 / 30 / 4 % | ranged 1 | 56×56 |
+
+At level 10 against the hero (208 HP, DEF 13): a cleave ≈ 26, the slam ≈ 32, the gore ≈ 30; a bite
+≈ 17 (a combo of two or three), the pounce ≈ 25, a breath tick ≈ 6; a fireball ≈ 28, a pillar ≈ 25.
+`labelY` 3.8 / 2.4 / 3.0 (over the horns, the mane's flames, the staff's fire). Measured with
+`sandbox/brutes.fight.json`: each group falls in 17–32 s to a fight bot that never dodges, the player
+losing 80–290 of its 208 HP.
+
+**Besieging** (the idle; `besiegeStep` in `ai/drakeborn.js`, shared by the three). With
+`e.besiege` (the group's house, V4) each brute takes a spot on the house's ring — from its home's
+side, spread by its index, clear of the other besiegers' spots, standable —, walks there, faces the
+house and attacks the wall on a cycle staggered by its index: the ravager chops (2.6 s; every
+third swing an overhead chop; `wallHit`, `crash`), the hound rears and rakes (2.2 s; every third
+cycle a howl), the pyromancer, from 1.5 u beyond the ring, flings a fireball at the roof (3.6 s:
+`bruteFireball` bursting high on the wall, flames on the roof's edge, motion value 0). No hitbox, no
+aggro side effects: the combat core decides aggro, and the same idle plays in a story scene's
+ambient step (V2). Without a house they wander.
+
+**Moves** (§7.3: every wind-up ≥ 18 f, a marker for every area). A target out of reach is chased
+along the walk grid.
+
+| Kind | Move | Condition, cooldown | Wind-up / telegraph | Hit | After |
+| --- | --- | --- | --- | --- | --- |
+| drakeborn | (engage) | a slow, relentless advance at 2.5 u/s; the first engage after a notice opens with a roar (24 f) | — | — | — |
+| drakeborn | Cleave | d ≤ 3.0; 54 f | 30 f; sector r 2.6 ±70° (the facing locks for the last 8 f; it steps in while > 1.8 u) | 6 f: a 0.6 u lunge, mv 1.3, kb 2.0 (`bruteCleave` on the ground); 35 % a backhand with its own 20 f wind-up and marker (mv 1.1, kb 2.4) | 36 f |
+| drakeborn | Ground slam | d ≤ 3.6, 30 %; 6 s | 42 f; circle r 3.0, 1.1 u ahead (locked for the last 12 f) | 4 f: mv 1.6, kb 2.8, knockdown (`bruteQuake` cracks); then a shockwave ring r 1.2 → 5.4 at 10 u/s, 0.9 wide (mv 0.5, kb 1.6) | 50 f |
+| drakeborn | Charging gore | 4 ≤ d ≤ 9, line of sight, 55 %; 7 s | 44 f; a lane 1.6 wide as long as its free run (≤ 10 u), tracking 32 f, locked 12 f | a charge at 9.5 u/s, armoured: a circle r 1.0 ahead each sub-step, mv 1.5, kb 3.2, knockdown | into a wall or a collider: a crash, it reels 70 f (× 1.3 damage taken); else a 20 f skid and 40 f |
+| ashhound | (engage) | fast (4.4 u/s) and never still: it circles the target at 2.8–4.6 u (the pack split to both sides by index) and darts in; a 12 f snarl opens | — | — | — |
+| ashhound | Bite combo | d ≤ 2.4; 40 f | 20 f; sector r 1.7 ±45° (locked for the last 6 f) | 5 f: a 1.0 u lunge, mv 0.85, kb 0.6 (`bruteBite`); a second bite always, a third at 45 %, each with its own 18 f wind-up and marker | 26 f |
+| ashhound | Pounce | 3.5 ≤ d ≤ 7.5, line of sight, 50 %; 5 s | 30 f; a landing circle r 1.6 at the target 0.25 s ahead (locked for the last 8 f), filling over the wind-up and the 22 f leap | the landing: mv 1.25, kb 2.2, knockdown | 34 f |
+| ashhound | Fire breath | 1.5 ≤ d ≤ 5.5, line of sight, 40 %; 8 s | 36 f; a cone r 5 ±28° (locked for the last 10 f) | 54 f of fire (`bruteBreath`): a fresh tag every 9 f, mv 0.32, kb 0.25 — six ticks for one who stays | 28 f |
+| wyrmcaller | (engage) | keeps 5.5–9 u from its target at 2.5 u/s, circling slowly, backing off along the best clear way when pressed | — | — | — |
+| wyrmcaller | Fireball | d ≤ 11, line of sight; 2.6 s | 28 f; then a lob to the target's position 0.35 s ahead, landing after 0.8 s in a circle r 1.8 that fills over the flight | mv 1.25, kb 1.8 — **a delayed hazard plus a visual projectile**: the circle hits; the lobbed `bruteFireball` (a `ProjectileSpec.look` with an ember trail) is motion value 0. An interrupted cast still lands; the fireball of a caster that died lands harmless | 16 f |
+| wyrmcaller | Flame pillars | d ≤ 10, line of sight, 45 %; 9 s | 34 f channel (the cult's sigil `bruteSigil` under it); then three circles r 1.5 under the target, 0.45 s apart, each filling 0.8 s over a sigil | each a pillar of fire (`brutePillar`): mv 1.1, kb 1.4 | it channels (token held) until the last erupts |
+| wyrmcaller | Blink | the target within 3 u for 30 f, or two melee hits within 1.5 s; 5 s | 14 f in a swirl of fire | it reappears up to 5 u away; a fire circle r 1.6 where it stood erupts after 0.5 s (mv 0.6, kb 1.4) | — |
+
+Deaths ride on `Brain.dead` (V8): the ravager crashes down and lies 30 f, an ember gasp rising,
+then fades over 40 f; the hound's mane gutters out over 20 f, then a 30 f fade; the pyromancer burns
+up for 16 f, then a 34 f fade. Glow (`uGlow`): the ravager's ember eyes, the hound's mane and cracks
+(brighter as it winds up and breathes), the pyromancer's staff flame (brighter while it casts).
+Test hook: `enemies[i].ai.force` = a move name (`cleave` | `slam` | `gore`, `bite` | `pounce` |
+`breath`, `fireball` | `pillars` | `blink`) makes it the next one picked as soon as its range allows.
+
+**Sheets** (`DIRECTIONS` rows, the `COMMON` columns and their own): 76 × 72, 64 × 48 and 56 × 56
+frames — the contract's 48 × 48, 48 × 32 and 40 × 40 had no room for the cleaver raised over the
+horns, the hound's length and tail, the staff and its flame. Heights: the ravager ≈ 3 u to its crown
+(3.6 with the horns), the hound 1.3 u at the shoulder, the pyromancer 2.3 u to its hood.
+
+Tests: `sandbox/brutes.art.json`, `brutes.besiege.json`, `brutes.attacks.json`, `brutes.scene.json`,
+`brutes.fight.json`, `brutes.perf.json`, `brutes.lineup.json` ([`brutes.js`](../../sandbox/brutes.js);
+`--page=sandbox/index.html --query= --fps=0 --wait=500`).
+
+### 29.5 The swarm
+
+The Scalekin Skirmisher, the Ashwing Whelp and the Ember Imp
+([DRAGON_CAMPAIGN.md §6.7](DRAGON_CAMPAIGN.md#67-monsters-brutes-swarm)): small foes that rush the
+party in packs of up to 8 (`swarm` groups, V4: no leash, no zone, aggro at any distance, no
+give-up), waves of 12–24 on screen, placed at level 8–10. Data
+[`defs/swarm.js`](../../src/game/combat/defs/swarm.js); brains
+[`ai/kobold.js`](../../src/game/combat/ai/kobold.js) (also the pack helpers),
+[`whelp.js`](../../src/game/combat/ai/whelp.js),
+[`emberimp.js`](../../src/game/combat/ai/emberimp.js); sheets `monsters/<kind>.js`; frames
+`fx/swarmFx.js`; bursts `presets/swarm.js`. The whelp is also Vorthrax's add (§29.1).
+
+Base stats at enemy level 1, scaled by §7.2 (the level-10 HP and ATK in brackets), after the fix
+round:
+
+| kind | Display name | Role | HP | ATK | DEF | Poise | Mass | Speed | Aggro / leash | Hurt r / move r | Body | XP | Gold | Heart / mana / draught | Token | Frame |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `kobold` | Scalekin Skirmisher | spear | 150 (420) | 14 (29) | 2 | 14 | 0.7 | 3.8 / rush 4.8 | 10 / 14 | 0.32 / 0.26 | [0, 1.0] | 9 | 1–4 | 6 / 6 / 0 % | melee **0.75** | 24×24 |
+| `whelp` | Ashwing Whelp | dragonling | 160 (448) | 14 (29) | 3 | 0 | 0.9 | 3.5 (hops) / rush 4.4 | 10 / 14 | 0.42 / 0.32 | [0, 0.95] | 10 | 1–5 | 7 / 5 / 0 % | melee **0.75** | 32×24 |
+| `emberimp` | Ember Imp | flier | 100 (280) | 12 (25) | 0 | 0 | 0.5 | 4.6 (flying, hover 1.6) | 11 / 14 | 0.32 / 0.28 | [−0.4, 0.45] round its hover | 9 | 1–4 | 5 / 9 / 0 % | ranged 1 | 24×24 |
+
+- **The fix round** (rv-play #7, 2026-10-15: 98 foes fell to the party in the Wyrmspine with the
+  player never below 164 / 208 HP, a wave gone in 10–20 s): HP × 5 (the kobold 28 → 150, the whelp
+  32 → 160, the imp 20 → 100) and ATK × 1.5–1.75 (8 → 14, 9 → 14, 8 → 12). Measured with
+  `sandbox/fix_party.waves.json` (a careless player in fixed steps — no roll, no draught — and the
+  three companions on each of the six waves, from full HP; two runs): a wave takes 17–44 s (≈ 30 s)
+  and costs that player 6–81 % of its HP (≈ 40 % on average); nobody dies. At level 10 against the
+  hero (DEF 13): a jab ≈ 15, the lunge ≈ 22; a bite ≈ 17, a fire spit ≈ 14; a fire orb ≈ 13, the
+  diving burst ≈ 19.
+- **Tokens.** A kobold or a whelp takes three quarters of a melee token (`cost: 0.75`, §7.5): the
+  budget of 3 lets four small foes strike at once — a pack is dangerous because it presses from
+  every side; six at once buried the hero under sprites. An imp takes a whole ranged token: two cast
+  at a time.
+- **Poise.** The kobold's hide shield takes one swing (14 > A1's 10; the combo's second breaks it);
+  whelps and imps flinch from every hit. The imp's knockback × 1.5 (a flier).
+
+**The pack** (`packInit`, `packMove`, `packHold`, `flanking` in `ai/kobold.js`, shared). Every swarm
+foe has a place round its target (the player, or the companion that drew it: `ctx.player` is the
+target's view): an angle `base + off` on a ring — `base` the bearing from the target to the foe's
+home when it first engages (a group shares it: a pack that appears ahead arrives from ahead), `off`
+spread by index round the full circle (0, ±45°, ±90°, ±135°, 180°, a seeded jitter), the outer half
+of the group a ring further out. From afar it runs toward a point that turns a few u per step toward
+its place, so a pack fans out as it closes in and spirals into its places (no conga line); a rock in
+the way parts the pack round its sides, and only where that is blocked too it follows a walk-grid
+path. Near its place it holds — shuffles round the ring facing the target, guard up, now and then a
+feint. Only a foe holding a token strikes; the rest keep their places until one comes free, so the
+pack takes turns. Foes behind the target (`flanking`) strike sooner (cooldowns × 0.6).
+
+| Kind | Move | Condition, cooldown | Wind-up / telegraph | Hit | After |
+| --- | --- | --- | --- | --- | --- |
+| kobold | (pack) | ring 3.3 u (the outer half 4.4); approach 3.8 u/s, rush 4.8 u/s | — | — | after every strike a 1.1 u hop back; a player swing starting within 2 u: 15 % the same hop (100 f) |
+| kobold | Jab | a token within 4.4 u, `canMelee`, on screen (it runs in to 2.4 u first, giving the token back after 1.2 s); 70–150 f | 20 f darting in at 5 u/s to 1.3 u (the facing locked for the last 6 f); no marker (r < 1.5) | 5 f: a lane 1.75 × 0.55 along the spear, mv 0.85, kb 0.4; 35 % a second jab with its own 18 f wind-up | 22 f |
+| kobold | Lunge | 3.4 ≤ d ≤ 5, the same conditions; 300–480 f | 32 f; a lane marker 0.8 wide (the free run ≤ 3.4 u + 0.9), tracking 20 f, locked 12 f | a 12 f dash along it: a circle r 0.55 at the spear tip each sub-step, mv 1.25, kb 1.0 | 30 f |
+| whelp | (pack) | short hops (a 24 f cycle, most of it airborne); ring 3.7 u (the outer half 4.8); 3.5 u/s, rushing 4.4 | — | — | — |
+| whelp | Bite | a token within 4.8 u, `canMelee`, on screen (it hops in to 2.6 u first); 80–160 f | 22 f stepping in at 4 u/s to 1.6 u (the facing locked for the last 6 f) | a 1.3 u hop-bite over 9 f: sector r 1.05 ±55°, mv 1.0, kb 0.5 | 26 f; 75 % a 1.4 u hop back |
+| whelp | Fire spit | 4 ≤ d ≤ 8, line of sight, on screen, a token; 300–450 f | 34 f (the throat glowing brighter); a lane marker 0.5 wide to the predicted point + 1.5 u (≤ 8.5), tracking the target 0.3 s ahead for 22 f, locked 12 f | a `swarmSpit` glob: 9 u/s, radius 0.25, mv 0.85, kb 0.3, aimed at the body's middle | 20 f |
+| emberimp | (pack) | flies (`ctx.moveFly`, hover 1.6 + 0.15 sin 4t) on a high ring of 5.0 u (the outer half 5.9) that it circles at ≈ 20°/s: a cloud of imps wheeling over the fight | — | — | — |
+| emberimp | Fire orb | 2.5 ≤ d ≤ 9, line of sight, on screen, a ranged token; 150–260 f | 30 f (the orb growing between its hands; `cackle`); a lane marker 0.45 wide to the predicted point + 2 u (≤ 10), tracking 0.3 s ahead for 18 f, locked 12 f | a `swarmOrb`: 8.5 u/s, radius 0.25, mv 0.85, kb 0.3; every third cast two orbs at ±9° | 16 f |
+| emberimp | Diving burst | 2.5 ≤ d ≤ 6.5, on screen, a token; 360–540 f (the first after 5–10 s) | 30 f flaring up to 2.2 (`screech`); a circle marker r 1.5 at the target 0.2 s ahead, filling to 0.7 | the dive at ≈ 11 u/s to 0.3 u above the ground fills it: a burst there, circle r 1.5, mv 1.2, kb 1.2, the named effect `swarmBurst` (V9) | it hangs low 14 f (open to a riposte), then climbs back over 36 f |
+
+The spit and the orb are the projectile kinds `swarmSpit` / `swarmOrb` (V10: the swarm frames,
+`swarmSpark` sparks at a wall or the end of their range). Glow (`uGlow` (1.0, 0.45, 0.12)): the
+whelp's eyes and throat smoulder and flare at the spit, the imp burns up over a cast and its dive.
+Deaths: a puff of embers (the imp falls first).
+
+**Sheets** (`DIRECTIONS` rows, the `COMMON` columns and their own): the kobold 24 × 24 (≈ 0.9 u),
+the whelp 32 × 24 (≈ 1 u), the imp 24 × 24 (≈ 0.8 u).
+
+Tests: `sandbox/swarm.fight.json`, `swarm.look.json`, `swarm.gallery.json`
+([`swarm.js`](../../sandbox/swarm.js); `--page=game.html --query=autostart=1 --wait=3000 --fps=0`);
+the waves with the party: `fix_party.waves.json`
+([PARTY.md §12.7](../specs/PARTY.md#127-state-and-tests)).
+
+## 30. The Bells of Evermere
+
+Revision 17 (2026-10-22). The combat core of the campaign *The Bells of Evermere* — its build
+contract is [EVERMERE_CAMPAIGN.md](EVERMERE_CAMPAIGN.md) (§6.4 the core's part, §6.7 the bosses it
+serves, §7.5 the interfaces). Code: `CombatSystem.js`, `Enemy.js`, `BossArena.js`, `Hitboxes.js`,
+`Projectiles.js`, `hooks.js`, `src/engine/fx/GroundMarkers.js`, the pack registry
+`src/game/combat/packs/index.js` and the core's part of the pack,
+[`packs/evermere/core.js`](../../src/game/combat/packs/evermere/core.js) (with
+`src/engine/pixel/fx/evCoreFx.js`); types in [`types.d.ts`](../../src/game/combat/types.d.ts)
+(`HitStatus.mark` / `consume`, `MarkerStyle`, `CombatContext`, `BossAddSpec`, `BossArenaLook`,
+`EnemyVictory` (the fields themselves typed on `EnemyDef` in defs.js), `WarmthZone`, `PulseSpec`, `PulseResult`, `MarksLook`,
+`CombatPackSystem`, `EnemyStatusState`, `CombatHooks`).
+
+**Nothing changes elsewhere.** Every addition is a def field that is absent (today's look, adds,
+victory and death), a status field that is 0, or a loop over no system; what only this campaign
+uses — the pulse and its rings, the marks' look, the submerged fade, the two marker styles, the ice
+gate's frames, the release's words — lives in the core's part of the pack, a chunk only a level
+with the pack's kinds downloads (E1). The fixed-step bot keeps `978c16d7`; the CombatSystem chunk
+grew 5.25 kB (521.19 → 526.44 kB), the game chunk not at all (374.14 kB); the core's part of the
+pack is 8.4 kB beside the pack's 7.1 kB. GroundMarkers' shader source is byte for byte today's on
+every page without the pack.
+
+| # | Section | Addition |
+| --- | --- | --- |
+| E1 | §4.5, §9.1 | **Lazy packs and their level systems.** `ENEMY_PACKS` (owner → loader; `registerEnemyPack(owner, loader)` adds one) — `CombatSystem.load` loads the packs of the level's kinds (`packsFor`) before the presets, sheets, FX atlas, markers and enemies; Cinderwatch Pass and Vanquish fetch none of it (`sandbox/combat.ev.pack.json` `notHere`, a resource log). A pack's `register(api)` gets an `EnemyPackRegistrar`: the API's registries plus `registerSystem(name, make)` — `make(sys)` → a `CombatPackSystem` (or null: not on this level), made after the enemies, the arenas' emitters and before the hooks; each one's `update(h, ctx)` runs every active sub-step after the enemies (and every ambient sub-step, `ctx.ambient` set), `frame(dt, active, ambient)` every frame before the batches upload, `warmup` / `endWarmup` with the combat's, `reset` on every encounter reset and the reset hook, `dispose` with the combat — and `registerMarkerStyles(ids, glsl)` (E6). `sys.systems` lists them. The Evermere loader loads `./evermere/core.js` beside the pack's `./evermere/index.js` and registers it first: the core's part (`EvCore`, system `core`, `sys.ev`). |
+| E2 | §8.1 | **The arena's look by its def.** `def.arena` = `BossArenaLook { wall?: { color?, frames? } \| null, emitter?: preset \| { preset, …overrides } \| null, outline?: MarkerStyle }`; each field absent: Cinderheart's — the `wallFlame` quads at (1.5, 0.75, 0.25), the `embers` emitter (90) switched on at phase 2, the `barrier` outline. A wall of another frame stands still (each quad of the gate one of the frame's variants by its place in the row, its foot on the ground: y = ground + h / 32 − 0.03), a flame wall flickers and breathes as before. Evermere's (`EV_ARENA` in core.js): `evIceWall` (20 × 32 × 4, generation 3: clusters of faceted ice shards with a dark crack and a 1-texel dark rim) at (0.3, 0.68, 1.0), rime motes (the `embers` preset: `#9fe6ff` → `#3f7fc0`, hdr 1.25, rising 0.55 u/s, 70) and the `frost` outline. |
+| E3 | §8 | **Adds as a list.** `def.adds` = one kind (six at level 5, uids `<boss>:add#0…5`, as before) or `BossAddSpec[]` — `[{ kind, count = 6, level = 5 }]`: each entry's foes pooled in order (uids counting on through the entries), a kind not in `ENEMY_DEFS` or a boss skipped, 12 in all at most (`MAX_ADDS`); `ctx.spawnAdd(kind, x, z)` takes a hidden one of that kind (its `level` argument is ignored as before). |
+| E4 | §6.3, §9.5 | **Resonance marks.** `HitStatus.mark` (+n on the foe a player-side hit or shot hurts and leaves alive; not on a guarded hit) and `HitStatus.consume` (> 0: the hit first takes the foe's marks, n, and lands with its motion value × (1 + consume × n) — the Peal's +50 % a mark is 0.5); `e.marks` (0–3, `MARK_CAP`, a boss too; all fade `MARK_DECAY` 6 s of enemy time after the last one came; cleared on death, reset, `sendHome`, `vanish`); `Enemy.addMarks(n)`; `sys.consumeMarks(e)` / `ctx.consumeMarks(e)` → n, event `marksConsumed (e, n)`; the `status` hook takes `mark`. Nothing on the party. **The look**: `sys.marksLook` = `MarksLook { frame, color, scale, lift, spacing }` (default `partyWardRing`, (1.25, 0.85, 0.3) — gold, cut-out, below bloom —, 0.3, 0.45 u over the body, 0.42 u apart): `EvCore` draws `e.marks` quads in a row over each marked foe (24 at most); a hero's look may restyle it or set it to null and draw its own. Marks count on any level; they are drawn only where the pack is. |
+| E5 | §7.4, §9.3 | **Submerged.** `ctx.submerge(e)` / `sys.submerge(e)`: `e.submerged` — out of the lock-on (released at once; `targetable` false), out of every hit loop (the player's and the companions' hitboxes, the splashes, shots, `enemiesNear`), guarded; its sprite fades out over 12 f (enemy time; the pack's part owns `sprite.opacity` meanwhile), then is not drawn — so the companions' targeting, which reads the sprite, passes it by. `ctx.surface(e, x?, z?)`: up at (x, z) when given (the ground there), drawn, hittable at once, faded in over 12 f. A reset, a death or `vanish` clears it (a released body keeps the opacity its brain left). The dragon's flight keeps its own path. Without the pack both are no-ops. |
+| E6 | §11.2 | **Marker styles `frost` and `crack`.** Registered by the pack's core part (`registerMarkerStyles({ frost: 5, crack: 6 }, glsl)`; CombatSystem hands them to GroundMarkers before it makes its batch — still one program, its source today's without them). `frost`: an ice telegraph that reads on snow — a dark ink texel (0.03, 0.08, 0.16) outside a cyan line (0.22, 0.7, 1.05) that turns pale ice (0.62, 0.92, 1.05) at progress 1 (never white), a cyan fill (0.14, 0.5, 0.9) with a dark diagonal hatch every 4th world texel, alpha 0.24 → 0.5; a `rect` is the ice barrier (the dark texel outside a pulsing blue one). `crack`: a lane of cracking ice — a jagged dark fissure down the lane (spokes from the centre for a round shape) with short branches and cyan-lit edges, grown with the progress, a dashed dark rim, a pale ice fill 0.12 → 0.3; at progress 1 the fissure glows cyan (0.45, 1.1, 1.35). All below the bloom threshold. |
+| E7 | §8.3, §8.4 | **A boss's victory by its def, and releases.** `def.victory` = `EnemyVictory { title?, line?, drop? }`: the banner's title and line as string keys (default `combat.victory.title` / `combat.victory.sub`; `line: null`: no banner) and the drop — `'core'` (the Cinderheart Core, the default), `'maxHp'` \| `'maxMp'` \| `'attack'` (an upgrade pickup of that kind) or null — beside the gold. **Released, not killed**: `def.release: true` makes the foe's 0 HP a release, and a brain may release it any time with `ctx.release(e)` (asked during its update, run after the enemy updates of the sub-step; never in the ambient step — it waits for the next active one). A release is a kill in every account — XP, loot, `kills`, the `kill` event (so a story's `cleared` trigger), a boss's defeat (the arena opens, the adds of the pool die, the bar leaves, the music's victory, `bossDefeated`, the results card, `defeatedGroups()`: a campaign remembers the group; a rest never brings it back) — but no death: no `enemyDie` sound and no core death bursts; `e.released`, `alive` false, untargetable, hit by nothing; its brain's `die` gives the body its pose (the `dead` pose otherwise), its `dead(e, h, ctx)` holds it while it returns true (moving it, posing it — in the ambient step too) and lets it go by returning false: then it fades in 90 f without the ember flash and stops drawing. The story taking the released group away afterwards (`unless: crown-broken`) hides the body and changes nothing else: still defeated, the arena closes nothing, no bar, no fight. The pack's words: `combatEv.victory.title` "Freed" and `combatEv.victory.<rimehart\|gullet\|mawkin\|hushedking>` (en / ja / zh, core.js). |
+| E8 | §9.1, §9.2 | **A hazard pulse with safe zones.** `ctx.pulse(spec)` / `sys.pulse(spec)` = `PulseSpec { at?: [x, z] \| { x, z } (the player), radius? (absent: the whole level), power (flat damage: no ATK, no DEF; a ward takes its share), knock? (knockback away from `at`; > 0 knocks down), safe?: WarmthZone[], look?: { style = 'frost', speed = 24 u/s, width = 0.7, max = radius or 30, alpha = 1 } \| null }` → `PulseResult { harmful, player, allies, spared }`: the player and every companion within reach and in no safe disc are hit — only while the combat is `engaged` in an active frame; never in the ambient step or a scene, in god mode or a dodge's i-frames (a dodge through it slips it). Its ring (a ground `ring` marker growing from `at`, fading over its last fifth; 4 at once) is drawn either way: outside a fight a pulse is only a beat. Event `pulse` (the result). **Warmth and bells**: `ctx.warmthZones()` / `sys.warmthZones()` → `WarmthZone { x, z, r }[]` — the lit braziers there now (`world.warmth`) and the combat's own (`sys.addWarmth(zone)` → a remover: the bellwarden's Toll bell, read live); `ctx.bells` = `world.bells` (read-only; ring them with `ring(power)`). Without the pack a pulse does nothing (`harmful` false). |
+| E9 | §9.2 | **A story variable from a brain or a system.** `ctx.setFlag(name, value = 1)` / `sys.setFlag`: 1 / true sets a flag, 0 / false clears it, another number is the value (`game.story.state`; presence follows at the story's next frame) → whether it changed; a no-op without a story. Allowed in the ambient step (it only changes presence): the Hush Bell's toll puts braziers out with it. |
+| E10 | §20.1, §20.2 | **Hooks.** `marks(uid, n?)`, `submerge(uid, on, x?, z?)`, `pulse(spec)`, `release(uid)` (at once); `statusOf(uid)` adds `marks`, `submerged`, `released`. |
+| E11 | §21 | **Tests.** [`sandbox/combat.ev.core.json`](../../sandbox/combat.ev.core.json) (helpers `core` in [`sandbox/combat_ev.js`](../../sandbox/combat_ev.js); `--page=game.html --query= --wait=0 --fps=0 --strict`): the fixture's core variant (the Hush Bell, a warm and a cold brazier, a `cleared` event on Rimehart's group, `unless: crown-broken` on it) with test defs set on the page; the ice gate (six quads, the frost barrier) beside the King's Cinderheart look; the Mawkin's list pool and the King's single kind; marks (two consumed at 0.5: 54 → 107 damage; +1 by a hit, capped at 3, a boss too, three quads drawn, gone after 6 s); submerged (half faded at 6 f, hidden and untouchable at 16 f, the lock dropped; up where asked, hit at once); the pulse (a ring and no harm out of a fight; spared in a safe disc and by the warm brazier; a flat 40 and a knock-down outside; out of reach beyond `radius`); a pulse and a `ctx.release` in a story scene (no harm; the release after the scene); Rimehart released (its words "Freed · The frost lets the stag go", a Max HP upgrade, the `cleared` flag, the body held 200 frames then faded, still defeated when the story takes it away, a rest leaves it); programs at load = after. [`sandbox/combat.ev.core.look.json`](../../sandbox/combat.ev.core.look.json) (`"--query=campaign=bells-of-evermere&autostart=1&new=1&story=rest" --wait=0 --fps=0 --strict`): the marker styles on Rimeholt's snow at night and the King's arena closed with the ice gate in the Bell Court (programs as at load). |
+| E12 | — | **Deviations from EVERMERE_CAMPAIGN.md.** (1) `def.arena.outline` is a marker style, not a colour (one program: the styles are the colours). (2) The pulse hits at once; its ring is the look (the Hush Bell's three-beat warning is the king package's). (3) The Evermere-only parts (E1) live in the pack's chunk: without the pack `pulse` and `submerge` do nothing and marks are not drawn (the CombatSystem chunk's 6 kB). (4) The core's part of the pack is loaded by the registry's `evermere` loader beside the pack's `index.js` (no line in it). (5) A release keeps the boss kill's hit-stop, slow motion and shake (the moment of the win); its bursts are the brain's. |
+| E13 | §6.12, §8 | *(the review fix round, 2026-10-22)* **A waiting arena engages only near its boss** (EV-17·b): while a boss fight's arena waits for the player (an intro on appearing with the player outside, `_closePending`), the fight holds `engaged` only while its boss is alive within `ENGAGE.range` (16 u) — before, it held it (and so refused the rests) until the player walked in. **A release ends its arena's look** (EV-51): the phase-2 emitter of a released boss's arena stops (a killed boss's — Cinderheart's embers — stays as before). **A released boss's adds are released** (EV-78): the living adds of its pool go with `release` (no `enemyDie`; their brains' own `die`). **A released body comes back for its replayed scene** (EV-52): `markGroupsCleared(ids, { released })` — a boss with `def.release` of a group in `released` (CampaignRuntime passes the groups whose `cleared` event run a save kept, `story.pending`) is restored as a released body (`e.released`, `hp` 0, its brain's `die` / `dead`; no XP, drop or event; `bossDefeated`, off the maps); any other cleared group vanishes as before, so a later visit does not show the body. Checks: `combat.ev.core.json` `engagedPending`, `restoreReleased` and `release` (each fails on the code before); [`sandbox/combat.ev.continue.json`](../../sandbox/combat.ev.continue.json) (`"--query=campaign=bells-of-evermere&autostart=1&new=1&story=waking" --wait=0 --fps=0 --strict`: Rimehart released, a save inside `bw-stag-down`, Continue: the scene replays on his body at opacity 1). The `EnemyDefExtras` view is gone: `EnemyDef` types `adds`, `arena`, `victory` (with `results`) and `release`. **The engagement rule reaches every campaign** (decision D4 of the review): it is core's, not the pack's. On *Vanquish the Evil Dragon* it changes one thing — while Vorthrax's arena waits for the player (his intro fired with the party outside), the fight engages only within 16 u of him, so the sky dragon's volleys there harm the party only within that reach (they land only while a fight is engaged, §29.2), where before they harmed it anywhere because engagement stayed stuck (the rests refused and the battle music on with it). The fixed-step bot's `978c16d7` and the party digests are unchanged; `dragon.lair.json`'s "dive at the throne" check and `vanquish.boss.json`'s music render-block timing fail under GPU load on master before and after the change. |
+| E14 | §8.3, §8.4 | *(wave 2 and the fix round)* **A defeat a cutscene carries on**: `def.victory.results: false` — no results card (a `cleared` scene starts on the next frame); the boss bar is hidden at once (a combat-clock timer would show it again after the scene, which holds that clock); a level-up the kill granted, which waits for the results card otherwise (`_levelAfterResults`), is announced on its own 1.5 s of active combat time later (`combat.level.title` and its gains, the level-up flare) — so after the scene. Every boss of the pack sets it, with `line: null` (no banner) and `release: true`. Checks (both `--page=game.html --query= --wait=0 --fps=0 --strict`: each saves its fixture and navigates itself): `sandbox/gullet.levelup.json` (level 6 → 7: the card after the scene), `king.release.json` (the bar gone when the scene ends). |
+| E15 | §5, §11.5 | **A player kit's own frames and chunk** (the bellwarden, §30.20): `CombatSystem.load` imports the kit's module (`kits/bellwarden.js`, kept as `sys.kitModule`) and its look (`BellwardenFx.js`, `sys.bell`, a `LookStage` of `sys.looks`) only where `game.playerKit === 'bellwarden'`, and **before the FX atlas is built** registers the look's frames through the pack API (`registerBellFrames(COMBAT_PACK_API)` → `registerFxModule`, generation `late: 3`; once a page), so only atlases on her levels hold them and nothing is painted into a built atlas (`sprite_art.combat.json` keeps its 86 hashes). Without that kit the traveler's and the swordmaster's paths are byte for byte as before. |
+| E16 | §11.2 | **A pack's own marker styles beyond core's** (E6's `registerMarkerStyles`, ids ≥ 5, the names in the `MarkerStyle` union): Old Gullet's `gulletWarm` (id 9, `packs/evermere/gulletIce.js`, registered by `gullet.js`; decision D15): the `enemy` rim — red-orange, white at progress 1 — with a dark ember texel outside it and a bright leading edge, over a deep ember fill (0.24, 0.028, 0.012) at alpha 0.46 → 0.76 that darkens the pale ice under it (core's cyan `frost` fill vanished on Saltcombe's cyan ice, and the stock `enemy` fill tone-maps to the ice's own brightness). Still one GroundMarkers program; its source without the pack is today's. |
+
+The code's comments cite row E*n* as §30.*n* (§30.1 the packs and their systems … §30.9
+`setFlag`). The content of the campaign built on the rows above follows: the pack's foes (§30.17),
+its bosses (§30.18), the Hush Bell's toll (§30.19) and the player's third kit (§30.20). Their
+scripted checks and queries are listed in
+[TESTING_AND_VERIFICATION.md](../development/TESTING_AND_VERIFICATION.md) and on the campaign's
+design page ([bells-of-evermere.md](../design/campaigns/bells-of-evermere.md)).
+
+### 30.17 The pack and its foes
+
+`ENEMY_PACKS.evermere` loads the core's part (`packs/evermere/core.js`) and the pack
+(`packs/evermere/index.js`), which registers, in order, every package's stats (`defsFoes.js`,
+`defsGuardians.js`, `defsGullet.js`, `defsKing.js` — an add's def before a boss's pool), then each
+kind's brain, sheet painter (`src/engine/pixel/monsters/<kind>.js`), FX frames
+(`src/engine/pixel/fx/ev*Fx.js`, generation `late: 3`) and particle presets
+(`src/engine/fx/presets/ev*.js`, on the pools the warm-up already makes: no pool, no program), and
+the toll's system (`HushToll.js`). One chunk, fetched only by a level whose `enemy` groups use one
+of its kinds (`packsFor`): Cinderwatch Pass and Vanquish fetch none of it; the editor loads it at
+start for its preview (`EDITOR_PACK_API`, which ignores brains, frames and presets). Every kind is a
+set-piece kind (`ENEMY_INFO[k].setpiece`: the ambient step, V1) owned by the campaign
+(`owner: 'evermere'`), and the campaign's combat levels set `respawn: false`. **Nothing is
+killed**: the bosses are released (E7).
+
+Base stats at enemy level 1 (`scaledDef` scales HP, ATK, XP and gold by the level, §7.2; the packs
+stand at levels 2–10):
+
+| Kind | HP | ATK | DEF | Poise | Speed | XP | Token | Its own rules (brain) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `hushguard` Hushguard (2.2 u; a painted knight in 72 × 60 frames) | 165 | 10 | 6 | 60 | 2.6 | 22 | melee 1.5 | **Armour**: damage × 0.35 (`ARMOUR`) until a hit empties its poise (one Peal, one hammer combo, two traveler combos); then the frost core shows for 3 s (`CORE_S`): × 1.6 (`CORE_VULN`), crits more, no attack — then it **seals** (`hushSeal`, poise refilled). A stun or freeze opens the core while it lasts. A two-cut combo (26 f / 18 f), a heavy (a shield bash 24 f; a halberd's ± 110° sweep 30 f), a tracked lunge (28 f). Two in five are halberdiers (`armsOf`, by group and index: a view of the sheet on its `h_` columns). Idle, it turns its head toward Linnet within 12 u (16 u in a scene). `sealHushguard`, `breakCore`. |
+| `frostwolf` Frost Wolf (1.1 u) | 240 | 6 | 3 | 20 | 4.2 | 12 | melee 1.5 | The kobold's pack brain through a view of the context with the wolf's sounds and effects (circling, the bite, the pounce with a 0.55 u leap); its own frost breath (30 f, a cone r 3.6 ± 28°, three ticks of mv 0.4, no status) and a howl once a fight (every wolf within 14 u wakes and tightens its ring by 30 % for 6 s). |
+| `rimecrow` Rime Crow (0.8 u, a flier at 1.4 u) | 160 | 8 | 0 | 0 | 4.8 | 9 | melee 1 | The bat's flight and diving peck (its screech `crowCaw`) and an ice-shard spit (22 f, a lane marker, a shot at 11 u/s). The Mawkin's adds. |
+| `cantor` Hush Cantor (2 u) | 170 | 10 | 2 | 12 | 2.4 | 20 | ranged 1 | Keeps 6–8 u off and leans toward its Hushguard; every 6 s (`CALL_S`) it raises its handbell 30 f and rings: every broken Hushguard within 7 u seals and is warded — damage × 0.6 for 4 s (`WARD`, `WARD_S`: the Hushguard's own `e.vuln`; core has no enemy-side ward). A stagger breaks the call off. The party's *Archers & casters* go for it first. |
+| `tentacle` Tentacle (Old Gullet's arm) | 100 | 15 | 6 | ∞ | 0 | 0 | — | **Add-only**: not in `ENEMY_KINDS` (no level places it, no owner entry, no coverage), typed in `PackEnemyKind`. Anchored (infinite mass and poise); its brain `tentacle.js` (`orderArm`, `armFree`, `breakThrough`). |
+
+Checks (helpers `sandbox/foes_ev.js`, `foes_ev_field.js`): `sandbox/foes_ev.art.json`
+(`--page=sandbox/index.html --query= --wait=300 --fps=0 --strict`), `foes_ev.fight.json` (the same
+with `--wait=0`: it saves its fixture and navigates itself), `foes_ev.night.json` and
+`foes_ev.probe.json` (as the fight suite; the probe reports only), and the regions' real packs
+`foes_ev.field.{bw,sc,af,rh}.json` (report only; `"--query=campaign=bells-of-evermere&autostart=1&new=1&story=<preset>"
+--wait=0 --fps=0` with the presets `waking-chimes`, `tides-gullet`, `harvest` and `rest`).
+
+### 30.18 The bosses
+
+Each is a boss group with an arena and a gate and a brain that drives every state itself (as the
+golem's, §8.1; core owns the arena, the bar, the hit-stop, the music and the HP floors), every
+attack wound up ≥ 18 f with a marker in the pack's ice styles (`frost`, `crack`; Old Gullet's
+`gulletWarm`, E16); `arena` the ice gate (`EV_ARENA`, E2), `release: true` and `victory: { line:
+null, results: false }` with its drop (E7, E14): its death is a release that the authors' `cleared`
+scene carries on. The moves' frames and numbers are in each brain's header.
+
+| Kind | HP · ATK · poise | Phases | Adds | Drop | Fight |
+| --- | --- | --- | --- | --- | --- |
+| `rimehart` Rimehart, the Stag of the Waking Wood (`rimehart.js`; 128 × 128 frames) | 3900 · 12 · 520 | [0.55] | — | `maxHp` | Antler Charge (a lane tracked 30 f, locked 12 f; into a tree trunk — a static collider — it is stunned 150 f at vulnerability 1.5: bait and punish), Antler Sweep (± 70°, r 4), Rear & Stomp (r 3 and a frost ring); phase 2, its antlers crystalled: Frost Leap (three landing circles marching at the player), Blizzard Bellow (a cone r 7 leaving three ice patches for 6 s), the charge twice. Released: it kneels in a frost shell until the thaw front reaches it (`thawField.reached`), then rises and walks north out of the glade, fading. |
+| `mawkin` the Harvest Mawkin (`mawkin.js`; 128 × 128 frames) | 7300 · 19 · 640 | [0.60, 0.25] | `rimecrow` × 6 at level 8 | `attack` | Reap (± 100°, r 5), Crow Volley (three diving lanes), Furrow Swap (it sinks — `ctx.submerge` — and rises at the gold one of three marks, the false two erupting as frost stalks); phase 2: the North Wind (gust lanes west to east, knockback 4, crows riding them); phase 3: the Reaping (frost-stalk rows along the furrows 2.3 u apart, north to south, a seeded gap in each) and the full 360° reap (60 f). Released: it collapses into straw under the coat; the heap stays until the thaw reaches it. |
+| `gullet` Old Gullet, the Thing under the Bay (`gullet.js`, `tentacle.js`, `gulletIce.js`) | 2200 · 24 · 320 | [0.65, 0.30] | `tentacle` × 6 at level 5 | `maxHp` | **Under the ice** between moves (`ctx.submerge`: untargetable, guarded, its dark shape moving below): Crack Slam (an arm flung down a 2 × 8.5 u lane, knockdown; it lies 90 f to be cut), Ice Burst (three — in phase 3 four — circles r 1.5, each leaving a hole for 8 s), Tentacle Sweep (± 120°, r 4.6; phase 2 on), Shard Barrage (six circles; phase 3), Frost-Ink (a cone r 7 inside the punish window). After three **pains** (slams or arms cut; two in phase 3) or 14 s under (`LONELY_S`) it rises at a gold-glinting hole for 6 s (5 s in phase 3): the punish window. Phase 2 bursts four lasting holes and raises two arms in them. **Holes**: 4 flat every 0.5 s and a push out of the water for the party (skipped while the player rolls through it), other foes pushed out and chilled — only while the fight runs; drawn by the level system `gulletIce` on the FX quads (no program, no marker; holes the frost held fade when the thaw breaks the bay). Released: it sinks back into the deep; its arms slide under. **The companions** read its hints (`ALLY_HINTS` in its brain state, [PARTY.md §5.4](../specs/PARTY.md#54-the-ai-per-sub-step-decision-re-planned--every-025-s)): they keep out of the holes that hurt, roll out of its warm and crack telegraphs and wait at the glinting hole — a quarter to a third of its damage (EVM-06; 2000 HP, and 11–29 % from them, until then). |
+| `hushedking` the Hushed King (`hushedking.js`; 64 × 64 frames) | 12400 · 26 · 520 | [0.65, 0.30] | `hushguard` × 2 and `cantor` × 1 at level 10 (E3) | none | *P1, the Bellkeeper* — Linnet's kit from the other side: Black Peal (a cone r 5.4 ± 35°), Black Toll (a black bell planted toward the player, four rings r 3.5: stand outside them), Leap Slam (a tracked landing circle, knockdown), Hammer Sweep (r 2.9: the punish for his side or back). *P2, the Court*: the adds come; the Hush Bell tolls every 15 s and a brazier dies at each (§30.19); the slam's refreeze wave; Rime Lane (`crack`). *P3, the Crown*: `ctx.setFlag` of `bc-crown-phase` (the authors' scene; he stands still in it); every brazier out; he rings the Hush Bell himself; Black Carillon (four black bells 12 f apart, the motif backwards, a chord ring r 8.5), then he kneels 4 s with the crown exposed (vulnerability 1.5, every hit a critical). Wind-ups × 0.75 in P3. Released: the crown shatters on the kill frame and he kneels uncrowned (`dead` holds the body, never faded) until the story's `unless: crown-broken` takes him away and the villager `osmund` stands there. |
+
+Checks: the fixtures' suites `sandbox/guardians.{rimehart,mawkin,probe}.json`,
+`gullet.{fight,levelup,probe,probe.careless,look}.json`, `king.{fight,toll,release,review,probe,probe.careless,look}.json`
+(`--page=game.html --query= --wait=0 --fps=0 --strict`: each saves its fixture — `guardians`,
+`zz-gullet-bay`, `king-court`, `king-rime` — and navigates itself; the probes report only),
+`guardians.sheet.json` (`--page=sandbox/guardians.html --query=kind=rimehart --wait=800 --fps=0
+--strict`), and on the campaign `guardians.look.json` and `gullet.arena.json`
+(`"--query=campaign=bells-of-evermere&autostart=1&new=1&story=waking"`, resp. `…&story=tides-gullet`,
+`--wait=0 --fps=0 --strict`).
+
+### 30.19 The Hush Bell's toll
+
+`registerSystem('hushToll', createHushToll)` (`packs/evermere/HushToll.js`, E1): a level system made
+where a `belfry` of kind `hush` stands (Rimeholt and the Bell Court). A toll is three beats 54 f
+apart (`hushToll` played once at the first; the black bell swings, every warm zone flashes its gold
+ring), then a dark ring rolls out of the bell's mouth at 22 u/s (flat FX quads along the arc the
+camera sees); when it reaches the player one level-wide `ctx.pulse` lands (E8, its own ring off): a
+flat 30, a knock of 1.2 away from the bell and a knockdown on the player and every companion **outside warmth** — the lit braziers
+(`monument` `brazier`, fire `warm`, r 3.5: `world.warmth`) and Linnet's Toll bell (`sys.addWarmth`,
+§30.20) —, harmful only while a fight is engaged in an active frame (outside a fight a toll is only a
+beat that shows the safe zones; never in a story scene). The period counts from a toll's end to the
+next first beat (`TOLL_TUNING`; the first toll waits 6 s after a start or a reset). Its mode follows
+the King where he stands: `base` outside his fight (every 20 s, harmless there), `held` in his intro
+and phase 1, `court` in phase 2 (every 15 s; 0.5 s after each landing the lit brazier nearest the
+player dies — the toll sets the flag of its `unless` through `ctx.setFlag`, E9), `crown` in phase 3
+(he rings it himself, 8 s after each toll; every brazier out, relit ones again at each first beat —
+the only warmth is Linnet's Toll bell), `silent` once he is released and on any level once the
+story holds `crown-broken`. A lost fight (a wipe, a rest) relights the braziers, and so does the
+combat's first active frame while he stands. No randomness, no program, no light.
+`sys.systems` holds it (E1; `stats()` has no `systems`): its `info()` (mode, stage, wait, period,
+tolls, lands, lit, doused …) is what the king suites read through `__game.combat.system.systems`.
+Checks: `sandbox/king.toll.json` (`--page=game.html --query= --wait=0 --fps=0 --strict`: it saves
+the `king-court` and `king-rime` fixtures and navigates itself).
+
+### 30.20 The bellwarden kit
+
+A campaign's `player.kit: 'bellwarden'` (campaign.json `player`, `PLAYER_KITS`;
+[CAMPAIGN_FORMAT.md §2](../specs/CAMPAIGN_FORMAT.md#2-campaignjson);
+[EVERMERE_CAMPAIGN.md §5.5, §6.5](EVERMERE_CAMPAIGN.md#55-the-heros-kit-kit-bellwarden)) — Linnet
+Halloway and her grandfather's bell-founder's hammer: a heavy, poise-breaking fighter who **marks,
+plants and detonates**. `PLAYER_KIT_RULES.bellwarden` ([`rules.js`](../../src/game/combat/rules.js))
+gives her slots (`BELL_SKILLS`, on `skill1`–`skill3`: U / I / O and 1 / 2 / 3, §5.1) and an MP
+regeneration of 1.0/s; the rest of her kit — the hammer combo, the skills' tables, the marks' rules
+(`BELL_RULES`) — is the lazy module [`kits/bellwarden.js`](../../src/game/combat/kits/bellwarden.js)
+(`sys.kitModule`; `PlayerCombat` makes its `BellKit`, `pc.bell`, and calls it at the kit's seams:
+`begin`, `frame`, `can`, `actionEnd`, `swing`, `step`, `clear`; its combo through `comboSteps` /
+`comboMeta`), fetched with her look only where she fights (E15). Stats, the roll, the draught, the
+actions and the keys are the traveler's (§6); the traveler's and the swordmaster's paths are
+unchanged (the bot keeps `978c16d7`). On combat levels she carries the `hammer` (`playerSpec`).
+Nothing of the kit runs in the ambient step, and it draws no randomness.
+
+| Move | Unlock · MP · cooldown | Frames (60 Hz) | Hit |
+| --- | --- | --- | --- |
+| Hammer combo H1 / H2 / H3 | — | 28 / 30 / 48 f, the blows at f6 / f6 / f13 (the traveler's f5 / f5 / f10: wind-ups ≈ 25 % longer); H3 an overhead slam | sectors r 1.8 ± 65° (H3: a lane 2.4 × 1.3 and a sector r 2.2 ± 40°, and a ring r 1.6 round the point 1.4 u ahead where the head lands); mv 1.1 / 1.25 / 2.05, poise 20 / 24 / 60 (double the traveler's), hit-stop 5 / 5 / 8; every blow adds a **resonance mark** (E4) |
+| **Peal** (skill1) | Lv 3 · 8 · 3 s | 32 f, the sound at f9 | a forward cone r 5 ± 35°: mv 1.4, kb 1.6, poise 60 (it cracks a Hushguard's armour), `consume: 0.5` (+ 50 % for each mark consumed) |
+| **Toll** (skill2) | Lv 5 · 16 · 9 s | 34 f, the bell lands at f12 | a spectral bell planted at a soft target within 6 u (else 3 u ahead) for 6 s: it tolls at once and every 1.5 s — a ring r 3.5 (mv 0.8, poise 15) that pulls the foes 0.6 u in and adds a mark; a hammer blow (or Peal) that reaches it (0.9 u) tolls it at once (once a swing, at most every 0.9 s). While it stands its ring is **warmth** (`sys.addWarmth`: the Hush Bell's safe zone, §30.19) |
+| **Carillon** (skill3) | Lv 8 · 30 · 18 s | 72 f; super armour; four bells drop 2.4 u round her (before, right, behind, left) at f6 / 18 / 30 / 42 — the motif's four notes, 0.2 s apart — and the chord at f54 | each bell a ring r 2.0 (mv 0.9, a mark); the chord detonates every mark within 8 u: mv 1.6 × (1 + 0.375 for each mark consumed), a stun of 2.5 s on every foe that is no boss, a poise blow of 300 on a boss carrying 3 marks |
+
+**Her look** ([`BellwardenFx.js`](../../src/game/combat/BellwardenFx.js), a `LookStage` of
+`combat.looks`, `sys.bell`; [`SpectralBells.js`](../../src/engine/fx/SpectralBells.js), the 3D bells,
+warmed at load): gold cut-out rings with dark amber cores and dark outlines — never additive white
+on snow —; eight frames (`bellArc`, `bellRingS`, `bellPeal`, `hammerArc`, `hammerCrack`, `bellMark`,
+`bellNote`, `bellWave`; `late: 3`, ≈ 36 k texels) registered before the atlas is built (E15); she
+draws her marks herself (`sys.marksLook` null: `bellMark`, one to three rings); one field light and
+at most one minor (the combat VFX lights, `World.acquireSpellLight`) under the hit-frame rule of
+[COMBAT_VFX.md §4.8](../design/COMBAT_VFX.md); it settles in 0.25 s in a scene. The HUD's slots read
+`pc.skills`: names `combat.skill.peal` / `toll` / `carillon` (en / ja / zh), icons `peal`, `toll`,
+`carillon`. Checks (helpers `sandbox/bellwarden.js`): `sandbox/bellwarden.json` (the kit, the
+combo, the skills, the settle, determinism; programs at load = after every skill), `.look`,
+`.frost` (the frozen fixture, slot `bell-frost`), `.dps` (report only), `.art`, `.ui` (also
+`--lang=ja` / `zh` and the three sizes) — all `--page=game.html --query= --wait=0 --fps=0 --strict`
+(each saves its fixture and navigates itself) —; `.cast` (`--query=autostart=1 --fps=0 --strict`,
+Emberfall: the cast's sprite parts only in `CharacterKit.js`, never fetched there) and `.none`
+(`"--query=level=cinderwatch-pass&autostart=1" --wait=3000 --fps=0 --strict`, also
+`--query=autostart=1` for Emberfall: no bell frame in the atlas, no kit chunk).

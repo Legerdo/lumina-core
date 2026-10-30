@@ -20,6 +20,7 @@ import { clamp, lerp } from '../engine/utils/math.js';
  * `night`) and the lantern-glass level (`glassLevel`).
  */
 
+/** The weathers R cycles through (`frost` is not one: only data or the story set it). */
 export const WEATHERS = ['clear', 'rain', 'snow'];
 
 /** Grade saturation given back after dark (× the night factor): nights read blue but not neon. */
@@ -54,11 +55,17 @@ export function nightWaterLevels(night) {
  * - rays: god-ray factor; dust, bugs, leaves: particle-area factors; rain, snow: precipitation
  * - overcast: 0..1 grey sky — greys fog / sun / hemisphere colours, lights lanterns and windows a
  *   little by day
+ *
+ * `frost` (The Bells of Evermere, EVERMERE_CAMPAIGN.md §5.2): a clear, cold sky over settled snow,
+ * no flakes — not in R's cycle (`WEATHERS`); the frozen look under the campaign's cinematic grade
+ * (the sun a little low so lit snow stays under the lens streaks, a thin cold haze, the grade cool
+ * and drained, the dust as diamond dust in the shafts).
  */
 export const WEATHER_PARAMS = Object.freeze({
   clear: Object.freeze({ sun: 1, ambient: 1, fog: 1, exposure: 1, wind: 1, windX: 1.0, windZ: 0.35, temp: 0, sat: 0, rays: 1, dust: 1, bugs: 1, leaves: 1, rain: 0, snow: 0, overcast: 0 }),
   rain: Object.freeze({ sun: 0.26, ambient: 0.9, fog: 2.1, exposure: 0.92, wind: 2.3, windX: 2.2, windZ: 0.9, temp: -0.12, sat: -0.24, rays: 0, dust: 0.15, bugs: 0, leaves: 1.6, rain: 1, snow: 0, overcast: 0.72 }),
   snow: Object.freeze({ sun: 0.45, ambient: 1.15, fog: 1.9, exposure: 1.04, wind: 1.3, windX: 1.2, windZ: 0.5, temp: -0.3, sat: -0.42, rays: 0.25, dust: 0, bugs: 0, leaves: 0.3, rain: 0, snow: 1, overcast: 0.62 }),
+  frost: Object.freeze({ sun: 0.8, ambient: 1.1, fog: 1.4, exposure: 0.92, wind: 0.6, windX: 0.8, windZ: 0.3, temp: -0.22, sat: -0.25, rays: 0.7, dust: 0.6, bugs: 0, leaves: 0, rain: 0, snow: 0, overcast: 0.15 }),
 });
 
 /**
@@ -88,11 +95,13 @@ export function settledWeather(name) {
 }
 
 /**
- * Settled snow on the ground under a weather (0 … 1).
+ * Settled snow on the ground under a weather (0 … 1): snow and frost lie white (a frozen level's
+ * frost holds its own cover instead: Weather `snowHold`).
  * @param {unknown} name
  */
 export function settledSnowCover(name) {
-  return weatherName(name) === 'snow' ? 1 : 0;
+  const w = weatherName(name);
+  return w === 'snow' || w === 'frost' ? 1 : 0;
 }
 
 /**
@@ -147,12 +156,20 @@ export function applyWeatherLighting(settings, w, { sunMul = 1, ambientMul = 1, 
 
 /**
  * Wind strength and direction (global uniforms) of a weather state; `strength` = base strength.
+ * `gust` (Weather.gust, eased): extra strength (1 doubles it) that pulses a little (±30 %), and a
+ * swirl — the direction swings to and fro by up to 0.22 rad × gust while its length, which sets the
+ * pace of the grass waves, stays. 0 = the weather's own wind, exactly.
  * @param {WeatherState} w
  * @param {number} [strength]
+ * @param {number} [gust]
  */
-export function applyWeatherWind(w, strength = 1) {
-  globalUniforms.uWindStrength.value = strength * w.wind;
-  globalUniforms.uWind.value.set(w.windX, w.windZ);
+export function applyWeatherWind(w, strength = 1, gust = 0) {
+  const t = globalUniforms.uTime.value;
+  const p = gust && Math.sin(t * 2.7) * Math.sin(t * 1.1 + 1);
+  globalUniforms.uWindStrength.value = strength * w.wind * (1 + gust * (1 + 0.3 * p));
+  const c = Math.cos(gust * 0.22 * p);
+  const s = Math.sin(gust * 0.22 * p);
+  globalUniforms.uWind.value.set(w.windX * c - w.windZ * s, w.windX * s + w.windZ * c);
 }
 
 /**

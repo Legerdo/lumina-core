@@ -83,6 +83,8 @@ export const GENERATED = Object.freeze({
   'public/levels/gildhaven.json': 'node tools/make-gildhaven.mjs',
   'public/campaigns/ferrymans-lantern': 'node tools/make-ferrymans-lantern.mjs',
   'public/campaigns/emberfall-interiors': 'node tools/make-emberfall-interiors.mjs',
+  'public/campaigns/vanquish-the-evil-dragon': 'node tools/make-vanquish-the-evil-dragon.mjs',
+  'public/campaigns/bells-of-evermere': 'node tools/make-bells-of-evermere.mjs',
 });
 
 /**

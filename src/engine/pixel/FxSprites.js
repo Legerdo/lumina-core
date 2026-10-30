@@ -1,10 +1,29 @@
 /**
  * FxSprites.js — the combat FX atlas (COMBAT.md §10.4): slash arcs, hit stars, dust, projectiles,
- * pickups, stun stars, the level-up pillar and the boss ember wall, packed into one ≤ 512 × 512
+ * pickups, stun stars, the level-up pillar and the boss ember wall, packed into one 1024 × 1024
  * NEAREST / sRGB / clamp-to-edge texture that `FxQuads` draws (instance colours tint the white /
  * near-white cores; alpha is binary 0 / 255; a 1 px transparent gutter surrounds every frame).
  *
- * `createFxAtlas()` → `{ texture, canvas, frames }`, `frames[name] = { w, h, n, fps, rects }` with
+ * The atlas has two parts. The base frames (`BASE_FX_FRAMES`, below) fill its top-left 512 × 512
+ * exactly as the 512 × 512 atlas of COMBAT.md §10.4 did — the same layout, byte for byte. The rest
+ * of the atlas holds the frames of Vanquish the Evil Dragon's packages
+ * (docs/contracts/DRAGON_CAMPAIGN.md §4, §8), one module per package under ./fx/ (heroFx, partyFx,
+ * dragonFx, bruteFx, swarmFx), each exporting
+ *   `FRAMES`: { [name]: { w, h, n, fps } } — its frames (names unique across the atlas: prefix them),
+ *   `paint(name, pen, i, kit)`: paints frame `i` of `name` with the frame pen (`set(x, y, v)` a grey
+ *     level 0–255 at 255 alpha, `get`, `lum`, `max`, `rim(v)`, `w`, `h`; clipped to the frame) and
+ *     the kit (`FX_KIT`: the grey levels W L MID D S R, `arc`, `stamp`).
+ * They are packed (tallest first, then by name) into the right half of the top 512 rows, then the
+ * bottom 512 rows; `createFxAtlas` throws when they do not fit. The layout holds still as packages
+ * change: frames added to a layout in use say which batch they came in, `late: <generation>`
+ * (`true` = 1, the first batch; the next batch says 2, and so on): a generation packs after every
+ * frame of a lower one, so no frame moves — an FxQuads dither fade is phased in atlas texels. A
+ * retired frame leaves its cells empty under its old name, with its old `late`, in the module's
+ * optional `RESERVED` ({ [name]: { w, h, n, late? } }: packed, never painted, no frame of the atlas).
+ * A lazy enemy pack (src/game/combat/packs/, The Bells of Evermere's) adds its modules at load with
+ * `registerFxModule`, before the combat builds the atlas: generation 3 and later only.
+ *
+ * `createFxAtlas()` →`{ texture, canvas, frames }`, `frames[name] = { w, h, n, fps, rects }` with
  * one `[u0, v0, u1, v1]` rect per animation frame (texture UVs with three's default flipY:
  * v0 = bottom edge, v1 = top edge of the frame).
  *
@@ -16,11 +35,35 @@
  * bright head circles once over its four frames. RNG-free (closed-form shapes, fixed layouts).
  */
 import { PixelCanvas, makePixelTexture } from './PixelCanvas.js';
+import * as heroFx from './fx/heroFx.js';
+import * as partyFx from './fx/partyFx.js';
+import * as dragonFx from './fx/dragonFx.js';
+import * as bruteFx from './fx/bruteFx.js';
+import * as swarmFx from './fx/swarmFx.js';
 
 /** @import * as THREE from 'three' */
 
-/** Frame name → { w, h (px), n (frames), fps (0 = still) } (COMBAT.md §10.4). */
-export const FX_FRAMES = Object.freeze({
+/**
+ * An atlas frame: size in px, the number of animation frames and their rate (0 = still).
+ * `late`: the batch a frame added to a layout in use came in (`true` = 1, then 2, 3 …): packed after
+ * every frame of a lower generation (none of them moves; frames without it are generation 0).
+ * @typedef {{ w: number, h: number, n: number, fps: number, late?: boolean | number }} FxFrameSpec
+ */
+/**
+ * The pen a frame painter gets (`framePen`): clipped to its frame.
+ * @typedef {ReturnType<typeof framePen>} FxPen
+ */
+/** @typedef {typeof FX_KIT} FxKit */
+/**
+ * A package's FX module (./fx/*.js): its frames and their painter.
+ * `RESERVED`: its retired frames' cells, kept empty (no other frame moves).
+ * @typedef {{ FRAMES: Readonly<Record<string, FxFrameSpec>>,
+ *   paint: (name: string, pen: FxPen, i: number, kit: FxKit) => void,
+ *   RESERVED?: Readonly<Record<string, { w: number, h: number, n: number, late?: boolean | number }>> }} FxModule
+ */
+
+/** Frame name → { w, h (px), n (frames), fps (0 = still) } of the base atlas (COMBAT.md §10.4). */
+export const BASE_FX_FRAMES = Object.freeze({
   slash: Object.freeze({ w: 48, h: 24, n: 4, fps: 30 }),
   slashBig: Object.freeze({ w: 64, h: 32, n: 4, fps: 30 }),
   spin: Object.freeze({ w: 64, h: 64, n: 4, fps: 30 }),
@@ -41,6 +84,64 @@ export const FX_FRAMES = Object.freeze({
   pillar: Object.freeze({ w: 24, h: 64, n: 4, fps: 12 }),
   wallFlame: Object.freeze({ w: 16, h: 24, n: 4, fps: 10 }),
 });
+
+/** The packages' FX modules (DRAGON_CAMPAIGN.md §4), in packing order. @type {readonly FxModule[]} */
+const FX_MODULES = Object.freeze([heroFx, partyFx, dragonFx, bruteFx, swarmFx]);
+
+/** Extension frame name → its module. @type {Map<string, FxModule>} */
+const MODULE_OF = new Map();
+/** Retired frames' cells (the modules' `RESERVED`): name → size, packed but never painted. @type {Map<string, FxFrameSpec>} */
+const RESERVED = new Map();
+for (const mod of FX_MODULES) {
+  for (const name of Object.keys(mod.FRAMES)) {
+    if (Object.hasOwn(BASE_FX_FRAMES, name) || MODULE_OF.has(name)) throw new Error(`FxSprites: the FX frame "${name}" is defined twice`);
+    MODULE_OF.set(name, mod);
+  }
+}
+for (const mod of FX_MODULES) {
+  for (const [name, r] of Object.entries(mod.RESERVED ?? {})) {
+    if (Object.hasOwn(BASE_FX_FRAMES, name) || MODULE_OF.has(name) || RESERVED.has(name)) throw new Error(`FxSprites: the reserved FX cells "${name}" collide with a frame`);
+    RESERVED.set(name, Object.freeze({ w: r.w, h: r.h, n: r.n, fps: 0, late: r.late }));
+  }
+}
+
+/**
+ * Every atlas frame: the base frames, then the packages' (DRAGON_CAMPAIGN.md §8), then a lazy enemy
+ * pack's once it registered its module (`registerFxModule`).
+ * @type {Record<string, FxFrameSpec>}
+ */
+export const FX_FRAMES = {
+  ...BASE_FX_FRAMES,
+  ...Object.fromEntries([...MODULE_OF].map(([n, mod]) => [n, Object.freeze({ ...mod.FRAMES[n] })])),
+};
+
+/**
+ * The first generation a module registered at run time may use: every frame shipped in the modules
+ * above is of a lower one (≤ 2), so a pack's frames pack after all of them and none of them moves.
+ */
+const PACK_LATE = 3;
+
+/**
+ * Add a lazy enemy pack's FX module (src/game/combat/packs/: registered at load, before the combat
+ * builds its atlas; docs/contracts/EVERMERE_CAMPAIGN.md §6.4). Its frames and reserved cells must
+ * say `late` ≥ 3 (The Bells of Evermere's batch is generation 3): they pack after every frame of
+ * the modules above, so the base region and every shipped generation stay byte for byte. A name
+ * already in the atlas, or a frame of a lower generation, throws.
+ * @param {FxModule} mod
+ */
+export function registerFxModule(mod) {
+  const names = [...Object.keys(mod.FRAMES), ...Object.keys(mod.RESERVED ?? {})];
+  for (const name of names) {
+    if (Object.hasOwn(BASE_FX_FRAMES, name) || MODULE_OF.has(name) || RESERVED.has(name) || names.indexOf(name) !== names.lastIndexOf(name)) throw new Error(`FxSprites: the FX frame "${name}" is defined twice`);
+    const spec = Object.hasOwn(mod.FRAMES, name) ? mod.FRAMES[name] : mod.RESERVED[name];
+    if (!(+(spec.late ?? 0) >= PACK_LATE)) throw new Error(`FxSprites: the pack's FX frame "${name}" must say late ≥ ${PACK_LATE}`);
+  }
+  for (const name of Object.keys(mod.FRAMES)) {
+    MODULE_OF.set(name, mod);
+    FX_FRAMES[name] = Object.freeze({ ...mod.FRAMES[name] });
+  }
+  for (const [name, r] of Object.entries(mod.RESERVED ?? {})) RESERVED.set(name, Object.freeze({ w: r.w, h: r.h, n: r.n, fps: 0, late: r.late }));
+}
 
 // ---------------------------------------------------------------------------
 // Frame painters (grey levels: instance colours tint them; alpha binary)
@@ -335,28 +436,46 @@ function stamp(pen, rows, ox = 0, oy = 0) {
   rows.forEach((row, y) => [...row].forEach((ch, x) => { if (V[ch]) pen.set(ox + x, oy + y, V[ch]); }));
 }
 
-const ATLAS = 512;
+/**
+ * What a package's frame painter gets besides its pen: the grey levels (white-hot core, light, mid,
+ * dark, shadow, rim) and the base painters' `arc` (a crescent band) and `stamp` (a letter template).
+ */
+const FX_KIT = Object.freeze({ W, L, MID, D, S, R, arc, stamp });
+
+/** The atlas side (px). */
+const ATLAS = 1024;
+/** The side of the base region, top left (the former 512 × 512 atlas). */
+const BASE = 512;
 const GUTTER = 1;
 
 /**
- * Shelf-pack every frame of FX_FRAMES (tallest first, then by name, so the layout is stable).
+ * Shelf-pack frames into regions (by `late` generation, then tallest first, then by name, so the
+ * layout is stable): a frame's cells go into the current region, the next one when it is full.
+ * @param {Readonly<Record<string, FxFrameSpec>>} specs
+ * @param {{ x: number, y: number, w: number, h: number }[]} regions
  * @returns {Record<string, {x:number, y:number}[]>} pixel position of each frame's top-left texel
  */
-function packFrames() {
-  const names = Object.keys(FX_FRAMES).sort((a, b) => (FX_FRAMES[b].h - FX_FRAMES[a].h) || (a < b ? -1 : 1));
+function packFrames(specs, regions) {
+  const names = Object.keys(specs).sort((a, b) => (+(specs[a].late ?? 0) - +(specs[b].late ?? 0)) || (specs[b].h - specs[a].h) || (a < b ? -1 : 1));
   const out = {};
+  let r = 0;
   let x = 0;
   let y = 0;
   let shelf = 0;
   for (const name of names) {
-    const { w, h, n } = FX_FRAMES[name];
+    const { w, h, n } = specs[name];
     const cw = w + GUTTER * 2;
     const ch = h + GUTTER * 2;
     out[name] = [];
     for (let i = 0; i < n; i++) {
-      if (x + cw > ATLAS) { x = 0; y += shelf; shelf = 0; }
-      if (y + ch > ATLAS) throw new Error('FxSprites: the FX atlas does not fit in 512 × 512');
-      out[name].push({ x: x + GUTTER, y: y + GUTTER });
+      for (;;) {
+        const reg = regions[r];
+        if (!reg) throw new Error(`FxSprites: the FX atlas does not fit in ${ATLAS} × ${ATLAS} (at "${name}")`);
+        if (x + cw > reg.w) { x = 0; y += shelf; shelf = 0; }
+        if (cw <= reg.w && y + ch <= reg.h) break;
+        r++; x = 0; y = 0; shelf = 0;
+      }
+      out[name].push({ x: regions[r].x + x + GUTTER, y: regions[r].y + y + GUTTER });
       x += cw;
       shelf = Math.max(shelf, ch);
     }
@@ -371,13 +490,16 @@ function packFrames() {
  */
 export function createFxAtlas() {
   const pc = new PixelCanvas(ATLAS, ATLAS);
-  const placed = packFrames();
+  const placed = fxAtlasLayout();
   const frames = {};
   for (const [name, spec] of Object.entries(FX_FRAMES)) {
     const rects = [];
+    const mod = MODULE_OF.get(name);
     placed[name].forEach(({ x, y }, i) => {
       const { w, h } = spec;
-      PAINT[name](framePen(pc, x, y, w, h), i);
+      const pen = framePen(pc, x, y, w, h);
+      if (mod) mod.paint(name, pen, i, FX_KIT);
+      else PAINT[name](pen, i);
       rects.push([x / ATLAS, 1 - (y + h) / ATLAS, (x + w) / ATLAS, 1 - y / ATLAS]);
     });
     frames[name] = { w: spec.w, h: spec.h, n: spec.n, fps: spec.fps, rects };
@@ -385,4 +507,21 @@ export function createFxAtlas() {
   const canvas = pc.toCanvas();
   const texture = makePixelTexture(canvas, { wrap: 'clamp', mipmaps: false, srgb: true, name: 'fx:atlas' });
   return { texture, canvas, frames };
+}
+
+/**
+ * Where every frame's cells lie in the atlas (px of each cell's top-left texel; the reserved cells
+ * of retired frames too): the base frames where the 512 × 512 atlas had them, the packages' in
+ * the rest. Pure (no canvas): tests compare it between versions.
+ * @returns {Record<string, { x: number, y: number }[]>}
+ */
+export function fxAtlasLayout() {
+  const extension = {
+    ...Object.fromEntries([...MODULE_OF.keys()].map((n) => [n, FX_FRAMES[n]])),
+    ...Object.fromEntries(RESERVED),
+  };
+  return {
+    ...packFrames(BASE_FX_FRAMES, [{ x: 0, y: 0, w: BASE, h: BASE }]),
+    ...packFrames(extension, [{ x: BASE, y: 0, w: ATLAS - BASE, h: BASE }, { x: 0, y: BASE, w: ATLAS, h: ATLAS - BASE }]),
+  };
 }

@@ -59,6 +59,91 @@ export function isInterior(env) {
 }
 
 /**
+ * The level's climate (`environment.climate`, docs/contracts/DRAGON_CAMPAIGN.md §5.2): 'arid' —
+ * the arid sky, fog and dust (src/game/Climate.js), the border's and the outer scenery's arid kinds,
+ * the ground foliage of the arid textures — or null: temperate, as before (absent, or any other
+ * value: level data is untrusted).
+ * @param {Partial<LevelEnvironment>|null|undefined} env
+ * @returns {'arid'|null}
+ */
+export function climateOf(env) {
+  return env?.climate === 'arid' ? 'arid' : null;
+}
+
+// ---- The Bells of Evermere's fields (EVERMERE_CAMPAIGN.md §5.2; normalizeLevel validates them —
+// these read untrusted data all the same)
+
+/**
+ * The look under the frost (`environment.season`): 'spring' | 'summer' | 'autumn' | 'winter', or
+ * null (absent or any other value: today's temperate look).
+ * @param {Partial<LevelEnvironment>|null|undefined} env
+ * @returns {'spring'|'summer'|'autumn'|'winter'|null}
+ */
+export function seasonOf(env) {
+  const s = env?.season;
+  return s === 'spring' || s === 'summer' || s === 'autumn' || s === 'winter' ? s : null;
+}
+
+/**
+ * The level's frost (`environment.frost`) with its defaults — `cover` 1, `at` null, `ice` /
+ * `falls` false, `patches` [] — or null (none, or no `until`).
+ * @param {Partial<LevelEnvironment>|null|undefined} env
+ * @returns {{ until: string, cover: number, at: [number, number]|null, ice: boolean, falls: boolean,
+ *   patches: { when: string, at: [number, number], r: number }[] }|null}
+ */
+export function frostOf(env) {
+  const f = env?.frost;
+  if (!f || typeof f !== 'object' || typeof f.until !== 'string' || !f.until.trim()) return null;
+  const at = Array.isArray(f.at) && f.at.length === 2 && f.at.every(Number.isFinite) ? /** @type {[number, number]} */ ([f.at[0], f.at[1]]) : null;
+  return {
+    until: f.until,
+    cover: Number.isFinite(f.cover) ? clamp(f.cover, 0.2, 1) : 1,
+    at,
+    ice: f.ice === true,
+    falls: f.falls === true,
+    patches: Array.isArray(f.patches) ? f.patches.filter((p) => p && typeof p.when === 'string' && Array.isArray(p.at) && Number.isFinite(p.r)) : [],
+  };
+}
+
+/**
+ * The level's states (`environment.states`): the well-formed entries (an object with a `when`
+ * condition), at most 8, in order.
+ * @param {Partial<LevelEnvironment>|null|undefined} env
+ * @returns {import('../engine/level/types.d.ts').LevelState[]}
+ */
+export function statesOf(env) {
+  const s = env?.states;
+  return Array.isArray(s) ? s.filter((x) => x && typeof x === 'object' && typeof x.when === 'string' && x.when.trim()).slice(0, 8) : [];
+}
+
+/**
+ * The aurora's strength at night (`environment.aurora`, 0–1; 0 without one).
+ * @param {Partial<LevelEnvironment>|null|undefined} env
+ * @returns {number}
+ */
+export function auroraOf(env) {
+  return Number.isFinite(env?.aurora) ? clamp(env.aurora, 0, 1) : 0;
+}
+
+/** The game's own track of each part of play (`soundtrackOf` without a level's `soundtrack`). */
+export const DEFAULT_SOUNDTRACK = Object.freeze({ explore: 'emberfall', battle: 'battle', boss: 'boss' });
+
+/**
+ * The music track a level plays for a part of play (`environment.soundtrack`, DRAGON_CAMPAIGN.md
+ * §5.2): its own name for that part (a non-empty string; whether the AudioSystem knows it is the
+ * AudioSystem's business — an unknown track warns there and plays nothing), else the game's —
+ * 'emberfall' exploring, 'battle' in a fight, 'boss' in the boss fight (`DEFAULT_SOUNDTRACK`).
+ * @param {Partial<LevelEnvironment>|null|undefined} env
+ * @param {'explore'|'battle'|'boss'} part
+ * @returns {string}
+ */
+export function soundtrackOf(env, part) {
+  const s = env?.soundtrack;
+  const v = s && typeof s === 'object' && Object.hasOwn(s, part) ? s[part] : undefined;
+  return typeof v === 'string' && v.trim() ? v.trim() : DEFAULT_SOUNDTRACK[part];
+}
+
+/**
  * Border trees on the blocked tiles (`environment.border === 'forest'`), never in a room.
  * @param {Partial<LevelEnvironment>} env
  * @returns {boolean}
@@ -179,10 +264,11 @@ export function autoGodRayArea(level, tileMap) {
  * the tile map, the free-ground test, the houses and `maxInstances`): ferns around the trees
  * standing on the map, a clearing around each villager's spot (its `wander`, clamped to 0–8, plus
  * 0.8), the seed (`foliage.seed`, else 2024) and the well-formed `flowerAreas` / `shrubAreas` (a
- * malformed entry is dropped, a flower area keeps palette indices 0–3 only).
+ * malformed entry is dropped, a flower area keeps palette indices 0–3 only) and `cropAreas`
+ * (`foliage.cropAreas`: the well-formed wheat and stubble rects).
  * @param {Level} level
  * @returns {{ trees: { x: number, z: number, r: number }[], clearings: { x: number, z: number, r: number }[],
- *   seed: number, flowerAreas: any[], shrubAreas: any[] }}
+ *   seed: number, flowerAreas: any[], shrubAreas: any[], cropAreas: any[] }}
  */
 export function groundDetailArgs(level) {
   /** @type {Partial<LevelEnvironment>} */
@@ -205,6 +291,8 @@ export function groundDetailArgs(level) {
     seed: Number.isFinite(foliage.seed) ? foliage.seed : 2024,
     flowerAreas,
     shrubAreas,
+    // the crops (EVERMERE_CAMPAIGN.md §5.2 `foliage.cropAreas`: GroundDetail's crop fields)
+    cropAreas: (Array.isArray(foliage.cropAreas) ? foliage.cropAreas : []).filter((a) => a && ['x', 'z', 'w', 'h'].every((k) => Number.isFinite(a[k])) && (a.kind === 'wheat' || a.kind === 'stubble')),
   };
 }
 

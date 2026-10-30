@@ -37,9 +37,9 @@ launcher in front of them:
 Every texture, sprite, sound and music track is generated procedurally at runtime — there are no
 image or audio files to download. The UI fonts (Jersey 10, Jersey 15, Tiny5; DotGothic16 and Noto
 Sans JP in Japanese, Noto Sans SC in Chinese) load from Google Fonts first and, when that fails,
-from the copies installed by npm (`@fontsource/*`) and included in the build. A locally served
-build can therefore run without an internet connection; it still needs its HTTP server. The game
-runs in English, Japanese and Simplified Chinese: choose on the title screen (**L**, then ← / → and Enter) or with `?lang=ja` / `?lang=zh`.
+from the copies built from npm (`@fontsource/*`) into `dist/` — so after `npm install` nothing
+needs the network. The game runs in English, Japanese and Simplified Chinese: choose on the title
+screen (**L**, then ← / → and Enter) or with `?lang=ja` / `?lang=zh`.
 
 ---
 
@@ -47,16 +47,16 @@ runs in English, Japanese and Simplified Chinese: choose on the title screen (**
 
 | Need | Details |
 | --- | --- |
-| **Node.js and npm** | **Node.js 24 recommended; at least 22.12** for the development dependencies in the lockfile (`puppeteer-core` requires 22.12 or newer). Node is needed to develop or build, not to visit a deployed site. |
+| **Node.js** | Developed with **Node 24.13** and npm 11.11. Vite 8.3 (the build tool) requires Node `^20.19.0` or `>=22.12.0`. |
 | **Browser** | A browser with **WebGL 2** and hardware acceleration switched on (three.js r186 has no WebGL 1 path). Luminati was developed and verified in **Google Chrome on Windows** (ANGLE / Direct3D 11). Other Chromium browsers (Edge) use the same engine; Firefox and Safari were not tested. |
-| **GPU** | WebGL 2 with hardware acceleration. No minimum GPU model has been established. Scene complexity, resolution, browser and driver affect performance; use [Performance tips](#63-performance-tips) to adjust the rendering cost. |
-| **Input** | Keyboard (a standard-mapping gamepad is optional in the game). The editor needs a mouse with a **right button and a wheel** for the camera; a middle button is optional (Shift + right-drag or Space + drag also pan). |
+| **GPU** | The performance target ([the reference hardware](../architecture/PERFORMANCE.md#reference-hardware)) is a **GeForce GTX 1060-class GPU** at 1600 × 900: 60 fps in every level. On a weaker GPU, lower the render scale (see [Performance tips](#63-performance-tips)). |
+| **Input** | Keyboard and mouse (the game reads no gamepad). The editor needs a mouse with a **right button and a wheel** for the camera; a middle button is optional (Shift + right-drag or Space + drag also pan). |
 | **Screen** | The editor layout is designed for **1280 × 720 and up**. |
 
-### Performance measurements
+### Performance to expect (reference hardware)
 
-Historical measurements at 1600 × 900, pixel ratio 1, from a desktop GPU test environment.
-They illustrate relative costs, not guaranteed frame rates or loading times on other systems:
+Measured numbers from [`README.md`](../../README.md) and [PERFORMANCE](../architecture/PERFORMANCE.md) (a GTX 1060, 1600 × 900,
+pixel ratio 1):
 
 | Scene | Frame rate | Draw calls | Loading to first frame |
 | --- | --- | --- | --- |
@@ -72,16 +72,11 @@ See [architecture/PERFORMANCE.md](../architecture/PERFORMANCE.md) for the full m
 
 ## 3. Install
 
-Use the clone URL shown on the repository page, then open the cloned directory. If you downloaded
-a source archive, extract it and open that directory instead. Run commands from the folder that
-contains `package.json`:
-
 ```bash
-npm ci
+git clone <this repository> luminati
+cd luminati
+npm install
 ```
-
-`npm ci` installs the versions recorded in `package-lock.json`. Use `npm install` when intentionally
-changing dependencies, and review both the manifest and lockfile changes.
 
 What gets installed ([`package.json`](../../package.json)):
 
@@ -108,7 +103,7 @@ npm run dev        # Vite dev server on http://127.0.0.1:5173/ (the launcher)
 | `/` or `/index.html` | The **launcher**: the list of campaigns and levels ([§4.4](#44-the-launcher)). |
 | `/game.html` | The game ([§4.1](#41-urls-of-the-game)). |
 | `/editor.html` | The level editor ([§4.2](#42-urls-of-the-editor)). |
-| `/sandbox/`, `/docs/` | The sandbox gallery ([§4.3](#43-sandbox-gallery-dev-server-only)) and the documentation's landing page. |
+| `/sandbox/`, `/docs/` | The sandbox gallery ([§4.3](#43-sandbox-gallery-dev-server-only)) and the documentation (its HTML pages; the Markdown is served as text — the [introduction](../INTRODUCTION.md) and the [index](../README.md) read best in an editor or on the repository's host). |
 
 The server listens on **127.0.0.1 only** (`vite.config.js` → `server.host`). Use exactly that
 address: browser storage (levels saved "in this browser", the editor's autosave and play-test slot)
@@ -125,12 +120,14 @@ prints the URL; the same per-port rule applies.
 | `/game.html?level=starfall-vale` | **Starfall Vale**, the 128 × 128 showcase. |
 | `/game.html?level=brightwater-crossing` | **Brightwater Crossing**, the 36 × 28 hamlet built entirely in the editor. |
 | `/game.html?level=cinderwatch-pass` | **Cinderwatch Pass**, the 96 × 120 combat level: real-time ARPG combat ([Playing the game §15](PLAYING_THE_GAME.md#15-combat-cinderwatch-pass)). |
-| `/game.html?level=gildhaven` | **Gildhaven**, the 128 × 128 market town. |
 | `/game.html?level=sample-hamlet` | **Willowmere**, the small 28 × 22 example level. |
 | `/game.html?level=<name>` | `public/levels/<name>.json`. The name is slugified first (`?level=Starfall Vale` → `starfall-vale`). |
 | `/game.html?level=local:<slot>` | A level saved in this browser (editor: *Save as › This browser*). |
 | `/game.html?level=local:__playtest__&autostart=1` | The editor's most recent play-test. |
 | `/game.html?campaign=<name>` | The campaign in `public/campaigns/<name>/`: its title screen continues the saved game in this browser or starts the journey; `&new=1` starts over ([Playing the game §16](PLAYING_THE_GAME.md#16-campaigns-the-ferrymans-lantern)). |
+| `/game.html?campaign=vanquish-the-evil-dragon` | **Vanquish the Evil Dragon**, the cinematic campaign (the cinematic look by default); `&new=1&story=wyrmspine`, `&story=lair` or `&story=festival` starts a new journey at a later chapter ([Playing the game §16.6](PLAYING_THE_GAME.md#166-vanquish-the-evil-dragon)). |
+| `/game.html?campaign=bells-of-evermere` | **The Bells of Evermere**, the second cinematic campaign (the cinematic look by default): a frozen valley thawed one bell at a time; `&new=1&story=waking`, `tides`, `harvest`, `rest`, `court` or `spring` starts a new journey further on, `hub-tides`, `hub-harvest`, `hub-rest` in the town between the chapters ([Playing the game §16.7](PLAYING_THE_GAME.md#167-the-bells-of-evermere)). |
+| `/game.html?look=cinematic` · `?look=diorama` | The page's post look: the film look of [CINEMATIC_LOOK.md](../design/CINEMATIC_LOOK.md), or the default diorama — `diorama` also turns off a campaign's own cinematic look. |
 | `/game.html?debug` | Also exposes the engine as `window.__engine` (automation; any `?autostart` parameter does this too). `window.__game` and `window.__luminati` (storage helpers, load time) are always exposed — see [Automation API](../specs/AUTOMATION_API.md). |
 
 Parameters combine: `/game.html?level=starfall-vale&autostart=1`. See
@@ -193,14 +190,9 @@ npm run preview    # serve dist/ on http://127.0.0.1:4173/ (Vite's preview host 
 Vite copies everything in `public/` as-is, so every `public/levels/*.json` ships with the build and
 stays playable at `game.html?level=<name>`.
 
-**Deploying** — copy the contents of `dist/` to a static web host. It must be served over
-`http(s)://`: opening `dist/game.html` from the file system does not work (ES modules and the level `fetch` need a web
-server). `npm run preview` is for checking the build locally. Keep the development server
-bound to loopback: its level API can write and delete project files.
-
-Before publishing, inspect `public/`: the build copies its files even when they are untracked
-scratch levels. Make lasting launcher changes in the source `index.html` and its styles; a
-rebuild replaces edits made directly in `dist/`.
+**Deploying** — copy `dist/` to any static web host. It must be served over `http(s)://`: opening
+`dist/game.html` from the file system does not work (ES modules and the level `fetch` need a web
+server).
 
 **Hosting under a sub-path** — the build's URLs are relative (`base: './'` in
 [`vite.config.js`](../../vite.config.js)): the pages load `./assets/…` and fetch `./levels/…`,

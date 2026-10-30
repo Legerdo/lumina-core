@@ -49,6 +49,13 @@
 26. [Translate or fix content text with the worklist](#26-translate-or-fix-content-text-with-the-worklist)
 27. [Add a display site or a translatable field](#27-add-a-display-site-or-a-translatable-field)
 28. [Key a new level or campaign](#28-key-a-new-level-or-campaign)
+29. [Make a cinematic campaign](#29-make-a-cinematic-campaign)
+30. [Change a Vanquish score or instrument](#30-change-a-vanquish-score-or-instrument)
+31. [Improve or add a combat effect](#31-improve-or-add-a-combat-effect)
+32. [Add a frost level and a toll](#32-add-a-frost-level-and-a-toll)
+33. [Add a season look](#33-add-a-season-look)
+34. [Add an enemy pack](#34-add-an-enemy-pack)
+35. [Add a player kit module](#35-add-a-player-kit-module)
 - [Appendix: tested harness snippets](#appendix-tested-harness-snippets)
 
 ---
@@ -75,7 +82,26 @@
   `interior: true` types — the furniture of rooms (`bed`, `table`, `chair`, `shelf`, `hearth`,
   `counter`, `rug`, `staircase`, `wardrobe`, `wallWindow`, `sacks`), which the interiors demo
   (`tools/make-emberfall-interiors.mjs`) covers; a new piece of furniture is flagged
-  `interior: true`, category `Interior`, and placed there.
+  `interior: true`, category `Interior`, and placed there. The **set pieces** of *Vanquish the Evil
+  Dragon* are skipped by both Starfall's and Cinderwatch's coverage and covered by
+  [`tools/make-vanquish-the-evil-dragon.mjs`](../../tools/make-vanquish-the-evil-dragon.mjs)
+  instead: the `setpiece: true` types (`crag`, `fire`, `debris`, `garland`, `skyDragon` —
+  `isSetpieceType`), the set-piece enemy kinds (`ENEMY_INFO[k].setpiece`: `drakeborn`, `ashhound`,
+  `wyrmcaller`, `kobold`, `whelp`, `emberimp`, `dragon`) and `SETPIECE_BEHAVIOURS` (`panic`,
+  `dance`, `cheer`, `cower`). Its `coverage()` also wants every fire, debris, crag and garland
+  kind, every crag stone, the set-piece walls, roofs, tree kinds and house options (`ruin`,
+  `burning`, `flatRoof`), every arid texture, the environment fields `climate`, `respawn`,
+  `soundtrack` and `cinematic`, the campaign.json fields `look`, `player`, `progress`, `controls`, the three hero
+  classes and every set-piece story command with each pose, effect and flash colour (dry run:
+  `node tools/make-vanquish-the-evil-dragon.mjs --out=<scratch>`). A new set-piece name is flagged
+  so and placed there. **Names a campaign owns** (`src/engine/level/Owners.js`: *The Bells of
+  Evermere*'s types `belfry`, `ship`, `monument`, `smithy`, its eight enemy kinds, six story effects,
+  the `frost` weather, the stones `ice` / `snow`, five tree kinds and the `still` behaviour) are
+  skipped by every other generator's coverage (`ownerOf`) and required by the owner's
+  ([`tools/make-bells-of-evermere.mjs`](../../tools/make-bells-of-evermere.mjs), which also wants
+  every season, the frost's and the states' fields, every season texture and the new commands —
+  dry run: `node tools/make-bells-of-evermere.mjs --out=<scratch>`); a new name of such a family is
+  listed there and placed by that campaign (KNOWN_ISSUES EVM-17).
 - **New defaults change saved files.** A key added to an object type's `defaults`, to
   `DEFAULT_ENVIRONMENT` or `DEFAULT_WATER`, or a new built-in tile char, is materialised by
   `normalizeLevel` into every level on its next save (golden rule 5). Prefer optional fields that
@@ -92,8 +118,8 @@
   them through edits. Never type, hand-edit or copy a key or tag; after a hand edit of a level's
   text run `npm run i18n:keys` ([§13](#13-change-an-existing-level), [§28](#28-key-a-new-level-or-campaign)).
 - **Document** additive contract changes in the same change: `ARCHITECTURE.md` or
-  `docs/contracts/LEVEL_EDITOR.md`, `docs/contracts/MODULE_NOTES.md` (engine modules), the
-  relevant `docs/` pages, `README.md` if users see it.
+  `docs/contracts/LEVEL_EDITOR.md`, the module's page in `docs/architecture/modules/` (engine
+  modules), the relevant `docs/` pages, `README.md` if users see it.
 - **Type it, and run `npm run typecheck`** (0 errors in both programs; Vite never type-checks).
   Most catalog-wide additions are typed automatically — object types and defaults (from
   `OBJECT_TYPES`), sound names, input actions, particle presets — and the check then points at
@@ -112,13 +138,13 @@ Actors (`npc`, `critters`) and markers (`emitter`, `region`) are special-cased �
 | # | File | Symbol | What to do |
 | --- | --- | --- | --- |
 | 1 | [`src/engine/world/props/*.js`](../../src/engine/world/props/) (e.g. `SmallProps.js`) | new `buildX(f, x, y, z, opts)` | Build the mesh with the factory helpers and return `f.result(group, { colliders, lights, emissives, emitters, interact, update })`. Seed from `f.rng('<kind>', x, z, opts.seed)`. Type `f` (`@param {PropFactory} f`, `/** @import { PropFactory } from '../Props.js' */`) and `opts` in JSDoc. |
-| 2 | [`src/engine/world/Props.js`](../../src/engine/world/Props.js) | `PropFactory` method | `x(x, y, z, opts = {}) { return buildX(this, x, y, z, opts); }` (import the builder). Additive contract extension — note it in `MODULE_NOTES.md`. Give it a JSDoc `@param` for `opts` listing every key the builder reads (like `house` / `rock`): the type check then rejects a catalog `defaults.opts` key the method does not declare. A prop type without a `PropFactory` method of its name fails the check ([`world/types.d.ts`](../../src/engine/world/types.d.ts)). |
+| 2 | [`src/engine/world/Props.js`](../../src/engine/world/Props.js) | `PropFactory` method | `x(x, y, z, opts = {}) { return buildX(this, x, y, z, opts); }` (import the builder). Additive contract extension — note it in [modules/world.md](../architecture/modules/world.md). Give it a JSDoc `@param` for `opts` listing every key the builder reads (like `house` / `rock`): the type check then rejects a catalog `defaults.opts` key the method does not declare. A prop type without a `PropFactory` method of its name fails the check ([`world/types.d.ts`](../../src/engine/world/types.d.ts)). |
 | 3 | [`src/engine/level/ObjectCatalog.js`](../../src/engine/level/ObjectCatalog.js) | `OBJECT_TYPES.x` | `{ label, category (one of OBJECT_CATEGORIES), placement: 'point', kind: 'prop', glyph, color, radius, rotatable?, snap?, help?, defaults, fields }`. `defaults` is what a new object gets (key order = file order); `fields` drives the inspector (`number` · `int` · `angle` · `bool` · `select` · `text` · `textarea` · `lines` · `dialogue` · `color`; `key` is a dotted path such as `opts.height`). The level types are derived from this entry (`@satisfies {Record<string, ObjectTypeDef>}`): the type, its placement and defaults are typed with no other edit. Fields the game or builder reads that have **no** default go into `ObjectExtras` in [`level/types.d.ts`](../../src/engine/level/types.d.ts), or reads of them fail the check. |
 | 4 | [`src/engine/level/ObjectBuilder.js`](../../src/engine/level/ObjectBuilder.js) | `LevelObjectBuilder.build` switch | Add `case 'x':` to the list of point props calling `f[obj.type](obj.x, h(obj.x, obj.z), obj.z, opts)`. **Without a case the default branch returns `null` — the object silently builds nothing** at run time; `npm run typecheck` fails on it (the default branch's `NullForNonProp` cast, KNOWN_ISSUES PROP-10). If it has lights, add it to `LIGHT_PRIORITY` (otherwise priority 3, like house lanterns). |
 | 5 | [`src/engine/level/ObjectCatalog.js`](../../src/engine/level/ObjectCatalog.js) | `objectBounds` | Optional: a footprint special case (default: a square of `radius`) — used for picking, selection outlines and the 2D map. Interior furniture declares its footprint in `interiorFootprint` instead (rotated rect, `solid`, `round`); `objectBounds`, the 2D map and `levelgen.collidersOf` (the level checks) read it. |
 | 6 | [`src/game/World.js`](../../src/game/World.js) | `_buildProps` switch | Only if it is interactive (door / sign / well style texts: `this._interact(...)`) or the game needs its position (like `fires`). Colliders, walk rects, lights, emissives and `update` are wired generically by `World._build`, the prop's particle emitters by the loop in `_buildProps` (`_createEmitter`). Trees and waterfalls are built in later passes (`LATE_TYPES`). |
 | 7 | [`src/editor/map2d/Map2DView.js`](../../src/editor/map2d/Map2DView.js), [`src/engine/level/LevelMap.js`](../../src/engine/level/LevelMap.js) | object drawing | Optional: a nicer 2D symbol (the editor's default draws a rotated footprint box in the catalog colour) and a minimap / world-map mark (`renderLevelMap` draws only the types it knows — nothing for a new type unless added). |
-| 8 | [`tools/make-starfall-vale.mjs`](../../tools/make-starfall-vale.mjs) | an area function | Place at least one (coverage check, §0), re-run `node tools/make-starfall-vale.mjs`. A type flagged `combat: true` goes into [`tools/make-cinderwatch-pass.mjs`](../../tools/make-cinderwatch-pass.mjs) instead; one flagged `interior: true` (furniture: builder in [`props/Furniture.js`](../../src/engine/world/props/Furniture.js), its footprint in `interiorFootprint` — `ObjectCatalog.js`, used by picking, the 2D map and the level checks — and a `sandbox/props.html?mode=interior` entry) into the interiors demo's generator. |
+| 8 | [`tools/make-starfall-vale.mjs`](../../tools/make-starfall-vale.mjs) | an area function | Place at least one (coverage check, §0), re-run `node tools/make-starfall-vale.mjs`. A type flagged `combat: true` goes into [`tools/make-cinderwatch-pass.mjs`](../../tools/make-cinderwatch-pass.mjs) instead; one flagged `interior: true` (furniture: builder in [`props/Furniture.js`](../../src/engine/world/props/Furniture.js), its footprint in `interiorFootprint` — `ObjectCatalog.js`, used by picking, the 2D map and the level checks — and a `sandbox/props.html?mode=interior` entry) into the interiors demo's generator; one flagged `setpiece: true` (builders in [`props/SetPieces.js`](../../src/engine/world/props/SetPieces.js) / [`props/Crags.js`](../../src/engine/world/props/Crags.js); its exact colliders in `setpieceColliders`, [`tools/lib/levelgen.mjs`](../../tools/lib/levelgen.mjs), shared by the level checks and the campaign's generator; fire goes through the instanced `FlameSet` of [`FlameBatch.js`](../../src/engine/world/props/FlameBatch.js), not `createFlame`) into [`tools/make-vanquish-the-evil-dragon.mjs`](../../tools/make-vanquish-the-evil-dragon.mjs). |
 
 Comes for free: the editor's object palette (`ToolOptions._objectPaletteSection` iterates
 `OBJECT_CATEGORIES` × `OBJECT_TYPES`), the inspector (`fields`), the 3D preview and the Place
@@ -168,7 +194,7 @@ npm run check -- --page=editor.html --query=new --out=ed_place --fps=0 --script=
 
 Then the regression check ([§16](#16-regression-check-before-you-finish)) and docs:
 [specs/OBJECT_CATALOG.md](../specs/OBJECT_CATALOG.md), `LEVEL_EDITOR.md` §2 table,
-[architecture/modules/world.md](../architecture/modules/world.md) / `level.md`, `MODULE_NOTES.md`.
+[architecture/modules/world.md](../architecture/modules/world.md) / `level.md`.
 
 ---
 
@@ -198,7 +224,7 @@ the editor (paint it, `Level › Check for problems`), the round trip and genera
 
 | # | File | Symbol | What to do |
 | --- | --- | --- | --- |
-| 1 | [`src/engine/fx/Particles.js`](../../src/engine/fx/Particles.js) | `PARTICLE_PRESETS` | Add an entry. Parameters are documented above the table (`mode` area/point/burst, `motion` drift/emit/fall/precip, `texture` glow/square/leaf/petal/smoke/star/snow/streak, `blending` additive/normal/cutout, counts, life, size, velocity, colours, `hdr`, fades, `nightVisibility`, `lit`, `bounds`…). A new texture needs a generator in `Particles.js` or a `map` override. The type check reads the preset names from this table (`createEmitter` takes `preset: keyof typeof PARTICLE_PRESETS`), so a new name needs no other edit; a new **parameter** must also get a default in `DEFAULTS` (same file), or passing it to `createEmitter` fails the check. |
+| 1 | [`src/engine/fx/Particles.js`](../../src/engine/fx/Particles.js) | `PARTICLE_PRESETS` | Add an entry. Parameters are documented above the table (`mode` area/point/burst, `motion` drift/emit/fall/precip, `texture` glow/square/leaf/petal/smoke/star/snow/streak, `blending` additive/normal/cutout, counts, life, size, velocity, colours, `hdr`, fades, `nightVisibility`, `lit`, `bounds`…). A new texture needs a generator in `Particles.js` or a `map` override. The type check reads the preset names from this table (`createEmitter` takes `preset: keyof typeof PARTICLE_PRESETS`), so a new name needs no other edit; a new **parameter** must also get a default in `DEFAULTS` (same file), or passing it to `createEmitter` fails the check. A feature's own set (*Vanquish the Evil Dragon*'s brutes, swarm, dragon, hero, party and siege presets) is a `PRESETS` table in `src/engine/fx/presets/<name>.js`, imported by `Particles.js` and spread into `PARTICLE_PRESETS` (a name defined twice throws at import). |
 | 2 | [`src/engine/level/ObjectCatalog.js`](../../src/engine/level/ObjectCatalog.js) | `EMITTER_PRESETS` | Only if levels may use it as a particle area (`emitter` objects); the inspector's *Effect* select follows. |
 | 3 | [`src/game/WeatherLook.js`](../../src/game/WeatherLook.js) | `areaEmitterIntensity` (switch over the preset) | Optional: how rain / snow / night change its `intensity` (default: unaffected). The game's `Weather.update` and the editor preview both call it. |
 | 4 | [`src/editor/viewport3d/Gizmos.js`](../../src/editor/viewport3d/Gizmos.js) | `EMITTER_COLORS` | Optional: the particle-area box colour in the 3D view (default: the catalog colour). |
@@ -277,7 +303,7 @@ values are scrubbed to black by the pipeline — a NaN in your shader shows as b
 `sandbox/postfx.{actions,robust,flicker,nan,perf}.json`; the game at the five times of day;
 `postfx.timingsMin` before/after (budget reference: DOF 1.2–1.5 ms, bloom 0.3 ms, output + grade
 0.25 ms at 1600 × 900). Docs: [architecture/RENDER_PIPELINE.md](../architecture/RENDER_PIPELINE.md),
-[modules/render.md](../architecture/modules/render.md), `MODULE_NOTES.md`.
+[modules/render.md](../architecture/modules/render.md).
 
 ---
 
@@ -357,22 +383,34 @@ the character inside the frame. Docs: [architecture/modules/pixel.md](../archite
 1. `NPC_ACTIONS` in [`ObjectCatalog.js`](../../src/engine/level/ObjectCatalog.js): `{ value, label }`
    (the inspector select shows the labels); extend the field's `help` text.
 2. `levelConversation` in [`src/game/dialogue.js`](../../src/game/dialogue.js): an
-   `ACTION_PROMPTS` entry (non-committal answer **first** — mashing confirm must never trigger
-   the action) and the branch that runs it (`yes` = `choice >= firstYes`: any answer but the
-   first, or the only answer of a designer's one-choice closing page). Put game-side
+   `ACTION_PROMPTS` entry (non-committal answer **first**: mashing itself can no longer answer —
+   Space never picks, F / Enter pick only after the answers' quiet moment (0.4 s, then 0.2 s of the
+   armed look) — so the first answer is what a reader's early F / Enter takes, and it must not
+   trigger the action) and the branch that runs it (`yes` = `choice >= firstYes`: any answer but
+   the first, or the only answer of a designer's one-choice closing page). Put game-side
    effects in a `Game` method (like `restUntilMorning`) and reach it through `ctx.game`.
 3. Any new object field the action needs (like `item` for `shop`): add to the `npc` `defaults` /
    `fields` — mind §0 on defaults.
 4. Starfall coverage ("NPC actions") → give one villager the action in `people()`.
 
-**Behaviour** (how an NPC moves — today `wander`, `post`, `perform`, `chase`):
+**Behaviour** (how an NPC moves — today `wander`, `post`, `perform`, `chase`, and the set pieces
+`panic`, `dance`, `cheer`, `cower`):
 
 1. `NPC_BEHAVIOURS` in `ObjectCatalog.js`.
 2. `Npc.update` switch and a `_updateX(dt, …)` method in [`src/game/Npc.js`](../../src/game/Npc.js).
    Move with `this._walkTowards(…)` (TileMap collisions), keep the collider (`dynamic: true`) in
-   sync (done at the end of `update`), use `this.rng` (seeded by the id). If it interacts with
-   critters, see how `chase` gets `ctx.chickens` and how `Game.init` builds `_threats`.
-3. Starfall coverage ("NPC behaviours") → one villager in `people()`.
+   sync (done at the end of `update`), use `this.rng` (seeded by the id). Turn the villager with
+   `faceWorld(dx, dz)` / `faceDir(name)` — never by setting the sprite's row: its row follows the
+   world facing as the camera turns. If it interacts with critters, see how `chase` gets
+   `ctx.chickens` and how `Game.init` builds `_threats`; the running game is `ctx.game` (the set
+   pieces read `game.combat`'s foes and markers there).
+3. Starfall coverage ("NPC behaviours") → one villager in `people()`. A behaviour that needs the
+   festival sheet's poses (cower, cheer, dance, kneel, bow) goes into `SETPIECE_BEHAVIOURS` too:
+   such a villager gets the festival sheet, Starfall skips it and the dragon campaign's generator
+   must place it (§0). Anything random a set piece decides that other villagers must not shift
+   (barks) draws from an RNG of its own, the same way whether or not it is shown — a fixed-step
+   run must repeat ([GAME.md §6.2](../architecture/GAME.md#62-behaviours-behaviour),
+   `sandbox/fix_siege.determinism.json`).
 
 **Hand-written conversations** (Emberfall's style): add an async function to `CONVERSATIONS` in
 `dialogue.js` and its id to `NPC_SCRIPTS` in `ObjectCatalog.js`; a level NPC then sets
@@ -382,7 +420,8 @@ the character inside the frame. Docs: [architecture/modules/pixel.md](../archite
 test level; drive the dialogue with `__game.talkTo(id)` (it places the player beside the NPC)
 and `Space` / `ArrowDown` presses; check `state().inventory`, `state().music`. After a
 conversation, `dialogOpen` stays true through the ~0.3 s close animation and a new talk by
-`Space` is ignored for `TALK_COOLDOWN` (0.8 s) — wait before the next step.
+`Space` is ignored for `TALK_COOLDOWN` (0.8 s), and a Space pressed in it keeps at least 0.4 s of
+it (`TALK_QUIET`) — wait before the next step.
 Docs: [architecture/GAME.md](../architecture/GAME.md), [specs/OBJECT_CATALOG.md](../specs/OBJECT_CATALOG.md),
 [user/LEVEL_EDITOR_GUIDE.md](../user/LEVEL_EDITOR_GUIDE.md).
 
@@ -393,13 +432,16 @@ Docs: [architecture/GAME.md](../architecture/GAME.md), [specs/OBJECT_CATALOG.md]
 1. `DEFAULT_BINDINGS` in [`src/engine/core/Input.js`](../../src/engine/core/Input.js):
    `myAction: ['KeyJ']` (`KeyboardEvent.code` values). The action names are typed from these
    tables (`ActionName`), so `input.actionPressed('myAction')` type-checks once the key exists and
-   a misspelt name fails the check. Gamepad: `DEFAULT_PAD_BINDINGS` with a
-   virtual code from `GAMEPAD_BUTTON_CODES` (free today: `GamepadLT`, `GamepadLS`, `GamepadHome`).
+   a misspelt name fails the check. The game is keyboard and mouse only (no pad bindings since
+   2026-10-14).
 2. Handle it in `Game.update` ([`src/game/Game.js`](../../src/game/Game.js)), inside the
    shortcut block, with the same gating as its neighbours: only `playing`, not while the world map
    is open, usually not while `talking` (dialog open or busy) or in photo mode.
    `input.actionPressed('myAction')` is an edge that lasts until the end of the frame.
-3. The HUD legend: `CONTROLS` in `Game.js`.
+3. The HUD legend: `CONTROLS` in `Game.js` (and `COMBAT_CONTROLS` in `combat/bindings.js` when
+   the key works on combat levels too: the combat legend replaces the peaceful one there), and
+   `DEFAULT_CONTROLS` in `HUD.js` (the UI sandbox's legend); each row's label in the string
+   tables (`game.controls.<id>`, `combat.controls.<id>`, `hud.control.<id>`) in en / ja / zh.
 4. Docs: `ARCHITECTURE.md` §4.1 default-binding list (additive), `README.md` controls table,
    [specs/INPUT_AND_CONTROLS.md](../specs/INPUT_AND_CONTROLS.md),
    [user/PLAYING_THE_GAME.md](../user/PLAYING_THE_GAME.md), [user/shortcuts.html](../user/shortcuts.html).
@@ -408,8 +450,8 @@ Docs: [architecture/GAME.md](../architecture/GAME.md), [specs/OBJECT_CATALOG.md]
 registers them at runtime with `input.addBindings(…)` from
 [`src/game/combat/bindings.js`](../../src/game/combat/bindings.js) (plus `enableMouseButtons`), so
 peaceful levels never bind J / K / L / U / I / O / C / 1–4 or the mouse buttons (KNOWN_ISSUES
-COMBAT-01); `CombatInput` buffers their edges for 10 frames. The pad legend and keycaps are
-`COMBAT_CONTROLS` / `COMBAT_PAD_CONTROLS` (COMBAT.md §5). Actions added at runtime are typed by
+COMBAT-01); `CombatInput` buffers their edges for 10 frames. The combat legend is
+`COMBAT_CONTROLS` (COMBAT.md §5.2). Actions added at runtime are typed by
 augmenting `ExtraActions` ([`core/types.d.ts`](../../src/engine/core/types.d.ts)) from the module
 that adds them — [`combat/types.d.ts`](../../src/game/combat/types.d.ts) declares the combat
 bindings' keys that way, so a new combat binding is typed with no other edit.
@@ -430,7 +472,7 @@ and a screenshot.
 
 ## 9. Add a UI component
 
-The UI follows the pixel-art contract: read [specs/PIXEL_UI.md](../specs/PIXEL_UI.md) (the contract
+The UI is pixel art after mockup G: read [specs/PIXEL_UI.md](../specs/PIXEL_UI.md) (the contract
 and, with the code, the UI's reference: scale, art kit, type roles, recipes) and
 [specs/I18N.md](../specs/I18N.md) (strings, fonts) first.
 
@@ -640,7 +682,17 @@ fs.writeFileSync(path.join(root, FILE), serializeLevel(out));
 | `sample-hamlet.json` | Edit `tools/make-sample-hamlet.mjs`, run `node tools/make-sample-hamlet.mjs` (writes `public/levels/sample-hamlet.json`; `--out=<path>` writes elsewhere, relative to the repository root; `--check` writes nothing and exits 1 unless the file matches byte for byte). It is deterministic and pins each object's key order itself, so an unchanged script reproduces the committed file exactly. | Hand-edit the JSON. |
 | `brightwater-crossing.json` | The editor (`editor.html?open=brightwater-crossing`) or careful JSON edits. | — |
 | `gildhaven.json` | Edit `tools/make-gildhaven.mjs` (helpers in `tools/lib/levelgen.mjs`), run `node tools/make-gildhaven.mjs` (`--check`, `--out=`, `--force`, `--ascii`, `--quiet` as for Cinderwatch). Its `validate()` refuses to write a level with a hidden villager, door or sign, a blocked street, a long detour on one of its 16 routes or more than 3 % of the path tiles behind roofs; then run `sandbox/gildhaven.tour.json` (draw calls ≤ 300 at 26 views, no program compiled after load). New row houses: depth ≤ 3.5, one storey ([its page](../design/levels/gildhaven.md#why-the-streets-are-where-they-are)). | Hand-edit the JSON. |
-| `cinderwatch-pass.json` | Edit `tools/make-cinderwatch-pass.mjs` (helpers in `tools/lib/levelgen.mjs`), run `node tools/make-cinderwatch-pass.mjs` (`--check` compares without writing, `--out=`, `--force`, `--ascii`, `--quiet`). It validates 20 rules (the 18 of COMBAT.md §15.5 plus rule 19, zone separation, and rule 20, chase and group-wake margins; rule 13 fails a path tile where a roof hides a walker above the knee; rule 16 also checks each region banner's `Lv a–b` against the packs at home in its zone) and refuses to write a failing level; it reproduces the committed file byte for byte. Its enemy table is balanced for a party of four — the player with Sister Ilse and Rook (they join at the Waystone Camp) and Sela (at the Crossroads Waystone) — and solo play is hard by design ([COMBAT.md](../contracts/COMBAT.md); tuning it: §20). Then run the combat scripts on it (`combat.fight.cw.json`, `combat.boss.cw.json`, `combat.programs.json`, `combat.perf.json`, `cinderwatch.tour.json`, `combat.play.json`), the party's (`party.cinderwatch.json`, `party.combat.json`, `party.follow.combat.json`) and `ui_art.json` (its portrait and minimap cases read this file: re-record them if Sela or the areas around the Crossroads and the caldera changed). | Hand-edit the JSON. |
+| `cinderwatch-pass.json` | Edit `tools/make-cinderwatch-pass.mjs` (helpers in `tools/lib/levelgen.mjs`), run `node tools/make-cinderwatch-pass.mjs` (`--check` compares without writing, `--out=`, `--force`, `--ascii`, `--quiet`). It validates 20 rules (the 18 of COMBAT.md §15.5 plus rule 19, zone separation, and rule 20, chase and group-wake margins; rule 13 fails a path tile where a roof hides a walker above the knee; rule 16 also checks each region banner's `Lv a–b` against the packs at home in its zone) and refuses to write a failing level; it reproduces the committed file byte for byte. Its enemy table is balanced for a party of four — the player with Sister Ilse and Rook (they join at the Waystone Camp) and Sela (at the Crossroads Waystone) — and solo play is hard by design (nothing scales with the party; tuning it: §20). Then run the combat scripts on it (`combat.fight.cw.json`, `combat.boss.cw.json`, `combat.programs.json`, `combat.perf.json`, `cinderwatch.tour.json`, `combat.play.json`), the party's (`party.cinderwatch.json`, `party.combat.json`, `party.follow.combat.json`) and `ui_art.json` (its portrait and minimap cases read this file: re-record them if Sela or the areas around the Crossroads and the caldera changed). | Hand-edit the JSON. |
+
+The four demo campaigns' files (`public/campaigns/<name>/`) are generated too: change them only
+through `tools/make-ferrymans-lantern.mjs`, `tools/make-emberfall-interiors.mjs` (which reads
+`emberfall.json`: an edit there needs a re-run), `tools/make-vanquish-the-evil-dragon.mjs`
+(`--check`, `--out=`, `--force`, `--ascii=<level>`; its `coverage()` wants every set-piece name,
+§0) and `tools/make-bells-of-evermere.mjs` (its level modules in `tools/evermere/`; `--check`,
+`--out=`, `--force`, `--quiet`, `--notes`, `--ascii=<level>`; its `coverage()` wants every name
+`Owners.js` gives the campaign, [§32](#32-add-a-frost-level-and-a-toll)), then
+`npm run level:check -- --campaign=<name>` and the campaign's scripted checks (its design page
+lists them).
 
 For every shipped level: keep its `name` — the terrain tint and grass variation are seeded from it
 (`TileMap` default seed `hashString(level.name)`), so a rename changes the look.
@@ -779,7 +831,9 @@ calls at the spawn since its companions and the party-of-four table (2026-10-11,
 colliders, story on — Rook and the glade's extra foes are in view; ≈ 163–166 calls before, ≈ 164 /
 611 890 triangles after the known-issues pass of 2026-09-28; foliage counts wobble between runs),
 12 static lights for 12 descriptors, 63 programs at load and after a full fight, `batching` true
-(96 × 120), 283 objects. If the change
+(96 × 120), 283 objects; its §11.1 mesh hash is read at a moment, and the three waystones' crystal
+and glow bob with time (`CombatProps.js`, `userData.dynamic`), so it differs between two runs of the
+same code — compare it without those 6 meshes (173 meshes on 2026-10-28). If the change
 touches combat or shared engine code, also run `sandbox/combat.peaceful.json` (Emberfall and
 Starfall stay combat-free) and the combat scripts of
 [TESTING_AND_VERIFICATION §8.2](../development/TESTING_AND_VERIFICATION.md#82-scripted-suites). Then the level
@@ -804,6 +858,8 @@ and the content-text tours in ja and zh ([§27](#27-add-a-display-site-or-a-tran
 3. Verify with `sandbox/core.html` (sfx buttons; `window.__core.analyzeAudio` renders offline and
    draws a spectrogram) — headless Chrome has no audible output, so check levels and NaNs, and ask
    a human to listen. Docs: [architecture/modules/audio.md](../architecture/modules/audio.md).
+   A sound of *Vanquish the Evil Dragon* (or one like it: a big, layered sound a level plays
+   often) is a **rendered** sound instead — step 5.
 4. A **combat** sound also goes into the `GAME_VOL` (its in-game call volume) and `ROLE` (its
    loudness window: feedback, action, big moment, loot …) tables of
    [`sandbox/combat_audio.js`](../../sandbox/combat_audio.js); then run the QA page — it measures
@@ -815,6 +871,33 @@ and the content-text tours in ja and zh ([§27](#27-add-a-display-site-or-a-tran
    ```
 
    (`__caudio.results.allOk`, 12 checks, 35–80 s of analysis.) Listen to it on the page (▶).
+5. **A Vanquish sound** (a sound rendered once into buffers;
+   [audio.md §4.2](../architecture/modules/audio.md#42-vanquish-the-evil-dragons-sound-effects-vq_sfx_names)):
+   - its name in `VQ_SFX_NAMES` in `AudioSystem.js` (the names stay there, synchronous for the
+     parser and the checks; `SfxName` follows, so `playSfx` type-checks) and its minimum
+     re-trigger interval in `SFX_MIN_INTERVAL` (else 0.02 s);
+   - its recipe in `VQ_SOUNDS` in [`VanquishAudio.js`](../../src/engine/audio/VanquishAudio.js) —
+     `{ len, gain, wet?, rate?, variants?, stereo?, sr?, deps?, post?, render(s, v, dep) }`:
+     `render` builds the graph in the offline `Sketch` (oscillators, seeded noise, filters,
+     formants, `thump`, `burst` …; `await s.pace()` between big parts), seeded by the name and the
+     variant (no `Math.random`); `deps` names sounds whose buffers it plays (rendered first). No
+     `case` in `playSfx` and no live synthesiser: it renders off the main thread once per page and
+     plays through the combat panner banks, two nodes per play. The module is imported on the
+     first Vanquish sound, track or crowd / blaze level; a play before its buffer exists waits up to
+     0.4 s, then is dropped (`audio.primeSfx([names])` renders ahead);
+   - call it as any sound: `audio.playSfx('x', { volume, pitch, pan })`, `ctx.sfx` / `sfxAt` in
+     combat;
+   - **set its gain by measurement**: give it a role in `ROLE` of
+     [`sandbox/vq_audio.js`](../../sandbox/vq_audio.js) (`big`, `action`, `feedback` or `cue` —
+     its momentary-loudness window against the song) and run the QA page, which renders every
+     sound, track section and ambience layer offline at the game's mix and measures loudness, true
+     peak, the share below 40 Hz, the 2–6 kHz level against the brightest peaceful sound, the nodes
+     per play (≤ 6) and the render time; adjust `gain` until its row passes
+     (`__vqa.results.allOk`), then listen to it on the page (`__vqa.play(name)`):
+
+     ```bash
+     npm run check -- --page=sandbox/vq_audio.html --query= --out=vqa --fps=0 --wait=500 --strict --script=sandbox/vq_audio.json   # ≈ 2.5 min
+     ```
 
 ---
 
@@ -839,7 +922,7 @@ several of them **fail silently** when three changes: the effect just disappears
    [`props/Wind.js`](../../src/engine/world/props/Wind.js) (`FOLIAGE_NORMAL_BEGIN`,
    `FOLIAGE_LAMBERT`) and the global `THREE.ShaderChunk.fog_vertex` replacement in
    [`game/AtmosphereFog.js`](../../src/game/AtmosphereFog.js). For each patch, check that the
-   chunk still exists and still contains the text being replaced (`rg -n "#include <" src` lists
+   chunk still exists and still contains the text being replaced (`grep -rn "#include <" src` lists
    them; print `THREE.ShaderChunk.<name>` in a sandbox). The fog start also relies on three's
    per-material uniform copy (`UniformsUtils.clone` of `THREE.ShaderLib`) keeping a typed array by
    reference ([render.md §2](../architecture/modules/render.md#2-globaluniforms)):
@@ -893,9 +976,9 @@ several of them **fail silently** when three changes: the effect just disappears
    `MaterialProperties` (`renderer.properties`) in the editor's viewport types — and the
    `@ts-expect-error` in `tools/check.mjs` (`headless: 'new'`); the check cannot see whether
    they still hold (KNOWN_ISSUES TC-05).
-9. Record the new version and any changed API or constraints in the relevant contract/module
-   documentation and [KNOWN_ISSUES.md](KNOWN_ISSUES.md). Update version references throughout
-   the docs (`rg -n "r186" docs README.md AGENTS.md ARCHITECTURE.md`).
+9. Record the new version and anything that had to change in the commit message and in
+   [KNOWN_ISSUES.md](KNOWN_ISSUES.md), and update the
+   version everywhere the docs name it (`grep -rn "r186" docs README.md CLAUDE.md ARCHITECTURE.md`).
 
 ---
 
@@ -909,11 +992,11 @@ of the closest existing kind first — `slime.js` (hopper), `goblin.js` (melee f
 
 | # | File | Symbol | What to do |
 | --- | --- | --- | --- |
-| 1 | [`src/engine/level/ObjectCatalog.js`](../../src/engine/level/ObjectCatalog.js) | `ENEMY_KINDS`, `ENEMY_INFO` | **Append** the kind (never reorder — the inspector lists them in this order) and its node-safe traits `{ label, flier, boss, passive, humanoid }`. The `enemy` type's *Kind* select, the editor and both generators read these. `ENEMY_KINDS` is a plain list: the type check works from the `EnemyKind` union (step 2), so keep the two in step. |
+| 1 | [`src/engine/level/ObjectCatalog.js`](../../src/engine/level/ObjectCatalog.js) | `ENEMY_KINDS`, `ENEMY_INFO` | **Append** the kind (never reorder — the inspector lists them in this order) and its node-safe traits `{ label, flier, boss, passive, humanoid }` (and `setpiece: true` for a kind only a set-piece campaign places — below). The `enemy` type's *Kind* select, the editor and the generators read these. `ENEMY_KINDS` is a plain list: the type check works from the `EnemyKind` union (step 2), so keep the two in step. |
 | 2 | [`src/game/combat/defs.js`](../../src/game/combat/defs.js) | `ENEMY_DEFS[kind]` | Every field the other kinds have: `name, hp, atk, def, poise, mass, speed, aggro, leash, radius` (hurt), `moveRadius, body [y0, y1]` (the projectile height band, §7.1), `xp, gold [min, max], drops { heart, mana, draught }, token { type, cost }, flier, hover, passive, boss, labelY` (where bars and numbers sit). `scaledDef` scales it per level and elite — do not scale elsewhere. First add the kind to the `EnemyKind` union at the top of `defs.js`: the type check then requires its `ENEMY_DEFS` entry (`Record<EnemyKind, EnemyDef>`) and its brain in `BRAINS` (step 4). A new field goes into the `EnemyDef` typedef there (JSDoc, so the generator's Node program stays free of the combat code). |
 | 3 | [`src/engine/pixel/MonsterSprites.js`](../../src/engine/pixel/MonsterSprites.js) | `ENEMY_SHEET_KINDS`, `KINDS[kind]` | A monster: frame size `fw × fh`, `columns` (at least `COMMON`: `idle0, idle1, move0–3, windup, attack, hurt, dead`, plus the kind's own poses), `aliases`, `spriteOptions`, `ramps()` and a `draw(p, view, key)` painter with a 1 px transparent margin. A humanoid: a character `HUMANOID_SPECS` entry and aliases onto the combat poses (`windup`, `attack`, `dead` …). Glowing texels (eyes, gems) use `glowTexel` (alpha 204, §10.1). Check the value contrast against grass (≥ 1.6, §10.3). Add the kind to the `ENEMY_SHEET_KINDS` type and to `createEnemySheet`'s `kind` union. |
 | 4 | `src/game/combat/ai/<kind>.js` (new) and [`ai/index.js`](../../src/game/combat/ai/index.js) | the brain, `BRAINS` | A plain object with `init`, `engage`, `attack` and the optional members listed in `ai/index.js`. Timings in frames at the top of the file (`const F = (n) => n / 60`). **Telegraph grammar:** every attack — follow-ups too — has a wind-up ≥ 18 f, starts only while `e.canWindup(ctx)` (on screen), requests a token (`ctx.requestToken(e)`), and an area of r ≥ 1.5 or any ranged attack shows a draped ground marker whose progress reaches 1 when it resolves. Use `e.rng`, never `Math.random`; no imports of `Enemy.js` (pure helpers such as `aimVy` are fine). Type it like `goblin.js`: `/** @satisfies {Brain} */` on the object, `/** @type {Brain['engage']} */` (and so on) on each method, so parameters and arity come from the contract ([`combat/types.d.ts`](../../src/game/combat/types.d.ts)); module helpers get `@param {Enemy} e`, `{number} h`, `{CombatContext} ctx`; the brain state is a closed typedef (`XAI = Required<ReturnType<typeof x.init>>`) cast at each `e.ai` read — a field created later on `e.ai` must be added to it, as `GolemAI.weights` is. |
-| 5 | [`src/game/combat/Enemy.js`](../../src/game/combat/Enemy.js) | `die` | Only if the death look differs: slimes burst `gooPoof`, every other kind `deathPoof` when the fade ends. Kind-specific branches elsewhere in `Enemy.js` / `CombatSystem.js` are few (`dummy` refill, `boar` stagger length, `golem` arena) — search for `kind ===` before adding one. |
+| 5 | [`src/game/combat/Enemy.js`](../../src/game/combat/Enemy.js) | `die` | Only if the death look differs: slimes burst `gooPoof`, every other kind `deathPoof` when the fade ends. Kind-specific branches elsewhere in `Enemy.js` / `CombatSystem.js` are few (`dummy` refill, `boar` stagger length, `golem` arena) — grep `kind ===` before adding one. |
 | 6 | [`src/engine/audio/AudioSystem.js`](../../src/engine/audio/AudioSystem.js) | `COMBAT_SFX_NAMES` | Optional: the kind's own cue (like `slimeHop`, `batScreech`, `boarSnort`) — append to `COMBAT_SFX_NAMES`, **never** to `SFX_NAMES` (that list is part of the peaceful contract, COMBAT.md §2). |
 | 7 | [`sandbox/enemy_ai.js`](../../sandbox/enemy_ai.js) | the check list | Checks for the brain against the scripted fake player (wind-up length and on-screen rule, token use, marker progress at resolve, a determinism dump run twice). |
 | 8 | [`tools/make-cinderwatch-pass.mjs`](../../tools/make-cinderwatch-pass.mjs) | the combat objects of a zone | `coverage()` fails (and writes nothing) until a group of the new kind is placed. A new group id is an additive change to COMBAT.md §15.3 — record it there. Re-run the generator and read its rule report (rules 4–6, 14, 15, 17, 19 and 20 care about enemy homes). |
@@ -922,6 +1005,24 @@ Comes for free: the editor (palette, inspector, 3D preview sprites through `crea
 glyphs and start dots, soft warnings), spawning, separation, hit resolution, loot, XP, bars and
 numbers, minimap dots, the warm-up (the level's sheets are painted and uploaded at load), the
 `luminati-sprite3d-lit-fx-v1` program (no new program unless you add a material).
+
+**A set-piece kind** (one only a set-piece campaign places, like *Vanquish the Evil Dragon*'s seven:
+[DRAGON_CAMPAIGN.md §6.6–6.7](../contracts/DRAGON_CAMPAIGN.md#67-monsters-brutes-swarm),
+[COMBAT.md §29](../contracts/COMBAT.md#29-vanquish-the-evil-dragon)) follows the same steps, with
+its files split by package:
+
+| Step | Where a set-piece kind goes |
+| --- | --- |
+| 1 | `ENEMY_INFO[kind]` with `setpiece: true` — Cinderwatch's coverage then skips it; the dragon campaign's generator must place it (§0). |
+| 2 | its `EnemyDef` in a package file under [`src/game/combat/defs/`](../../src/game/combat/defs/) (`BRUTE_DEFS` in `brutes.js`, `SWARM_DEFS` in `swarm.js`, `DRAGON_DEFS` in `dragon.js`), spread into `ENEMY_DEFS` by `defs.js` (Node-safe pure data; the kind still joins the `EnemyKind` union). A boss there also names its adds (`def.adds`), its bar's phases and `introOnSpawn` (V3). Fractional token costs are allowed (a swarm foe 0.75). |
+| 3 | its painter in `src/engine/pixel/monsters/<kind>.js`, imported by `MonsterSprites.js`'s registry (a big kind lays its sheet out in strips — `layout`, read back with `sheet.cell(name, dir)`); its effect frames in `src/engine/pixel/fx/<package>Fx.js` (FxSprites' registry: the atlas grows, its base region stays byte-identical) and its particle presets in `src/engine/fx/presets/<package>.js` (spread into `PARTICLE_PRESETS`; unique names; a burst keeps to the pool of a burst the combat warm-up primes — only per-particle fields differ —, or `CombatSystem.warmup` must prime it, or its pool compiles mid-fight). |
+| 4 | its brain in `src/game/combat/ai/<kind>.js`, in `BRAINS`. The set-piece hooks: `idle` for a besieger's work (also run in the ambient step: no aggro check there), `dead` for its own death throes, `ProjectileSpec.look` for its shots, any atlas frame as an effect (V8–V10). |
+| 6 | its cue in `VQ_SFX_NAMES` (a rendered sound, [§17](#17-add-a-sound-effect) step 5), not `COMBAT_SFX_NAMES`. |
+| 7 | its checks on the package's sandbox: `sandbox/brutes.*.json` and `swarm.*.json` (`brutes.js`, `swarm.js`), `dragon.*.json` (`sandbox/dragon.html`); `sprite_art.combat.json` hashes only the original eight kinds and the atlas's base region. |
+| 8 | [`tools/make-vanquish-the-evil-dragon.mjs`](../../tools/make-vanquish-the-evil-dragon.mjs) places a group (with `besiege` or `swarm` as it needs), not Cinderwatch's generator. |
+
+**A kind of a campaign's own** (one an owner in `Owners.js` holds, like *The Bells of Evermere*'s
+eight) goes into that campaign's lazy enemy pack instead of the shared tables: [§34](#34-add-an-enemy-pack).
 
 **Verify.**
 
@@ -959,10 +1060,13 @@ Numbers live in a few pure-data places; change them there, never in scattered li
 | Battle music thresholds · combat SFX | [`CombatMusic.js`](../../src/game/combat/CombatMusic.js) · [`AudioSystem.js`](../../src/engine/audio/AudioSystem.js) |
 | Chase, return and zone rules (path search, replanning, leash, zone margin) | the constants at the top of [`Enemy.js`](../../src/game/combat/Enemy.js) (`NAV_EVERY`, `REPLAN_*`, `CHASE_COST`, `HOME_COST`, `ZONE_MARGIN`, `ZONE_LEAVE_S`) and [`Nav.js`](../../src/game/combat/Nav.js) (`CELL`, `CLEAR`, `STEP`, costs); `NAV_SEARCHES` in `CombatSystem.js` |
 | Where the fights are (packs, levels, elites, chests, waystones, shopkeepers) and the region banners' `Lv a–b` | [`tools/make-cinderwatch-pass.mjs`](../../tools/make-cinderwatch-pass.mjs) (`ENEMIES`, the regions), then regenerate |
+| *Vanquish the Evil Dragon*: the set-piece kinds' stats · Vorthrax (`hp` 8000, `poise` 1800) · his moves | [`defs/brutes.js`](../../src/game/combat/defs/brutes.js), [`defs/swarm.js`](../../src/game/combat/defs/swarm.js), [`defs/dragon.js`](../../src/game/combat/defs/dragon.js) (each header records its measured balance) · the moves table at the top of [`ai/dragon.js`](../../src/game/combat/ai/dragon.js); the packs, waves and levels in [`tools/make-vanquish-the-evil-dragon.mjs`](../../tools/make-vanquish-the-evil-dragon.mjs) |
+| The swordmaster kit · the hero classes (cleric, ice mage, greatshield) | `SWORD_SKILLS`, `PLAYER_KIT_RULES` (`mpRegen` 1.5) in `rules.js` · `CLASS_STATS`, `KIT`, `VQ_AI` in [`src/game/party/rules.js`](../../src/game/party/rules.js) ([PARTY.md §12](../specs/PARTY.md#12-the-heroes-of-vanquish-the-evil-dragon-party-package)) |
+| The sky dragon (volleys, `SKY_ATK`, the spectacle, the escape) · a boss's cold resistance · the ambient step's wake range, a swarm's calm after a fall | the constants at the top of [`SkyDragon.js`](../../src/game/combat/SkyDragon.js) (`SKY_ATK`, `SPECTACLE`, `ESCAPE`) · `BOSS_SLOW_MAX`, `BOSS_CHILL_MAX`, `BOSS_CHILL_REST`, `BOSS_TINT` in `Enemy.js` · `AMBIENT_RANGE`, `RESPAWN_CALM`, `MAX_SKY_DRAGONS` in `CombatSystem.js` |
 
 Rules of thumb:
 
-- **Cinderwatch Pass is balanced for a party of four** ([COMBAT.md](../contracts/COMBAT.md)):
+- **Cinderwatch Pass is balanced for a party of four**:
   the player with Rook and Sister Ilse (they join at the Waystone Camp, so the glade is fought by
   three) and Sela (at the Crossroads Waystone; everything after it by four). The balance is the
   level's own data — its enemy table and Cinderheart's HP (`ENEMY_DEFS.golem.hp` 5200, the golem's
@@ -974,9 +1078,19 @@ Rules of thumb:
   level: HP + 20 %, ATK + 12 %, XP + 25 %). A pack's level changed means its region banner's
   `Lv a–b` changes with it: rule 16 compares the two and fails the generator until they agree.
 
-- **HDR colours:** bloom starts at luminance 1.05 (`0.2126 R + 0.7152 G + 0.0722 B`). Keep marker
+- **Vanquish the Evil Dragon is balanced for its level-10 party of four** (campaign.json
+  `progress`: level 10, 5 draughts; the three heroes join in the opening): the waves and Vorthrax
+  are tuned against the party, nothing scales with it. Measure with the campaign's probes — the
+  fixed-step `waveProbe` / `bossProbe` of [`sandbox/party_vq.js`](../../sandbox/party_vq.js)
+  (expect ±20 % per wave between seeds), `sandbox/dragon.balance.json` and
+  `dragon.lair.balance.json` — and record the result in the def file's header. Its levels' packs
+  live in the generator: a change there means regenerating the campaign (`--check` must then pass).
+- **HDR colours:** bloom starts where a pixel's brightest channel (max of R, G, B — not luminance) passes 1.05. Keep marker
   and wind-up colours under it, or the phase-3 haze comes back (KNOWN_ISSUES COMBAT-15); use the
-  highlight, not `uFlash`, for any tint longer than a few frames (COMBAT-03).
+  highlight, not `uFlash`, for any tint longer than a few frames (COMBAT-03). Under the cinematic
+  look (*Vanquish the Evil Dragon*'s default) bloom starts at 0.95 and lens streaks about 1.0 above
+  that: keep the `hdr` of particles that overlap by the dozen low (Vorthrax's breath jets: 0.72;
+  the arid dust: 1.1), or they turn into a white glare with streaks across the screen.
 - **Telegraphs stay fair:** never below 18 f of wind-up, lanes lock 12–15 f before they fire, and
   the phase-3 × 0.75 still has to stay ≥ 18 f.
 - **Pacing:** COMBAT.md §15.3 pins the XP pacing. Since the party-of-four table, on the Ruins route
@@ -989,8 +1103,9 @@ Rules of thumb:
   99.8 s on the fixture and 96.6 s on Cinderwatch at Lv 5, and 83.5 s in `combat.boss.cw.json`'s
   equipped greedy run with every chest and shop ware; 38.9 / 39.9 / 34.7 s at HP 1800). Raise
   `ENEMY_DEFS.golem.hp` if it drops below; the thresholds are fractions. The greedy run now steps
-  ≈ 5 900 frames in one `eval`: run those two scripts alone (under a loaded GPU it can pass the
-  harness's 180 s protocol limit).
+  ≈ 5 900 frames in one `eval`: run those two scripts alone (under a loaded GPU it could pass the
+  harness's 180 s protocol limit; since 2026-10-22 the limit is 30 min — KNOWN_ISSUES TOOL-23 —,
+  so it only takes minutes).
 - **Measure, don't guess** (the 2026-09-28 balance pass, KNOWN_ISSUES COMBAT-12): the play-through
   bot ([`sandbox/combat_play.js`](../../sandbox/combat_play.js)) is deterministic in fixed step and
   has balance settings — `start({ route, skill, shop, party, … })`:
@@ -1036,8 +1151,8 @@ Rules of thumb:
   (the digest every 10 s of game time) tells where two runs part. Same tree → same digest on any
   GPU load, so it need not run alone. `combat.play.human.json` runs the human model;
   `combat.play.realtime.json` is the real-time feel check — that one alone on the GPU
-  (KNOWN_ISSUES TOOL-17). All of them recruit the party (today `cf165213` for `.json` and `.fast`,
-  `8c4ef71b` for `.human`); a solo run is a copy of a script whose start step reads
+  (KNOWN_ISSUES TOOL-17). All of them recruit the party (today `978c16d7` for `.json` and `.fast`,
+  `fe4f3190` for `.human`; a solo run of `.fast` gives `d8d773df`); a solo run is a copy of a script whose start step reads
   `import('/sandbox/combat_play.js').then((m) => m.start({ party: false }))`, for the report only.
 - `party.combat.json` — the companions in combat on the level's packs (the warden's glade fight,
   the hex, the leash, the lead, the arena): its recorded numbers move with the packs.
@@ -1048,8 +1163,9 @@ npm run check -- --page=sandbox/index.html --query= --out=playf --wait=0 --fps=0
 ```
 
 Record a tuning pass in COMBAT.md §27 (the section and the old → new value) and in
-KNOWN_ISSUES COMBAT-12 if the balance picture changes. If the intended party size changes,
-update the level's design guide and combat contract with the rationale. The region banners are
+KNOWN_ISSUES COMBAT-12 if the balance picture changes; a change of whom the level is balanced
+for (the party of four) is a design decision of its own: record it in COMBAT.md §27 and the
+level's [design page](../design/levels/cinderwatch-pass.md). The region banners are
 translated text: run `npm run i18n:check` and the worklist after changing them (§26).
 
 ---
@@ -1089,8 +1205,8 @@ one `file(line,col): error TSnnnn: …` line per error); one program alone:
 | an object type | the catalog entry (the level types derive from it); for a prop a `case` in `LevelObjectBuilder.build` and a `PropFactory` method whose `opts` JSDoc declares the catalog's default `opts`; default-less optional fields in `ObjectExtras` | [§1](#1-add-a-placeable-object-type) |
 | a level or environment field | an optional member of `LevelEnvironment` / `LevelWater` (or `ObjectExtras` for an object field) in `level/types.d.ts` | [§11](#11-add-a-level-field) |
 | an enemy kind | `EnemyKind` in `defs.js` → its `ENEMY_DEFS` entry and its `BRAINS` brain; the `ENEMY_SHEET_KINDS` / `createEnemySheet` kind unions | [§19](#19-add-an-enemy-kind) |
-| a sound | its name in `SFX_NAMES` or `COMBAT_SFX_NAMES` | [§17](#17-add-a-sound-effect) |
-| an input action | its key in `DEFAULT_BINDINGS` / `DEFAULT_PAD_BINDINGS`; a runtime action through an `ExtraActions` augmentation | [§8](#8-add-an-input-action-game-key) |
+| a sound | its name in `SFX_NAMES`, `COMBAT_SFX_NAMES` or `VQ_SFX_NAMES` | [§17](#17-add-a-sound-effect) |
+| an input action | its key in `DEFAULT_BINDINGS`; a runtime action through an `ExtraActions` augmentation | [§8](#8-add-an-input-action-game-key) |
 | a particle preset / parameter | nothing for a preset; a `DEFAULTS` entry for a new parameter | [§3](#3-add-a-particle-preset) |
 | an editor tool / event | `/** @type {Tool} */` on the tool; an `EditorEvents` entry for an event | [§10](#10-add-an-editor-tool) |
 | an automation hook (`window.__game`, `__editor`, `__luminati`, `__game.combat`) | the member in its typedef — `GameHooks` above `Game._exposeGlobal`, `EditorHooks` in `EditorApp.js`, `LuminatiHooks` in `main.js`, `CombatHooks` in `combat/types.d.ts`. The objects are checked against them: a member added without its typedef line is an excess-property error, a typedef member never set a missing-property error. Then its row in [AUTOMATION_API.md](../specs/AUTOMATION_API.md) | — |
@@ -1109,11 +1225,16 @@ byte-identical — the proof the type-check pass used: build before and after in
 
 A story of several levels ([CAMPAIGN_FORMAT.md](../specs/CAMPAIGN_FORMAT.md)). The demo's
 generator, [`tools/make-ferrymans-lantern.mjs`](../../tools/make-ferrymans-lantern.mjs), is the
-template.
+template; [`tools/make-emberfall-interiors.mjs`](../../tools/make-emberfall-interiors.mjs) for
+rooms behind doors, and
+[`tools/make-vanquish-the-evil-dragon.mjs`](../../tools/make-vanquish-the-evil-dragon.mjs) for set
+pieces — a campaign-wide look and hero, cutscenes directed with `shot` / `slowmo` / `title` /
+`effect`, a burning village, swarms and a boss
+([design page](../design/campaigns/vanquish-the-evil-dragon.md)).
 
 | # | Step | Where / how |
 | --- | --- | --- |
-| 1 | The folder and `campaign.json` | `public/campaigns/<name>/campaign.json` (`format: "luminati-campaign"`, `levels: [{ id, at? }]`, `start`, `chapters`, `flags`); a generator writes it with `serializeCampaign` ([`CampaignFormat.js`](../../src/game/campaign/CampaignFormat.js)). The editor never creates a campaign. |
+| 1 | The folder and `campaign.json` | `public/campaigns/<name>/campaign.json` (`format: "luminati-campaign"`, `levels: [{ id, at? }]`, `start`, `chapters`, `flags`; optional `look` — the page's post look, `player` — the hero's name, look and kit, `progress` — a new journey's level and draughts, `controls` — T / R turned off: [DRAGON_CAMPAIGN.md §5.1](../contracts/DRAGON_CAMPAIGN.md#51-campaignjson)); a generator writes it with `serializeCampaign` ([`CampaignFormat.js`](../../src/game/campaign/CampaignFormat.js)). The editor never creates a campaign. |
 | 2 | A level | `levels/<id>.json` — the editor (Save As › Campaign folder, once one level of the campaign is open) or the generator. List its id in `levels`; give it `at` when it should join others at a seam. |
 | 3 | Seams | On both levels the road leaves the map at the same plane coordinates and height; the border forest opens only there; a walk `exit` (no `entrance`) over the road's last 1.5 tiles on each side. |
 | 4 | Doors and interiors | A Space `exit` (`mode: use`, `label`) naming an `entrance` in the target, the `entrance` on the door step, and the way back. Interiors: no `at`; `clock: false` with their own `timeOfDay`; `border: 'none'`, `outerScenery: false`, `minimap: false`; `camera.distance` ≈ 20. |
@@ -1121,7 +1242,7 @@ template.
 | 6 | Text keys | Every translatable text carries a key ([§28](#28-key-a-new-level-or-campaign)). A generator keys each level with `keyLevel(level, { root, file, base, shared })` (a chapter variant: `base` = its base level, already keyed; a base level with variants: `shared` = `copyKeys` of the variants' previous files, so an edit of the base splits off a new key and the variant keeps its translation), `campaign.json` with `carryCampaignText`, a story JSON file with `carryStoryFile` and a `.story` file with `retagStoryText` (each from its previous output, `previousOutput`, with `seededMint(<repository-relative path>)`), and fails on `keyIssueLines` / `fileKeyIssues` — as `make-ferrymans-lantern.mjs` does. A campaign made in the editor: Level › *Assign text keys* in each level, or `npm run i18n:keys -- --assign <name>`. |
 | 7 | Check | `npm run level:check -- --campaign=<name>` (generators: call `checkCampaign` before writing, as the demo does) — no errors, read the warnings; `npm run i18n:keys -- <name>` — 0 problems. |
 | 8 | Play | `game.html?campaign=<name>&new=1` (the launcher, `index.html`, lists the campaign and its level files by itself); the tour pattern: [`sandbox/campaign.travel.json`](../../sandbox/campaign.travel.json) (read `window.__game` again after every travel). |
-| 9 | Docs | A design page in `docs/design/campaigns/`, the generator in AGENTS.md and LEVEL_DESIGN_GUIDE §15. |
+| 9 | Docs | A design page in `docs/design/campaigns/` (with its scripted checks and measurements, as [the dragon campaign's](../design/campaigns/vanquish-the-evil-dragon.md)), the generator in CLAUDE.md, [architecture/OVERVIEW.md](../architecture/OVERVIEW.md) §1 and LEVEL_DESIGN_GUIDE §15. |
 
 ## 23. Add state that survives travel
 
@@ -1145,7 +1266,7 @@ The language and the runtime: [STORY_SCRIPT.md](../specs/STORY_SCRIPT.md). The d
 | --- | --- | --- |
 | 1 | Declarations | A campaign: `story/main.json` (`vars`, `items`, `quests` with named `stages` and `goals`, `actors`, `events`, `starts`) listed in campaign.json `story`. A single level needs none (undeclared items get a name from their id; `quest x start <title>` gives a title). |
 | 2 | Dialogue | Recurring characters: an `actor` with a `talk` script in `story/<name>.story` (`== <id>` sections); one-off villagers: their own `talk` (the editor's script field). Branch with `if` / `choice`; vary with `cycle` / `seq` / `pick`; once-only with `once <key>` or `> [once]`. |
-| 3 | Events | `event` objects: `use` (a prompt), `enter` / `leave`, `arrive`, `change`, `time`, `cleared`; `once` for one-time scenes; `if` as a guard. A cutscene starts with `cutscene`; name places with `marker` objects. |
+| 3 | Events | `event` objects: `use` (a prompt), `enter` / `leave`, `arrive`, `change`, `time`, `cleared`; `once` for one-time scenes; `if` as a guard. A cutscene starts with `cutscene`; name places with `marker` objects. Direct a set piece with `shot` (framing, orbit; a move waits unless `nowait`), `slowmo`, `flash`, `title`, `pose`, `effect` and `fade out … white`; an `arrive` script whose first `fade` is a `fade in` opens the level on black ([STORY_SCRIPT.md §9.2](../specs/STORY_SCRIPT.md#92-staging); *Vanquish the Evil Dragon*'s cutscenes are the examples). A villager posed (`pose <who> …`) is made with the festival sheet only because the story names it: name it by its id, actor or name. |
 | 4 | Things that change | A flag set by the script and the objects' `when` / `unless` (live for every object: villagers, critters, every prop — a house too — and the combat objects — a pack that turns up, a chest that appears; tiles and heights only through a chapter variant). |
 | 5 | Check | `npm run level:check -- --campaign=<name>` (or `-- <level>`): parse errors with line numbers, unknown names, undeclared items / quests, flags never set, exits that can never open. The editor's *Check for problems* and View › *Story preview* show the same. |
 | 6 | Play | `game.html?campaign=<name>&new=1` (`&story=<preset>` to start further on); a scripted run like [`sandbox/story.play.json`](../../sandbox/story.play.json) with `__game.story.auto(true)` (read `state().story.errors`: 0). |
@@ -1160,6 +1281,31 @@ The language and the runtime: [STORY_SCRIPT.md](../specs/STORY_SCRIPT.md). The d
 | 4 | Text | A command that shows text gets its text slots in `scriptTextSlots` (StoryScript.js): a slot whose text is not blank makes its line hold text (`holdsText`), so the line carries a `#line:` tag; `parseScript` puts the tag's key on the node (`tk`, an option's `tk`; a command with a second text, like `banner`'s subtitle, needs its own `<GUID>.2` case where `parseScript` sets `tks` and in `slotKey`), the runtime shows it with `loc(node.tk, text)` in `_cmd` (values filled after) and the extractor lists it by the same tag (`scriptStrings`, `slotKey`). The editor and the generators tag such lines through `TextKeys.js` (`scriptTextLines`, `retagScript`, `retagStoryText`) with no other change; a line that already shows text keeps its tag when the command changes. A name it shows is a term (`term(name)`). Shipped scripts that use a command which newly shows text need tags: `npm run i18n:keys -- --assign <file>` (generated files: re-run the generator). |
 | 5 | Tests | [`tools/test-story.mjs`](../../tools/test-story.mjs) (`npm run story:test`): the parse, its errors, its references; a harness step with `__game.story.run([...])` (ad-hoc lines carry no keys: they stay English and record a `nokey` miss each in ja / zh; to check a translated text, use the command in a level's or story file's script and run a tour of it in ja). |
 | 6 | Docs | [STORY_SCRIPT.md §5](../specs/STORY_SCRIPT.md#5-commands) (or §3), AUTOMATION_API if a hook changes, I18N.md §4.2 if it adds text slots. |
+
+**A new `effect` or `pose` name** (the set-piece commands' vocabulary; no new command):
+
+- **Effect.** The name in `EFFECT_NAMES` ([`StoryScript.js`](../../src/engine/level/StoryScript.js):
+  the parser accepts only these; the editor's reference and the checks follow) and a recipe in
+  `RECIPES` of [`src/game/story/Effects.js`](../../src/game/story/Effects.js) —
+  `{ pools, play(game, x, y, z, scale, rng) }`; the `EFFECTS` registry throws at import without
+  one. Build it from the existing burst styles (`POOLS`: a new style is a new burst pool and a
+  program to compile), the `sound` / `shake` / `glare` helpers (a sound from `VQ_SFX_NAMES`) and
+  the given seeded `rng` (never `Math.random`: fixed-step runs repeat); later layers are jobs of
+  the effects' schedule in game time (`tick`; a skip `clear`s them). Nothing more to warm:
+  `StoryRunner.attachLevel` primes the pools of every effect the level's scripts and the story
+  files name (`_effectNames`; a story file's lines by `EFFECT_LINE`, also `* effect …`
+  alternatives), before the game's warm-up.
+- **Pose.** The name in `POSE_NAMES` (StoryScript.js) and how sheets play it in `POSE_PLAYS`
+  ([`StoryRunner.js`](../../src/game/story/StoryRunner.js)): first the festival sheet's animation
+  or `poses` columns ([`FestivalPoses.js`](../../src/engine/pixel/FestivalPoses.js) — a new
+  column there leaves the plain sheet's six columns byte for byte), then the combat sheet's columns
+  (`cast`, `wind`, `tuck`) for the player and members on a combat level. Who is posed gets the
+  festival sheet through `Game.posed` with no further change.
+- Then use it in the generator that owns its coverage — today
+  [`tools/make-vanquish-the-evil-dragon.mjs`](../../tools/make-vanquish-the-evil-dragon.mjs), whose
+  `coverage()` wants every pose, effect and flash colour (for a name another campaign brings, see
+  [CINEMATIC_CAMPAIGNS.md §2.3](CINEMATIC_CAMPAIGNS.md#23-engine-or-data)) — and run
+  `npm run story:test` and the director's checks (`sandbox/story.cine.json`, `--page=game.html --query= --fps=0 --wait=500`).
 
 ## 26. Translate or fix content text with the worklist
 
@@ -1207,11 +1353,330 @@ language (a `nokey` miss in the tours) and the checks list it as *missing* / *no
 | --- | --- |
 | The editor | Every text placed or typed gets a key at once, and every edit keeps it. A level from before keys (or one written by hand) is keyed by Level › *Assign text keys* (one undo step; in a campaign it shares a chapter variant's base keys and a copy's shipped-level keys where the English is the same), then saved. |
 | A generator | `keyLevel` after normalizing ([§12](#12-create-a-new-level-with-a-generator-script)); a campaign's files with `carryCampaignText`, `carryStoryFile`, `retagStoryText` ([§22](#22-make-a-campaign-or-add-a-level-to-one)). Fail on any key issue. |
-| A file written or edited by hand | `npm run i18n:keys -- --assign <public/levels/x.json or campaign name>`: keys every keyless text (seeded by the file's repository-relative path and the text, so a re-run gives the same keys), drops stray keys, re-keys a repeated one; it refuses while a key has two Englishes (run `--fix` first). It never writes a generated file (it names the generator) and never touches an untracked user file unless that file is named. |
+| A file written or edited by hand | `npm run i18n:keys -- --assign <public/levels/x.json or campaign name>`: keys every keyless text (seeded by the file's repository-relative path and the text, so a re-run gives the same keys), drops stray keys, re-keys a repeated one; it refuses while a key has two Englishes (run `--fix` first). It never writes a generated file (it names the generator) and never touches an untracked file unless that file is named. |
 
 Then: `npm run i18n:keys -- <file or campaign>` (0 problems), `npm run level:check -- <name>` (or
 `--campaign=<name>`), and for a shipped level or campaign its tables
 (`node tools/i18n-worklist.mjs --init`, then [§26](#26-translate-or-fix-content-text-with-the-worklist)).
+
+## 29. Make a cinematic campaign
+
+A campaign with directed cutscenes, set pieces, waves or a boss — usually too big for one agent. The
+mechanics are [§22](#22-make-a-campaign-or-add-a-level-to-one) and [§24](#24-write-a-story-talk-scripts-events-quests-cutscenes);
+the practice, the reasons and the numbers are in [CINEMATIC_CAMPAIGNS.md](CINEMATIC_CAMPAIGNS.md)
+(the lessons of *Vanquish the Evil Dragon*). In order:
+
+| # | Step | Where / how |
+| --- | --- | --- |
+| 1 | What the campaign gets by data and what it lacks; the open issues it inherits (KNOWN_ISSUES VQ rows); the requested beats as a numbered list, verbatim; each rule of the brief traced to the engine path that would break it; scope choices written down | [guide §2.0](CINEMATIC_CAMPAIGNS.md#20-what-the-next-campaign-gets-by-data), [§2.1](CINEMATIC_CAMPAIGNS.md#21-the-beats-in-the-requesters-words) |
+| 2 | Parallel read-only surveys of every gap (file:line, "not found", hard limits, the reasons behind the invariants in the way) | [§2.2](CINEMATIC_CAMPAIGNS.md#22-survey-the-engine-first) |
+| 3 | Decide engine vs data: optional fields absent by default, a catalog flag per feature family and which generator covers each new name, a climate switch instead of tile types, campaign-wide choices in `campaign.json`, new randomness on new streams | [§2.3](CINEMATIC_CAMPAIGNS.md#23-engine-or-data) |
+| 4 | The contract: ownership by file and function, names, formats, invariants, stubs, a limits table, overlay and layer tables, command semantics, boss status rules, numeric targets, cutscene length budgets, a bundle budget, D-rows (model: [DRAGON_CAMPAIGN.md](../contracts/DRAGON_CAMPAIGN.md)) | [§2.4](CINEMATIC_CAMPAIGNS.md#24-the-contract) |
+| 5 | A foundation: every name a working stub, per-owner registries registered from lazy chunks, green on the whole regression set (every generator's `--check`, Vanquish's included); builders branch from it | [§2.5](CINEMATIC_CAMPAIGNS.md#25-the-foundation) |
+| 6 | If the gap list needs more than one builder ([guide §3.1](CINEMATIC_CAMPAIGNS.md#31-the-phases)): builders in worktrees with file-based briefs and a five-section report; merge as they report, apply cross-owner edits with a guard and the owner's checks | [§3.2–3.4](CINEMATIC_CAMPAIGNS.md#32-briefs) |
+| 7 | Direct the cutscenes: the opening on black, speakers abreast, a shot per speaker, blocking commands aligned with what they frame, overlays off, world facings, homes re-set per variant | [§4](CINEMATIC_CAMPAIGNS.md#4-directing-cutscenes); [§24](#24-write-a-story-talk-scripts-events-quests-cutscenes), [§25](#25-add-a-story-command-or-condition) |
+| 8 | The author's second round after the art merges; your own screenshots of every level and hour under the campaign's look | [§3.1](CINEMATIC_CAMPAIGNS.md#31-the-phases), [§6.1](CINEMATIC_CAMPAIGNS.md#61-judge-under-the-shipped-look) |
+| 9 | Combat set pieces: the ambient step gated at every sink, hazards harmful only in a fight, boss status caps and HP from measured DPS, no respawn through Continue, probes run several times | [§7](CINEMATIC_CAMPAIGNS.md#7-combat-set-pieces); [§19](#19-add-an-enemy-kind), [§20](#20-tune-combat-balance-feel-look) |
+| 10 | Audio: names first, the scores lazy and pre-rendered, a mood written as numbers, a critic | [§9](CINEMATIC_CAMPAIGNS.md#9-audio-and-music); [§17](#17-add-a-sound-effect), [§30](#30-change-a-vanquish-score-or-instrument) |
+| 11 | Reviewers by lens (play feel with real keys, cinematography at real speed, technical invariants, code in Node); fixers = the builders resumed, each fix proven and checked against the beats | [§3.6–3.7](CINEMATIC_CAMPAIGNS.md#36-reviewers) |
+| 12 | Bundle, then translations (tables `--init`ed as soon as the text exists, a tour along the real path), then the docs pass and the contract *as built* | [§3.8](CINEMATIC_CAMPAIGNS.md#38-bundle-translators-docs), [§10](CINEMATIC_CAMPAIGNS.md#10-performance-and-the-bundle), [§11](CINEMATIC_CAMPAIGNS.md#11-languages) |
+| 13 | Register the campaign and its generator where they are listed by hand (`GENERATED` in `tools/i18n-keys.mjs`, the pinned table list in `tools/test-i18n.mjs`, the i18n campaign tour, the docs that list campaigns) | [§13.4](CINEMATIC_CAMPAIGNS.md#134-registration-points) |
+| 14 | Before calling it done: the real-journey check, every chapter preset, digests and hashes (Vanquish's suites too), i18n, build, `docs:check`; say what nobody verified (listening, a human play-test) | [§12](CINEMATIC_CAMPAIGNS.md#12-verification), [§13](CINEMATIC_CAMPAIGNS.md#13-checklists) |
+
+## 30. Change a Vanquish score or instrument
+
+*Vanquish the Evil Dragon*'s six tracks: the scores and their kit, the live instruments, the
+rendered ones, the music lane
+([audio.md §6.2 – 6.5](../architecture/modules/audio.md#62-vanquish-the-evil-dragons-tracks-score_tracks)).
+Nothing here can be heard by the harness: every step is a measurement, and the last is asking a
+human to listen.
+
+| You change | Where | Also watch |
+| --- | --- | --- |
+| Notes, a voicing, a section's plan, a mix level or EQ | `src/engine/audio/vanquish/Scores.js` (the plan above each section) | the event hashes `vq:test` prints; a new rendered key costs bytes (step 7) |
+| An orchestration rule, a kit helper, the event contract | `vanquish/ScoreKit.js` (types: `ScoreEvent`, `ScoreBusName`, `ScoreEqName`) | every track's events move: compare all six; contract changes additive |
+| A live instrument (strings, solo cello, fiddle, brass, choir, organ, drone) | `vanquish/ScoreVoices.js` (`SPECTRA`, `SUB_FILTERS`, `LEVEL_DB`, `DESKS`, `FAMS`, the voice functions) | the regression probes; the cost (`only=cost`); `warmVoices` still warms what it plays |
+| A rendered instrument (drums, timpani, bells, metals, lute) | `vanquish/MusicRenders.js` (`jobOf`, `eventKeys`, `PLAY`, `SCALE`), `RenderKit.js` | its keys and bytes; the tails' and rolls' probes; a recipe's change is a new render of every key it makes |
+| The lane, priming, keeping, the start gate | `MusicRenders.js`, `VanquishAudio.js`; `AudioSystem.js`, `Game.js`, `CampaignRuntime.js` are the game chunk (step 8) | the in-game music watch; `story:test` for `StoryRunner`'s priming |
+
+1. **Read first**: the plan above the section, [audio.md §6.2](../architecture/modules/audio.md#62-vanquish-the-evil-dragons-tracks-score_tracks)
+   (the kit's rules, the contract) and KNOWN_ISSUES VQ-06, VQ-19 – VQ-24. Keep the names
+   (`MUSIC_TRACKS`, `SCORE_SECTIONS`, `MUSIC_ROLE_SECTIONS`, the sections, `order`) and, unless the
+   user asks, each track's tempo, mode, bars, themes and character. Velocities are dynamics 0–1;
+   balance goes into `mix` and `eq`, never into a velocity above 1. Randomness: the track's build
+   RNG in the score, `m.rng` at play — never `Math.random`, `a._rng` or `a._vrng`; a render is
+   seeded by its key. Never retune AudioSystem's shared instruments (`_pluck`, `_harpBuffer`, `_pad`,
+   `_flute`, `_taiko`, `_sawBass`, `_bell`). Nothing under `vanquish/` imports `VanquishAudio.js` or
+   `AudioSystem.js`.
+2. **Before editing, keep a copy of the audio code** for the compare mode:
+
+   ```bash
+   mkdir -p .check/vq_old/base
+   git archive HEAD src/engine/audio | tar -x -C .check/vq_old/base
+   cp -r src/engine/utils .check/vq_old/base/src/engine/
+   ```
+
+3. **In Node, after every edit** — the type check and the score test (≈ 1 s; a broken rule prints
+   its bar; `--verbose` lists every lane and interval miss):
+
+   ```bash
+   npm run typecheck
+   npm run vq:test
+   ```
+
+   A change of the character guard's numbers (the dark sections' minor and dissonant shares) is a
+   change of character: say why in the report, or move the dissonance instead of deleting it.
+4. **The QA page, alone on the GPU** (never edit `src/` while a run is in flight — Vite serves the
+   live files). Read `summary().music`'s row of every section you touched against
+   [audio.md §6.5](../architecture/modules/audio.md#65-vanquishs-music-measured) (loudness, true
+   peak, below 250 Hz, centroid, the lead's clarity, voices and nodes):
+
+   ```bash
+   npm run check -- --page=sandbox/vq_audio.html --query= --out=vqa --fps=0 --wait=500 --strict --script=sandbox/vq_audio.json          # 38 checks, ≈ 2.5 min
+   npm run check -- --page=sandbox/vq_audio.html "--query=only=music&stems=1" --out=vqa_stems --fps=0 --wait=500 --strict --script=sandbox/vq_audio.json
+   npm run check -- --page=sandbox/vq_audio.html --query=only=cost --out=vqa_cost --fps=0 --wait=500 --strict --script=sandbox/vq_audio.json   # 12 checks, ≈ 4 min: after an instrument change or a denser score
+   ```
+
+5. **Old against new** (the compare mode): every row and the character report of the copy beside
+   the current code; for a change meant to change no sound (a refactor, a speed-up) add `&diff=1`
+   (call traces and sample matches against the code's own drift):
+
+   ```bash
+   npm run check -- --page=sandbox/vq_audio.html "--query=old=../.check/vq_old/base/src/engine/audio" --out=vqa_cmp --fps=0 --wait=500 --script=sandbox/vq_audio.compare.json
+   ```
+
+6. **An instrument**: the default run's regression probes must pass — a slurred join (solo cello,
+   horn, violins), a slur cut by a switch, far drums under near ones, the metals' tails as played,
+   the rolls' landings; play the section on the page (▶ in a real browser, `npm run dev`) and listen
+   if you can.
+7. **The budgets**: ≤ 16 MiB of renders a track (`dragon` is at 15.76), ≤ 32 MiB for all, ≤ 48
+   voices, ≤ 300 voice nodes, ≤ 100 instance nodes (`siege` A at 93), the render cost ≤ 2.75 ×
+   Emberfall's. A new key (a pitch, a toll decay, a roll length) is a new render: reuse one where
+   the music allows.
+8. **In the game and the build**: the campaign's suites with their music watch (`missed` 0, every
+   line's track within 0.5 s, the bytes kept, no render block of 8 ms or more outside a load), the
+   lazy check, the peaceful audio, and the chunks — the game chunk has about 11 kB left of its
+   budget (382.31 kB), so keep Vanquish-only code under `vanquish/`:
+
+   ```bash
+   npm run check -- --page=game.html "--query=campaign=vanquish-the-evil-dragon&autostart=1&new=1" --out=vq_open --wait=0 --fps=0 --strict --script=sandbox/vanquish.opening.json
+   npm run check -- --page=game.html "--query=campaign=vanquish-the-evil-dragon&autostart=1&new=1&story=lair" --out=vq_boss --wait=0 --fps=0 --strict --script=sandbox/vanquish.boss.json
+   npm run check -- --page=game.html --query=autostart=1 --out=vq_lazy --fps=0 --wait=0 --strict --script=sandbox/vq_lazy.json
+   npm run check -- --page=sandbox/combat_audio.html --query= --out=caudio --fps=0 --wait=1000 --strict --script=sandbox/combat_audio.actions.json
+   node tools/check-chunks.mjs
+   ```
+
+   (also `vanquish.siege`, `vanquish.festival` with `&story=festival`, `vanquish.journey` (no preset),
+   `fix_director.travel` with `&story=lair` and `--wait=3000`; `npm run story:test` after touching
+   `StoryRunner`'s priming).
+9. **Docs**: the numbers of audio.md §6.2 – 6.5 (the register plan, the mix table, the measured
+   table, the bytes), a history entry for a large change, KNOWN_ISSUES for what you leave open —
+   and say in the report that nobody listened (VQ-06).
+
+## 31. Improve or add a combat effect
+
+A spell, hit, projectile or status look. The practice, the tools with their numbers and the
+measured traps are in [design/COMBAT_VFX.md](../design/COMBAT_VFX.md); the worked example is
+[`src/game/party/IceSpellFx.js`](../../src/game/party/IceSpellFx.js). In order:
+
+0. **Find the owner and its check** (`HeroFx`, `SpellFx`, `CombatFx`: they differ in what they can
+   draw) and take a baseline on master ([§1](../design/COMBAT_VFX.md#1-start-here)).
+1. **Plan the beats** (anticipation → impact → hold → release) with the hit at the move's own
+   gameplay time; decide what lights, what stands in 3D, what lies on the ground
+   ([guide §2](../design/COMBAT_VFX.md#2-the-approach), [§6.3](../design/COMBAT_VFX.md#63-staging-anticipation--impact--hold--release)).
+2. **Stay cut-out** near characters: FX quads with `a` / `soft` dither, glow texels and
+   `setGlow`, `setHighlight` for long tints; blend only flat ground decals or additive layers
+   ([§3](../design/COMBAT_VFX.md#3-constraints-and-why), [§4](../design/COMBAT_VFX.md#4-the-toolbox)).
+3. **Colour by the max channel** against the bloom and the halo gate; body and lit layers where the
+   hue must shift; light with `World.acquireSpellLight` (one of the game's 4 combat VFX lights: never a lamp, never
+   a new light; handle null and a dead handle, `held` false); day and night factors
+   ([§4.1](../design/COMBAT_VFX.md#41-brightness-hdr-bloom-exposure-and-the-tone-map), [§4.8](../design/COMBAT_VFX.md#48-spell-lights--the-combat-vfx-lights), [§6.10](../design/COMBAT_VFX.md#610-day-and-night-factors)).
+4. **Package it**: a lazy module made only where the effect can play, engine modules in
+   `COMBAT_PURE`, everything warmed at load, hushed in scenes, freed on travel; new atlas frames pack
+   after every existing late frame (`late: true` works only once: diff `fxAtlasLayout()` before and
+   after), retired ones in `RESERVED` ([§6.12](../design/COMBAT_VFX.md#612-package-the-effect),
+   [§4.10](../design/COMBAT_VFX.md#410-the-fx-atlas-frames-that-do-not-move)).
+5. **Judge and measure** at 1280 × 720 and 1920 × 1080, noon / golden hour / night, on the brightest
+   level under its shipped look, effects stacked: crops, the white-clip share (smallest channel,
+   from the canvas, render scale locked) against master, GPU time at the peak, a layer-off grid; programs at load = after, the point lights the lamps + 4 throughout (every lamp handle the
+   pool's, on one of its descriptors or parked, no spell's light refused, the VFX lights free afterwards), the cast frame's CPU
+   time, the digests ([§8](../design/COMBAT_VFX.md#8-how-to-judge-and-measure)).
+6. Walk the [checklist](../design/COMBAT_VFX.md#5-checklist); then [§16](#16-regression-check-before-you-finish).
+
+**A hero's look** (2026-10-22: *Vanquish the Evil Dragon*'s four heroes each have one — the ice
+mage's [`IceSpellFx.js`](../../src/game/party/IceSpellFx.js), the cleric's
+[`HolySpellFx.js`](../../src/game/party/HolySpellFx.js), the greatshield's
+[`EarthSpellFx.js`](../../src/game/party/EarthSpellFx.js), the swordmaster's
+[`SwordmasterFx.js`](../../src/game/combat/SwordmasterFx.js)). Improve the package that owns the
+move; for a new class or kit, copy their shape:
+
+| Part | What to do |
+| --- | --- |
+| Stage and director | A `LookStage` (`src/game/combat/types.d.ts`: `warmup`, `endWarmup`, `update(dt, active, frameDt, ambient)`, `dropLights`, `dispose`, `info`) held by `CombatSystem` (a field and `combat.looks`), made in `load`'s parallel `import()` only where the hero can fight (`classMayFight` in `src/game/party/mayFight.js`, or the player's kit) and before the player and the allies; one director per hero (`mc._ice` / `_holy` / `_earth`, the player's `pc.look`). Its own lazy chunk; a new engine module of it in `COMBAT_PURE`; a `.none` suite proving it is neither made nor fetched elsewhere. |
+| Hooks | The look draws from the hook calls `MemberCombat` / `PlayerCombat` make at the move's frames, and reads their state (`mc.move`, `mc.frame`, the fields …) read-only. Never move a gameplay line, never draw from `sys.rng` / `mc.rng` / `sys.tags`, never `shake`, never write an enemy sprite's flash, highlight or opacity; heroes' highlights go through the cleric's stage (`HolyStage.highlight` / `forget`). A missing hook is a visual-only line in the owner's file, with the digests to prove it ([COMBAT.md §28](../contracts/COMBAT.md#28-party-allies)). |
+| Its own clocks | Its own seeded `RNG` (`hashString('<pkg>:' + id) ^ sys.seedValue`, reseeded in `clear`), `hash2` for flickers; its own `SpellFx` batch, whose records it keeps a reference to are `life: Infinity` (a pooled record is reused by another effect) ([§6.11](../design/COMBAT_VFX.md#611-visual-only-deterministic-on-the-right-clock)). |
+| Warm-up | Everything it can draw made in `warmup(far)` and freed in `endWarmup`, one halo-weighted quad if it calls `quads.enableHalo()` (no argument: `HALO_STRENGTH`); programs at load = after a full fight on every level where it plays. New atlas frames in a new generation (`late: 2` is the swordmaster's, frozen; next `late: 3`). Since 2026-10-22 frames registered at run time — *The Bells of Evermere*'s pack and the bellwarden's look — use generation 3 and later (`PACK_LATE` in `FxSprites.js`: they pack after every frame shipped in the static modules), so a static frame of generation 3 shifts them on that campaign's pages only. |
+| Lights | One field light per hero, re-targeted across its own moves, plus at most one minor spark (the ice mage keeps two; `World.acquireSpellLight`, `{ minor: true }`); `held` checked before every write, released on every exit path (end, cancel, death, a reset's `dropLights`, `dispose`), dark while hushed; ≥ 2 u up; warm × dayK(0.4), cool × dayK(0.55); a flash ages on `frameDt` (not held through a hit-stop), its part above the hold × dayK(0.25), ≈ 6 at most at night — a light on a foe in its white hit flash blows out (KNOWN_ISSUES COMBAT-27) ([§4.8](../design/COMBAT_VFX.md#48-spell-lights--the-combat-vfx-lights)). |
+| Scenes | On `ambient` frames (a story run holding the player on a set-piece level) settle: lights dark at once, one-shot effects faded over 0.25 s of `frameDt` and ended, held marks (a ward, a circle, a shell) faded out and back over 0.25 s when the fight runs, nothing new started; with the map or a talk (`active` false, not ambient) only hold. |
+| Language | Keep to the heroes' palette registry in [COMBAT_VFX.md](../design/COMBAT_VFX.md): fire, embers, lingering glowing cracks and red-orange ground rings are the foes'; ally ground marks are glyph quads, never a new `GroundMarkers` style. |
+| Checks | The hero's suites — `combat.sword` / `party.holy` / `party.ice` / `party.earth` with `.lair` (the companions') and `.none` (also `--dist`, but `party.ice.none`: KNOWN_ISSUES TOOL-25) — and `vq_vfx.stack(.lair).json` with `--strict`; the digests `party.vq.fight` `c690fe24`, `party.combat` `f63d48d7`, the bot `978c16d7`, `combat.hero` determinism; `node tools/check-chunks.mjs`; the screenshots and white numbers against the commit before at noon, golden hour and in the lair ([TESTING_AND_VERIFICATION §8.2.1](../development/TESTING_AND_VERIFICATION.md#821-vanquish-the-evil-dragon)). |
+
+## 32. Add a frost level and a toll
+
+A level frozen until a story flag holds, a bell that rings it free, and the melt front rolling
+across it live — *The Bells of Evermere*'s Thaw
+([EVERMERE_CAMPAIGN.md §5.2, §6.1](../contracts/EVERMERE_CAMPAIGN.md),
+[STORY_SCRIPT.md §5](../specs/STORY_SCRIPT.md#5-commands) — the `thaw`, `toll`, `time` rows).
+The worked example is the Blossomwood ([`tools/evermere/blossomwood.mjs`](../../tools/evermere/blossomwood.mjs):
+its `environment`, the `bw_toll` event and the `bw-toll` script); every check and its query is in
+[TESTING_AND_VERIFICATION §8.2.2](../development/TESTING_AND_VERIFICATION.md#822-the-bells-of-evermere).
+Everything here is level and story data: the fields are absent by default, and a level without them
+never loads the thaw's chunks.
+
+| # | Where | What to write |
+| --- | --- | --- |
+| 1 | `environment.frost` | `{ until: '<flag>' }` — frozen while the story condition `until` does not hold (a level without a story: always). Optional: `cover` (0.2–1, default 1: the snow on up-facing surfaces), `at: [x, z]` (where a `thaw` starts by default: the belfry), `ice: true` (the iced water is walkable while frozen — the level checks walk on it in the frozen story states), `falls: true` (the waterfalls frozen), `patches` (≤ 3 `{ when, at: [x, z], r 0.5–64 }`: local thaws while `when` holds — the Blossomwood's chimes, Amberfield's mills). The water ices on every frozen level. |
+| 2 | `environment.weather`, `season`, `states` | `weather: 'frost'` (a clear, cold sky over settled snow; not in R's cycle), a `season` for what lies under the frost ([§33](#33-add-a-season-look)), and `states` (≤ 8 `{ when, time?, weather?, soundtrack?, aurora?, streaks?, cover? }`, the last holding wins per field) for the level after the bell — `[{ when: '<flag>', time: 9, weather: 'clear' }]` — so it arrives thawed on Continue, travel and the build ahead. A `states` entry applies only where a story runs (a campaign, or `levelHasStory`). `cover` keeps a soft snow after the thaw (the Bell Court's 0.35). |
+| 3 | Objects | A `belfry` (`opts.kind` `town` / `shrine` / `lighthouse` / `abbey` / `citadel` / `hush`, `bell` `bronze` / `black`; the story rings it by its id, `toll belfry`) at the level's north end, the entry at the south: the front then rolls toward the camera. Wayside chimes are `monument` `kind: 'chime'` (also bells for `toll`). What the bell brings or takes carries `when` / `unless: <flag>` — props, particle areas, villagers, and the frost foes (`unless`), which shatter as the front reaches them. A `marker` `toll-landmark` south of the belfry at the front's radius when the toll shot cuts to it + 27 u (≈ 60–75 u with the shared shot's timing; KNOWN_ISSUES EVM-20). Lights only through descriptors (≤ 12 a level: a lighthouse, a lit town belfry, each warm or cold brazier, the forge). |
+| 4 | The story | An `event` with `on: 'use'` at the bell (`label`, an `if` that gates it), running the toll scene: `cutscene`, the party parked out of the close-up, `set <flag>` **before** the `thaw` (the release is held while the cutscene runs until a `thaw` starts, so the front stages what the flag brings and takes), then the toll shot — in the campaign `tollShot(o)` / `call toll-shot` from [`tools/evermere/common.mjs`](../../tools/evermere/common.mjs): the hammer, `toll belfry`, `flash gold 0.15`, `thaw belfry [<seconds>]`, the crane, the landmark —, a `title` card and `shot reset`. Control may come back while the front still rolls; `wait thaw` waits for its end (the finale's fourth toll, the epilogue). The hour glides over the front's run when a state changes it, or with `time <h> <s>` (it waits while gliding, on a fixed-hour level too). |
+| 5 | The music (optional) | A level `soundtrack` with a region track of the campaign's audio pack: its `frozen` section plays while the level is frozen, its season's section after the front reaches the camera ([audio.md](../architecture/modules/audio.md)). |
+| 6 | The generator | The campaign's module writes the fields; regenerate and check (KNOWN_ISSUES EVM-15). |
+
+Do not: set the flag after the front has passed (everything switches at once); find a frost-staged
+group by its conditions alone — on a frozen level the groups of objects reading a name of `until`
+are split by 8 × 8 u cell (KNOWN_ISSUES EVM-14); add or toggle a light for the thaw (fade); give a
+level `frost` without a way to set its `until` (it stays frozen).
+
+**Verify.**
+
+```bash
+node tools/make-bells-of-evermere.mjs && node tools/make-bells-of-evermere.mjs --check
+npm run level:check -- --campaign=bells-of-evermere                                       # 0 errors; reachability per story state (the ice, the patches)
+npm run check -- --page=sandbox/thaw.html --query=case=valley --out=thaw_v --wait=0 --fps=0 --strict --script=sandbox/thaw.valley.json   # the patch, the front, ice, falls, staging; programs at load = after (also case=small)
+npm run check -- --page=sandbox/thaw.html --query=case=small --out=thaw_h --wait=0 --fps=0 --strict --script=sandbox/thaw.hostile.json   # fronts from off the level
+npm run check -- --page=game.html "--query=campaign=bells-of-evermere&autostart=1&new=1&story=waking" --out=thaw_c --wait=0 --fps=0 --strict --script=sandbox/thaw.campaign.json   # a toll, Continue and travel thawed, a skipped toll
+npm run check -- --page=game.html "--query=campaign=bells-of-evermere&autostart=1&new=1&story=waking-stag" --out=thaw_s --wait=0 --fps=0 --strict --script=sandbox/thaw.stage.json   # each staged prop within 0.4 s of the front
+```
+
+Then the level's own suite at 1280 × 720 (the regions':
+`"--query=campaign=bells-of-evermere&autostart=1&new=1&story=waking" --wait=0 --fps=0 --strict --width=1280 --height=720 --script=sandbox/evermere.blossomwood.json`;
+the front on screen through the landmark shot, the toll ≤ 40 s to control), `thaw.timing.json` alone
+on the GPU (no frame gap over 50 ms from the toll to the end), and [§16](#16-regression-check-before-you-finish)
+— a level without `frost` must render as before.
+
+## 33. Add a season look
+
+A level that looks like spring, summer, autumn or winter under (or without) its frost — the season
+kit ([SEASONS_LOOK.md](../design/SEASONS_LOOK.md): every field, texture, tree and keyframe with its
+numbers). A level that names none of it downloads none of it (`levelNeedsSeasonKit`).
+
+**Give a level a season** (data only):
+
+| Part | Write | Notes |
+| --- | --- | --- |
+| The look's switch | `environment.season`: `spring` \| `summer` \| `autumn` \| `winter` | the border's forest mix, the outer ground and relief, the season's sky keyframes; ignored on an `arid` level |
+| The ground | custom legend characters whose `top` / `side` / `lip` / `riser` name `SEASON_TEXTURE_NAMES` (`src/engine/pixel/textures/names.js`) — never a new `TILE_TYPES` char | the campaign's `legendFor(season)` in [`tools/evermere/common.mjs`](../../tools/evermere/common.mjs); the growth on a top follows the top ([SEASONS_LOOK.md §3.1](../design/SEASONS_LOOK.md#31-legend-recipes)) |
+| Trees | `tree` `opts.kind`: `blossom`, `maple`, `goldbirch`, `snowpine`, `bare` | the pink rule for blossom (§4 there) |
+| Crops | `environment.foliage.cropAreas`: `[{ x, z, w, h, kind: 'wheat' \| 'stubble' }]`, inside the map, ≤ 32 | one draw call a field |
+| Night sky, streaks | `environment.aurora` (0–1), `environment.cinematic.streakThreshold` (1.2–3) | sunlit snow must not streak; a level `state` may change `aurora` / `streaks` |
+
+Judge it under the campaign's look at the level's hour, frozen and thawed
+([CINEMATIC_CAMPAIGNS §6.1](CINEMATIC_CAMPAIGNS.md#61-judge-under-the-shipped-look)).
+
+**Change a season's art or add one** (code; every part lives in the kit's chunks):
+
+| Part | Where | Rule |
+| --- | --- | --- |
+| A texture | `src/engine/pixel/textures/seasons.js`, its name in `SEASON_TEXTURE_NAMES` (`names.js`) | the names are frozen once a legend uses them; painted on first use; the campaign's generator requires every one in a legend (`coverage()`) |
+| A tree kind | `src/engine/world/props/SeasonTrees.js` (`buildSeasonTree`), `TREE_KINDS` in the catalog, `OWNED.<campaign>.treeKinds` in `Owners.js` | existing kinds in `Trees.js` stay byte-identical; new randomness on a new stream; the owner's generator places it |
+| Growth, crops, the border's mix, outer ground and relief | `SEASON_LAND` in `SeasonTrees.js` (`SEASON_MIX`, `SEASON_OUTER`, `seasonRelief`; the growth and families `SEASON_GROWTH` / `SEASON_FAMILIES` from `pixel/SeasonSprites.js`), the tops' sets, map colours and minimap classes registered there (`registerTops`, `registerTopColors`, `registerMapClasses`) | never in `GroundDetail.js` / `Scenery.js` themselves: gated code there is still downloaded by every level (D2, KNOWN_ISSUES EVM-18); new sprite kinds stay out of the hashed baselines |
+| Sky keyframes | `SEASON_KEYFRAMES` in `src/game/season/SeasonLook.js`, by keyframe name | only where the default palette fails under the cinematic look at the campaign's hours |
+| The aurora | `Sky.js` (`uAurora`, 0 elsewhere: the branch is skipped) and `SeasonLight` in `SeasonLook.js` | no light added: it modulates the hemisphere fill, the fog and the moon |
+| A new season name | `SEASONS` in `LevelFormat.js`, every table above keyed by it | the Evermere generator's `coverage()` requires every `SEASONS` value: a level must use it |
+
+**Verify.** The season suites of [SEASONS_LOOK.md §9.1](../design/SEASONS_LOOK.md#91-checks)
+(`seasons.html` for the atlas; `seasons.spring|summer|autumn|winter|winterday|aurora|frozen.json` on
+`--page=game.html --query= --wait=0 --fps=0`; `seasons.campaign.json` / `seasons.hub.json` on the
+campaign), programs at load = after, snow's p95 under 1.5 while lamps stay above 2.5; then
+[§16](#16-regression-check-before-you-finish) on Emberfall and the small levels (same programs and
+fingerprints), every generator's `--check`, and `node tools/check-chunks.mjs` — both its game-chunk
+and its static-JavaScript lines.
+
+## 34. Add an enemy pack
+
+A campaign's own foes and bosses in a chunk of their own, which only a level using one of its kinds
+downloads — *The Bells of Evermere*'s pack is the model
+([COMBAT.md §30](../contracts/COMBAT.md#30-the-bells-of-evermere) E1 and the rows after it,
+[`packs/index.js`](../../src/game/combat/packs/index.js),
+[`packs/evermere/index.js`](../../src/game/combat/packs/evermere/index.js)). The kinds' gameplay rules
+are §19's (telegraph grammar, the brain's shape, `e.rng`); what differs is where everything is
+registered.
+
+| # | File | What to do |
+| --- | --- | --- |
+| 1 | [`Owners.js`](../../src/engine/level/Owners.js) | The campaign's owner entry with the kinds in `kinds` (and any new types, effects, stones … in their families). Every other generator's `coverage()` now skips them; the owner's requires them. |
+| 2 | [`ObjectCatalog.js`](../../src/engine/level/ObjectCatalog.js) | Append the kinds to `ENEMY_KINDS` and their `ENEMY_INFO` (`label`, `boss`, `flier`, `humanoid`, `owner`; `setpiece: true` only if the foes should move in the story's scenes — the ambient step — as Evermere's do). |
+| 3 | `defs.js`, `MonsterSprites.js` | The kinds into the `PackEnemyKind` union (`src/game/combat/defs.js`) and `EnemySheetKind` (`MonsterSprites.js`) — types only: `ENEMY_DEFS` holds a pack kind only once its pack registered. An add-only kind (a boss's arms, Old Gullet's `tentacle`) joins the unions but no catalog list, so no generator covers it. |
+| 4 | `src/game/combat/packs/<owner>/` (new) | One module per package, each exporting `register(api)` (`EnemyPackRegistrar`): `registerEnemyDefs` (stats; a kind defined twice throws), `registerBrain`, `registerMonsterKind` (a painter or a humanoid spec), `registerFxModule` (frames `late` ≥ 3, before the atlas), `registerPresets` (particle presets on pools the combat warm-up primes), `registerSystem(name, make)` (a level system: `update(h, ctx)` every sub-step, `frame(dt, active, ambient)`, `warmup`, `endWarmup`, `reset`, `dispose`), `registerMarkerStyles(ids ≥ 5, glsl)`. Borrow a shipped kind's brain or sheet with `api.brain(kind)` / `api.monsterKind(kind)` (never import its module). An `index.js` holds only the import lines and the order: every package's defs first, then the kinds. |
+| 5 | [`packs/index.js`](../../src/game/combat/packs/index.js) | The loader `ENEMY_PACKS.<owner> = () => import('./<owner>/index.js')` (or `registerEnemyPack(owner, loader)`). `CombatSystem.load` loads the level's packs (`packsFor`: the owners of its `enemy` kinds) before the presets, sheets, FX atlas, markers and enemies; the editor loads every pack with `EDITOR_PACK_API` (sheets and defs only). |
+| 6 | Art and presets | Painters in `src/engine/pixel/monsters/<kind>.js`, frames in `pixel/fx/<pkg>Fx.js`, presets in `fx/presets/<pkg>.js` — each imported only by the pack; a new presets file joins `COMBAT_PURE` in `vite.config.js` (its pattern lists them by name; `packs/` and `kits/` are matched whole). |
+| 7 | Bosses | `def.arena` (the gate's look; absent: Cinderheart's), `def.adds` as `[{ kind, count, level }]` (≤ 12), `def.release` (a release counts as a kill everywhere, without a death), `def.victory` (`{ title?, line?, drop?, results? }`: `line: null, results: false` when a cutscene follows — KNOWN_ISSUES EVM-21), `ctx.submerge` / `ctx.surface`, `ctx.pulse` with safe zones (`ctx.warmthZones()`): harmful only while engaged. |
+| 8 | Strings and sounds | `enemy.<kind>` (and a boss's `epithet.<kind>`) in `combat/strings.js` en / ja / zh; cues by name from the campaign's audio pack (its names synchronous in `AudioSystem.js`). |
+| 9 | The owner's generator | Places a group of every owned kind (`coverage()`); balance by level data, not by party size. |
+
+**Verify.**
+
+```bash
+npm run typecheck
+npm run check -- --page=game.html --query= --out=ev_pack --wait=0 --fps=0 --strict --script=sandbox/combat.ev.pack.json     # every kind spawned with sheet, brain, def; the packs not fetched on Cinderwatch / Vanquish (notHere)
+npm run check -- --page=editor.html --query=open=emberfall --out=ev_ed --fps=0 --strict --script=sandbox/combat.ev.editor.json
+npm run check -- --page=game.html --query= --out=ev_core --wait=0 --fps=0 --strict --script=sandbox/combat.ev.core.json      # marks, submerge, pulse, release, engagement
+npm run check -- --page=sandbox/index.html --query= --out=bot --wait=0 --fps=0 --script=sandbox/combat.play.fast.json   # the bot's digest 978c16d7 (it loads Cinderwatch Pass itself)
+npm run check -- --page=sandbox/sprite_art.html --query=mode=combat --out=sa --fps=0 --script=sandbox/sprite_art.combat.json   # the 86 hashes
+node tools/check-chunks.mjs                                                                                    # nothing of the pack in the static graph
+```
+
+plus the package's own fixture (Evermere's: `foes_ev.*.json` on `--page=sandbox/index.html --query=
+--wait=0 --fps=0`, `guardians.*`, `gullet.*`, `king.*` fixture suites on `--page=game.html --query= --wait=0 --fps=0`
+— the sheet pages and the `.look` / `.field` / `.arena` suites run as
+[TESTING_AND_VERIFICATION §8.2.2](../development/TESTING_AND_VERIFICATION.md#822-the-bells-of-evermere) gives), `combat.programs.json` alone, every generator's `--check`, and programs at load =
+after a full fight on the campaign's levels.
+
+## 35. Add a player kit module
+
+A hero kit of a campaign's own (`player.kit`), its code and look in chunks loaded only where the
+player has it — the bellwarden is the model ([EVERMERE_CAMPAIGN.md §5.5, §6.5](../contracts/EVERMERE_CAMPAIGN.md),
+[`kits/bellwarden.js`](../../src/game/combat/kits/bellwarden.js),
+[`BellwardenFx.js`](../../src/game/combat/BellwardenFx.js)). The traveler's and the swordmaster's paths
+must stay byte-identical.
+
+| # | File | What to do |
+| --- | --- | --- |
+| 1 | [`CampaignFormat.js`](../../src/game/campaign/CampaignFormat.js) | Append the id to `PLAYER_KITS` (a `player.kit` not in it is dropped with a warning). |
+| 2 | [`rules.js`](../../src/game/combat/rules.js) | `PLAYER_KIT_RULES[<kit>]` (`id`, `skills` — the slot table, like `BELL_SKILLS`: name key, unlock level, MP, cooldown —, `mpRegen`) and the id in the `PlayerKit` typedef. Only the slots live here: the combo and the skills' tables belong to the kit's chunk. |
+| 3 | `src/game/combat/kits/<kit>.js` (new) | `KIT_ID`, its rules and `createKit(pc, moves)` → the kit object `PlayerCombat` calls at its seams: `combo` / `comboMeta` (swung as `comboSteps`), `begin`, `frame(slot)`, `can(action, kind, frame)`, `actionEnd`, `swing`, `step(h)`, `clear`. It imports nothing of the combat chunk (rules.js included): what it needs PlayerCombat hands it (`BellMoves`). No randomness of its own on gameplay, nothing in a story scene. |
+| 4 | [`CombatSystem.js`](../../src/game/combat/CombatSystem.js) `load` and [`PlayerCombat.js`](../../src/game/combat/PlayerCombat.js) | `load` imports the module (and its look) in its `Promise.all` only where `game.playerKit` is the kit, and keeps it as `sys.kitModule`. PlayerCombat's seams are written for the bellwarden (`pc.bell = sys.kitModule.createKit(this, BELL_MOVES)`, `pc.bellLook`): a second kit module adds its branch beside them — or generalises them, additively — with the traveler's and swordmaster's branches untouched. |
+| 5 | The look | A `LookStage` (a director per hero through `director(pc)`, warmed at load, settling in scenes, its lights the combat VFX lights — [§31](#31-improve-or-add-a-combat-effect)), its FX frames registered before the atlas (`registerBellFrames(COMBAT_PACK_API)` before `createFxAtlas()`, `late` ≥ 3 — KNOWN_ISSUES EVM-19); its 3D pieces in an engine module listed in `COMBAT_PURE` (`SpectralBells.js`). |
+| 6 | The hero's art | The weapon by kit in [`Player.js`](../../src/game/Player.js) (`playerSpec(look, combat, kit)`: the bellwarden's `hammer`); new sprite parts in `CharacterKit.js`, the lazy chunk `Game._buildLevel` loads where a character uses them (`usesCharacterKit`, `characterKitFor`) — every existing sheet pixel-identical. |
+| 7 | HUD and words | The skills' icons (`src/engine/ui/art/icons/combat.js`) and names (`combat/strings.js`, en / ja / zh). |
+| 8 | The campaign | `campaign.json` `player: { name, preset, spec, kit }`, `progress` (the starting level: the unlocks follow it); the campaign's generator requires the kit (`coverage()`). |
+
+**Verify** (`sandbox/bellwarden.js` is the model fixture: it sets the game's `playerKit` and swaps the
+combat fixture in again):
+
+```bash
+npm run typecheck
+npm run check -- --page=game.html --query= --out=bw --wait=0 --fps=0 --strict --script=sandbox/bellwarden.json        # the kit, its slots and unlocks, each skill, determinism, programs per skill
+npm run check -- --page=game.html --query= --out=bw_dps --wait=0 --fps=0 --strict --script=sandbox/bellwarden.dps.json   # against the swordmaster at 3 / 5 / 8 / 10 (Evermere's: within ± 15 %)
+npm run check -- --page=game.html "--query=level=cinderwatch-pass&autostart=1" --out=bw_none --wait=3000 --fps=0 --strict --script=sandbox/bellwarden.none.json   # no kit chunk, look or program elsewhere (also on Emberfall)
+npm run check -- --page=sandbox/sprite_art.html --query=mode=combat --out=sa --fps=0 --script=sandbox/sprite_art.combat.json
+node tools/check-chunks.mjs
+```
+
+and `bellwarden.look.json` / `.frost.json` (the look on snow at the campaign's hours),
+`bellwarden.ui.json` (the skill bar, also `--lang=ja` / `zh`), `bellwarden.cast.json` (the cast's
+96 sheet hashes), `party.vq.sheets.json` (218 hashes), the digests `978c16d7`, `f63d48d7`,
+`c690fe24`, and `combat.hero.json`'s determinism (the swordmaster unchanged).
 
 ## Appendix: tested harness snippets
 

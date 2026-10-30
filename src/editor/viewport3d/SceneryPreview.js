@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import * as SCENERY from '../../game/Scenery.js';
 import { addSnowCover } from '../../game/SnowCover.js';
-import { southGap, forestBorderOn, outerSceneryOn } from '../../game/LevelLook.js';
+import { southGap, forestBorderOn, outerSceneryOn, climateOf, seasonOf } from '../../game/LevelLook.js';
 
 /**
  * @import { PropFactory } from '../../engine/world/Props.js'
@@ -14,7 +14,9 @@ import { southGap, forestBorderOn, outerSceneryOn } from '../../game/LevelLook.j
  * SceneryPreview — the level's surroundings as the game builds them (docs/contracts/LEVEL_EDITOR.md §5):
  * trees scattered on the blocked forest-border tiles (`environment.border: 'forest'`) and the
  * fogged outer world — rolling ground with tree clusters — around the map
- * (`environment.outerScenery`). Uses the game's own scenery builders (src/game/Scenery.js), so the
+ * (`environment.outerScenery`), in the level's climate (`environment.climate`: the arid border's
+ * junipers, dead trees and spires, the arid relief and ground) and its season (`environment.season`:
+ * the season's forest mix, relief and outer ground — docs/design/SEASONS_LOOK.md §6). Uses the game's own scenery builders (src/game/Scenery.js), so the
  * editor shows the diorama exactly as it will be played; when they are unavailable the preview
  * simply has no surroundings.
  *
@@ -46,7 +48,7 @@ export class SceneryPreview {
   /** Environment signature the scenery depends on. */
   static envKey(level) {
     const e = level.environment ?? {};
-    return JSON.stringify([e.border, e.outerScenery, e.interior === true, e.scenery ?? null, e.forest ?? null, level.width, level.depth]);
+    return JSON.stringify([e.border, e.outerScenery, e.interior === true, e.scenery ?? null, e.forest ?? null, climateOf(e), seasonOf(e), level.width, level.depth]);
   }
 
   /** Does a changed tile rect affect the scenery (forest tiles or the map edge)? */
@@ -138,17 +140,20 @@ export class SceneryPreview {
       const forest = forestBorderOn(env);
       const outerOn = outerSceneryOn(env);
       if (!forest && !outerOn) { this.clear(); adopted = true; return; }
-      const heightAt = SCENERY.makeOuterHeight(tileMap);
+      // (the climate and the season: the border, relief and outer ground — Scenery's, as the game builds them)
+      const climate = climateOf(env);
+      const season = seasonOf(env);
+      const heightAt = SCENERY.makeOuterHeight(tileMap, { climate, season });
       const inMap = (x, z) => x >= 0 && z >= 0 && x <= level.width && z <= level.depth;
       const avoid = level.objects.filter((o) => o.type === 'tree').map((o) => ({ x: o.x, z: o.z, r: inMap(o.x, o.z) ? 1.2 : 1.8 }));
       const gap = southGap(env);
       const kindAreas = SCENERY.forestKindAreas?.(env) ?? [];
-      let { border, outer } = SCENERY.scatterForest({ tileMap, heightAt, avoid, southGap: gap, kindAreas });
+      let { border, outer } = SCENERY.scatterForest({ tileMap, heightAt, avoid, southGap: gap, kindAreas, climate, season });
       if (!forest) border = [];
       if (!outerOn) outer = [];
       yield;
       const f = this.factory;
-      const tree = ([kind, x, y, z, height]) => f.tree(x, y, z, { kind, height, fallenLeaves: false });
+      const tree = (entry) => SCENERY.sceneryProp(f, entry);
       // trees in small batches (each step stays short), merged per group
       const groups = [];
       if (border.length) groups.push({ list: border, name: 'editor:trees:border', castShadow: true });
@@ -178,8 +183,8 @@ export class SceneryPreview {
       if (outerOn) {
         // the heightfield in row batches when the game exposes the generator form
         next.ground = typeof SCENERY.outerGroundSteps === 'function'
-          ? yield* SCENERY.outerGroundSteps({ textures: this.textures, tileMap, heightAt })
-          : SCENERY.buildOuterGround({ textures: this.textures, tileMap, heightAt });
+          ? yield* SCENERY.outerGroundSteps({ textures: this.textures, tileMap, heightAt, climate, season })
+          : SCENERY.buildOuterGround({ textures: this.textures, tileMap, heightAt, climate, season });
       }
       // swap in the complete surroundings
       this.clear();

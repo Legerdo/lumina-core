@@ -1,4 +1,4 @@
-# Lighting module: LightingSystem, LightPool, Sky
+# Lighting module: LightingSystem, LightPool, VfxLights, Sky
 
 > **Purpose.** This is the reference for Luminati's day/night lighting. It covers the keyframed 24-hour palette, the sun and moon paths, the directional shadow, fog and exposure, flickering point lights, night-glowing emissive materials, the fixed-size point-light pool used by big levels, and the sky dome. It explains what each class does, how it does it, and the rules you must follow when you change or use it.
 >
@@ -6,7 +6,7 @@
 >
 > **Source of truth:** [`LightingSystem.js`](../../../src/engine/lighting/LightingSystem.js) (`LightingSystem`, `DEFAULT_KEYFRAMES`), [`LightPool.js`](../../../src/engine/lighting/LightPool.js) (`LightPool`), [`Sky.js`](../../../src/engine/lighting/Sky.js) (`Sky`). Game wiring: [`src/game/Game.js`](../../../src/game/Game.js), [`src/game/World.js`](../../../src/game/World.js) and [`src/game/config.js`](../../../src/game/config.js). If this page and the code disagree, the code is right.
 >
-> **Related:** [Module index](README.md) · [render (PostFX, tone mapping)](render.md) · [fx (GodRays, Particles)](fx.md) · [sprite (Sprite3D lighting)](sprite.md) · [world (props that emit lights)](world.md) · [level (`LIGHT_PRIORITY`, `ObjectBuilder`)](level.md) · [Render pipeline](../RENDER_PIPELINE.md) · [Performance](../PERFORMANCE.md) · [Visual design](../../design/VISUAL_DESIGN.md) · binding contract: [ARCHITECTURE.md §4.6](../../../ARCHITECTURE.md) · builder notes: [MODULE_NOTES › lighting / scalability](../../contracts/MODULE_NOTES.md)
+> **Related:** [Module index](README.md) · [render (PostFX, tone mapping)](render.md) · [fx (GodRays, Particles)](fx.md) · [sprite (Sprite3D lighting)](sprite.md) · [world (props that emit lights)](world.md) · [level (`LIGHT_PRIORITY`, `ObjectBuilder`)](level.md) · [Render pipeline](../RENDER_PIPELINE.md) · [Performance](../PERFORMANCE.md) · [Visual design](../../design/VISUAL_DESIGN.md) · binding contract: [ARCHITECTURE.md §4.6](../../../ARCHITECTURE.md)
 
 ---
 
@@ -16,13 +16,14 @@
 | --- | --- | --- |
 | `LightingSystem` | `LightingSystem.js` | The game clock (`timeOfDay`, `timeSpeed`, `paused`). It interpolates the 24 h palette and drives one `DirectionalLight` (sun by day, moon by night) with its 2048² shadow map, one `HemisphereLight`, `scene.fog` (`FogExp2`), `renderer.toneMappingExposure`, the `Sky` dome and the global uniforms `uNight`, `uSunDirection`, `uSunColor` and `uFogColor`. It also drives every point light's day/night fade and flicker and every registered emissive material. |
 | `LightPool` | `LightPool.js` | A fixed set of point lights (12 by default) shared by any number of light *descriptors*. With 12 or fewer descriptors each one gets a permanent light. With more, the lights go to the descriptors nearest the camera focus and crossfade when they move. |
-| `Sky` | `Sky.js` | A back-side sphere shader. It draws the sky gradient, the HDR sun glow and a pixel sun disc, a pixel gibbous moon, twinkling pixel stars, pixel clouds and a "sea of clouds" haze below the horizon. |
+| `VfxLights` | `VfxLights.js` | *(2026-10-21)* The game's **combat VFX lights**: `VFX_LIGHT_COUNT` (4) shadowless point lights beside the lamps, made once by `Game.init` on every level and handed to combat effects (the heroes' spells and moves: the ice mage's, the cleric's, the greatshield's, the swordmaster's) through `World.acquireSpellLight`; parked at intensity 0 while free (§4.1). |
+| `Sky` | `Sky.js` | A back-side sphere shader. It draws the sky gradient, the HDR sun glow and a pixel sun disc, a pixel gibbous moon, twinkling pixel stars, pixel clouds and a "sea of clouds" haze below the horizon; behind `uAurora` (0: skipped) an aurora (§5). |
 
 God rays live in [`fx/GodRays.js`](../../../src/engine/fx/GodRays.js) (see [fx.md](fx.md)). They read the uniforms this module writes.
 
-**Invariants this module enforces or depends on** (also in [ARCHITECTURE.md](../../../ARCHITECTURE.md)):
+**Invariants this module enforces or depends on** (also in [CLAUDE.md](../../../CLAUDE.md)):
 
-- **Point-light count is fixed after the first frame.** Adding or removing a light, or toggling `light.visible`, changes three.js' `NUM_POINT_LIGHTS` and recompiles every lit shader. Fade intensities instead, or share lights through `LightPool`.
+- **Point-light count is fixed from the first frame.** Adding or removing a light, or toggling `light.visible`, changes three.js' `NUM_POINT_LIGHTS` and recompiles every lit shader. Fade intensities instead, or share lights through `LightPool`. In the game the count is the level's lamps (`LightPool`, at most 12; a campaign's fixed pool always 12) + the 4 combat VFX lights (`VfxLights`), made before the first level is built on every page.
 - **`LightingSystem` owns `renderer.toneMappingExposure`, `scene.fog` and `renderer.shadowMap.enabled`.** It writes `toneMappingExposure` and the colour and density of its own `FogExp2` (`lighting.fog`) on every `update`, so values set elsewhere before it runs are overwritten. `scene.fog` is set once in the constructor and put back only if something sets it to `null`. `shadowMap.enabled = true` is set once, in the constructor.
 - **Tone mapping happens once, in PostFX's OutputPass.** `renderer.toneMappingExposure` comes only from the palette's `exp` channel × `settings.exposureMul`. PostFX's grade has its own post-tone-map `exposure` multiplier (see [render.md](render.md)).
 
@@ -34,6 +35,7 @@ God rays live in [`fx/GodRays.js`](../../../src/engine/fx/GodRays.js) (see [fx.m
 | --- | --- | --- |
 | `LightingSystem`, `DEFAULT_KEYFRAMES` | `lighting/LightingSystem.js` | yes |
 | `LightPool` | `lighting/LightPool.js` | yes |
+| `VfxLights`, `VFX_LIGHT_COUNT`; type `SpellLight` | `lighting/VfxLights.js` | no — the game imports it dynamically in `Game.init` (a small chunk of its own, outside the game chunk's budget) |
 | `Sky` | `lighting/Sky.js` | yes |
 
 Nothing in this module has import-time side effects. The barrel itself does: through `ui/UI.js` it imports the UI stylesheet and web fonts, so code that imports the barrel needs Vite (or another bundler). Node scripts and plain test pages can import `lighting/*.js` by path.
@@ -142,6 +144,33 @@ Channel meanings: `sunI` is the directional light intensity (sun or moon) and `h
 
 So the game has brighter, bluer nights, a lifted dusk and a cooler golden-hour fill. The editor's 3D preview ([`Viewport3D.js`](../../../src/editor/viewport3d/Viewport3D.js) `KEYFRAMES`) applies the same overrides, so it matches the game.
 
+**A level's climate replaces the palette** (2026-10-15). A level with `environment.climate: "arid"`
+shows `ARID_KEYFRAMES` ([`src/game/Climate.js`](../../../src/game/Climate.js): the same thirteen
+keyframe names and hours, so the HUD's phases are unchanged; a pale hazy noon, a molten golden hour,
+a deep blue night, the fog the horizon's dusty colour) through `lighting.setKeyframes`.
+`showClimateSky(lighting, climate)` keeps the keyframes a lighting system had before its first
+climate and puts them back for a level without one (`climate` null) — so a campaign travelling from
+an arid level to a temperate one gets the game's own palette again —, does nothing when that climate
+shows already (a level without a climate never touches a lighting system that never showed one),
+and hands `setKeyframes` copies (the debug panel may tune keyframes in place). The game calls it
+for every level it applies (`applyClimate`), the editor's preview with the same function. The
+values: [ARID_LOOK.md §7](../../design/ARID_LOOK.md#7-the-climate-environmentclimate-arid).
+`LightingSystem` itself did not change.
+
+**A level's season retouches the palette** (2026-10-22, *The Bells of Evermere*;
+[SEASONS_LOOK.md §7](../../design/SEASONS_LOOK.md#7-the-seasons-keyframes)). A level with
+`environment.season` shows the game's own keyframes with the season's retouches —
+`SEASON_KEYFRAMES` in [`src/game/season/SeasonLook.js`](../../../src/game/season/SeasonLook.js), a
+chunk of its own: by keyframe name, only where the default palette failed under the cinematic look
+at the campaign's hours (spring: a rose dawn, a near-neutral morning fill, the blue hour's fill at
+`exp` 1.2; summer: a deeper morning and noon blue; autumn: a lavender afternoon and golden-hour fill
+over a warm bounce, `sunI` 5.4; winter: a readable blue night at `exp` 1.42 and a rose-gold dawn).
+`seasonKeyframes(own, season)` copies the own list with those fields over it — the same names and
+hours, numbers only. `showClimateSky(lighting, climate, season)` takes the season as a third
+argument (the climate wins) once the season look is loaded and keys what it shows by the climate or
+the season, so a level of the same season after another touches nothing. `LightingSystem` did not
+change for it either.
+
 ### 3.5 Sun and moon paths
 
 `celestialDirection(hours, path, yaw)` is a simple sun-path model. The body moves on a circle tilted by latitude `lat` and declination `dec` (degrees). It culminates at `noon` hours, rises toward +X and sets toward −X before the path is rotated. The whole arc is then turned about Y by a yaw solved so that at `refTime` the body sits at azimuth `refAzimuth`. Azimuth φ means the direction `(sin φ, cos φ)` on XZ, so φ = 0 is +Z, the camera side at yaw 0.
@@ -209,12 +238,15 @@ const handle = lighting.addPointLight({
   dayIntensity = 0.15,   // fraction of intensity at full day
   seed,                  // flicker seed (default derived from creation order)
   flickerSpeed = 2.6,
+  indexed = true,        // false: the light takes no creation index (pass a `seed`)
 });
 ```
 
 The handle is `{ light, intensity, flicker, nightOnly, dayIntensity, flickerSpeed, seed, flickerFactor, fade, dispose() }`. `intensity`, `flicker`, `nightOnly`, `dayIntensity`, `flickerSpeed`, `seed` and `fade` are live inputs: change them and the next `update` uses them. `flickerFactor` is an output, rewritten on every update. Position, colour, `distance` and `decay` live on `handle.light` (or change them with `retargetPointLight`). `fade` (0–1, default 1) is an extra multiplier used by `LightPool` crossfades. With `fade === 1` the maths is bit-identical to a light without fading. `dispose()` removes the light, which **changes the light count**: use it only on teardown.
 
-The ≤ 12 light budget is **not enforced** here. `LightPool` is the enforcement point.
+The default `seed` is `index × 7919 + 13`, where `index` is the number of *indexed* lights alive before this one. A light made with `indexed: false` takes no index *(2026-10-21)*: lights made after it get the seeds they would get without it. The combat VFX lights (§4.1) use it — `Game.init` makes them before the first level's lamps, and the lamps' flicker stays exactly as without them.
+
+The ≤ 12 lamp budget is **not enforced** here. `LightPool` is the enforcement point (and `VfxLights` makes its fixed 4).
 
 ---
 
@@ -306,6 +338,96 @@ construct with `fixed: true`):
 The game (`World._wireLights`) and the editor preview (`ObjectPreview.refreshLights`) build their
 lists with `sanitizeLightDescriptors`, so both rank exactly the same descriptors.
 
+A `LightPool` lends nothing: no light of a lamp ever goes to an effect. Combat effects take the
+lights of §4.1 instead.
+
+### 4.1 `VfxLights`: the combat VFX lights
+
+```js
+new VfxLights(lighting, { count = VFX_LIGHT_COUNT /* 4 */ })
+```
+
+*(2026-10-21)* A small fixed set of shadowless point lights for combat effects, **beside** the
+lamps: an effect never darkens a lamp, and the lamps never lend a light. The game makes it once, in
+`Game.init` — after the campaign's shared pool, before `applyClimate` and the first `_buildLevel`
+— on every page and every level: peaceful or combat, a single level, a campaign and its rooms. No
+level file is read to decide it, so a campaign loads its levels lazily. The point-light count is
+therefore the level's lamps + 4 from the first frame on, through every travel; nothing is added or
+removed afterwards. `VfxLights.js` is not in the barrel: `Game.init` imports it with `import()`,
+so it is a 1.6 kB chunk of its own (a static import put the game chunk over its budget,
+`node tools/check-chunks.mjs`). The editor preview builds no `Game` and has no VFX lights; a
+play-test runs the game page and has them.
+
+The lamps look exactly as without them:
+
+- each light is made with `addPointLight({ …, indexed: false, seed })` (§3.7), so the lamps keep
+  the flicker seeds of their own creation order;
+- the lights sit in a group of their own (`vfx.group`, named `VfxLights`), added to
+  `lighting.group` after `pointLightGroup`, so the lamps keep their slots in the lights' uniform
+  arrays;
+- a free light is parked at `(0, −500, 0)` with intensity 0 and `fade` 0 (never
+  `visible = false`): it adds exact zeros.
+
+Every lit program still loops over the 4 extra lights, the GPU cost of the fixed count: measured
+on the GTX 1060 at 1600 × 900, ≈ 0.4–0.55 ms more in the scene pass on every level (+11–14 %;
+Emberfall by day 4.75 against 4.20 ms), peaceful ones included
+([PERFORMANCE.md §5](../PERFORMANCE.md#5-known-limits)). The fingerprints of the small and big
+levels (draw calls, triangles, programs, the lamps' seeds) are unchanged; only the scene's point
+lights are 4 more (Emberfall 12 + 4).
+
+| Member | Description |
+| --- | --- |
+| `acquire({ minor = false })` → `SpellLight` or null | One light for an effect. A free one first; a request that finds none free takes the light of a `minor` one (that handle goes dead), unless it is `minor` itself — a minor request (the lance's 0.16 s spark) takes a free light only. Null when nothing can be given. |
+| `SpellLight.set(x, y, z, { color = [0.2, 0.45, 1.7], intensity = 20, distance = 9, decay = 1, flicker = 0 })` | Moves and colours it at once (no fade: a flash is lit this very frame). `color`: linear HDR `[r, g, b]` or a three.js colour (sRGB). It shines by day and night alike, × `pointLightMul` like the lamps. `decay` 1: a gentler falloff than the lamps' 2. |
+| `SpellLight.off()` · `release()` · `held` | `off` darkens it (still held); `release` parks it and frees it (later calls do nothing); `held` is false once it is no longer the caller's (released, taken over, `releaseAll`, `dispose`) — every call on a dead handle does nothing. |
+| `releaseAll()` | Parks and frees every light (a travel: `Game._detachLevel`; handles given out go dead). |
+| `count` · `held` · `lit` · `handles` · `group` | The lights (always `count`), those held now, those held and lit now; their `PointLightHandle`s (`tag` `'vfx'`); their group. `state().vfxLights` reports `{ count, held, lit }`. |
+| `dispose()` | Releases all, disposes the lights (the light count changes: teardown only — `Game.dispose`). |
+
+The game hands them out through the running world: `_buildLevel` sets `world.vfxLights`,
+`_detachLevel` calls `releaseAll()` and clears it on the world it leaves, and
+`World.acquireSpellLight({ minor })` returns `vfxLights.acquire(…)` (null on a world that is not
+the running one). The combat gives an ice mage's lights back on a death or a rest
+(`IceStage.dropLights`) and when it is disposed.
+
+**Who takes them** *(2026-10-21 / 22; [COMBAT.md §28 A13–A16](../../contracts/COMBAT.md#28-party-allies), §29.3)*.
+Four look packages, each made only where its hero can fight, ask for these lights; `VfxLights` did
+not change for them (no rank, no priority). The rule they share:
+
+| Package (hero) | Field light (`minor: false`) | Minor spark (`minor: true`, a free light only) |
+| --- | --- | --- |
+| `IceSpellFx` (the ice mage) | one per ice mage: a new spell takes the older one's over | the Frost Lances' sparks (at most two at once) |
+| `HolySpellFx` (the cleric) | one: Judgement, the raise | one: the bolt riding its orb, Mend, Sanctuary's fill (asked again 0.5 s after a refusal); either handed back to an older spell of hers |
+| `EarthSpellFx` (the greatshield) | one, re-targeted from skill to skill (never released and asked again between them) | one per landed swing or block (a block's light at most every 0.3 s) |
+| `SwordmasterFx` (the player's swordmaster kit) | one: Tempest Edge, Dragonfang Wave, Skyfall (a new move takes its predecessor's over) | one: the combo's finisher, the draught |
+
+With four heroes there are at most four field requests, so none is refused: a field takes a free
+light or a minor's (that spark goes dark at once); minors use what is free, first come. The
+swordmaster's, the cleric's and the greatshield's lights dim by day (warm × dayK(0.4), cool ×
+dayK(0.55), a flash's part above its hold × dayK(0.25), dayK(min) = min + (1 − min) · uNight), age
+their flashes on the frame's own time and stay at 6 or less; the swordmaster's and the cleric's
+hang at least 2 u over the ground (a low warm light whitens pale sand). The ice mage's look
+predates that rule (its Tomb flash of 12 on the field clock, × dayK(0.55); its charge and sparks
+0.6 u up), and the greatshield's short charge (1.2 u) and swing and block sparks (0.9 u) stayed
+low ([COMBAT_VFX.md §4.8](../../design/COMBAT_VFX.md#48-spell-lights--the-combat-vfx-lights)).
+Every package darkens its lights (`off`) while the combat is hushed and at once in a story scene
+(the swordmaster's and the greatshield's give theirs back there), and gives them back after every
+move, on a death or a rest (`LookStage.dropLights`) and with the combat (`dispose`). Measured
+with the four heroes casting together (`sandbox/vq_vfx.stack.json`): `fieldRefused` 0 per hero,
+at most one field and one minor held per hero, the scene's point lights the lamps + 4 at every
+check (each 30th frame, each payoff, after settling), all held 0 / lit 0
+once the fight settled.
+
+**A cost that stays.** Once all four lights have been lit, the scene pass can stay ≈ 0.3 ms
+(≈ 12 %) slower for the rest of the level on the GTX 1060 — measured by lighting the 4 with no hero
+involved: 2.51 → 2.91 ms on master, 2.51 → 2.88 ms on the build before the heroes' looks
+(`f8d8a14`). It is intermittent (a run on `f8d8a14` rose only at the release, one on master not
+at all), and the draw calls,
+triangles, programs and GL call stream are identical before and after: a driver-side state, not the
+looks' work. Whole frames stay ≈ 5.2 ms against 16.7, so it is documented, not capped (a cap of 3
+lit at once would refuse the fourth hero's payoff light for no visible gain); how it behaves with 3
+lit was not measured ([PERFORMANCE.md §5](../PERFORMANCE.md#5-known-limits)).
+
 ---
 
 ## 5. `Sky`
@@ -325,11 +447,13 @@ new Sky({ radius = 180, cloudCover = 0.45, lowerClouds = 0.5, starDensity = 1100
 | `sunIntensity` | HDR multiplier of the sun disc, so it blooms. |
 | `cloudPixel` | Cloud pixels per radian (about 5 screen px at the default camera). Clouds are quantised in direction space, so their pixels have a constant on-screen size. |
 | `wind` | Cloud drift per second. |
-| `earlyZ` | `true` draws the dome **after** all opaque objects (`renderOrder = Sky.EARLY_Z_RENDER_ORDER = 1e6`) with a depth test at the far plane, so hidden sky pixels cost nothing (about 0.01 ms instead of 0.6 ms at 1600×900 on a reference desktop GPU, in a historical benchmark). Transparent objects still draw after it. `false` is the legacy mode: `renderOrder −1000`, drawn first, no depth test. |
+| `earlyZ` | `true` draws the dome **after** all opaque objects (`renderOrder = Sky.EARLY_Z_RENDER_ORDER = 1e6`) with a depth test at the far plane, so hidden sky pixels cost nothing (about 0.01 ms instead of 0.6 ms at 1600×900 on a GTX 1060, as measured when it was built). Transparent objects still draw after it. `false` is the legacy mode: `renderOrder −1000`, drawn first, no depth test. |
 
 Members: `object` (the `Mesh`, named `'Sky'`: `frustumCulled: false`, no shadows, `matrixAutoUpdate: false`), `material` (a `ShaderMaterial` named `'SkyMaterial'`: `BackSide`, `depthWrite: false`, `depthTest: earlyZ`, `fog: false`, `toneMapped: true`), `geometry` (`SphereGeometry(radius, 48, 24)`), `radius`, `uniforms`, `setState({ top, horizon, bottom, sunDirection, sunColor, night, moonDirection, glow, clouds })` (every field optional; colours are linear `THREE.Color`s and directions point toward the body), `cloudCover` and `lowerClouds` (get/set), `update(dt)` (advances the shader clock for cloud drift and star twinkle), and `dispose()`.
 
 The shader draws a top/horizon/bottom gradient (below the horizon a thick horizon-coloured haze sinks into `bottom`), an HDR sun halo plus a low-sun horizon band, a pixel sun disc, a pixel gibbous moon with craters and a halo, 1-px twinkling stars with rarer plus-shaped bright ones, sun-tinted clouds above the horizon (coverage and lighting quantised in thirds, so they read as flat pixel shades), and the drifting cloud sea below. `LightingSystem` passes the **true** sun direction to the sky (not the clamped light direction) and the un-dimmed keyframe sun colour, so the sky keeps glowing while the direct light fades at dusk.
+
+**The aurora** (2026-10-22, *The Bells of Evermere*; [SEASONS_LOOK.md §8](../../design/SEASONS_LOOK.md#8-the-aurora)). `uniforms.uAurora` (0 by default) is its strength; while it is above 0.001 the shader adds `aurora(dir) × uAurora` after the stars: curtains on the cloud pixel grid, mostly in the north (fading toward the south), a wavering foot low over the horizon (the play camera can only look down), rays drifting along it, green at the foot to violet aloft with a rose fringe, banded in six levels. At 0 the branch is skipped and the sky draws as before (the same program). Nothing in the engine writes it: the game's season sets it every frame for a level with an `aurora` (the level's or a state's strength, eased, × `nightFactor`), resets it to 0 on every level applied, and the editor's preview sets the level's `aurora` × `nightFactor` (`showLevelSky`); it shows only in low, lifted shots.
 
 ---
 
@@ -354,10 +478,10 @@ sequenceDiagram
 
 (The engine runs `systems.update` in ascending order, then the `'update'` event, then `systems.lateUpdate`, then the `'lateUpdate'` event, then the render step; see [core.md](core.md).)
 
-- **Game** ([`Game.init`](../../../src/game/Game.js)): `new LightingSystem(engine, { timeOfDay, shadowExtent: 26, sunPath: SUN_PATH, moonPath: MOON_PATH, keyframes })` with `timeOfDay = environment.timeOfDay ?? 17.2`, `sky.lowerClouds = 0.25`, `timeSpeed = environment.clock === false ? 0 : TIME_SPEED`, `paused = true` until gameplay starts, `engine.addSystem(lighting, -10)`, `lighting.followTarget(player.sprite)`. Big levels also call `setShadowDepthRange(60, 45)` (`BIG_LEVEL_BATCHING.shadowUp / shadowDown` in [`src/game/World.js`](../../../src/game/World.js)). Every character and critter sprite material is registered with `registerEmissive(material, SPRITE_FILL)` (`{ day: 0.05, night: 0.03 }`), a warm fill that fades at night.
+- **Game** ([`Game.init`](../../../src/game/Game.js)): `new LightingSystem(engine, { timeOfDay, shadowExtent: 26, sunPath: SUN_PATH, moonPath: MOON_PATH, keyframes })` with `timeOfDay = environment.timeOfDay ?? 17.2`, `sky.lowerClouds = 0.25`, `timeSpeed = environment.clock === false ? 0 : TIME_SPEED`, `paused = true` until gameplay starts, `engine.addSystem(lighting, -10)`, `lighting.followTarget(player.sprite)`; then (after a campaign's shared pool) the combat VFX lights, `new VfxLights(lighting)` (§4.1), before the first level is built. Every level the game applies then shows its climate's palette (`applyClimate` → `showClimateSky`, §3.4: the arid keyframes, a season's retouched ones, or the game's own back). A level with a `season` or an `aurora` also gets `game.season` (`SeasonLight`, the season look's chunk), which `Game.update` runs right after `weather.update`: it eases the aurora toward `game.envNow.aurora` (≈ 3 s), writes `sky.uniforms.uAurora` (× `nightFactor`) and by night pulls `hemi.color`, `fog.color` (and `uFogColor`) and a little of the moonlight (`sun.color`, `uSunColor`) toward a hue drifting between green `#2fa080` and violet `#6a46b0` (periods 64 s and 41 s; pulls 0.75, 0.55, 0.3 at full strength) at each colour's own brightness — after the lighting's update, which recomputes them, so nothing accumulates; with `settings.backdrop` set it leaves the light alone. Every other level has `game.season` null and `uAurora` 0. Big levels also call `setShadowDepthRange(60, 45)` (`BIG_LEVEL_BATCHING.shadowUp / shadowDown` in [`src/game/World.js`](../../../src/game/World.js)). Every character and critter sprite material is registered with `registerEmissive(material, SPRITE_FILL)` (`{ day: 0.05, night: 0.03 }`), a warm fill that fades at night.
 - **World** ([`World._wireLights`](../../../src/game/World.js)): `new LightPool(lighting, sanitizeLightDescriptors(this._lightDescs), { size: MAX_POINT_LIGHTS /* 12 */ })` — the light descriptors of every built object sorted by `priority` (ties by level object order), present-but-invalid numbers sanitised (`intensity` 0–200, `distance` 0.5–100, `flicker` 0–1) — and `world.lights` is the pool's `handles`. Emissives are deduplicated by material and registered with `lighting.registerEmissive` (not linked to pool flicker).
 - **Weather** ([`Weather.update`](../../../src/game/Weather.js), applying the functions of [`WeatherLook.js`](../../../src/game/WeatherLook.js)) **writes `lighting.settings.sunMul / ambientMul / fogMul / exposureMul / pointLightMul` every frame** from `weather.tuning` × the weather state. Under rain or snow it greys `lighting.fog.color`, `sun.color` and `hemi` colours, plus `uFogColor` and `uSunColor`, after the lighting update. It sets `dayIntensity` on every `nightOnly` handle in `world.lights` and `lightPool.nightDayIntensity` (0.05 in clear weather, up to 0.45 under a full overcast), and raises the `day` value of the registered window/glass emissive entries.
-- **Editor** ([`Viewport3D`](../../../src/editor/viewport3d/Viewport3D.js)): its own `LightingSystem` with the game's paths and keyframes, `shadowExtent` 26 at first, `sky.lowerClouds = 0.25`, `timeSpeed 0` and `paused`, following the editor camera focus (`followTarget(cam.focus)`). Every frame it resizes `shadowExtent` to the view (`clamp(distance × 0.75, 18, 70)`) and scales `settings.fogMul` with the camera distance. The hour comes from the view bar's sun slider (`state.view.timeOfDay`, default 14, or the level's `environment.timeOfDay` while the slider follows the level). Its point lights are the **same engine `LightPool`**, created as `new LightPool(lighting, [], { size: LIGHT_POOL_SIZE /* 12 */, fixed: true })` in [`ObjectPreview`](../../../src/editor/viewport3d/ObjectPreview.js): always exactly 12 THREE lights, static or pooled by descriptor count as in the game. Every frame, after `lighting.update(dt)`, `Viewport3D` calls `props.refreshLights(level.objects)` when `props.lightsDirty` (the descriptors of the built, visible, non-hidden props in level-object order, through `sanitizeLightDescriptors` with a `WeakMap` cache, handed over with `setDescriptors`), then `props.updateLights(dt, { focus: cam.focus, camera })`. On a document load it calls `refreshLights(level.objects, { snap: true, reset: true })` (a fresh start, as the game's pool on a level load); `frameLevel({ instant: true })` snaps. For the same focus and view the editor therefore lights the same lamps as the game. It also applies the level's `environment.weather` at its settled values through the same [`WeatherLook.js`](../../../src/game/WeatherLook.js) functions: the sun / ambient / exposure multipliers before `lighting.update`, `dayIntensity` on every `nightOnly` pool handle and the pool's `nightDayIntensity` (`lerp(0.05, 0.45, overcast)`), the windows' day glow, and the overcast colours after it (its `fogMul` stays its own distance-scaled edit fog, × the weather's fog factor with the atmosphere preview on). A weather change re-ranks the pool from scratch (`refreshLights(…, { snap: true, reset: true })`).
+- **Editor** ([`Viewport3D`](../../../src/editor/viewport3d/Viewport3D.js)): every frame before the lighting's update `showLevelSky(lighting, env)` ([`Climate.js`](../../../src/game/Climate.js): the level's climate or season keyframes, the season look loading on first use, and the sky's aurora at the hour shown — the sky only, not its light); its own `LightingSystem` with the game's paths and keyframes, `shadowExtent` 26 at first, `sky.lowerClouds = 0.25`, `timeSpeed 0` and `paused`, following the editor camera focus (`followTarget(cam.focus)`). Every frame it resizes `shadowExtent` to the view (`clamp(distance × 0.75, 18, 70)`) and scales `settings.fogMul` with the camera distance. The hour comes from the view bar's sun slider (`state.view.timeOfDay`, default 14, or the level's `environment.timeOfDay` while the slider follows the level). Its point lights are the **same engine `LightPool`**, created as `new LightPool(lighting, [], { size: LIGHT_POOL_SIZE /* 12 */, fixed: true })` in [`ObjectPreview`](../../../src/editor/viewport3d/ObjectPreview.js): always exactly 12 THREE lights, static or pooled by descriptor count as in the game. Every frame, after `lighting.update(dt)`, `Viewport3D` calls `props.refreshLights(level.objects)` when `props.lightsDirty` (the descriptors of the built, visible, non-hidden props in level-object order, through `sanitizeLightDescriptors` with a `WeakMap` cache, handed over with `setDescriptors`), then `props.updateLights(dt, { focus: cam.focus, camera })`. On a document load it calls `refreshLights(level.objects, { snap: true, reset: true })` (a fresh start, as the game's pool on a level load); `frameLevel({ instant: true })` snaps. For the same focus and view the editor therefore lights the same lamps as the game. It also applies the level's `environment.weather` at its settled values through the same [`WeatherLook.js`](../../../src/game/WeatherLook.js) functions: the sun / ambient / exposure multipliers before `lighting.update`, `dayIntensity` on every `nightOnly` pool handle and the pool's `nightDayIntensity` (`lerp(0.05, 0.45, overcast)`), the windows' day glow, and the overcast colours after it (its `fogMul` stays its own distance-scaled edit fog, × the weather's fog factor with the atmosphere preview on). A weather change re-ranks the pool from scratch (`refreshLights(…, { snap: true, reset: true })`).
 
 ---
 
@@ -417,7 +541,7 @@ pool.snap();
 
 ## 9. Gotchas
 
-1. **Never change the point-light count mid-game.** That includes `handle.dispose()`, `light.visible = false` and `addPointLight` after the first frame. Each recompiles every lit material, which shows as a visible hitch. Create everything at load and fade.
+1. **Never change the point-light count mid-game.** That includes `handle.dispose()`, `light.visible = false` and `addPointLight` after the first frame. Each recompiles every lit material, which shows as a visible hitch. Create everything at load and fade. An effect that needs a light takes one of the combat VFX lights (§4.1), never a lamp and never a new light.
 2. **Anything this system writes is rewritten every frame.** Fog, exposure, sun and hemi colours, `sky.cloudCover` and the global uniforms all follow the palette. To modify them, do it *after* `lighting.update` in the same frame (the game registers lighting at order −10, before the game system), or change the palette.
 3. **`sunDirection` is not the astronomical sun.** At night it points at the moon, and it is clamped to 10–68° elevation. Use `trueSunDirection` for astronomy (the sky does).
 4. **`uSunColor` exceeds 1 at golden hour** (about 1.7). Shaders using it must tolerate HDR. [`GlobalUniforms.js`](../../../src/engine/render/GlobalUniforms.js) says "0..~1.5"; the value is higher.
@@ -455,14 +579,29 @@ To check the real game at night, save a small action script (for example in your
 ]
 ```
 
-In the real game, `window.__game.state()` reports `time`, `phase`, `night`, `pointLights` (THREE lights) and `activeLights` (descriptors currently drawn by a light, fading ones included), and `__game.setTime(h)` jumps the clock. See [AUTOMATION_API.md](../../specs/AUTOMATION_API.md).
+In the real game, `window.__game.state()` reports `time`, `phase`, `night`, `pointLights` (the lamps' THREE lights), `activeLights` (descriptors currently drawn by a light, fading ones included) and `vfxLights` (`{ count, held, lit }`: the 4 combat VFX lights beside them), and `__game.setTime(h)` jumps the clock. See [AUTOMATION_API.md](../../specs/AUTOMATION_API.md).
 
 ---
 
-## 11. Design notes
+## 11. History and decisions
 
-- **Lighting model.** LightingSystem, Sky and GodRays follow [ARCHITECTURE §4.6](../../../ARCHITECTURE.md), with the PCHIP palette, the sun/moon paths with a clamped light direction, texel snapping, the `PCFSoft→PCF` switch, the shadows toggle via intensity and the `earlyZ` sky, plus the extras listed in §3.
-- **Starfall Vale, 128×128.** A synthetic big level lit only the first 12 of about 150 lights. The scalability pass added `LightPool` and the additive `retargetPointLight`, `flickerAt`, handle `fade` and `setShadowDepthRange`. A snap no longer leaves moved lights dark for a frame (before, all 12 were at 0 on the frame after a teleport; after, at least 10 were lit on every traced frame). The review pass cut `priorityWeight` from 4 to 1.5: sampled Hearthwick night spots where a near lamp stayed dark dropped from 114 of 272 to 3.
+- **Phase 1 (engine build).** A builder and an auditor produced LightingSystem, Sky and GodRays against [ARCHITECTURE §4.6](../../../ARCHITECTURE.md). That phase introduced the PCHIP palette, the sun/moon paths with a clamped light direction, texel snapping, the `PCFSoft→PCF` switch, the shadows toggle via intensity and the `earlyZ` sky, plus the extras listed in §3.
+- **Phase 4 (Starfall Vale, 128×128).** A synthetic big level lit only the first 12 of about 150 lights. The scalability pass added `LightPool` and the additive `retargetPointLight`, `flickerAt`, handle `fade` and `setShadowDepthRange`. A snap no longer leaves moved lights dark for a frame (before, all 12 were at 0 on the frame after a teleport; after, at least 10 were lit on every traced frame). The review pass cut `priorityWeight` from 4 to 1.5: sampled Hearthwick night spots where a near lamp stayed dark dropped from 114 of 272 to 3.
 - Small levels (Emberfall, sample hamlet, Brightwater Crossing) keep identical point-light parameters (tags, seeds, intensities, `dayIntensity`) through the pool's static mode.
-
-See the [architecture overview](../OVERVIEW.md) for the current module relationships.
+- **Combat VFX lights (2026-10-19 → 2026-10-21).** The ice mage's spell lights were first **lent** by the level's pool (`LightPool.spellLight`: a parked spare, else the light of a lamp out of view). Lending a lamp in view caused sudden on-screen lamp cuts, and in a full pool (the lair: 26 lamps, 12 lights, no spare) every spell light was refused ([COMBAT_VFX.md §7.4](../../design/COMBAT_VFX.md#74-lights)). The lending was removed; spells take `VfxLights` instead. They were first made only where an ice mage could fight (a campaign scanned every level file at its start to decide); by design every game now makes a fixed 4 on every level, so a campaign loads its levels lazily again and the count never depends on content. `addPointLight` gained `indexed: false` so they leave the lamps' flicker seeds alone.
+- **Four heroes on four lights (2026-10-21 / 22).** The cleric's, the greatshield's and the
+  swordmaster's looks joined the ice mage's on the same 4 lights without a change to `VfxLights`
+  (no rank or priority): each hero holds one field light and at most one minor spark (the ice mage
+  two; §4.1). The review then set one rule for the swordmaster's, the cleric's and the greatshield's
+  light at a hit or a payoff — the core's hit flash already whitens
+  the foe it lands on, so a flash fades on the frame's own time, its part above the hold × dayK(0.25),
+  none above 6 — and documented, rather than capped, the scene pass's ≈ 0.3 ms after all four have
+  been lit.
+- **The seasons and the aurora (2026-10-22, *The Bells of Evermere*,
+  [EVERMERE_CAMPAIGN.md](../../contracts/EVERMERE_CAMPAIGN.md) §6.2).** The seasons package needed no
+  change to `LightingSystem`: the season keyframes are retouches of the game's own list by name
+  (through `setKeyframes`, like the arid climate's), and the aurora's light is a pull of the
+  hemisphere, fog and moon colours written after the lighting's update by the game's season. Only
+  `Sky` gained a uniform (`uAurora`, 0 elsewhere: the sky's output unchanged) and its `aurora()`
+  branch. As built the aurora's light also tints the moonlight (× 0.3), and the sky's band shows only
+  in lifted shots (pitch ≈ 4, lift ≥ 20, fov ≥ 50 in the seasons package's measurements).

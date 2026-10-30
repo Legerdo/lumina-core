@@ -20,7 +20,7 @@ import { presenceCondition, canHoldTogether } from './StoryStates.js';
  * critters (Critters.applyStory), particle areas and the combat objects (enemy groups, chests,
  * waystones: every one loaded and warmed, the absent ones out of play — CombatSystem.applyPresence),
  * and the interior furniture (World's story groups, like any prop): since 2026-10-07 every type of
- * the catalog. A type added later follows its conditions when the level is entered until it is
+ * the catalog (the set-piece types since 2026-10-15). A type added later follows its conditions when the level is entered until it is
  * listed here (docs/specs/STORY_SCRIPT.md §9.5).
  */
 export const LIVE_STORY_TYPES = new Set([
@@ -30,6 +30,12 @@ export const LIVE_STORY_TYPES = new Set([
   'house', 'windmill', 'well', 'waterfall', 'critters', 'emitter',
   'enemy', 'chest', 'waystone',
   'bed', 'table', 'chair', 'shelf', 'hearth', 'counter', 'rug', 'staircase', 'wardrobe', 'wallWindow', 'sacks',
+  // the set-piece types of Vanquish the Evil Dragon (docs/contracts/DRAGON_CAMPAIGN.md §5.3): the
+  // props as World's story groups; the sky dragon by the combat system's presence (absent: it
+  // flies off toward its `leave` side)
+  'fire', 'debris', 'crag', 'garland', 'skyDragon',
+  // The Bells of Evermere's types (EVERMERE_CAMPAIGN.md §5.3): World's story groups
+  'belfry', 'ship', 'monument', 'smithy',
 ]);
 
 /**

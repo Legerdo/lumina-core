@@ -50,6 +50,7 @@ import {
   createEmptyLevel, addObject, normalizeLevel, parseLevel, validateLevel, serializeLevel, levelToChar,
 } from '../src/engine/level/LevelFormat.js';
 import { OBJECT_TYPES, isInteriorType, staircaseFoot } from '../src/engine/level/ObjectCatalog.js';
+import { ownerOf } from '../src/engine/level/Owners.js';
 import { CAMPAIGN_FORMAT, normalizeCampaign, serializeCampaign, levelFile } from '../src/game/campaign/CampaignFormat.js';
 import { carryCampaignText, seededMint, fileKeyIssues } from '../src/engine/i18n/TextKeys.js';
 import { parseArgs, canonicalObject, keyLevel, keyIssueLines, previousOutput } from './lib/levelgen.mjs';
@@ -874,7 +875,8 @@ for (const [id, raw, canonical] of built) {
 // places it), both staircase directions, the wardrobe's two kinds and the shelf's two kinds
 const rooms = [...levels.entries()].filter(([id]) => id !== 'emberfall').map(([, l]) => l);
 const all = rooms.flatMap((l) => l.objects);
-for (const type of Object.keys(OBJECT_TYPES).filter(isInteriorType)) {
+// (an interior type another campaign owns — src/engine/level/Owners.js: the smithy — is its generator's)
+for (const type of Object.keys(OBJECT_TYPES).filter((t) => isInteriorType(t) && !ownerOf('types', t))) {
   if (!all.some((o) => o.type === type)) problems.push(`coverage: no "${type}" object in the rooms`);
 }
 for (const [what, test] of /** @type {[string, (o: any) => boolean][]} */ ([

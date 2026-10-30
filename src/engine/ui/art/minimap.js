@@ -36,6 +36,18 @@ export const mapColors = () => {
   return { g: k['m-g'], G: k['m-G'], f: k['m-f'], F: k['m-F'], s: k['m-s'], p: k['m-p'], c: k['m-c'], k: k['m-k'], m: k['m-m'], r: k['m-r'], t: k['m-t'], b: k['m-b'], w: k['m-w'], ' ': k['m-void'] };
 };
 
+/** The classes of a lazily registered texture set's tops: top → [walkable class, blocked class]. @type {Record<string, [string, string]>} */
+const EXTRA_CLASSES = {};
+
+/**
+ * Add the map classes of a lazily registered texture set's tops (the season kit's: props/
+ * SeasonTrees.js — G has no snow class, so its snow, ice and limestone take the pale stone's).
+ * @param {Record<string, [string, string]>} classes top → [walkable class, blocked class]
+ */
+export function registerMapClasses(classes) {
+  Object.assign(EXTRA_CLASSES, classes);
+}
+
 /**
  * The tile class of a level legend entry (a TileMap legend def).
  * @param {any} def
@@ -58,7 +70,17 @@ function classOf(def) {
     case 'stone_tiles': return 'k';
     case 'moss_stone': return blocked ? 'r' : 'm';
     case 'wood_deck': return 'b';
-    default: return blocked ? 'r' : 'g';
+    // the arid tops of Vanquish the Evil Dragon (docs/contracts/DRAGON_CAMPAIGN.md §6.2), in G's
+    // nearest classes
+    case 'arid_dirt': case 'cracked_earth': case 'scorched': return 'p';
+    case 'dry_grass': case 'red_sand': return 's';
+    case 'sandstone': case 'flagstone': case 'scree': case 'ash': return blocked ? 'r' : 'k';
+    case 'basalt': return 'r';
+    default: {
+      // (a lazily registered set's tops: `registerMapClasses`)
+      const x = Object.prototype.hasOwnProperty.call(EXTRA_CLASSES, top) ? EXTRA_CLASSES[top] : null;
+      return x ? x[blocked ? 1 : 0] : blocked ? 'r' : 'g';
+    }
   }
 }
 
@@ -108,26 +130,58 @@ export function mapCanvas(m, colors = mapColors(), { ppt = 4, cliff = null, ligh
 /**
  * The minimap's base: a level painted `ppt` art px per tile, flat tile colours with the cliff and
  * light rows (G's look); with `objects`, the footprints the painted map shows (LevelMap.js) drawn
- * flat on top — fences, bridges, trees, rocks, haystacks, houses, the windmill, market stalls, wells
+ * flat on top — fences, bridges, trees, rocks, crags, haystacks, houses, the windmill, market stalls, wells
  * — so a house or a bridge over a river is on the minimap as it is on the world map. Campfires,
- * chests and waystones are left to the live markers.
+ * chests and waystones are left to the live markers. The class colours carry the tint set last
+ * (`setMapTint`); the bases painted last are repainted in place when it changes.
  * @param {{ width: number, depth: number, tiles: string[], heights: string[], legend?: Record<string, any>, objects?: any[] }} level
  * @param {number} [ppt]
  * @param {{ objects?: boolean }} [o]
  */
 export function renderPixelMap(level, ppt = 3, { objects = false } = {}) {
+  const c = paintPixelMap(level, ppt, objects);
+  PAINTED.push({ c, level, ppt, objects });
+  if (PAINTED.length > 4) PAINTED.shift();
+  return c;
+}
+
+/** @param {any} level @param {number} ppt @param {boolean} objects */
+function paintPixelMap(level, ppt, objects) {
   const k = pal();
-  const c = mapCanvas(levelMapCells(level), mapColors(), { ppt, cliff: k['m-cliff'], light: k['m-light'] });
+  const c = mapCanvas(levelMapCells(level), { ...mapColors(), ...tint }, { ppt, cliff: k['m-cliff'], light: k['m-light'] });
   if (objects && Array.isArray(level.objects)) paintObjects(c, level.objects, ppt);
   return c;
 }
 
+/** Class colours over G's on the minimap now (a frozen level's snow and ice), or null. @type {Record<string, string>|null} */
+let tint = null;
+/** The bases painted last (≤ 4: the running level's, a kept one's): repainted in place by `setMapTint`. */
+const PAINTED = [];
+
+/**
+ * Tint the minimap's class colours (the seasons' look sets a frozen level's snow and ice — src/game/
+ * season/SeasonLook.js — and clears it after the bell and on every level applied): the bases
+ * painted last are repainted in place, so the minimap shows it at once.
+ * @param {Record<string, string>|null} colors
+ */
+export function setMapTint(colors) {
+  if (tint === colors) return;
+  tint = colors;
+  for (const p of PAINTED) {
+    const g = p.c.getContext('2d');
+    g.clearRect(0, 0, p.c.width, p.c.height);
+    g.drawImage(paintPixelMap(p.level, p.ppt, p.objects), 0, 0);
+  }
+}
+
 /** The painted map's object colours (LevelMap.js), for the flat footprints. */
 const OBJ = Object.freeze({
-  roof: Object.freeze({ roof_red: '#a4493b', roof_blue: '#4a638c', roof_thatch: '#b89452', roof_slate: '#5b606f' }),
+  roof: Object.freeze({ roof_red: '#a4493b', roof_blue: '#4a638c', roof_thatch: '#b89452', roof_slate: '#5b606f', roof_terracotta: '#b65a32', roof_charred: '#3a302a' }),
   fence: '#6b4a2e', plank: '#a77a48', plankEdge: '#5e4128', rock: '#8a8580', hay: '#d3b25c', stall: '#c8574a',
   well: '#9a948c', wellWater: '#2f5f82', sail: '#f2e6c4',
-  tree: Object.freeze({ autumn: '#b5652e', pine: '#2d5a36', birch: '#6f9a48', oak: '#3e7536' }),
+  tree: Object.freeze({ autumn: '#b5652e', pine: '#2d5a36', birch: '#6f9a48', oak: '#3e7536', juniper: '#4a6a3a', deadwood: '#8a7656', palm: '#5c8c3a', cypress: '#2a4a2e', blossom: '#e6c4d4', maple: '#b8402a', goldbirch: '#d0a040', snowpine: '#4a6a5e', bare: '#7a6a58' }),
+  stone: Object.freeze({ sandstone: '#c49a62', redrock: '#a8553a', basalt: '#3c3a42', ice: '#8fd6ea' }),
+  hull: '#8a6440',
 });
 
 /**
@@ -217,11 +271,17 @@ function paintObjects(canvas, objects, ppt) {
       disc(o.x, o.z, 0.7, col, shade(col, -0.35));
     } else if (o.type === 'rock') disc(o.x, o.z, 0.35 * num(o.opts?.size, 1), OBJ.rock, shade(OBJ.rock, -0.3));
     else if (o.type === 'haystack') disc(o.x, o.z, 0.55, OBJ.hay, shade(OBJ.hay, -0.3));
+    else if (o.type === 'crag') {
+      const col = own(OBJ.stone, o.opts?.stone) ?? OBJ.stone.sandstone;
+      disc(o.x, o.z, Math.max(0.6, num(o.opts?.width, 2.5) * 0.45), col, shade(col, -0.4));
+    }
   }
   for (const o of objects) {
     if (!o || typeof o !== 'object' || !Number.isFinite(o.x) || !Number.isFinite(o.z)) continue;
     if (o.type === 'house') rect(o, num(o.opts?.width, 4), num(o.opts?.depth, 3), own(OBJ.roof, o.opts?.roof) ?? OBJ.roof.roof_red);
     else if (o.type === 'marketStall') rect(o, num(o.opts?.width, 3), 1.4, OBJ.stall);
+    else if (o.type === 'belfry') rect(o, 2.2, 2.2, OBJ.roof.roof_slate);
+    else if (o.type === 'ship') rect(o, 2.4, 6.5, OBJ.hull);
     else if (o.type === 'windmill') {
       const col = own(OBJ.roof, o.opts?.roof) ?? OBJ.roof.roof_thatch;
       capsule({ x0: o.x - 1.6, z0: o.z - 1.6, x1: o.x + 1.6, z1: o.z + 1.6 }, 0.01, OBJ.sail, null);

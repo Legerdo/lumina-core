@@ -1,7 +1,8 @@
 /**
  * UI sandbox: a small golden-hour diorama rendered with raw three.js plus every UI component.
- * Keys: any key dismisses the title · Space talk/advance · ↑/↓ choices · ` debug · H help ·
- * P photo mode · T advance time · B banner · G toast · V fade (F is confirm).
+ * Keys: any key dismisses the title · Space talk/advance · ↑/↓ choices · F / Enter answer · ` debug ·
+ * H help · P photo mode · T advance time · B banner · G toast · V fade. (`sandbox/ui.choice.json`
+ * drives the dialog's answers here: `sandbox/dialog_choice.js`.)
  * `?combat=1` adds the combat UI (COMBAT.md §13): 30 enemy cubes with bars / pips, numbers, edge
  * arrows, reticle, vitals, skill bar, loot feed, boss bar, announcer, death screen, a painted fake
  * minimap, and the title's destination row (keys there: J numbers · K damage · U cast Whirl Slash).
@@ -24,12 +25,13 @@ import { RNG, clamp, lerp, smoothstep, DEG2RAD } from '../src/engine/utils/math.
 const COMBAT = new URLSearchParams(location.search).get('combat') === '1';
 
 // ---------------------------------------------------------------------------------------------
-// Stub Input (the real Input module is written concurrently) — only what DialogBox needs + toggles
+// Stub Input: what DialogBox needs, read like the engine's Input (pressed edges, consumeAction) +
+// the sandbox's toggles
 // ---------------------------------------------------------------------------------------------
 class StubInput {
   constructor() {
     this.bindings = {
-      confirm: ['Space', 'Enter', 'KeyF'], cancel: ['Escape', 'Backspace'],
+      confirm: ['Space', 'Enter', 'KeyF'], choose: ['Enter', 'KeyF'], cancel: ['Escape', 'Backspace'],
       up: ['ArrowUp', 'KeyW'], down: ['ArrowDown', 'KeyS'],
       debug: ['Backquote', 'F1'], help: ['KeyH'], photo: ['KeyP'], time: ['KeyT'],
       banner: ['KeyB'], toast: ['KeyG'], fade: ['KeyV'],
@@ -49,6 +51,12 @@ class StubInput {
   wasPressed(code) { return this._pressed.has(code); }
   action(name) { const b = this.bindings[name]; if (!b) return false; for (const c of b) if (this._down.has(c)) return true; return false; }
   actionPressed(name) { const b = this.bindings[name]; if (!b) return false; for (const c of b) if (this._pressed.has(c)) return true; return false; }
+  /** The press's edge taken: later readers this frame do not see it (the engine Input's). */
+  consumeAction(name) {
+    const was = this.actionPressed(name);
+    if (was) for (const c of this.bindings[name]) this._pressed.delete(c);
+    return was;
+  }
   endFrame() { this._pressed.clear(); }
 }
 
@@ -386,10 +394,10 @@ const DESTINATIONS = [
 ];
 /** @type {Parameters<CombatHUD['configureSkills']>[0]} */
 const SKILLS = [
-  { id: 'skill1', label: 'Whirl Slash', keys: 'U/1', padKeys: 'LT+X', icon: 'whirl' },
-  { id: 'skill2', label: 'Ember Bolt', keys: 'I/2', padKeys: 'LT+Y', icon: 'bolt' },
-  { id: 'skill3', label: 'Radiant Nova', keys: 'O/3', padKeys: 'LT+B', icon: 'nova' },
-  { id: 'draught', label: 'Draught', keys: 'C/4', padKeys: 'Y', icon: 'draught' },
+  { id: 'skill1', label: 'Whirl Slash', keys: 'U/1', icon: 'whirl' },
+  { id: 'skill2', label: 'Ember Bolt', keys: 'I/2', icon: 'bolt' },
+  { id: 'skill3', label: 'Radiant Nova', keys: 'O/3', icon: 'nova' },
+  { id: 'draught', label: 'Draught', keys: 'C/4', icon: 'draught' },
 ];
 /** @type {Parameters<WorldLabels['number']>[4][]} */
 const NUMBER_KINDS = ['dmg', 'crit', 'hurt', 'heal', 'mp', 'guard', 'perfect', 'dmg', 'dmg'];
@@ -484,7 +492,6 @@ function setupCombat() {
   }
 
   const results = { title: [], death: [] };
-  let fakePad = null;
   /** World anchors of panelProbe() (kept alive: the labels read them every frame). */
   const panelAnchors = [];
   const api = {
@@ -546,9 +553,9 @@ function setupCombat() {
     loot(list = [['+12 gold', 'gold'], ['Heart', 'heart'], ['Mana mote', 'mana'], ['Healing Draught', 'draught'], ['Max HP +10', 'upgrade'], ['Ember Core', 'core']]) {
       for (const [t, k] of list) c.hud.loot(t, k);
     },
-    device(d) {
-      c.hud.setDevice(d);
-      return [...document.querySelectorAll('.lu-skill__keys')].filter((el) => getComputedStyle(el).display !== 'none').map((el) => el.textContent).join(' | ');
+    /** The skill slots' keycaps as text ('U1 | I2 | O3 | C4'). */
+    keycaps() {
+      return [...document.querySelectorAll('.lu-skill__keys')].map((el) => el.textContent).join(' | ');
     },
     boss(on = true) {
       if (on) { c.boss.show({ name: 'Cinderheart', epithet: 'The Last Fire of the Pass', phases: 3 }); c.boss.set(1, 1); } else c.boss.hide();
@@ -575,17 +582,6 @@ function setupCombat() {
       ui.title.show({ title: 'Luminati', subtitle: 'Chronicles of the Ember Road', ...(withDest ? { destinations: DESTINATIONS, current: 'emberfall' } : {}) })
         .then((source) => { results.title[k] = { source: source ?? 'undefined', destination: ui.title.destination }; });
       return k;
-    },
-    /** Replace navigator.getGamepads with one fake standard pad (tests). */
-    installFakePad() {
-      fakePad = { id: 'fake', mapping: 'standard', connected: true, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
-      navigator.getGamepads = () => [fakePad];
-      return true;
-    },
-    /** Press gamepad button b for ms (needs installFakePad). */
-    padPress(b, ms = 120) {
-      fakePad.buttons[b].pressed = true;
-      setTimeout(() => { fakePad.buttons[b].pressed = false; }, ms);
     },
     /**
      * COMBAT-07: labels and edge arrows right under the HUD panels. For every shown panel a world

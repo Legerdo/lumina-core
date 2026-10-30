@@ -1,8 +1,8 @@
 # AI agent onboarding — start here
 
-> **Purpose.** The first file a fresh AI coding session (or a new human contributor) should read.
+> **Purpose.** The first file a fresh AI coding agent (or a new human contributor) should read.
 > It says what Luminati is, which documents to read for which kind of task, where everything lives,
-> the invariants that are easy to break, how to verify a change, and how to coordinate larger changes.
+> the invariants that are easy to break, how to verify a change, and how earlier work was organised.
 > It is deliberately short on API detail and links to the canonical references instead.
 >
 > **Audience.** AI agents starting work on the project with no prior context; humans who want the
@@ -16,8 +16,8 @@
 > ([KNOWN_ISSUES.md § Documentation](KNOWN_ISSUES.md#documentation-discrepancies)).
 >
 > **Related.** [TASK_PLAYBOOKS.md](TASK_PLAYBOOKS.md) (step-by-step recipes) ·
-> [KNOWN_ISSUES.md](KNOWN_ISSUES.md) (limitations and gotchas) · [`AGENTS.md`](../../AGENTS.md)
-> (shared guidance for contributors and coding tools) · [docs index](../README.md) ·
+> [KNOWN_ISSUES.md](KNOWN_ISSUES.md) (limitations and gotchas) · [`CLAUDE.md`](../../CLAUDE.md)
+> (the compact brief Claude Code loads automatically) · [docs index](../README.md) ·
 > [glossary](../GLOSSARY.md) (terms, including the words with two meanings).
 
 ---
@@ -28,10 +28,9 @@
 in a lit, shadowed, tilt-shift-blurred 3D diorama. It runs on **three.js r186**, is written in
 **plain JavaScript ES modules** (type-checked through their JSDoc by `tsc` — no `.ts` files —
 no framework, no test runner, no linter) and
-**generates textures, character sheets, particles, sound effects, and music at runtime**.
-The game ships no prebuilt image or audio assets; UI fonts are loaded separately. Documentation
-screenshots live under `docs/assets/`; three `ui-backdrop-*.jpg` files also serve as UI sandbox
-backdrops.
+**generates every asset procedurally at runtime** — textures, character sheets, particles, sound
+effects and music. The repository contains no image or audio files (the screenshots under
+`docs/assets/` are documentation only).
 
 | Emberfall (48 × 40), golden hour | Starfall Vale (128 × 128), night | The level editor |
 | --- | --- | --- |
@@ -42,8 +41,7 @@ backdrops.
 Three front ends share one engine. The front page, the **launcher** (`index.html`), is none of
 them: a plain English list of every campaign and level with links into the game and the editor,
 with no script — the Vite plugin [`tools/vite-launcher.js`](../../tools/vite-launcher.js) writes
-the list from `public/`, on every request in dev, once in a build
-([getting started](../user/GETTING_STARTED.md)):
+the list from `public/`, on every request in dev, once in a build:
 
 ```mermaid
 flowchart LR
@@ -69,11 +67,14 @@ flowchart LR
   T["tools/make-*.mjs<br/>level generators (Node)"] --> L
 ```
 
+Size: about 46 k lines of JavaScript in `src/` (engine ≈ 27 k, editor ≈ 15 k, game ≈ 4 k), plus
+≈ 3 k in `tools/` and ≈ 7 k in `sandbox/`.
+
 The shipped levels (all in [`public/levels/`](../../public/levels/)):
 
 | File | Level | Size | Objects | Made by | Play |
 | --- | --- | --- | --- | --- | --- |
-| `emberfall.json` | Emberfall — Riverside Village (default level) | 48 × 40 | 137 (8 villagers) | edited as JSON / in the editor | `game.html` |
+| `emberfall.json` | Emberfall — Riverside Village (default level) | 48 × 40 | 136 (8 villagers) | converted once from the old hand-written map; now edited as JSON / in the editor | `game.html` |
 | `starfall-vale.json` | Starfall Vale — Where the Stars Come Home | 128 × 128 | 875 (29 villagers, 95 light descriptors) | **generated** by [`tools/make-starfall-vale.mjs`](../../tools/make-starfall-vale.mjs) | `game.html?level=starfall-vale` |
 | `brightwater-crossing.json` | Brightwater Crossing — A Riverside Hamlet | 36 × 28 | 68 (4 villagers) | built by hand in the editor UI | `game.html?level=brightwater-crossing` |
 | `sample-hamlet.json` | Willowmere — A Hamlet by the Pond | 28 × 22 | 38 (3 villagers) | **generated** by [`tools/make-sample-hamlet.mjs`](../../tools/make-sample-hamlet.mjs) | `game.html?level=sample-hamlet` |
@@ -86,11 +87,11 @@ the combat code at all (rule 14). It is balanced for a **party of four**: three 
 join the player's party by their talk scripts — Sister Ilse (a mystic, the healer) and Rook (a
 ranger) at the Waystone Camp, Sela (a warden) at the Crossroads Waystone
 ([specs/PARTY.md §9](../specs/PARTY.md#9-the-demo-the-companions-of-cinderwatch-pass)) — and solo
-play is hard by design ([COMBAT.md](../contracts/COMBAT.md));
+play is hard by design (the enemies are level data and nothing scales with the party);
 the play-through bot recruits them (`sandbox/combat_play.js`, `party: false` plays alone).
 
-Two **campaigns** ship — stories of several levels played in one page
-([specs/CAMPAIGN_FORMAT.md](../specs/CAMPAIGN_FORMAT.md)). The first is *The Ferryman's Lantern*,
+Four **campaigns** ship too — stories of several levels played in one page
+([specs/CAMPAIGN_FORMAT.md](../specs/CAMPAIGN_FORMAT.md)): *The Ferryman's Lantern*,
 `public/campaigns/ferrymans-lantern/` (`campaign.json` and five level files: Millbrook, Mill Road,
 the Old Quarry with combat, the mill cellar, chapter two's Millbrook at dusk), **generated** by
 [`tools/make-ferrymans-lantern.mjs`](../../tools/make-ferrymans-lantern.mjs); play it at
@@ -105,6 +106,47 @@ own file), shows **rooms**: Emberfall with a furnished room behind every door an
 the inn, the windmill and the barn — ten interior levels (`environment.interior`), every interior
 furniture type ([design/campaigns/emberfall-interiors.md](../design/campaigns/emberfall-interiors.md));
 play it at `game.html?campaign=emberfall-interiors`.
+The third, *Vanquish the Evil Dragon* (`public/campaigns/vanquish-the-evil-dragon/`, **generated**
+by [`tools/make-vanquish-the-evil-dragon.mjs`](../../tools/make-vanquish-the-evil-dragon.mjs); build
+contract [contracts/DRAGON_CAMPAIGN.md](../contracts/DRAGON_CAMPAIGN.md), design page
+[design/campaigns/vanquish-the-evil-dragon.md](../design/campaigns/vanquish-the-evil-dragon.md)), is
+the cinematic one and brought the **set pieces** any level may use: an arid climate
+([design/ARID_LOOK.md](../design/ARID_LOOK.md)), burning houses, fire, debris and festival garlands
+and villagers who panic or dance ([design/SIEGE_AND_FESTIVAL.md](../design/SIEGE_AND_FESTIVAL.md)),
+seven monster kinds, the sky dragon and the boss Vorthrax, the swordmaster kit and three companion
+classes ([COMBAT.md §29](../contracts/COMBAT.md#29-vanquish-the-evil-dragon),
+[PARTY.md §12](../specs/PARTY.md#12-the-heroes-of-vanquish-the-evil-dragon-party-package)), and the
+set-piece story commands (`shot`, `slowmo`, `flash`, `title`, `pose`, `effect`;
+[STORY_SCRIPT.md §9.2](../specs/STORY_SCRIPT.md#92-staging)). Its levels: `sunhallow` (88 × 96,
+the burning village at noon, 7 besieging packs), `wyrmspine` (96 × 128, the climb at golden hour,
+6 swarm waves, the lair) and `sunhallow-festival` (the chapter-three variant at night, peaceful);
+play it at `game.html?campaign=vanquish-the-evil-dragon` (`&new=1&story=wyrmspine|lair|festival`
+starts a chapter).
+The fourth, *The Bells of Evermere* (`public/campaigns/bells-of-evermere/`, **generated** by
+[`tools/make-bells-of-evermere.mjs`](../../tools/make-bells-of-evermere.mjs) with one module per
+level in [`tools/evermere/`](../../tools/evermere/common.mjs) — `common.mjs` holds the legend, the
+shot helpers, the cast, flags, chapters, `campaign.json` and the shared story, `regionDress.mjs` the
+three regions' dressing pass; build contract
+[contracts/EVERMERE_CAMPAIGN.md](../contracts/EVERMERE_CAMPAIGN.md), design page
+[design/campaigns/bells-of-evermere.md](../design/campaigns/bells-of-evermere.md)), is the second
+cinematic one: a valley whose year stopped, each region frozen until its bell's toll sends the
+**Thaw** across the level live. It brought the frozen year (`environment.frost` / `states`, the thaw
+field and patch, the story's `toll`, `thaw`, `wait thaw`, `time … <seconds>`), **seasons** and the
+aurora ([design/SEASONS_LOOK.md](../design/SEASONS_LOOK.md)), the object types `belfry`, `ship`,
+`monument`, `smithy`, a **lazy enemy pack** of eight kinds (four of them bosses) and the player kit
+`bellwarden` ([COMBAT.md §30](../contracts/COMBAT.md#30-the-bells-of-evermere)), its own audio pack
+([modules/audio.md](../architecture/modules/audio.md)) and `src/engine/level/Owners.js` (which
+generator covers a name). Its levels: `halloway-forge` (a 20 × 14 room), `evermere` (92 × 80, the
+hub, frozen at the blue hour) and `evermere-spring` (the epilogue's variant), `blossomwood`,
+`saltcombe`, `amberfield` (the three regions), `rimeholt` and `bell-court` (the finale); play it at
+`game.html?campaign=bells-of-evermere` (`&new=1&story=<preset>` starts further on: `waking`, `tides`,
+`harvest`, `rest`, `court`, `spring`, the `hub-*` presets and the regions' finer ones). Its checks
+and their helpers (`sandbox/evermere_story.js` — `window.EV` —, `evermere_lead.js`,
+`evermere_regions.js`, `evermere_finale.js`, the foundation's `frozen_year.js` and one helper per
+package: `thaw.js`, `seasons.js`, `props_ev.js`, `combat_ev.js`, `bellwarden.js`, `foes_ev.js` (with
+`foes_ev_field.js`), `guardians.js`, `gullet.js`, `king.js`, `ev_audio.js`): the campaign's own suites in its design page's
+[Checks](../design/campaigns/bells-of-evermere.md#checks), every family with its query in
+[`CLAUDE.md`](../../CLAUDE.md) (the scripted checks), each helper's header for its details.
 
 Per-level design notes: [design/levels/](../design/levels/). Feature overview:
 [features/FEATURES.md](../features/FEATURES.md).
@@ -117,16 +159,20 @@ Everyone reads the first row. Then pick the row for your task.
 
 | Task | Read, in this order |
 | --- | --- |
-| **Any task** | this file → [`AGENTS.md`](../../AGENTS.md) → the part of [KNOWN_ISSUES.md](KNOWN_ISSUES.md) for your area → [architecture/OVERVIEW.md](../architecture/OVERVIEW.md) → the matching recipe in [TASK_PLAYBOOKS.md](TASK_PLAYBOOKS.md) |
-| Change an engine module | [`ARCHITECTURE.md`](../../ARCHITECTURE.md) §1–2 and the module's §4.x contract → [architecture/modules/](../architecture/modules/README.md) `<module>.md` → that module's section of [contracts/MODULE_NOTES.md](../contracts/MODULE_NOTES.md) → its sandbox page |
+| **Any task** | this file → [`CLAUDE.md`](../../CLAUDE.md) → the part of [KNOWN_ISSUES.md](KNOWN_ISSUES.md) for your area → [architecture/OVERVIEW.md](../architecture/OVERVIEW.md) → the matching recipe in [TASK_PLAYBOOKS.md](TASK_PLAYBOOKS.md) |
+| Change an engine module | [`ARCHITECTURE.md`](../../ARCHITECTURE.md) §1–2 and the module's §4.x contract → [architecture/modules/](../architecture/modules/README.md) `<module>.md` → its sandbox page |
 | Rendering, look, lighting, post | [architecture/RENDER_PIPELINE.md](../architecture/RENDER_PIPELINE.md) → [design/VISUAL_DESIGN.md](../design/VISUAL_DESIGN.md) → [modules/render.md](../architecture/modules/render.md), [modules/lighting.md](../architecture/modules/lighting.md) → [architecture/PERFORMANCE.md](../architecture/PERFORMANCE.md) |
 | Level format / level content | [specs/LEVEL_FORMAT.md](../specs/LEVEL_FORMAT.md) → [specs/OBJECT_CATALOG.md](../specs/OBJECT_CATALOG.md) → [contracts/LEVEL_EDITOR.md](../contracts/LEVEL_EDITOR.md) §1–5 (binding) → [design/LEVEL_DESIGN_GUIDE.md](../design/LEVEL_DESIGN_GUIDE.md) → [design/levels/](../design/levels/) |
 | Game behaviour (player, villagers, dialogue, weather, HUD) | [architecture/GAME.md](../architecture/GAME.md) → [specs/INPUT_AND_CONTROLS.md](../specs/INPUT_AND_CONTROLS.md) → [specs/AUTOMATION_API.md](../specs/AUTOMATION_API.md) → [user/PLAYING_THE_GAME.md](../user/PLAYING_THE_GAME.md) |
 | Combat (rules, enemies, boss, Cinderwatch Pass) | [contracts/COMBAT.md](../contracts/COMBAT.md) §1–4, §22 and the section of your area (binding; §27 lists what the code does differently) → [architecture/GAME.md §15](../architecture/GAME.md#15-combat-combat-levels-only) → the COMBAT-xx rows of [KNOWN_ISSUES.md](KNOWN_ISSUES.md#combat) → [TASK_PLAYBOOKS §19 / §20](TASK_PLAYBOOKS.md#19-add-an-enemy-kind) → [design/levels/cinderwatch-pass.md](../design/levels/cinderwatch-pass.md) |
+| Set pieces, Vanquish the Evil Dragon (arid world, burning houses, fire, the sky dragon, cinematic commands) | [contracts/DRAGON_CAMPAIGN.md](../contracts/DRAGON_CAMPAIGN.md) (as built: §10 deviations, §11 where each part is documented) → [design/ARID_LOOK.md](../design/ARID_LOOK.md) / [design/SIEGE_AND_FESTIVAL.md](../design/SIEGE_AND_FESTIVAL.md) / [COMBAT.md §29](../contracts/COMBAT.md#29-vanquish-the-evil-dragon) / [STORY_SCRIPT.md §9.2](../specs/STORY_SCRIPT.md#92-staging) for your part → [design/campaigns/vanquish-the-evil-dragon.md](../design/campaigns/vanquish-the-evil-dragon.md) (its checks) |
+| The Bells of Evermere (the thaw, seasons and the aurora, belfries, ships and monuments, its enemy pack and bosses, the bellwarden, its audio) | [contracts/EVERMERE_CAMPAIGN.md](../contracts/EVERMERE_CAMPAIGN.md) (§4 who owns which file, §5 formats, §7 interfaces, §8 invariants, §13 deviations) → [design/SEASONS_LOOK.md](../design/SEASONS_LOOK.md) / [COMBAT.md §30](../contracts/COMBAT.md#30-the-bells-of-evermere) / [modules/audio.md](../architecture/modules/audio.md) / [STORY_SCRIPT.md](../specs/STORY_SCRIPT.md) (`thaw`, `toll`, `time`) for your part → [design/campaigns/bells-of-evermere.md](../design/campaigns/bells-of-evermere.md) (the story as built, the levels, its checks, how to change it safely) → its rows of [KNOWN_ISSUES.md](KNOWN_ISSUES.md#the-bells-of-evermere) and its suites in [TESTING_AND_VERIFICATION §8.2.2](../development/TESTING_AND_VERIFICATION.md#822-the-bells-of-evermere) → the header of the module you touch (`ThawField.js`, `src/game/thaw/`, `SeasonKit.js`, `packs/evermere/`, `kits/bellwarden.js`, `EvermereAudio.js`) |
+| Combat visual effects (spells, hits, glow, spell lights) | [design/COMBAT_VFX.md](../design/COMBAT_VFX.md) (constraints, tools, techniques, measured pitfalls, checklist) → [TASK_PLAYBOOKS §31](TASK_PLAYBOOKS.md#31-improve-or-add-a-combat-effect) (a hero's look: stage, hooks, lights, scenes, checks) → [modules/fx.md §9](../architecture/modules/fx.md#9-combat-batches-and-presets-combat-levels-only) → [COMBAT.md §10–§11](../contracts/COMBAT.md#10-sprites) → [`IceSpellFx.js`](../../src/game/party/IceSpellFx.js) (the worked example) and the other heroes' looks, [`HolySpellFx.js`](../../src/game/party/HolySpellFx.js), [`EarthSpellFx.js`](../../src/game/party/EarthSpellFx.js), [`SwordmasterFx.js`](../../src/game/combat/SwordmasterFx.js) → the COMBAT-27 – 29 and VQ-32 – 34 rows of [KNOWN_ISSUES.md](KNOWN_ISSUES.md#combat) |
+| Audio, Vanquish's music (scores, instruments, rendered percussion) | [architecture/modules/audio.md](../architecture/modules/audio.md) (§6.2 – 6.5 for Vanquish's music) → [TASK_PLAYBOOKS §30](TASK_PLAYBOOKS.md#30-change-a-vanquish-score-or-instrument) (a score or an instrument) or [§17](TASK_PLAYBOOKS.md#17-add-a-sound-effect) (a sound) → the VQ-06 and VQ-19 – VQ-24 rows of [KNOWN_ISSUES.md](KNOWN_ISSUES.md#set-pieces--vanquish-the-evil-dragon) |
 | Level editor | [architecture/EDITOR.md](../architecture/EDITOR.md) → [contracts/LEVEL_EDITOR.md](../contracts/LEVEL_EDITOR.md) §6–9 → [user/LEVEL_EDITOR_GUIDE.md](../user/LEVEL_EDITOR_GUIDE.md) → [specs/LEVEL_STORAGE_API.md](../specs/LEVEL_STORAGE_API.md) |
 | Performance | [architecture/PERFORMANCE.md](../architecture/PERFORMANCE.md) → [TASK_PLAYBOOKS § Profile](TASK_PLAYBOOKS.md#14-profile-and-fix-a-performance-problem) → perf items in [KNOWN_ISSUES.md](KNOWN_ISSUES.md) |
 | Tooling, tests, workflow | [development/TESTING_AND_VERIFICATION.md](../development/TESTING_AND_VERIFICATION.md) → [development/DEVELOPMENT_WORKFLOW.md](../development/DEVELOPMENT_WORKFLOW.md) → [development/CONVENTIONS.md](../development/CONVENTIONS.md) → header of [`tools/check.mjs`](../../tools/check.mjs) |
-| Design rationale and constraints | [architecture/OVERVIEW.md](../architecture/OVERVIEW.md) → the relevant contract or specification → [KNOWN_ISSUES.md](KNOWN_ISSUES.md) |
+| Why something is the way it is | the contract's deviation sections ([COMBAT.md §27](../contracts/COMBAT.md), [DRAGON_CAMPAIGN.md §10](../contracts/DRAGON_CAMPAIGN.md), [EVERMERE_CAMPAIGN.md §13](../contracts/EVERMERE_CAMPAIGN.md)) → the module's page in [architecture/modules/](../architecture/modules/README.md) → `git log` of the file |
 | Documentation work | [docs/README.md](../README.md) (§ Keeping the docs correct) → [contracts/README.md](../contracts/README.md) → `npm run docs:check` after every change |
 
 Then open the code you are going to change and read it — the module headers are detailed and
@@ -138,7 +184,7 @@ checking the code.
 ## 3. Repository map
 
 ```text
-luminati/
+3d_pixel/
 ├─ index.html · game.html · editor.html   the three Vite entry pages (launcher, game, editor);
 │                                multi-page build in vite.config.js
 ├─ package.json                  scripts: dev · build · preview · check · typecheck · docs:check · level:check
@@ -147,8 +193,7 @@ luminati/
 ├─ tsconfig.json                 the type check of src/ + sandbox/ (allowJs, checkJs, noEmit, strict off)
 ├─ vite.config.js                dev server 127.0.0.1:5173 + the level-save API and launcher plugins
 ├─ ARCHITECTURE.md               BINDING engine contract (visual target §1, conventions §2, module APIs §4)
-├─ AGENTS.md                     shared guidance for contributors and coding tools
-├─ CLAUDE.md                     points Claude Code to the shared guidance
+├─ CLAUDE.md                     compact brief for Claude Code (commands, architecture, invariants)
 ├─ README.md                     features, controls, editor workflow, performance numbers
 ├─ src/
 │  ├─ globals.d.ts               types of the window.__* hooks (type check only)
@@ -157,28 +202,37 @@ luminati/
 │  ├─ engine/                    the engine (public barrel: index.js)
 │  │  ├─ constants.js · utils/math.js · render/GlobalUniforms.js   shared foundation
 │  │  ├─ core/        Engine (loop, systems, resize) · Input · CameraRig · EventEmitter
-│  │  ├─ audio/       AudioSystem (procedural WebAudio sfx, ambience, music)
+│  │  ├─ audio/       AudioSystem (procedural WebAudio sfx, ambience, music) · VanquishAudio + vanquish/ (one chunk, imported on first use) ·
+│  │  │               EvermereAudio + evermere/ (The Bells of Evermere's pack, its own chunk; the score kit shared with Vanquish's)
 │  │  ├─ render/      PostFX + shaders/ (DOF, bloom, grade)
-│  │  ├─ pixel/       PixelCanvas · Palette · Textures (TextureLibrary) · CharacterSprites · PropSprites
+│  │  ├─ pixel/       PixelCanvas · Palette · Textures (TextureLibrary) · CharacterSprites · PropSprites ·
+│  │  │               MonsterSprites + monsters/<kind> · FxSprites + fx/*Fx · textures/ (arid, buildings,
+│  │  │               seasons, evermereProps) · FestivalPoses · CharacterKit (Evermere's sprite parts,
+│  │  │               lazy) · SeasonSprites
 │  │  ├─ sprite/      Sprite3D · SpriteManager · Foliage · BlobBatch
-│  │  ├─ fx/          Particles · GodRays
+│  │  ├─ fx/          Particles + presets/* · GodRays · FxQuads · GroundMarkers · SpectralBells (the bellwarden's)
 │  │  ├─ lighting/    LightingSystem (24 h palette) · LightPool · Sky
-│  │  ├─ world/       TileMap · Water · WaterShore + shoreWorker · Props (PropFactory) + props/* ·
-│  │  │               SpatialSplit · ShadowCasters
-│  │  ├─ level/       LevelFormat · ObjectCatalog · ObjectBuilder · LevelStorage · LevelMap ·
+│  │  ├─ world/       TileMap · Water · WaterShore + shoreWorker · Props (PropFactory) + props/* (Crags,
+│  │  │               SetPieces, FlameBatch, Belfry, Ships, Monuments, Smithy, SeasonTrees …) ·
+│  │  │               SpatialSplit · ShadowCasters · ThawField (the frozen year's shared state) ·
+│  │  │               SetPieceKit / SeasonKit (+ …Parts: the lazy kits)
+│  │  ├─ level/       LevelFormat · ObjectCatalog · ObjectBuilder · LevelStorage · LevelMap · Owners ·
 │  │  │               types.d.ts (the level document's types; other folders have a types.d.ts too)
 │  │  ├─ i18n/        I18n (t(), languages) · ContentText (loc() / term()) · ContentKeys (text keys:
 │  │  │               readers, #line: tags, cleaners, minting) · TextKeys (keys through edits: editor,
 │  │  │               generators, tools — never the game) · ContentStrings (the extractor, tools only) ·
 │  │  │               strings/*
 │  │  └─ ui/          UI · DialogBox · Banner · TitleScreen · HUD · Minimap/WorldMap · InteractPrompt ·
-│  │                  Fader · DebugPanel · the pixel UI kit (UiScale · FontLoader · GlyphFont · art/ ·
-│  │                  layout/) · one stylesheet per component
+│  │                  Fader · DebugPanel · TitleCard · ScreenFlash · EndCard · the pixel UI kit
+│  │                  (UiScale · FontLoader · GlyphFont · art/ · layout/) · one stylesheet per component
 │  ├─ game/          the game: Game · World · Player · Npc · Critters · dialogue · Weather · Scenery ·
 │  │                 GroundDetail · SnowCover · AudioDirector · ResolutionGovernor · AtmosphereFog ·
-│  │                 DebugControls · config · combat/* · campaign/* (CampaignFormat · CampaignStorage ·
+│  │                 DebugControls · config · Climate · siege/strings · combat/* (+ SkyDragon, defs/*,
+│  │                 ai/<kind>, packs/ — the lazy enemy packs, packs/evermere/ —, kits/bellwarden,
+│  │                 BellwardenFx) · thaw/* (LevelStates · ThawKit · ThawFront · ThawFx · Frost) ·
+│  │                 season/SeasonLook · campaign/* (CampaignFormat · CampaignStorage ·
 │  │                 CampaignState · CampaignRuntime · StoryFormat) · story/* (StoryRunner ·
-│  │                 StoryState · storyUI)
+│  │                 StoryState · storyUI · Effects) · party/*
 │  └─ editor/        the level editor: EditorApp · EditorState · textKeys (text keys through edits) ·
 │                    autosave · icons · editor.css · tools/* · ui/* · map2d/Map2DView · viewport3d/*
 ├─ public/levels/*.json          level files (served as /levels/<name>.json, copied into dist/ by the build)
@@ -195,11 +249,20 @@ luminati/
 │  ├─ make-gildhaven.mjs         Gildhaven generator + validator (the 128 × 128 town)
 │  ├─ make-ferrymans-lantern.mjs the demo campaign's generator
 │  ├─ make-emberfall-interiors.mjs  the rooms demo's generator (Emberfall + ten rooms)
-│  ├─ lib/levelgen.mjs           helpers shared by the Cinderwatch and Gildhaven generators
+│  ├─ make-vanquish-the-evil-dragon.mjs  the cinematic campaign's generator (Sunhallow, the Wyrmspine,
+│  │                             the festival; strict level checks, set-piece coverage)
+│  ├─ make-bells-of-evermere.mjs the second cinematic campaign's generator (the build tail; one module per
+│  │                             level in evermere/, shared parts in evermere/common.mjs)
+│  ├─ lib/levelgen.mjs           helpers shared by the Cinderwatch, Gildhaven, Vanquish and Evermere generators
+│  │                             (incl. `setpieceColliders` for the level checks)
 │  ├─ lib/levelcheck.mjs         the level checks (checkLevel), shared by make-gildhaven and check-level
 │  ├─ check-level.mjs            the level checks on any level file (npm run level:check)
 │  ├─ test-story.mjs             the story system's self-test (npm run story:test)
 │  ├─ test-levelcheck.mjs        the level checks' self-test: story states (npm run level:test)
+│  ├─ test-vq-scores.mjs         Vanquish's six scores' structural test (npm run vq:test)
+│  ├─ test-ev-scores.mjs         The Bells of Evermere's nine scores' structural test (npm run ev:test)
+│  ├─ check-chunks.mjs           the build's chunks: the campaigns' audio packs, the shared score kit, the game
+│  │                             chunk's and game.html's static JavaScript budgets (node tools/check-chunks.mjs)
 │  ├─ test-level-api.mjs         the level API's self-test (npm run api:test)
 │  ├─ check-i18n.mjs             the content tables' checker (npm run i18n:check; lib/i18n.mjs)
 │  ├─ i18n-keys.mjs              the text keys of level / campaign / story files (npm run i18n:keys):
@@ -211,7 +274,7 @@ luminati/
 ├─ sandbox/                      module test pages (*.html/*.js) + scripted checks (*.json);
 │                                /sandbox/ is a gallery page
 ├─ docs/                         this documentation (contracts/ holds the binding level/editor contract)
-├─ .claude/launch.json           optional Claude Code preview preset (npm run dev, port 5173)
+├─ .claude/launch.json           preview server "emberfall" (npm run dev, port 5173; / is the launcher)
 ├─ .gitattributes                "* text=auto eol=lf", "*.png binary"
 ├─ .gitignore                    node_modules/ · dist/ · .check/ · *.log
 ├─ dist/                         build output (gitignored; may be stale)
@@ -219,12 +282,11 @@ luminati/
 ```
 
 About **`.check/`**: every `npm run check` writes `.check/<out>/report.json` plus PNG screenshots.
-This gitignored directory contains disposable local verification output. Never require its contents
-in published documentation or assume another checkout has them. Copy evidence worth publishing
-into an appropriate documentation asset directory, such as
-[`docs/assets/screenshots/`](../assets/screenshots/). Use a fresh `--out` name per run: the harness
-deletes the PNGs and `report.json` already in that folder. Preserve evidence needed by another
-active task before removing its output.
+It holds only harness output, and anything in it may be deleted at any time. It is **not
+in git**: never link to it from documentation, never assume another machine has it, and copy
+anything worth keeping into `docs/` (the curated screenshots in
+[`docs/assets/screenshots/`](../assets/screenshots/) came from harness runs this way). Use a fresh `--out` name per run: the harness
+deletes the PNGs and `report.json` already in that folder.
 
 ---
 
@@ -233,8 +295,8 @@ active task before removing its output.
 Each rule says what, why and how to comply. The recipes in [TASK_PLAYBOOKS.md](TASK_PLAYBOOKS.md)
 apply them step by step.
 
-1. **At most 12 point lights, all created before the first frame; the count never changes
-   afterwards.** Adding or removing a light, or toggling `light.visible`, changes three.js' light
+1. **At most 12 lamp lights + 4 combat VFX lights, all created before the first frame; the count
+   never changes afterwards.** Adding or removing a light, or toggling `light.visible`, changes three.js' light
    count and recompiles every lit shader (a visible hitch). Fade intensities instead. The game
    hands all light descriptors to [`LightPool`](../../src/engine/lighting/LightPool.js)
    (`MAX_POINT_LIGHTS = 12` in [`src/game/World.js`](../../src/game/World.js)): with ≤ 12
@@ -246,6 +308,12 @@ apply them step by step.
    exactly 12 THREE lights (spares parked at intensity 0), follows the descriptor count into static
    or pooled mode as the game does, and edits hand it new descriptor sets through
    `setDescriptors` without adding or removing lights. A level may contain any number of lights.
+   Beside the lamps, `Game.init` always makes the 4 combat VFX lights
+   ([`VfxLights.js`](../../src/engine/lighting/VfxLights.js), `VFX_LIGHT_COUNT`) on every page and
+   level, peaceful or not, before the first level is built: parked at intensity 0 while free, handed
+   to effects by `World.acquireSpellLight` (the looks of Vanquish's four heroes), never a lamp. So the game's
+   point-light count is the lamps' + 4 (Emberfall 16); `state().pointLights` counts the lamps,
+   `state().vfxLights` the others.
 2. **Warm shaders against `postfx.sceneTarget`.** three.js keys programs by the bound render
    target's colour space; the scene renders into PostFX's linear HDR target, so compiling for the
    canvas builds unused variants. `Game._compileScene()` binds `postfx.sceneTarget` and calls
@@ -268,11 +336,11 @@ apply them step by step.
    the game uses seed 1337), terrain tint from the level name (rule 7), so the same level builds
    identically every load.
 4. **Contract changes are additive only.** Never rename or change the meaning of a member of
-   `ARCHITECTURE.md` §4 or `docs/contracts/LEVEL_EDITOR.md`. Add optional members, options, and
-   level fields; document them in the same change (contract file, its typed copy — rule 15 —,
-   module reference, matching `docs/` pages, `README.md` if user-visible). Do not add migrations,
-   compatibility readers, or aliases unless explicitly requested. Update shipped data with a
-   format change and report which existing user data can no longer load.
+   `ARCHITECTURE.md` §4 or `docs/contracts/LEVEL_EDITOR.md` (the exceptions, both decided on
+   purpose, were the engine's rename to Luminati and the gamepad's removal). Add optional members,
+   options and level fields; document them in the same change (contract file, its typed copy —
+   rule 15 —, the module's page in `docs/architecture/modules/` for engine modules, the matching
+   `docs/` pages, `README.md` if user-visible).
 5. **Byte-stable level files.** `parseLevel` → `serializeLevel` must reproduce a saved file
    exactly; opening a level in the editor and saving it unchanged must leave `git diff` empty.
    Consequences: `normalizeObject` keeps key order; new *defaults* (a key added to an object
@@ -283,7 +351,10 @@ apply them step by step.
 6. **Generated levels change only through their generator.** `starfall-vale.json` ←
    `node tools/make-starfall-vale.mjs`, `sample-hamlet.json` ← `node tools/make-sample-hamlet.mjs`,
    `cinderwatch-pass.json` ← `node tools/make-cinderwatch-pass.mjs` (its own `validate()` of 20
-   rules and a `coverage()` of every combat type, enemy kind and chest upgrade; `--check`).
+   rules and a `coverage()` of every combat type, enemy kind and chest upgrade; `--check`); the
+   campaigns' folders ← their generators, among them `make-vanquish-the-evil-dragon.mjs` (its
+   `coverage()` covers every set piece: types flagged `setpiece: true`, `ENEMY_INFO[k].setpiece`
+   kinds, `SETPIECE_BEHAVIOURS` — which Starfall's and Cinderwatch's coverage skip).
    Never hand-edit their JSON (the next run overwrites it). The Starfall generator refuses to
    write when its validation fails (`--force` writes for inspection and still exits 1), and its
    coverage checklist requires **every** tile type, object type, NPC action / behaviour, critter
@@ -326,16 +397,17 @@ apply them step by step.
     `makePixelTexture` / `PixelCanvas#toTexture` (NEAREST magnification). See
     [`src/engine/constants.js`](../../src/engine/constants.js).
 11. **Leave untracked levels you did not create alone.** A level file in `public/levels/` — or
-    anything in `public/campaigns/` — that is not in git belongs to the user: do not edit, delete,
-    regenerate, "clean up" or commit it. Mind
+    anything in `public/campaigns/` — that is not in git is someone's own work (levels and
+    campaigns you made that are not tracked in git are your own: do not commit them by accident):
+    do not edit, delete, regenerate, "clean up" or commit it. Mind
     that saving a level named "Untitled" (the default name of a new level, `createEmptyLevel`) or
     with a blank name to the project folder writes `public/levels/untitled.json`
     (`slugify('Untitled') === slugify('') === 'untitled'`). The editor's Save As asks for a real name while the level is still "Untitled"
     and confirms before replacing a file, but scripts calling `saveProjectLevel` or
     `PUT /api/levels/untitled` bypass that. Scripts that save levels must use their own names and
     delete their temporary files afterwards.
-12. **Development budgets** (1600 × 900, target 60 fps): ≤ ~300 scene draw calls including the shadow pass,
-    one 2048² sun shadow map, DOF at half resolution, ≤ 12 point lights. Measure with `state()` and
+12. **Budgets** on [the reference hardware](../architecture/PERFORMANCE.md#reference-hardware) (a GTX 1060-class GPU, 1600 × 900, 60 fps): ≤ ~300 scene draw calls including the shadow pass,
+    one 2048² sun shadow map, DOF at half resolution, ≤ 12 lamp lights + the 4 combat VFX lights. Measure with `state()` and
     PostFX GPU timings, not with the headless frame rate (see §7).
 13. **Everything else from the conventions:** no binary assets (the UI fonts load from Google
     Fonts first, else from the `@fontsource/*` copies built into `dist/`),
@@ -347,7 +419,7 @@ apply them step by step.
     true`); on every other level `game.combat === null`, no combat sheet, material, burst pool,
     DOM node or binding exists and the fingerprints stay as they were (Emberfall 57 programs). The
     combat clock is sub-stepped and its hit-stop is combat-local — never touch
-    `engine.time.timeScale`. Every combat material, batch and burst is created and warmed at load
+    `engine.time.timeScale` (only the story's `slowmo` does). Every combat material, batch and burst is created and warmed at load
     (`combat.warmup`), so `stats().programs` after a full fight equals the count at load
     (`sandbox/combat.programs.json`). Existing sprite sheets stay pixel-identical: after an
     intended change to a plain sheet, re-take `sprite_art.html?mode=hashes` into
@@ -378,7 +450,7 @@ apply them step by step.
     [KNOWN_ISSUES LVL-17](KNOWN_ISSUES.md#resolved-2026-10-01)). Check with
     `sandbox/game_levels.html?case=hostile` and its script `sandbox/game_levels.hostile.json`.
 17. **The UI is pixel art in whole art pixels, in three languages.** Size and place UI in art px
-    of the pixel UI's 640 × 360 reference frame (`--px`; `group()`, `txt()`, the art kit — never `vw` /
+    of mockup G's 640 × 360 frame (`--px`; `group()`, `txt()`, the art kit — never `vw` /
     `clamp()` or a scale of your own), colours from G's palette only. Every word the player reads
     is a string-table key (`t()`, with its `ja` and `zh` entries) or data translated **at display**
     — prose by the key the data holds (`loc(key, english)`, the key read with `ContentKeys.js`'
@@ -406,17 +478,29 @@ apply them step by step.
     (`./src/main.js`, `import('../src/…')`, `new URL(…, import.meta.url)`), never `/levels/…` or
     `/api/…`. Check with `npm run check -- --base=project` and, after a build,
     `--dist --base=project`.
+20. **Set pieces stay where they are used.** The combat *ambient step* (foes, a boss's intro, the
+    sky dragons and FX going on while a story run holds the player — nothing lands in it) runs
+    only on a set-piece level (`CombatSystem.setpiece`), so Cinderwatch Pass's talk-script joins
+    and the bot's digest `978c16d7` stay as they were. Poses need the festival sheet, chosen at
+    build from the `pose` lines the level's scripts hold (`Game.posed`); everybody else keeps the
+    plain sheet. Fire goes through the level's one instanced flame batch (`FlameBatch.js`, 3 draw
+    calls), never a flame mesh per fire. Vanquish's sounds live in `audio/VanquishAudio.js` and its
+    scores in `audio/vanquish/`, one chunk imported on first use — never import either statically
+    (the game chunk's budget, 382.31 kB: `node tools/check-chunks.mjs`).
+    A level without the new types and fields creates none of their modules, materials, pools, DOM or
+    bindings ([DRAGON_CAMPAIGN.md §7](../contracts/DRAGON_CAMPAIGN.md#7-invariants-every-package)).
+    The same holds for *The Bells of Evermere*'s: the season kit, the thaw, the season look, the
+    cast's sprite parts (`CharacterKit.js`), the Evermere enemy pack, the bellwarden's kit and look and
+    its audio pack are dynamic chunks, and `node tools/check-chunks.mjs` also budgets game.html's
+    whole static JavaScript; a frozen level's programs at load equal those after its toll
+    ([EVERMERE_CAMPAIGN.md §8](../contracts/EVERMERE_CAMPAIGN.md#8-invariants-every-package)).
 
 ---
 
 ## 5. The standard verification loop
 
-There is no external test runner. Browser verification drives the real pages with
-[`tools/check.mjs`](../../tools/check.mjs), then inspects reports and screenshots; Node self-tests
-cover the data formats, story runtime, level API, and translation tools. The harness requests
-hardware acceleration and ANGLE D3D11; check the reported GPU/backend rather than assuming
-every contributor has the same environment. For documentation-only changes, run
-`npm run docs:check`; the rendering checks below apply to changes that affect the application.
+There is no unit-test runner. "Testing" means driving the real pages in headless Chrome on the
+real GPU with [`tools/check.mjs`](../../tools/check.mjs) and reading the result.
 
 ```mermaid
 flowchart TD
@@ -468,9 +552,8 @@ flowchart TD
    `report.json`) do not fail the run — you must read them. `--strict` makes any of them exit 1
    as well (a `Strict:` line lists why), for a page that should be clean. The goal is zero of each
    (level-normalisation warnings such as `[Luminati] …` are real findings).
-3. **Look at the screenshots.** Open `.check/<out>/*.png` with an image viewer available in your
-   environment. A blank, black, magenta-checkered (unknown texture), or washed-out frame is a
-   failure even with a clean report.
+3. **Look at the screenshots.** Open `.check/<out>/*.png` with the Read tool. A blank, black,
+   magenta-checkered (unknown texture) or washed-out frame is a failure even with a clean report.
 4. **Regression checks.** For anything that can touch rendering or level building: Emberfall plus
    the other shipped levels (fingerprint before/after — recipe 16), and the level round trip:
 
@@ -486,7 +569,7 @@ flowchart TD
    ```
 
    If you changed the level format, catalog or generators, re-run the generators and confirm
-   `git diff public/levels` shows only what you intended. The generators reproduce their files
+   `git diff public/levels` shows only what you intended. Both generators reproduce their files
    byte for byte. To try them without touching the committed files:
    `node tools/make-starfall-vale.mjs --out=<scratch>/sv.json` (then compare, e.g. with
    `git hash-object`) and `node tools/make-sample-hamlet.mjs --check` (writes nothing; exit 0 when
@@ -507,7 +590,7 @@ flowchart TD
    recipe: [TASK_PLAYBOOKS §21](TASK_PLAYBOOKS.md#21-fix-a-failing-type-check)).
 6. **Build.** `npm run build` (Vite multi-page build of `index.html` — the launcher, its list
    baked in — + `game.html` + `editor.html` into `dist/`; a few seconds). It must succeed. (To
-   leave `dist/` alone, e.g. while another session uses it:
+   leave `dist/` alone, e.g. while another process uses it:
    `npx vite build --outDir <some temp dir> --emptyOutDir`.) The build is relative
    (`base: './'`); after touching a URL a page loads, `npm run check -- --dist --base=project`
    (it checks `index.html`, `game.html` and `editor.html`).
@@ -519,47 +602,90 @@ level changed unintentionally, the type check reports an error, or the build fai
 
 ---
 
-## 6. Coordinating larger changes
+## 6. How earlier work was organised
 
-For a change spanning several modules, agree on shared contracts and integration points first.
-Assign clear file/module ownership when work happens in parallel, and give each module a
-standalone sandbox that proves its behaviour without depending on unfinished work elsewhere.
-Review integrations independently where practical, then re-run the relevant reproductions and
-regression checks. Document deliberate contract additions and implementation constraints in
-the canonical reference for that module.
+The project was built between 2026-09-25 and 2026-09-27 by Claude Code orchestrating multi-agent
+workflows (five requests: the engine + demo, the level editor, the 128 × 128 level,
+`CLAUDE.md`, and this documentation). The pattern, which works well and is worth repeating for
+large changes:
 
-For a smaller change, the same discipline scales down: read the contract, change the module,
-verify it in its sandbox, then integrate and run the appropriate regression checks. Consult
-[KNOWN_ISSUES.md](KNOWN_ISSUES.md) before reporting a known limitation again.
+1. **Contract first.** The orchestrator wrote the shared foundation (`constants.js`,
+   `utils/math.js`, `GlobalUniforms.js`, `PixelCanvas.js`, `Palette.js`), the harness and the
+   binding contract (`ARCHITECTURE.md`; later `docs/contracts/LEVEL_EDITOR.md` together with
+   `LevelFormat`, `ObjectCatalog`, `ObjectBuilder`, `LevelStorage` and `EditorState`) before any
+   builder started.
+2. **Parallel builders, one module each, each with its own sandbox page.** Builders could not
+   rely on each other's unfinished modules, so every module got a standalone test page that
+   stubs what it needs (hence `sandbox/`). "A module is not done until its sandbox renders
+   correctly with zero errors."
+3. **Independent auditors / reviewers.** Each builder was followed by an auditor; integrations by
+   reviewers with different lenses (runtime, art, performance, gameplay / UX / data / explorer)
+   using real key presses and mouse drags. Findings went to a fixer, then a final verifier
+   re-ran every repro. Numbers: 18 agents for the engine modules, 57 findings on the Emberfall
+   demo (43 applied), 53 on the editor (all addressed), 50 on Starfall Vale (all handled).
+4. **Additive deviations, written down.** Where a builder deviated from the contract (e.g.
+   `PCFShadowMap` instead of the removed `PCFSoftShadowMap`), it was recorded in
+   the builder's notes (now retired; the verified module pages in
+   [architecture/modules/](../architecture/modules/README.md) describe what the code does) instead
+   of silently changed.
+
+What remained open is in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
+
+For a single agent the same discipline scales down: read the contract, change one module,
+prove it in its sandbox, then integrate and run the regression checks.
+
+The largest build so far, the cinematic campaign *Vanquish the Evil Dragon* (2026-10-15: five
+surveys, a foundation, eleven builders, five reviewers, six fixers), refined the pattern — working
+stubs for every name before the builders, per-owner registries, reviewers by lens, fixers who wrote
+the code, every fix checked against the campaign's own beat list; its lessons are in
+[CINEMATIC_CAMPAIGNS.md](CINEMATIC_CAMPAIGNS.md). A polish pass over finished work — the combat looks
+of Vanquish's other three heroes (2026-10-21/22: master baselines and an adversarial critic per hero,
+a foundation that moved the visuals behind hooks, three builders resumed as fixers, five review
+lenses and a triage) — is in its
+[§3.10](CINEMATIC_CAMPAIGNS.md#310-a-polish-pass-over-finished-work-the-heroes-combat-looks).
+The second cinematic campaign, *The Bells of Evermere* (2026-10-22), followed the same pattern at
+a larger scale: a contract written first ([contracts/EVERMERE_CAMPAIGN.md](../contracts/EVERMERE_CAMPAIGN.md):
+the package map and file ownership in its §4), a foundation in which every new name ran as a stub
+(per-owner registry modules, `Owners.js`), thirteen packages built in parallel git worktrees and
+merged as each reported, an integration wave on the merged art, a seven-lens review triaged into
+findings and decisions, and a fix round by every owner
+([CINEMATIC_CAMPAIGNS.md §3.11](CINEMATIC_CAMPAIGNS.md#311-a-second-campaign-on-the-same-plan-the-bells-of-evermere)).
 
 ---
 
-## 7. Environment and portability
+## 7. Environment facts
 
-| Requirement or behaviour | Guidance |
+| Fact | Consequence |
 | --- | --- |
-| Node.js, npm, and local project dependencies | Node.js 24 is recommended; see [requirements](../user/GETTING_STARTED.md#2-requirements) for supported versions. Run `npm ci`; the scripts use local tools, including TypeScript, so global installations are unnecessary. |
-| Browser harness | It discovers standard Windows Chrome/Edge paths or uses `CHROME_PATH`. It requests ANGLE D3D11; verify the browser/backend on other platforms and report unsupported checks. |
-| GPU measurements | Historical desktop measurements used a 1600 × 900 viewport. Record your hardware/browser when comparing results. Avoid competing GPU work; use `postfx.timingsMin`, CPU timings, and draw calls alongside fps. |
-| Headless frame pacing | The reference environment was capped around 57–60 Hz. A compositor cap does not measure GPU headroom; compare timings under consistent conditions. |
-| Dev server | `npm run dev` serves the launcher at `http://127.0.0.1:5173/`, the game at `/game.html`, the editor at `/editor.html`, and the sandbox/docs pages. The launcher follows `public/` on reload. |
-| Level-save API | Each source harness run starts a Vite server with the API active; scripted editor saves really write `public/levels/<name>.json`. Built previews have no save API. |
-| Shell and line endings | Use commands appropriate to the current shell and quote paths. `.gitattributes` specifies LF. On Git Bash, prefer the harness's `--base=project` to avoid MSYS path conversion. |
-| Audio | Headless verification cannot establish the listening experience. Use offline analysis plus a human listening pass for audio changes. |
+| The commands in these docs are POSIX shell. On Windows they run in **Git Bash** (drive paths as `/c/…`); PowerShell works for most of them too | Use forward slashes and POSIX commands; quote paths. Git Bash (MSYS) rewrites path-like arguments to native programs (`--base=/project/` arrives as `--base=C:/Program Files/Git/project/`): prefix `MSYS_NO_PATHCONV=1`, or give the harness `--base=project`. |
+| Node `^20.19` or `>=22.12` (Vite 8's requirement) with npm; every other tool is a dev dependency in `package.json` (Vite, puppeteer-core, TypeScript with `@types/three` and `@types/node` — the type check only) | `npm install` once; no global tools needed (`npm run typecheck` uses the local `tsc`). |
+| The budgets' target is [the reference hardware](../architecture/PERFORMANCE.md#reference-hardware): a **GTX 1060-class GPU** at 1600 × 900 | Timings measured on other hardware are compared before / after on the same machine, with the GPU named; draw calls, lights and programs do not depend on the GPU. |
+| `npm run check` launches a locally installed Chrome or Edge headless — it looks in the standard Windows install folders; elsewhere set `CHROME_PATH` — and asks for ANGLE's Direct3D 11 backend (`--use-angle=d3d11`; other systems use their default): it **renders on the real GPU** | Visual results and GPU timings are real, and depend on the machine: compare timings before / after on the same one ([the reference hardware](../architecture/PERFORMANCE.md#reference-hardware)). Other apps (and parallel runs) share the GPU, so averages are noisy: use `postfx.timingsMin` (best-case per stage), CPU timings and draw calls. |
+| Headless frame rate is capped by the compositor at **~57–60 Hz** (a blank page measures the same) | fps says nothing about headroom. The engine clamps frame time to 1/20 s, so a slow machine makes the player walk slower in real time. |
+| `npm run dev` serves 127.0.0.1:5173: `/` is the **launcher** (the list of campaigns and levels), `/game.html` the game, `/editor.html` the editor, `/sandbox/`, `/docs/` | Play from `game.html` (`?level=` / `?campaign=`). The launcher's list follows `public/` on every reload. |
+| Each check starts its own Vite server on a port the system picks **with the level API active** | Scripts that save a level to the project folder really write `public/levels/<name>.json`. |
+| Line endings: `.gitattributes` normalises to LF (`core.autocrlf=false`) | Tools that write CRLF (e.g. Python on Windows) produce noisy working-tree diffs; convert back to LF. |
+| The harness hears nothing (headless Chrome has no audio output) | Audio is checked by state flags and offline analysis (loudness, spectra, timing); how the music sounds needs a person listening to rendered exports (KNOWN_ISSUES AUD-01, EVM-01). |
 
 ---
 
-## 8. Working tree and attribution
+## 8. Git conventions
 
-- Inspect the working tree before editing and preserve changes outside the task. Do not change,
-  delete, or stage untracked levels/campaigns you did not create without authorization.
-- Do not assume a branch name, remote, operating system, shell, or contributor identity.
-  Follow the task's authorization for commits and publication; coding agents must not commit
-  or publish automatically.
-- Keep changes scoped and explain their behaviour and verification. Do not add a fixed AI
-  authorship trailer; use accurate attribution when requested or required.
-- Do not skip hooks or rewrite others' work. Keep `.check/`, `dist/`, temporary levels,
-  logs, credentials, and personal machine configuration out of commits. Write LF line endings.
+- Commit finished, verified changes (when work is split across parallel agents, the coordinating
+  agent commits); never commit `.check/`, `dist/`, temporary levels or untracked levels and
+  campaigns of your own.
+- Commit messages so far: one summary line, often `Area: what changed; what else` (60–130
+  characters in practice, e.g. *"Starfall Vale: apply 50 review findings; Starfall night event,
+  sightline and light-pool fixes"*), optionally a blank line and a `-` bullet list or a short
+  paragraph, then a blank line and the trailer that all 14 commits so far carry
+
+  ```text
+  Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+  ```
+
+  (follow the attribution rules of your own tool if they differ).
+- Never skip hooks or rewrite history; prefer new commits over amends.
+- LF line endings everywhere (see §7).
 
 ---
 
@@ -570,9 +696,9 @@ verify it in its sandbox, then integrate and run the appropriate regression chec
 | Public engine API | [`src/engine/index.js`](../../src/engine/index.js) (barrel) · module references in [architecture/modules/](../architecture/modules/README.md) |
 | Frame order / systems wiring | `Game.init` in [`src/game/Game.js`](../../src/game/Game.js) (lighting −10, game 0, audio 20, UI on `lateUpdate`, PostFX as render fn); `Engine` in [`core/Engine.js`](../../src/engine/core/Engine.js) |
 | Shared shader uniforms | [`render/GlobalUniforms.js`](../../src/engine/render/GlobalUniforms.js) (`uTime`, `uNight`, `uWind`, `uWindStrength`, `uCameraYaw`, `uCameraPosition`, `uSunDirection`, `uSunColor`, `uFogColor`) |
-| Key bindings | `DEFAULT_BINDINGS` / `DEFAULT_PAD_BINDINGS` in [`core/Input.js`](../../src/engine/core/Input.js); HUD legend `CONTROLS` in `Game.js`; editor shortcuts: command table in [`EditorApp.js`](../../src/editor/EditorApp.js) + each tool's `shortcut` |
+| Key bindings | `DEFAULT_BINDINGS` in [`core/Input.js`](../../src/engine/core/Input.js); HUD legend `CONTROLS` in `Game.js`; editor shortcuts: command table in [`EditorApp.js`](../../src/editor/EditorApp.js) + each tool's `shortcut` |
 | Day palette | `DEFAULT_KEYFRAMES` in [`lighting/LightingSystem.js`](../../src/engine/lighting/LightingSystem.js) + `KEYFRAME_OVERRIDES` in [`game/config.js`](../../src/game/config.js) |
-| Game look (DOF, bloom, grade values) | `Game._tunePost`; weather offsets `WEATHER_PARAMS` in [`game/WeatherLook.js`](../../src/game/WeatherLook.js) (shared with the editor preview; blending in [`game/Weather.js`](../../src/game/Weather.js)) |
+| Game look (DOF, bloom, grade values) | `Game._tunePost` (the cinematic look of `?look=cinematic`: `CINEMATIC_LOOK` in [`game/CinematicLook.js`](../../src/game/CinematicLook.js), [design/CINEMATIC_LOOK.md](../design/CINEMATIC_LOOK.md)); weather offsets `WEATHER_PARAMS` in [`game/WeatherLook.js`](../../src/game/WeatherLook.js) (shared with the editor preview; blending in [`game/Weather.js`](../../src/game/Weather.js)) |
 | Camera framing | `CAMERA` in `game/config.js`; per level `environment.camera` / `highGround` / `titleCamera` |
 | Time-of-day presets (T key) | `TIME_PRESETS` in `game/Weather.js` |
 | Tile palette | `TILE_TYPES` in [`level/LevelFormat.js`](../../src/engine/level/LevelFormat.js) |
@@ -601,7 +727,20 @@ verify it in its sandbox, then integrate and run the appropriate regression chec
 | Harness | [`tools/check.mjs`](../../tools/check.mjs) (usage in its header) |
 | Type check | [`tsconfig.json`](../../tsconfig.json), [`tools/tsconfig.json`](../../tools/tsconfig.json), [`tools/typecheck.mjs`](../../tools/typecheck.mjs); rules and the list of contract types: [CONVENTIONS.md §3.1](../development/CONVENTIONS.md#31-the-type-check) |
 | Contract types | level document [`level/types.d.ts`](../../src/engine/level/types.d.ts) · `PropResult` in [`world/Props.js`](../../src/engine/world/Props.js) · combat [`combat/types.d.ts`](../../src/game/combat/types.d.ts) + `EnemyDef` in [`combat/defs.js`](../../src/game/combat/defs.js) · tools `Tool` / `PointerEv` in [`editor/tools/index.js`](../../src/editor/tools/index.js) · hooks `GameHooks` / `EditorHooks` / `LuminatiHooks` and [`src/globals.d.ts`](../../src/globals.d.ts) |
-| Scripted checks | `sandbox/*.actions.json`, `sandbox/editor_shell.*.json`, `sandbox/editor3d.*.actions.json`, `sandbox/editor_perf*.json`, `sandbox/combat.*.json` (combat; the fixture level in `sandbox/combat_fixture.js`, the play-through bot in `sandbox/combat_play.js` — deterministic in fixed step, compare its `summary` / `digest`), `sandbox/combat_audio.actions.json` (the combat audio QA), `sandbox/launcher.json` (the launcher: `--page=index.html --query= --fps=0`) |
+| Scripted checks | `sandbox/*.actions.json`, `sandbox/editor_shell.*.json`, `sandbox/editor3d.*.actions.json`, `sandbox/editor_perf*.json`, `sandbox/combat.*.json` (combat; the fixture level in `sandbox/combat_fixture.js`, the play-through bot in `sandbox/combat_play.js` — deterministic in fixed step, compare its `summary` / `digest`), `sandbox/combat_audio.actions.json` (the combat audio QA), `sandbox/launcher.json` (the launcher: `--page=index.html --query= --fps=0`); Vanquish the Evil Dragon's `sandbox/vanquish.*.json`, `combat.vq*.json`, `brutes.*`, `swarm.*`, `dragon.*`, `party.vq.*`, `combat.hero*`, the heroes' looks `combat.sword*` / `party.holy*` / `party.ice*` / `party.earth*` and `vq_vfx.stack*`, `arid.*`, `siege.*`, `story.cine*`, `vq_audio.json` (and `vq_audio.compare.json`, `vq_lazy.json`), `fix_*.json` ([TESTING_AND_VERIFICATION.md](../development/TESTING_AND_VERIFICATION.md)); The Bells of Evermere's `evermere.*.json`, `thaw.*`, `frozen_year.smoke.json`, `seasons.*`, `props_ev.*`, `combat.ev.*`, `bellwarden.*`, `foes_ev.*`, `guardians.*`, `gullet.*`, `king.*`, `ev_audio.json`, `ev_lazy.json` (their queries in [`CLAUDE.md`](../../CLAUDE.md)); in Node `npm run vq:test`, `npm run ev:test` and `node tools/check-chunks.mjs` |
+| Set pieces of Vanquish the Evil Dragon | the arid climate [`game/Climate.js`](../../src/game/Climate.js) (keyframes, dust) and [`pixel/textures/arid.js`](../../src/engine/pixel/textures/arid.js); crags [`world/props/Crags.js`](../../src/engine/world/props/Crags.js); fire / debris / garland [`world/props/SetPieces.js`](../../src/engine/world/props/SetPieces.js); the flame batch [`world/props/FlameBatch.js`](../../src/engine/world/props/FlameBatch.js) (`mergeFlames`, `World.flames`); damaged and burning houses [`world/props/House.js`](../../src/engine/world/props/House.js) + [`pixel/textures/buildings.js`](../../src/engine/pixel/textures/buildings.js); villagers' `panic` / `cower` / `dance` / `cheer` and barks `Npc.js` + [`game/siege/strings.js`](../../src/game/siege/strings.js); the festival sheet [`pixel/FestivalPoses.js`](../../src/engine/pixel/FestivalPoses.js) (`Game.posed`); the generator's set-piece colliders `setpieceColliders` in [`tools/lib/levelgen.mjs`](../../tools/lib/levelgen.mjs) |
+| The dragon | the sky dragon [`combat/SkyDragon.js`](../../src/game/combat/SkyDragon.js) (volleys, the escape, `DragonShadow`); Vorthrax's brain [`combat/ai/dragon.js`](../../src/game/combat/ai/dragon.js) (its header is the moves table), stats [`combat/defs/dragon.js`](../../src/game/combat/defs/dragon.js), sheet [`pixel/monsters/dragon.js`](../../src/engine/pixel/monsters/dragon.js), frames `pixel/fx/dragonFx.js`, bursts `fx/presets/dragon.js`; the other set-piece kinds the same way (`defs/brutes.js`, `defs/swarm.js`, `ai/<kind>.js`, `monsters/<kind>.js`) |
+| Cinematic story commands | `shot`: `CameraRig.setFraming` / `orbit` / `resetFraming` / `FRAMING_LIMITS` in [`core/CameraRig.js`](../../src/engine/core/CameraRig.js) and `StoryRunner`; `effect`: [`game/story/Effects.js`](../../src/game/story/Effects.js); `title` / `flash`: [`ui/TitleCard.js`](../../src/engine/ui/TitleCard.js), [`ui/ScreenFlash.js`](../../src/engine/ui/ScreenFlash.js) (z-order in `ui/story.css`); the end card [`ui/EndCard.js`](../../src/engine/ui/EndCard.js) |
+| The swordmaster and the companion classes | `SWORD_SKILLS` / `PLAYER_KIT_RULES` in [`combat/rules.js`](../../src/game/combat/rules.js), `PlayerCombat`, the frames `pixel/fx/heroFx.js`; the cleric / ice mage / greatshield `KIT` in [`party/rules.js`](../../src/game/party/rules.js), `MemberCombat`, `pixel/fx/partyFx.js`; [PARTY.md §12](../specs/PARTY.md#12-the-heroes-of-vanquish-the-evil-dragon-party-package). Their combat looks (lazy, made only where the hero can fight — [`party/mayFight.js`](../../src/game/party/mayFight.js), the player's kit): [`combat/SwordmasterFx.js`](../../src/game/combat/SwordmasterFx.js) + `fx/SpectralBlades.js`, [`party/HolySpellFx.js`](../../src/game/party/HolySpellFx.js), [`party/IceSpellFx.js`](../../src/game/party/IceSpellFx.js) + `fx/IceCrystals.js` / `GroundFrost.js`, [`party/EarthSpellFx.js`](../../src/game/party/EarthSpellFx.js) + `fx/RockSpikes.js` / `WardDome.js`, their presets `fx/presets/{hero,holy,party,earth}.js`; the stages in `CombatSystem` (`combat.looks`) |
+| Vanquish audio | the names (`MUSIC_TRACKS`, `VQ_SFX_NAMES`, `MUSIC_ROLE_SECTIONS`) in [`audio/AudioSystem.js`](../../src/engine/audio/AudioSystem.js); the `VQ_SOUNDS` recipes, crowd / blaze layers and the public surface in [`audio/VanquishAudio.js`](../../src/engine/audio/VanquishAudio.js), the scores and their voices in [`audio/vanquish/`](../../src/engine/audio/vanquish/Scores.js) (one lazy chunk); the crowd / blaze levels in [`game/AudioDirector.js`](../../src/game/AudioDirector.js); [modules/audio.md](../architecture/modules/audio.md) |
+| Building a cinematic campaign or a big multi-agent feature (lessons, rules, checklists) | [ai/CINEMATIC_CAMPAIGNS.md](CINEMATIC_CAMPAIGNS.md); the short recipe [TASK_PLAYBOOKS §29](TASK_PLAYBOOKS.md#29-make-a-cinematic-campaign); the as-built contracts [contracts/DRAGON_CAMPAIGN.md](../contracts/DRAGON_CAMPAIGN.md) and [contracts/EVERMERE_CAMPAIGN.md](../contracts/EVERMERE_CAMPAIGN.md) |
+| The frozen year (frost, level states, the Thaw) | the shared state [`world/ThawField.js`](../../src/engine/world/ThawField.js) (`thawField`); the runtime [`game/thaw/LevelStates.js`](../../src/game/thaw/LevelStates.js) (`applyLevelStates`, `levelStatesChanged`, `game.envNow`), the patch, ice and falls [`game/thaw/ThawKit.js`](../../src/game/thaw/ThawKit.js), the front [`ThawFront.js`](../../src/game/thaw/ThawFront.js) and its one-shots `ThawFx.js`, the story's door `Frost.js`; the snow hold in [`game/Weather.js`](../../src/game/Weather.js) (`frostCover`, `snowHold`), `frost` in [`game/WeatherLook.js`](../../src/game/WeatherLook.js); the fields `normalizeSeasonEnv` in [`level/LevelFormat.js`](../../src/engine/level/LevelFormat.js); story groups by cell `World._frostCell`; the story's `thaw` / `toll` / `time` in `StoryRunner`; fixture [`sandbox/thaw.js`](../../sandbox/thaw.js) |
+| Seasons and the aurora | [design/SEASONS_LOOK.md](../design/SEASONS_LOOK.md); the kit [`world/SeasonKit.js`](../../src/engine/world/SeasonKit.js) (`levelNeedsSeasonKit`) + `SeasonKitParts.js`, textures [`pixel/textures/seasons.js`](../../src/engine/pixel/textures/seasons.js), trees [`world/props/SeasonTrees.js`](../../src/engine/world/props/SeasonTrees.js), ground growth [`pixel/SeasonSprites.js`](../../src/engine/pixel/SeasonSprites.js) and `GroundDetail.js`, the border `Scenery.js`, the keyframes and the aurora's light [`game/season/SeasonLook.js`](../../src/game/season/SeasonLook.js) (via `Climate.js`), `uAurora` in [`lighting/Sky.js`](../../src/engine/lighting/Sky.js); fixture [`sandbox/seasons.js`](../../sandbox/seasons.js) |
+| Evermere's props (belfries and their bells, ships, monuments, braziers, the smithy, icicles, ice) | [`world/props/Belfry.js`](../../src/engine/world/props/Belfry.js), [`Ships.js`](../../src/engine/world/props/Ships.js), [`Monuments.js`](../../src/engine/world/props/Monuments.js), [`Smithy.js`](../../src/engine/world/props/Smithy.js), the textures [`pixel/textures/evermereProps.js`](../../src/engine/pixel/textures/evermereProps.js); `PropResult.bell` / `warmth` → `world.bells` / `world.warmth`; fixture [`sandbox/props_ev.js`](../../sandbox/props_ev.js) |
+| Evermere's foes and bosses | the pack registry [`combat/packs/index.js`](../../src/game/combat/packs/index.js) and its API [`packs/api.js`](../../src/game/combat/packs/api.js); [`packs/evermere/`](../../src/game/combat/packs/evermere/index.js) — one module per kind (its header is its moves table), `defs*.js`, `HushToll.js` (the Hush Bell's toll), `core.js` (the core's part, COMBAT.md §30); the sheets `pixel/monsters/<kind>.js`, frames `pixel/fx/ev*Fx.js`, presets `fx/presets/ev*.js`; fixtures `sandbox/combat_ev.js`, `foes_ev.js`, `guardians.js`, `gullet.js`, `king.js` |
+| The bellwarden (Linnet's kit) | `BELL_SKILLS` / `PLAYER_KIT_RULES` in [`combat/rules.js`](../../src/game/combat/rules.js); the kit [`combat/kits/bellwarden.js`](../../src/game/combat/kits/bellwarden.js) (`BELL_RULES`: the hammer combo, marks, Peal, Toll, Carillon); the look [`combat/BellwardenFx.js`](../../src/game/combat/BellwardenFx.js) + [`fx/SpectralBells.js`](../../src/engine/fx/SpectralBells.js); the cast's parts [`pixel/CharacterKit.js`](../../src/engine/pixel/CharacterKit.js); fixture [`sandbox/bellwarden.js`](../../sandbox/bellwarden.js) |
+| Evermere audio | the names (`EV_MUSIC_TRACKS`, `EV_SFX_NAMES`, `EV_AMBIENCE_LAYERS`) in [`audio/AudioSystem.js`](../../src/engine/audio/AudioSystem.js); the pack [`audio/EvermereAudio.js`](../../src/engine/audio/EvermereAudio.js) and [`audio/evermere/`](../../src/engine/audio/evermere/Scores.js) (Scores, Bells, Sounds); [modules/audio.md](../architecture/modules/audio.md); QA [`sandbox/ev_audio.js`](../../sandbox/ev_audio.js), `npm run ev:test` |
+| Which generator covers a name | [`level/Owners.js`](../../src/engine/level/Owners.js) (`OWNED`, `ownerOf`, `ownedElsewhere`) |
 | Combat | [`src/game/combat/`](../../src/game/combat/CombatSystem.js) (`CombatSystem`, `PlayerCombat`, `Enemy` + `ai/*`, `rules.js`, `defs.js`, `Feel.js`), contract [contracts/COMBAT.md](../contracts/COMBAT.md), overview [GAME.md §15](../architecture/GAME.md#15-combat-combat-levels-only), hooks `window.__game.combat` ([AUTOMATION_API.md](../specs/AUTOMATION_API.md)) |
 | Game automation hooks | `Game._exposeGlobal` (`window.__game`), `exposeHook` in [`src/main.js`](../../src/main.js) (`window.__luminati`) |
 

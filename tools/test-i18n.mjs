@@ -254,7 +254,7 @@ begin('loadContentTables: only what index.json lists');
 }
 
 // =================================================================================================
-begin('the format ids (ADR-053): tables, the index and worklists');
+begin('the format ids (luminati-*, the only ones read): tables, the index and worklists');
 {
   eq('the ids', [CONTENT_FORMAT, CONTENT_INDEX_FORMAT, WORKLIST_FORMAT], ['luminati-i18n', 'luminati-i18n-index', 'luminati-i18n-worklist']);
   ok('serializeTable / serializeIndex write the ids', serializeTable({ lang: 'ja', id: 'levels/x' }).startsWith('{\n  "format": "luminati-i18n",') && serializeIndex({ ja: ['common'] }).startsWith('{\n  "format": "luminati-i18n-index",'));
@@ -605,6 +605,7 @@ begin('markup rules');
   ok('arrows differ → warning', hasMsg(I('↑ {North}', '{北}').warnings, 'arrows'));
   ok('same as English: a warning for a unit', hasMsg(I('Hello there', 'Hello there').warnings, 'same as the English'));
   ok('… info for a term', hasMsg(I('Pip', 'Pip', { name: true }).info, 'same as the English') && !I('Pip', 'Pip', { name: true }).warnings.length);
+  ok('… info for a unit with no letter (a hummed ♪, ……): it reads the same in every language', hasMsg(I('♪', '♪').info, 'same as the English') && !I('♪', '♪').warnings.length && !I('……', '……').warnings.length);
   eq('sameEnglish: trimmed, LF, NFC', [sameEnglish(' Café\r\n', 'Cafe\u0301\n'), sameEnglish('A', 'B'), lf('a\r\nb\rc')], [true, false, 'a\nb\nc']);
   eq('keyCompare: numbers in keys in numeric order', ['x[10]', 'x[2]', 'x#10', 'x#2', 'npc_10', 'npc_2', 'a'].sort(keyCompare), ['a', 'npc_2', 'npc_10', 'x#2', 'x#10', 'x[2]', 'x[10]']);
   const gs = [G('k1'), G('k2'), G('k3'), `${G('k1')}.2`, 'dlg.a.b'];
@@ -1279,6 +1280,14 @@ try {
     let js = null;
     try { js = JSON.parse(p.stdout); } catch { /* below */ }
     ok('… --json: summary.untranslated', js && js.summary.untranslated > 0, js?.summary);
+    // (a campaign no language has a table for is counted nowhere else: --complete names it)
+    w('public/campaigns/untabled/campaign.json', { format: 'luminati-campaign', version: 1, name: 'Untabled', levels: [] });
+    p = run('check-i18n.mjs', '--lang=ja', '--complete', '--json');
+    try { js = JSON.parse(p.stdout); } catch { js = null; }
+    ok('S5: --complete: a campaign with no table in a language fails the run and is named', p.status === 1 && js?.summary.missingTables === 1 && /ja: no table campaigns\/untabled/.test(js?.missingTables?.[0] ?? ''), js?.missingTables);
+    p = run('check-i18n.mjs', '--lang=ja', '--quiet');
+    ok('… without --complete: listed, no failure from it', /· ja: no table campaigns\/untabled/.test(p.stdout) && /1 table\(s\) missing/.test(p.stdout), p.stdout.split('\n').slice(-3).join(' '));
+    fs.rmSync(path.join(tmp, 'public/campaigns/untabled'), { recursive: true, force: true });
     eq('C5: an unknown option or table, a --table without a value: exit 2', [run('check-i18n.mjs', '--stirct').status, run('check-i18n.mjs', '--table=levels/bata').status, run('check-i18n.mjs', '--table').status], [2, 2, 2]);
     p = run('check-i18n.mjs', '--table=levels/beta', '--quiet');
     ok('… the header counts the tables reported', /· 1 table\(s\) ·/.test(p.stdout), p.stdout.split('\n')[0]);
@@ -1304,7 +1313,7 @@ begin('the real data');
   // through the real loader, with no miss, in ja and zh
   const ws = await loadWorkspace();
   const ui = await uiGlossary();
-  eq('the index lists every shipped table for ja and zh', ['ja', 'zh'].map((l) => [...(ws.index.languages.get(l) ?? [])].sort()), ['ja', 'zh'].map(() => ['campaigns/emberfall-interiors', 'campaigns/ferrymans-lantern', 'common', 'levels/brightwater-crossing', 'levels/cinderwatch-pass', 'levels/emberfall', 'levels/gildhaven', 'levels/sample-hamlet', 'levels/starfall-vale']));
+  eq('the index lists every shipped table for ja and zh', ['ja', 'zh'].map((l) => [...(ws.index.languages.get(l) ?? [])].sort()), ['ja', 'zh'].map(() => ['campaigns/bells-of-evermere', 'campaigns/emberfall-interiors', 'campaigns/ferrymans-lantern', 'campaigns/vanquish-the-evil-dragon', 'common', 'levels/brightwater-crossing', 'levels/cinderwatch-pass', 'levels/emberfall', 'levels/gildhaven', 'levels/sample-hamlet', 'levels/starfall-vale']));
   ok('emberfall-interiors extends levels/emberfall', ws.closure.get('campaigns/emberfall-interiors')?.includes('levels/emberfall'), ws.closure.get('campaigns/emberfall-interiors'));
   ok('the source errors: none (no key with two Englishes in a table\'s own sources)', [...ws.sources.values()].every((s) => s.errors.length === 0), [...ws.sources].map(([id, s]) => [id, s.errors]));
   ok('the source warnings (quest texts saved filled in): none', sourceWarnings(ws.sources).length === 0, sourceWarnings(ws.sources));
@@ -1344,13 +1353,13 @@ begin('the real data');
       for (const e of shown) {
         const v = e.term ? term(e.text) : loc(e.key, e.text, e.kind);
         if (e.term) names++; else units++;
-        if (v === e.text && !e.term) same.push(`${id} ${e.key}`);
+        if (v === e.text && !e.term && /\p{L}/u.test(e.text)) same.push(`${id} ${e.key}`); // (a unit with no letter — a hummed ♪ — is its own translation)
       }
       for (const m of contentMisses()) misses.push(`${id} ${m.key ?? m.name}: ${m.why}`);
     }
     clearContentTables();
     ok(`${lang}: every unit (by its GUID) and term the extractor lists resolves through loc / term with no miss (${units} unit and ${names} term reads)`, misses.length === 0 && units > 1500 && names > 300, misses.slice(0, 5));
-    ok(`${lang}: … and no unit comes back as its English`, same.length === 0, same.slice(0, 5));
+    ok(`${lang}: … and no unit with a letter comes back as its English`, same.length === 0, same.slice(0, 5));
   }
   const src = await tableSources('levels/cinderwatch-pass');
   ok('Cinderwatch Pass (combat): no drillmaster pages (Captain Maren\'s own lines play), no shopkeeper item', !src.strings.some((e) => /› maren \(npc\) › dialogue|› (bram|odo) \(npc\) › item/.test(e.where)) && src.strings.some((e) => /› odo \(npc\) › dialogue/.test(e.where)), src.strings.filter((e) => /maren|bram|odo/.test(e.where)).map((e) => e.where));

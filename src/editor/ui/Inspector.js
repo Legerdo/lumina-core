@@ -48,11 +48,11 @@ import { selectLine } from './scriptEditor.js';
  */
 
 const LIGHT_TYPES = new Set(['lamppost', 'wallTorch', 'campfire', 'light']);
-const WEATHER = [{ value: 'clear', label: 'Clear' }, { value: 'rain', label: 'Rain' }, { value: 'snow', label: 'Snow' }];
+const WEATHER = [{ value: 'clear', label: 'Clear' }, { value: 'rain', label: 'Rain' }, { value: 'snow', label: 'Snow' }, { value: 'frost', label: 'Frost' }];
 
 /** Number of objects that request a point light (a hearth while its fire burns, `opts.lit`). */
 export function countLights(level) {
-  return level.objects.filter((o) => LIGHT_TYPES.has(o.type) || (o.type === 'house' && o.light) || (o.type === 'hearth' && o.opts?.lit !== false)).length;
+  return level.objects.filter((o) => LIGHT_TYPES.has(o.type) || (o.type === 'house' && (o.light || Number(o.opts?.burning) > 0)) || (o.type === 'hearth' && o.opts?.lit !== false) || (o.type === 'fire' && o.opts?.light !== false)).length;
 }
 
 /** A new boss group's arena and gate (relative to the group; COMBAT.md §14.1): 18 × 18 u, gate south. */

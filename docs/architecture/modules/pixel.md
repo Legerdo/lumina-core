@@ -4,9 +4,13 @@
 > image files: every world texture, character and creature sprite sheet, and prop, flame and
 > particle sprite is painted at runtime, texel by texel, from one shared hue-shifted palette,
 > then uploaded as a NEAREST-magnified three.js texture. The page documents the drawing API, the
-> palette, the 46 world textures (sizes, UV conventions, normal and emissive maps), the character
-> spec system with its 14 presets, the 4 creatures and the 23 prop sprites, plus the combat art:
-> the character combat poses, the 8 enemy sheets and the FX atlas.
+> palette, the 46 world textures (sizes, UV conventions, normal and emissive maps) and the
+> on-demand sets beside them (the furniture, the arid ground, the arid village's buildings), the
+> character spec system with its 14 presets, the 4 creatures, the 23 prop sprites and the 9 arid
+> ground sprites, the festival sheet, plus the combat art: the character combat poses, the 15 enemy
+> sheets and the FX atlas — and *The Bells of Evermere*'s (2026-10-22), all of it on demand: the
+> season and prop texture sets, the 28 season ground sprites, the cast's sprite parts
+> (`CharacterKit.js`), the enemy pack's nine sheets and its generation-3 FX frames.
 >
 > **Audience:** programmers adding content, artists tweaking generators, and AI agents.
 >
@@ -16,15 +20,22 @@
 > [`src/engine/pixel/CharacterSprites.js`](../../../src/engine/pixel/CharacterSprites.js),
 > [`src/engine/pixel/PropSprites.js`](../../../src/engine/pixel/PropSprites.js),
 > [`src/engine/pixel/MonsterSprites.js`](../../../src/engine/pixel/MonsterSprites.js),
-> [`src/engine/pixel/FxSprites.js`](../../../src/engine/pixel/FxSprites.js).
+> [`src/engine/pixel/FxSprites.js`](../../../src/engine/pixel/FxSprites.js),
+> [`src/engine/pixel/FestivalPoses.js`](../../../src/engine/pixel/FestivalPoses.js), and the
+> modules of *Vanquish the Evil Dragon*'s packages:
+> [`textures/arid.js`](../../../src/engine/pixel/textures/arid.js),
+> [`textures/buildings.js`](../../../src/engine/pixel/textures/buildings.js),
+> [`monsters/<kind>.js`](../../../src/engine/pixel/monsters/),
+> [`fx/<package>Fx.js`](../../../src/engine/pixel/fx/).
 > Contract: [ARCHITECTURE.md §2 and §4.3](../../../ARCHITECTURE.md); combat art:
-> [COMBAT.md §10](../../contracts/COMBAT.md#10-sprites).
+> [COMBAT.md §10](../../contracts/COMBAT.md#10-sprites); the dragon campaign's art:
+> [DRAGON_CAMPAIGN.md](../../contracts/DRAGON_CAMPAIGN.md) §6, [ARID_LOOK.md](../../design/ARID_LOOK.md),
+> [SIEGE_AND_FESTIVAL.md](../../design/SIEGE_AND_FESTIVAL.md).
 >
 > **Related:** [modules index](README.md) · [sprite.md](sprite.md) (how sheets become lit billboards) ·
 > [world.md](world.md) (TileMap / Props consume the textures; `PropTextureSet` adds a few) ·
 > [VISUAL_DESIGN.md](../../design/VISUAL_DESIGN.md) (the art direction) ·
-> [OBJECT_CATALOG.md](../../specs/OBJECT_CATALOG.md) (which presets and kinds levels can use) ·
-> [MODULE_NOTES.md](../../contracts/MODULE_NOTES.md#textures)
+> [OBJECT_CATALOG.md](../../specs/OBJECT_CATALOG.md) (which presets and kinds levels can use)
 
 ![All character presets as 4-direction sheets (sandbox/sprite_art.html)](../../assets/screenshots/module-character-sprites.jpg)
 
@@ -41,9 +52,17 @@
 | `TextureLibrary, TEXTURE_NAMES` | `Textures.js` | 46 cached, lazily painted world textures + normal / emissive maps + materials. |
 | `createCharacterSheet, createCreatureSheet, CHARACTER_PRESETS, materialRamp` | `CharacterSprites.js` | 32×32, 4-direction, 6-column character sheets from a spec. Creature sheets. |
 | `createPropSprite, PROP_SPRITE_KINDS` | `PropSprites.js` | 23 billboard, flame and particle sprites. |
+| `ARID_SPRITE_KINDS` | `AridSprites.js` | The 9 arid ground sprites `createPropSprite` also makes once the set-piece kit registered them (§6.1); outside `PROP_SPRITE_KINDS`. |
 | `COMBAT_POSE_NAMES`, `createCharacterSheet(spec, { combat: true })`, `_painterKit` | `CharacterSprites.js` | 18-column combat character sheets (§5.4); the painter building blocks for other sheet painters. |
-| `createEnemySheet, ENEMY_SHEET_KINDS` | `MonsterSprites.js` | The 8 enemy sheets with pose maps and sprite options (§5.5). |
-| `createFxAtlas, FX_FRAMES` | `FxSprites.js` | The 512² combat FX atlas for `FxQuads` (§5.6). |
+| `createFestivalSheet, FESTIVAL_POSE_NAMES` | `FestivalPoses.js` | The 15-column festival sheet: the plain sheet plus cower, cheer, dance, kneel and bow (§5.7). |
+| `createEnemySheet, ENEMY_SHEET_KINDS` | `MonsterSprites.js` | The 15 enemy sheets with pose maps and sprite options; a kind per module under `monsters/` (§5.5); a registered pack's kinds besides (Evermere's nine). |
+| `createFxAtlas, FX_FRAMES, BASE_FX_FRAMES` (and `fxAtlasLayout`, from the file) | `FxSprites.js` | The 1024² combat FX atlas for `FxQuads`: the 19 base frames in its top-left 512², the packages' 54 around them, and on a page that registered them the frames of generation 3 and later (§5.6). |
+| `aridTextures(kit)`, `buildingTextures(kit)` | `textures/arid.js`, `textures/buildings.js` | On-demand texture definitions registered into the `TextureLibrary` by the set-piece kit (`registerTextureSet`, §4.2); not exported by the barrel. |
+| `registerTextureSet`, `registerPropSprites` | `Textures.js`, `PropSprites.js` | Run-time additions (additive, harmless to repeat): a package's texture set (`textures/arid.js`, `textures/buildings.js`, checked against `textures/names.js`; since 2026-10-22 `textures/seasons.js`' two sets and `textures/evermereProps.js`) and sprite kinds (`AridSprites.js`: `ARID_SPRITE_KINDS`; `SeasonSprites.js`: `SEASON_SPRITES`) — registered by the set-piece kit or the season kit when it loads ([world.md](world.md) gotchas 15, 16); until then their names are unknown. |
+| `seasonTextures(kit)`, `seasonTreeTextures(kit)`, `SEASON_TREE_TEXTURE_NAMES`; `evermerePropTextures(kit)`, `EVERMERE_PROP_TEXTURE_NAMES`, `SHIP_BANDS` | `textures/seasons.js`, `textures/evermereProps.js` | *The Bells of Evermere*'s texture sets (§4.2), registered by the season kit; not exported by the barrel. |
+| `SEASON_SPRITES`, `SEASON_SPRITE_KINDS`, `SEASON_FAMILIES`, `SEASON_GROWTH`, `seasonFieldSteps`, `cropInstances`, `CROP_FIELDS`, `CROP_BUDGET` | `SeasonSprites.js` | The 28 season ground sprites (§6.2) and the tables GroundDetail grows them by; in the season kit's chunk. |
+| `loadCharacterKit`, `usesCharacterKit`, `levelUsesCharacterKit` (`CharacterSprites.js`); `createCharacterKit` (`CharacterKit.js`) | `CharacterSprites.js`, `CharacterKit.js` | *The Bells of Evermere*'s sprite parts — the hammer, the crown, the greathelm, a hood's fur rim, the shield's crests — a chunk of their own installed into `CharacterSprites` at run time (§5.1). |
+| `registerMonsterKind`, `monsterKind`, `MONSTER_KIT` (`MonsterSprites.js`); `registerFxModule` (`FxSprites.js`) | `MonsterSprites.js`, `FxSprites.js` | A lazy enemy pack's sheets and FX frames, registered at the start of `CombatSystem.load` before the sheets and the atlas are made (§5.5, §5.6). |
 
 **Rule:** every pixel texture goes through `PixelCanvas#toTexture()` / `makePixelTexture()`.
 Magnification is always `NearestFilter` (deliberate exceptions: the `smoke_puff` / `bokeh_soft`
@@ -77,6 +96,26 @@ so texture creation does not run in a Worker as written.
     those columns. `window.__spriteCombat`: `verify()` (every assertion; failures throw
     asynchronously), `probeGlow()`, `programs()`, `hashDiffs`, `contrast`, `paintMs`, `glow`.
   - `window.__sprites`: `sheets`, `creatures`, `props`, `buildMs`, `presets`, `pause()`.
+- The dragon campaign's art has its packages' own pages (`sprite_art.html` checks the 8 kinds of
+  COMBAT.md §10 and the atlas's base region only):
+  - [`sandbox/arid.html`](../../../sandbox/arid.html): the sixteen arid textures (colour and normal
+    map) and the arid ground sprites; `window.__arid` `{ textures, sprites, ms }`
+    ([ARID_LOOK.md §9.2](../../design/ARID_LOOK.md#92-checks)).
+  - [`sandbox/siege.html`](../../../sandbox/siege.html)`?mode=sheets`: every preset's festival
+    sheet beside its plain sheet, the plain columns compared byte for byte (`window.__siege.sheets`;
+    script `siege.sheets.json`).
+  - [`sandbox/dragon.html`](../../../sandbox/dragon.html) (`?view=sheet|poses`): Vorthrax's laid-out
+    sheet, `window.__dragon` `{ sheet, paintMs, stats, cell(name, dir) }` (script `dragon.sheet.json`);
+    the brutes' and the swarm's sheets: `sandbox/brutes.art.json`, `sandbox/swarm.gallery.json`.
+- *The Bells of Evermere*'s art (2026-10-22) likewise: [`sandbox/seasons.html`](../../../sandbox/seasons.html)
+  (the season textures, tree textures and ground sprites; `window.__seasons`),
+  [`sandbox/props_ev.html`](../../../sandbox/props_ev.html) (the seventeen prop textures),
+  [`sandbox/guardians.html`](../../../sandbox/guardians.html) (`?kind=rimehart|mawkin&view=sheet|poses`;
+  `guardians.sheet.json`), [`sandbox/gullet.html`](../../../sandbox/gullet.html)
+  (`?view=sheets|head|arm|fx`), [`sandbox/king.html`](../../../sandbox/king.html) (`?view=poses|fx`),
+  the foes' sheets `sandbox/foes_ev.art.json` (on `sandbox/index.html`), the cast's parts
+  `sandbox/bellwarden.cast.json` (96 sheets against `bellwarden.cast.hashes.json`) and
+  `bellwarden.art.json`.
 
 ```bash
 npm run check -- --page=sandbox/textures.html --query=view=atlas --out=tex_atlas --fps=0
@@ -235,6 +274,68 @@ painted (≈ 9 ms) only when something asks for it by name — Cinderwatch Pass'
 include it, and a level that does not use it paints nothing new (all 46 listed textures stayed
 byte-identical).
 
+**On demand, outside the list: the sets of *Vanquish the Evil Dragon*** (2026-10-15,
+[DRAGON_CAMPAIGN.md](../../contracts/DRAGON_CAMPAIGN.md) §6.2, §6.3). Two modules beside
+`Textures.js` define them; `Textures.js` merges their definitions into its own (`DEFS` = the
+library's `BASE_DEFS`, then each set; a name defined twice throws at import):
+
+- [`textures/arid.js`](../../../src/engine/pixel/textures/arid.js) `aridTextures(kit)` — sixteen:
+  the tops `arid_dirt`, `cracked_earth`, `dry_grass`, `red_sand`, `sandstone`, `redrock`, `scree`,
+  `flagstone`, `scorched`, `basalt`, `ash` (64 × 64 → 4 × 4 u); the cliff sides `sandstone_cliff`,
+  `redrock_cliff`, `basalt_cliff` (32 × 32 → 2 × 2 u, strata in whole multiples of 4 px that change at
+  multiples of 8 px, so a terrace edge or a crag's ledge falls on a stratum boundary); the bank
+  `arid_dirt_side` and the dry grass brim `dry_grass_side` (16 × 16 → 1 × 1 u; the brim is a `lip`
+  painted on the dirt bank's own painter and seed, so it shows no seam over `arid_dirt_side`, as
+  `grass_side` over `cliff`). Ramps of eight hand-picked tones, violet in the shade, gold in the
+  light. What each looks like, the legend recipes and the TileMap sets that list them:
+  [ARID_LOOK.md §3](../../design/ARID_LOOK.md#3-textures).
+- [`textures/buildings.js`](../../../src/engine/pixel/textures/buildings.js) `buildingTextures(kit)` —
+  six: the walls `adobe`, `whitewash` (64 × 64, like `plaster`), `sandstone_brick`, `charred_wall`
+  (32 × 32 in 8 px courses, like `stone_brick`) and the roofs `roof_terracotta`, `roof_charred`
+  (32 × 32; `roof_charred` carries an **emissive** mask: a few ember cracks). They are the catalog's
+  `WALL_TEXTURES` / `ROOF_TEXTURES` additions (`level/ObjectCatalog.js`); the roofs' names start with
+  `roof_`, so the snow cover treats them as roofs.
+  [SIEGE_AND_FESTIVAL.md §2](../../design/SIEGE_AND_FESTIVAL.md#2-the-building-textures).
+
+A set module imports nothing of `Textures.js` at run time (no import cycle): it gets the
+`TEXTURE_KIT` — the library's painters (`genGrass`, `genDirt`, `genSand`, `genCobblestone`,
+`genStoneTiles`, `genMossStone`, `genCliff`, `genGrassSide`, `genDirtSide`, `genCrag`, `genPlaster`,
+`genBrick`, `genStoneBrick`, `genClayRoof`, `genRoofSlate`), the painting helpers (`field`, `stepOf`,
+`extRamp`, `blendRamp`), the colour tools, `RNG` / `hash2` / `bayer4`, and `gradientMap(gen, hexes)`
+(a painter re-coloured onto a ramp by luminance, its height field kept) — and returns
+`{ [name]: TexDef }`. Like `crag` and the furniture, none of the 22 is in `TEXTURE_NAMES`: a level
+paints only the ones its legend, its walls and roofs, or a rock's or a crag's `stone` names (≈ 130 ms
+for all sixteen arid ones; each from its own name's seed), and the shipped levels fingerprint as
+before ([ARID_LOOK.md §9](../../design/ARID_LOOK.md#9-cost-and-verification),
+[SIEGE_AND_FESTIVAL.md §1](../../design/SIEGE_AND_FESTIVAL.md#1-goals-and-constraints)). The arid trees' bark
+and foliage are `PropTextureSet` textures ([world.md §1](world.md#1-responsibilities)).
+
+*The Bells of Evermere*'s sets (2026-10-22) work the same way, registered by the season kit
+([world.md §4.6](world.md#46-bells-the-thaw-field-and-the-season-kit-the-bells-of-evermere)):
+
+- **`textures/seasons.js` `seasonTextures(kit)`** — the 17 `SEASON_TEXTURE_NAMES` of
+  `textures/names.js` that legends name ([SEASONS_LOOK.md §3](../../design/SEASONS_LOOK.md#3-textures)):
+  `spring_grass`, `blossom_grass`, `spring_grass_side`, `autumn_grass`, `autumn_grass_side`,
+  `stubble`, `fallen_leaves`, `limestone`, `limestone_cliff`, `cove_sand`, `slate_cobble`,
+  `frost_cobble`, `snow_top`, `snow_path`, `snow_side`, `ice_top`, `ice_cliff` — tops 64², cliffs 32²
+  (strata on multiples of 8 px), banks and brims 16²; 8-tone ramps shifting toward violet in shade
+  and warm in light (blossom ≈ 70 % white and cream, limestone never above `#d8ccb0`, lit snow at
+  most `#dfe8f4`). `seasonTreeTextures(kit)`: the six `SEASON_TREE_TEXTURE_NAMES`
+  (`leaves_blossom`, `leaves_maple`, `leaves_gold`, `pine_snow` — canopies and tiers 32², alpha —,
+  `bark_cherry`, `bark_frost` 16 × 32), registered by `props/SeasonTrees.js`. `TEXTURE_KIT` gained
+  the library's `genFoliage` and `genBark` for them.
+- **`textures/evermereProps.js` `evermerePropTextures(kit)`** — the 17 `EVERMERE_PROP_TEXTURE_NAMES`
+  only the package's builders use (no legend names them): `bell_bronze` / `bell_black` (32², a
+  bell's skin crown → lip; the black one's veins glow faintly), `ship_atlas` (64 × 128: eight bands
+  of 1 u, `SHIP_BANDS` — hull strakes, tarred bottom, wale, deck, spar, rope, sailcloth, name board),
+  `ice_crag` (64², painted ice: fracture planes deep teal → pale cyan with lit left rims, emissive ≈
+  0.15 and three heart veins), `ice_crag_top`, `snow_drift`, `icicles` (32 × 16, alpha),
+  `roof_vermilion` (a roof: its `roof_` name lets the snow cover take it), `lacquer_red`,
+  `copper_patina`, `leather`, `abbey_stone`, `lighthouse_wall`, `lighthouse_band`, `loam`,
+  `bell_lantern` (16², emissive), `clock_dial`.
+
+None of the 40 is in `TEXTURE_NAMES`: a level without the kit paints and downloads none of them.
+
 Default `normalScale` in `material()`:
 
 | normalScale | Textures |
@@ -271,8 +372,7 @@ Default `normalScale` in `material()`:
   - `fence_wood` and `flowerbox` tile along u.
 - **Seeds.** 44 textures vary with the library seed. Only `window` and `lantern_glass` are
   seed-independent (checked by painting every texture with two seeds). `door` is hand-laid out
-  but its wood grain uses the seed; the builder's report (and MODULE_NOTES) still list it as
-  seed-independent.
+  but its wood grain uses the seed (it was once listed as seed-independent; it is not).
 - **Shared objects.** Everything returned is shared. Never set `.repeat`, `.offset` or
   `onBeforeCompile` on a returned texture or material. Pass params through
   `material(name, { … })`, or clone.
@@ -324,13 +424,27 @@ anchor: [0.5, 0], animations, name, spec, dispose() }`.
 | `hairStyle` | `'short' \| 'long' \| 'ponytail' \| 'bald' \| 'spiky' \| 'bun'` (unknown → `short`). |
 | `outfit` | `{ top, bottom, accent, style?: 'tunic'\|'vest'\|'robe'\|'dress'\|'dancer'\|'overalls'\|'tabard', shirt? }` |
 | `cape` | `false`, a colour, `true`, or `{ color, style?: 'cloak'\|'cape'\|'short', lining? }` |
-| `hat` | `'none' \| 'hood' \| 'wide' \| 'cap' \| 'helmet' \| 'circlet'`, plus `hatColor`, `hatBand`, `feather` (the cap feather appears only when set). |
-| `weapon` | `'none' \| 'sword' \| 'staff' \| 'bow' \| 'lute' \| 'spear' \| 'cane'` |
+| `hat` | `'none' \| 'hood' \| 'wide' \| 'cap' \| 'helmet' \| 'circlet'`, plus `hatColor`, `hatBand`, `feather` (the cap feather appears only when set). *The Bells of Evermere*'s (2026-10-22, the sprite kit, below): `'crown'` (the Hushed King's tall frost crown — three ice spikes and two nubs off a band, a gem at its front; the ice is `hatColor`, default a pale ice; its tips reach three rows over the head box) and `'greathelm'` (the Hushguard's barrel helm over the whole head, its T-slit dark with the eyes glowing in their own colour — a material of its own, `SLIT`, glow texels; iron `#2a3040` by default; it hides pointed ears). `hoodTrim` (a colour): a fur rim on a `hood`. |
+| `weapon` (Evermere) | `'hammer'` (2026-10-22): the bell-founder's hammer — hanging at rest, drawn in the combat poses where the sword is, both hands on the haft with the head raised overhead in `cast` and driven down in `thrust` (`HAMMER_ACTS`) — with a bronze collar (`HCOLLAR`, glow texels with `gear.hammerGlow`). The player gets it on combat levels when the kit is `bellwarden` (`Player.js` `playerSpec`). |
+| `weapon` | `'none' \| 'sword' \| 'staff' \| 'bow' \| 'lute' \| 'spear' \| 'cane'`, and the dragon campaign's party classes' (2026-10-15, [PARTY.md §12.5](../../specs/PARTY.md#125-the-look)): `'holystaff'` (the cleric: a gilded staff with a glowing sun disc), `'icestaff'` (the ice mage: a silver staff with a glowing ice crystal in a claw), `'greatshield'` (a tower shield with a dragon crest on the left arm, a flanged mace in the right hand). The two staves are poles like `staff` (`POLE_KINDS`, `isStaff`; the shaft `GILT` / `METAL` instead of wood). |
 | `beard` | `false`, `true` (= `'full'`), `'full' \| 'mustache' \| 'goatee'`, or a colour (a full beard in that colour). |
 | `eyes` | A colour, or `'brown' \| 'blue' \| 'green' \| 'grey' \| 'violet' \| 'gold'`. |
 | `blush`, `female` | Booleans. |
 | `build` | `'normal' \| 'stout' \| 'elder' \| 'child'` |
-| `gear` | `{ satchel, pack, quiver, scarf, pauldrons, bracers, gloves, glasses, book, apron, sash, sashes, boots, leather, belt, staffGem }`. Values are booleans or colours; `true` means the default colour. |
+| `gear` | `{ satchel, pack, quiver, scarf, pauldrons, bracers, gloves, glasses, book, apron, sash, sashes, boots, leather, belt, staffGem, shield }`. Values are booleans or colours; `true` means the default colour. `shield` is the tower shield's field colour (default `#2c4f86`; read only with `weapon: 'greatshield'`). `crest` (2026-10-22): `'anchor'` or `'plain'` instead of the dragon crest (absent: the wyvern) — Wenna's door-shield. `hammerGlow` (2026-10-22): the hammer's collar as glow texels. |
+
+**The sprite kit** (2026-10-22, *The Bells of Evermere*'s hero package). The parts above marked
+2026-10-22 live in [`CharacterKit.js`](../../../src/engine/pixel/CharacterKit.js), a chunk of its
+own: `loadCharacterKit()` imports it once, calls `createCharacterKit(_painterKit)` and installs its
+hats into the hat table; `CharacterSprites.js` keeps only the names, the material ids (`HCOLLAR` 46,
+`TRIM` 47, `SLIT` 48: `MAT_COUNT` 49) and the seams that call the parts. `usesCharacterKit(spec)` —
+a `crown` or `greathelm` hat, the `hammer`, a `hoodTrim`, a `gear.crest` of `anchor` / `plain` — and
+`levelUsesCharacterKit(level)` (any `npc` spec) say who needs it; `createCharacterSheet` throws for
+such a spec while the kit is not loaded. The game loads it in `_buildLevel` before it makes the
+characters, where the villagers, the player's look on that level or a party record use it
+(`Player.js` `characterKitFor`); the editor at start. Every texel is the one the parts drew inside
+`CharacterSprites.js` before the move (`sandbox/bellwarden.cast.json`: 96 sheets), and every other
+spec draws as before (the 86 `sprite_art` hashes, the 218 party-sheet hashes).
 
 Colours may be `PALETTE` ramp names (`'red'`, `'hairBlonde'`, `'skinTan'`), single-colour palette
 entries, hex strings, `0xRRGGBB` numbers, `THREE.Color`, CSS colour names or `[r,g,b]` arrays.
@@ -430,25 +544,70 @@ New optional spec fields (absent on every existing spec, so existing sheets are 
 | `face: 'fierce'` | Slanted brows over bright eyes, a nose shadow, a wide grin with one fang. |
 | `gear.beads` | Bead necklace with a tooth pendant (`true` = bone colour, or a colour). |
 | `gear.gemGlow` | The staff gem is painted as glow texels (alpha 204). |
+| `gear.bladeGlow` | The drawn sword's blade (material `BLADE`, the metal's ramp) is painted as glow texels; the swordmaster's look lights it (`sprite.setGlow`). Aldric's spec in `campaign.json` sets it (2026-10-21). |
+| `gear.crestGlow` | The tower shield's crest (material `CREST`, the gold's ramp; the boss stays plain gold) is painted as glow texels; the greatshield's look lights it. Brannoc's villager spec sets it (2026-10-21). |
 | `feather` with `hat: 'hood'` | A tuft of three feathers tucked into the hood (the feather was ignored on hoods before). |
+
+**The party classes' weapons in the combat poses** (2026-10-15). The holy staff and the ice staff
+take the staff's grips (`STAFF_ACTS`) and draw their own heads at the pointing end (the sun disc
+round a glowing core, the crystal along the staff). The greatshield has its own act table,
+`SHIELD_ACTS` (merged after `STAFF_ACTS`, before `BOW_ACTS`): the tower shield on the off hand,
+braced before the body (thrust at the foe in `thrust`, raised in `cast`), face on in the front view,
+its back in the back view, edge-on in the side views (`shieldFace`, `shieldBack`, `shieldEdge`); the
+flanged mace in the weapon hand, raised behind the head in `backhand`; no flask in the shield hand.
+In the plain poses the shield hangs on the left arm and the mace from the right hand. The new
+materials are drawn only for these weapons, so every other sheet keeps its pixels and hash.
 
 `_painterKit` exports the internal building blocks for `MonsterSprites.js`: `Painter`,
 `resolvePainter`, `T`, `M` (material ids, now with `GEL 35, BONE 36, GLOW 37, STONE 38,
-WING 39`), `CRE_L`, `blob`, `quadGait`, `quadLeg`, `tailChain`, `rampForKind`, `finishTexture`,
+WING 39` and, for the party classes' weapons, `GILT 40` (the holy staff's gilded shaft), `HOLY 41`
+and `ICE 42` (the sun and the crystal, glow texels), `SHIELD 43` (the shield's field, `gear.shield`),
+and since 2026-10-21 `BLADE 44` (the drawn sword's blade: the metal's ramp, glow texels with
+`gear.bladeGlow`) and `CREST 45` (the tower shield's crest: the gold's ramp, glow texels with
+`gear.crestGlow`); `MAT_COUNT` 46 — without those flags both materials paint the ramps they replaced,
+so every other sheet keeps its pixels: `sprite_art` 86 hashes, `party.vq.sheets` 218), `CRE_L`, `blob`, `quadGait`, `quadLeg`, `tailChain`, `rampForKind`, `finishTexture`,
 `buildAnimations`, `POSES`, `lagOf`, plus `glowTexel`, `GLOW_ALPHA` (204), `OUTLINE`, `ERASE`.
-Not a stable public API.
+Not a stable public API. `FestivalPoses.js` builds on the combat sheet itself (§5.7).
 
 ### 5.5 Enemy sheets (`createEnemySheet`)
 
 `createEnemySheet(kind)` in [`MonsterSprites.js`](../../../src/engine/pixel/MonsterSprites.js)
 ([COMBAT.md §10.3](../../contracts/COMBAT.md#103-enemy-sheets-monsterspritesjs-sprites)) returns the
-SpriteSheet shape plus `{ kind, poses, spriteOptions }` for the 8 `ENEMY_SHEET_KINDS`; an unknown
-kind throws (for the type check `kind` and `ENEMY_SHEET_KINDS` are the union of the eight names,
-written out by hand — a new enemy kind is added to both and to `EnemyKind` in `combat/defs.js`).
-Callers cache one sheet per kind. Rows are `DIRECTIONS` with a real (mirror-painted) `right` row, so
-`setFrame(col, row)` never flips; every sheet has `idle_<d>` (2.5 fps; the bat: move0–3 at 10 fps),
-`walk_<d>` (8 fps) and `run_<d>` (13 fps). `spriteOptions` holds only Sprite3D option keys and is
-spread into the sprite options by the game. Texture names are `enemy:<kind>`.
+SpriteSheet shape plus `{ kind, poses, spriteOptions }` for the 15 `ENEMY_SHEET_KINDS`; an unknown
+kind throws (for the type check `kind` and `ENEMY_SHEET_KINDS` are `EnemySheetKind`, the union of the
+fifteen names written out by hand — a new enemy kind is added to it, to `ENEMY_SHEET_KINDS` and to
+`EnemyKind` in `combat/defs.js`). Callers cache one sheet per kind. Rows are `DIRECTIONS` (a laid-out sheet's: its strips, below) with a real
+(mirror-painted) `right` row, so `setFrame(col, row)` never flips; every sheet has `idle_<d>`
+(2.5 fps; the bat and the ember imp: move0–3 at 10 fps; a kind's `idle` may name its own poses and
+rate), `walk_<d>` (8 fps) and `run_<d>` (13 fps). `spriteOptions` holds only Sprite3D option keys and
+is spread into the sprite options by the game. Texture names are `enemy:<kind>`. A sheet is at most
+4096 px wide (`MAX_SHEET_PX`, WebGL 2's guaranteed texture size; a wider one throws).
+
+**The kind registry** (2026-10-15). A kind is a `KINDS` entry, a `MonsterKind`: frame size `fw` ×
+`fh`, the column pose names (COMMON first: `idle0`/`idle1`, `move0`–`move3`, `windup`, `attack`,
+`hurt`, `dead` — a pose a brain names that the sheet lacks shows `idle0`), `aliases` (one column
+serving several names), `spriteOptions`, and either `humanoid` (a character spec painted with
+`{ combat: true }`) or `draw(p, view, key, f)` with `ramps()` (`makeRamps`), an optional `idle`
+animation and an optional `layout`. The eight kinds of COMBAT.md §10 are written in
+`MonsterSprites.js`; each of *Vanquish the Evil Dragon*'s seven is its package's module,
+[`src/engine/pixel/monsters/<kind>.js`](../../../src/engine/pixel/monsters/), exporting
+`<kind>(kit) → MonsterKind`. A module imports nothing of `MonsterSprites.js` at run time: it gets
+`MONSTER_KIT` — `M`, the column lists (`COMMON`, `HUMANOID`, `HUMANOID_MOVE`, `COMBAT_POSE_NAMES`),
+`OUTLINE`, the ramp makers (`makeRamps`, `ramp5`, `glowRamp`, `eyeRamp`, `rampForKind`, `glowTexel`)
+and the shape painters (`blob`, `fillPoly`, `inPoly`, `thickLine`, `rock`, `crack`, `shear`,
+`quadGait`, `quadLeg`, `tailChain`, `hash2`). Painting stays RNG-free. The new modules, like the
+sheet module itself, are in `COMBAT_PURE` (`vite.config.js`): a peaceful level's chunk holds none.
+
+**Laid-out sheets** (`MonsterKind.layout`, the dragon). A kind with more poses than one row of
+4096 px holds, or with views for only some poses, gives a `layout` `{ perRow, strips }`: each strip
+(`{ dir: 'left' | 'right' | 'down' | 'up', poses? }`; `left` paints the side view, `right` the side
+view mirrored, `down` the front view, `up` the back view) is wrapped into rows of at most `perRow`
+cells, the strips one after the other. A pose shown in `left` and `right` is painted once. The sheet
+then also has `cells` (direction → pose name, aliases included → `{ col, row }`) and
+`cell(name, dir)`, which answers a direction without a strip, or a pose its strip lacks, with the
+`left` strip's cell (an unknown pose: `idle0`'s); `poses` maps each name to its `left` cell's column
+only, so a brain shows a laid-out sheet through `cell` and `sprite.setFrame(col, row)`. The
+animations (`idle_<d>`, `walk_<d>`, `run_<d>`) are built from `cell()` per direction.
 
 | Kind | Sheet | Columns | Look |
 | --- | --- | --- | --- |
@@ -460,9 +619,47 @@ spread into the sprite options by the game. Texture names are `enemy:<kind>`.
 | `boar` | 32×24 × 13 | common, charge0 / charge1 (gallop extended / gathered), stun | Shoulder hump, bristle ridge and strokes, bone tusks, iron-plated forehead, red eyes, curly tail; `quadGait` legs. `blobSize [1.6, 0.7]`. |
 | `dummy` | 16×24 × 11 | common (move = idle), hurt (tilt left), hurt2 (tilt right), dead (= hurt) | Straw body bound with rope on a post, a red / white target, a burlap head with stitched eyes, crossbar arms. `blobSize [0.7, 0.35]`. |
 | `golem` | 64×64 × 17 (1088 × 256) | idle0/1, move0–3, windup (= slamWind), attack (= slam), hurt, dead, slamWind, slam, sweepWind, sweep, throw, roar, kneel | Basalt built from chiselled rock chunks (`rock()`: jagged star polygons with a flat face and light-facing bevels), magma cracks, core, eyes and cinder crown as glow texels, a rubble pile when dead. `blobSize [2.6, 1.2]`. |
+| `drakeborn` | 76×72 × 18 | common (`cleave` = attack, `cleaveWind` = windup), cleave2, follow, goreWind, gore0/1, slamWind, slam, roar | The Drakeborn Ravager: a hunched crimson-black dragonkin, ochre belly scutes, ivory horns, ember eyes, bone armour, a sawback greatcleaver, a spined tail. ≈ 2.6 u tall. `blobSize [2.0, 0.9]`. |
+| `ashhound` | 64×48 × 20 | common (`bite` = attack, `biteWind` = windup), idle2, crouch, leap, land, breathWind, breath0/1, claw0/1, howl; idle over idle0–2 at 6 fps | The Ashen Hellhound: charcoal hide split by magma cracks, a mane of flame, ember eyes, bone spurs, a flame-tipped tail (glow texels). `blobSize [1.9, 0.75]`. |
+| `wyrmcaller` | 56×56 × 14 | common (`cast` = attack, `castWind` = windup), idle2, channel, blink, throw; idle over idle0–2 at 5 fps | The Wyrmcult Pyromancer: a hooded ember-crimson robe, a bone dragon-skull mask, a talisman sash, a staff whose claw grips a burning orb. ≈ 2.1 u. `blobSize [1.0, 0.5]`. |
+| `kobold` | 24×24 × 14 | common, lungeWind, lunge, guard, guard2 | The Scalekin Skirmisher: a small slate-teal lizard with a red crest, a bronze-tipped spear and a hide shield. ≈ 0.9 u. `blobSize [0.75, 0.38]`. |
+| `whelp` | 32×24 × 12 | common (move0–3: one hop), spitWind, spit | The Ashwing Whelp: an ash-black hatchling with ember belly plates and wings; the throat, eyes and fire are glow texels. ≈ 1 u. `blobSize [1.05, 0.5]`. |
+| `emberimp` | 24×24 × 12 | common (move0–3: the wing beat; idle plays it at 10 fps), flare, dive | The Ember Imp, a flier: pot-bellied, horned, a flame for hair, bat wings; fire, eyes and belly cracks glow. `castShadow: false`, `blobSize [0.6, 0.3]`. |
+| `dragon` | 192×176, laid out: 21 cells × 9 rows (4032 × 1584) | 54 poses (`DRAGON_COLUMNS`: idle0–3, walk0–5, hover0–5, land0–3, roar0–2, bite0–2, claw0–2, tail0–3, breath0–3, takeoff0–2, dive0/1, hurt, stagger0/1, death0–4, gust0/1, stomp0/1; aliases `kneel` = idle0, `dead` = death4, `move0–3` = walk0/1/3/4) in three strips — the side view facing left, mirrored for right, the front view (`DRAGON_FRONT`) | Vorthrax, the Ashen Tyrant (≈ 12 u wingspan): one parametric 3D rig (tapered tubes, an S-curved neck, a hinged jaw, IK legs, wings of finger bones and membrane) posed, projected and rasterised with per-pixel normals, a golden-hour rim and the lava's bounce from below; eyes, ember cracks, maw and throat glow. Idle over idle0–3 at 3 fps. `blobSize [7, 3]`. |
+
+The seven new kinds' frames are larger than [DRAGON_CAMPAIGN.md](../../contracts/DRAGON_CAMPAIGN.md)
+§5.3 planned (room for raised weapons, a rearing hound, the dragon's raised wings); their headers
+say why. Their checks are their packages' (`sprite_art.combat.json` keeps to the first eight).
+
+**Registered kinds** (2026-10-22, *The Bells of Evermere*'s lazy enemy pack,
+[COMBAT.md §30](../../contracts/COMBAT.md#30-the-bells-of-evermere)). `registerMonsterKind(kind,
+recipe)` adds a kind to `KINDS` at run time — a `MonsterKind` (a painter: `draw` + `ramps`, laid
+out in strips with a `layout` or not; or a `humanoid` spec) or a factory `(kit) => MonsterKind` called with `MONSTER_KIT` (now
+exported) —, checked for `fw`, `fh`, `columns`, `aliases`, `spriteOptions`; a kind defined twice
+throws, so the base kinds' sheets never change. `monsterKind(kind)` hands a pack a recipe to borrow
+(its painter, columns and aliases with its own ramps). The pack's modules register at the start of
+`CombatSystem.load`, before the sheets are made; a page without the pack has none of these kinds
+(`ENEMY_SHEET_KINDS` lists only the base fifteen, `EnemySheetKind` names all twenty-four). The
+painters are under `monsters/` like the others, one per kind, owned by their packages:
+
+| Kind | Frame (sheet) | Look |
+| --- | --- | --- |
+| `hushguard` | 72 × 60, 48 columns (3456 × 240) | Empty belfry armour full of frost: blued iron `#505c7a` (`#2a3040` before 2026-10-28: a value step in its iron, darker plates, tabard and shield field so the plates read at night, KNOWN_ISSUES EVM-05; Tin's greathelm is its data's `#3d4760`), rime on the upper edges, an ice crest, cyan eyes in a T-slit, a slate tabard with a brass bell; two variants on one sheet — sword and shield, and the halberd's columns (`HALBERD_PREFIX` `h_`, about 40 % of a group: the brain shows them through a view of the sheet); the frost core glows only in `hurt`, `reel` and `seal`. |
+| `frostwolf` | 56 × 34 (952 × 136) | A lean winter wolf in pale frost fur (`#dfe8f4` / `#b4c4dc` / `#7d8fbe`) with a darker slate dorsal stripe (a value lighter since 2026-10-28, EVM-05), rime along the ruff, ice-blue eyes (glow texels) — pale since review EV-46 (the contract's slate `#3b4a6b` wolf went near-black at night). |
+| `rimecrow` | 40 × 31 (480 × 124) | A dark slate-violet crow (`#584e72`, its darkest tone `#38324a`; near-black `#1a1620` before 2026-10-28, EVM-05; a violet sheen) with rime on its wings' leading edges and crown, pale ice eyes; a flier drawn at its hover. |
+| `cantor` | 40 × 44 (560 × 176) | The Hush Cantor: a hooded slate-violet robe (`#5e5688`, its darkest tone `#383252`; `#2e2a44` before 2026-10-28, EVM-05) with a stole of rime, two cyan eyes in the hood's shadow, a pale bronze handbell; `raise`, `ring0` / `ring1`, `step`. |
+| `rimehart` | 128 × 128, laid out (4096 × 896) | Rimehart, the Stag of the Waking Wood: 60 poses (66 names with the six aliases) in side, front and back strips (`RIMEHART_COLUMNS` 60, `RIMEHART_FRONT` 42, `RIMEHART_BACK` 15); phase 2's ice crystals on the antlers as `<pose>X` columns; the release's shell, rise and shake. |
+| `mawkin` | 128 × 128, laid out (3712 × 512) | The Harvest Mawkin, ≈ 5 u: a straw effigy on a pole with a hessian head, stitched eyes glowing frost-cyan, a floppy felt hat and Osmund's coat (the chapter's clue); 29 poses (35 names with the six aliases; `MAWKIN_COLUMNS`, every one in front too, 18 from the back: `MAWKIN_BACK`). |
+| `gullet` | 96 × 96 | Old Gullet's head (dark violet-navy, pale glowing eyes); exports `armKit` and `gulletRamps` for its arms. |
+| `tentacle` | 160 × 96 | Old Gullet's arms — an add-only kind (not in `ENEMY_KINDS`: no `Owners.js` entry, no generator coverage). |
+| `hushedking` | 64 × 64, 19 × 4 (1216 × 256) | The Hushed King, Osmund under a crown of frost: a rig per pose in body space projected into the front, back and side views and painted from shaded capsules, ellipses and polygons, a cold rim on the cloak; his own five-spike crown (glow texels; the sheet does not use the cast's `crown` hat), white hair and beard like the villager `osmund`, a black-ice hammer; poses `pealWind`, `peal`, `plant`, `leap*`, `slam`, `sweep*`, `raise`, `hum`, `kneel`, `crownBreak`, `kneelBare`. |
+
+Sizes are the packages' measurements; every sheet is within `MAX_SHEET_PX` and painted RNG-free.
 
 - **Glow texels** use alpha exactly 204 (`GLOW` material in the monster ramps, `gear.gemGlow` on
-  characters); every other texel is 0 or 255 (checked). With a `combatFx` sprite, `setGlow`
+  characters; the holy staff's sun and the ice staff's crystal, `HOLY` / `ICE`; with
+  `gear.bladeGlow` / `gear.crestGlow` the sword's blade and the shield's crest, `BLADE` / `CREST`);
+  every other texel is 0 or 255 (checked). With a `combatFx` sprite, `setGlow`
   lights exactly them ([sprite.md §2.7](sprite.md#27-combat-flash-glow-and-highlight-combatfx)); a plain
   sprite shows them as ordinary opaque texels.
 - **Value contrast.** For slime, goblin and bat the combat sandbox reports the contrast ratio
@@ -471,19 +668,86 @@ spread into the sprite options by the game. Texture names are `enemy:<kind>`.
   mid-tone average is the mean colour of the 40th–60th luminance percentile of the sheet's opaque,
   non-outline texels (a robust median that ignores rims, eye whites and deep shadows). Current:
   slime 2.11, goblin 1.72, bat 2.69 (each must be ≥ 1.6).
-- **Cost.** All 8 sheets plus the player combat sheet paint in ≈ 50–90 ms (budget 120 ms; the
+- **Cost.** The 8 sheets of COMBAT.md §10 plus the player combat sheet paint in ≈ 50–90 ms (budget 120 ms; the
   golem is ≈ 25 ms of it), once at load. Painting is RNG-free.
 
 ### 5.6 FX atlas (`createFxAtlas`)
 
 `createFxAtlas()` in [`FxSprites.js`](../../../src/engine/pixel/FxSprites.js)
 ([COMBAT.md §10.4](../../contracts/COMBAT.md#104-fx-atlas-fxspritesjs-sprites)) → `{ texture, canvas,
-frames }`, one 512 × 512 NEAREST / sRGB / clamp-to-edge texture for `FxQuads`. `FX_FRAMES` lists
-the 19 frames (`slash, slashBig, spin, thrust, impact, crit, dust, arrow, emberBolt, boulder,
-coin, heart, mana, draught, upgrade, core, stun, pillar, wallFlame`) with `{ w, h, n, fps }`;
-`frames[name].rects` holds one `[u0, v0, u1, v1]` per animation frame (three's default flipY:
-`v0` = the frame's bottom edge, `v1` its top edge). Frames are shelf-packed (tallest first) with a
-1 px transparent gutter. It paints in ≈ 8 ms.
+frames }`, one 1024 × 1024 NEAREST / sRGB / clamp-to-edge texture for `FxQuads` (512 × 512 until
+2026-10-15). `BASE_FX_FRAMES` lists the 19 frames of COMBAT.md §10.4 (`slash, slashBig, spin,
+thrust, impact, crit, dust, arrow, emberBolt, boulder, coin, heart, mana, draught, upgrade, core,
+stun, pillar, wallFlame`) with `{ w, h, n, fps }`; `FX_FRAMES` is those and the 54 frames of
+*Vanquish the Evil Dragon*'s packages (73 in all; 58 until the ice mage's look, 2026-10-19, 65 until
+the swordmaster's, 2026-10-21). `frames[name].rects` holds one `[u0, v0, u1, v1]`
+per animation frame (three's default flipY: `v0` = the frame's bottom edge, `v1` its top edge).
+Frames are shelf-packed (tallest first, then by name) with a 1 px transparent gutter. The layout
+holds still as packages change (an `FxQuads` dither fade is phased in atlas texels): a frame added
+to a layout in use says `late: true` in its spec and packs after every other frame, and a retired
+frame leaves its cells empty under its old name in its module's optional `RESERVED`
+(`{ [name]: { w, h, n } }`: packed, never painted, not a frame). The ice mage's ten `partyIce*`
+frames are `late`; `partyFx.RESERVED` keeps the cells of her retired `partyFrostFloor`,
+`partyIceSpike` and `partyFrostLance` (2026-10-19): every older frame keeps its cell.
+`fxAtlasLayout()` returns each frame's cell positions (pure, no canvas: tests compare it between
+versions).
+
+**Generations** *(2026-10-21)*. `late` is a generation, `late?: boolean | number` (`true` = 1, the
+first batch; the next says 2, and so on; a frame without it is generation 0): the packer sorts by
+generation, then tallest first, then by name, so a batch packs after every frame of a lower one and
+none of those moves. A `RESERVED` entry keeps its frame's `late` (`{ [name]: { w, h, n, late? } }`),
+so a frame retired from a later batch holds its own cells too. `fxAtlasLayout()` was byte-identical
+before and after the change. Generation 1 is the ice mage's ten `partyIce*` frames; generation 2 the
+swordmaster's eight (below), frozen once they landed — the next batch says `late: 3`.
+
+**Registered modules: generation 3** *(2026-10-22, The Bells of Evermere)*. A module registered at
+run time — `registerFxModule(mod)`, the same `{ FRAMES, paint, RESERVED? }` shape — packs after
+every shipped frame, so the base region and generations 0–2 stay byte for byte: every frame and
+reserved cell it brings must say `late` ≥ 3 (`PACK_LATE`), and a name already in the atlas (base,
+module or reserved) throws. `FX_FRAMES` is no longer frozen: it gains the module's frames as it
+registers. Registration happens before the combat builds its atlas (at the start of
+`CombatSystem.load`: the enemy pack's modules through the pack API, the bellwarden's through
+`registerBellFrames(COMBAT_PACK_API)` only where the player's kit is hers), so an atlas on a page
+without them holds none of their cells, and nothing is painted into an atlas already built. All of
+*The Bells of Evermere*'s are generation 3:
+
+| Module | Registered by | Frames |
+| --- | --- | --- |
+| `fx/evCoreFx.js` | the pack's core part (`packs/evermere/core.js`) | `evIceWall` (the boss gate's shard clusters) |
+| `fx/evFoesFx.js` | the foes (`packs/evermere/hushguard.js`) | `evArc`, `evCore`, `evSeal`, `evWard`, `evShard`, `evBreath`, `evRing`, `evBite` |
+| `fx/evGuardFx.js` | the guardians (`packs/evermere/rimehart.js`) | `evgFrostBurst`, `evgIcePatch`, `evgStalk`, `evgCrow`, `evgGust`, `evgReap` |
+| `fx/evGulletFx.js` | Old Gullet (`packs/evermere/gullet.js`) | `gulletPool`, `gulletPoolS`, `gulletRim`, `gulletRimS`, `gulletCrack`, `gulletShard`, `gulletBurst`, `gulletShadow`, `gulletGlint`, `gulletFoam` |
+| `fx/evKingFx.js` | the Hushed King (`packs/evermere/hushedking.js`) | `evkBell`, `evkBellDrop`, `evkRing`, `evkPeal`, `evkWave`, `evkWarm`, `evkSpike`, `evkBurst` |
+| `BellwardenFx.js` `FRAMES` (in `src/game/combat/`) | the bellwarden's look | `bellArc`, `bellRingS`, `bellPeal`, `hammerArc`, `hammerCrack`, `bellMark`, `bellNote`, `bellWave` |
+
+Two modules of one generation pack together by height and name, so on a page with both the
+bellwarden's frames and the pack's the bellwarden's cells differ from a page with hers alone —
+harmless: each atlas is built once per page from what was registered before it.
+
+- **The base region.** The base frames fill the atlas's top-left 512 × 512 exactly as the old
+  512² atlas held them — the same layout, byte for byte. `sprite_art.combat.json` checks it: the
+  FNV-1a of that region must equal `FX_ATLAS_BASE_HASH` (`58faf4d5`, in `sandbox/sprite_art.js`),
+  the hash of the whole old atlas.
+- **The packages' frames** are packed into the right half of the top 512 rows, then the bottom 512
+  rows; `createFxAtlas` throws when they do not fit. Each package has a module under
+  [`src/engine/pixel/fx/`](../../../src/engine/pixel/fx/) exporting `FRAMES` (its frames, names
+  prefixed by the package and unique across the atlas: a name defined twice throws at import) and
+  `paint(name, pen, i, kit)` (frame `i` with the frame pen — `set(x, y, v)` a grey level at 255
+  alpha, `get`, `lum`, `max`, `rim(v)`, `w`, `h`, clipped to the frame — and `FX_KIT`: the grey
+  levels `W L MID D S R`, `arc`, `stamp`):
+
+  | Module | Frames |
+  | --- | --- |
+  | `heroFx.js` (the swordmaster) | `heroGale`, `heroBlade`, `heroCyclone`, `heroWave`, `heroSword`, `heroSigil`, `heroCrack`; generation 2 (`late: 2`, 2026-10-21, the swordmaster's look, src/game/combat/SwordmasterFx.js; ≈ 39 k texels): `heroGaleLit`, `heroThrustLit` (the base `thrust`'s), `heroWaveLit` (the lit layers of two-quad effects: only the texels that catch the light, drawn over the body in a brighter tint of its hue), `heroFangCrest` / `heroFangCrestLit` (Dragonfang Wave's crest of fangs, three loop frames and a collapse), `heroCut` (a slash across a foe Tempest Edge struck), `heroBite` (two fang slashes crossing on a foe the wave bit), `heroRunes` (a plate of three runes on Skyfall's sigil band: 0 engraved, 1 lit). `heroBlade` and `heroSword` are no longer drawn — the look's swords are 3D (`SpectralBlades`, fx.md §9.7) — but stay painted in their cells |
+  | `partyFx.js` (cleric, ice mage, greatshield) | `partyGlyphHoly`, `partyGlyphFrost`, `partyGlyphWard`, `partyRing`, `partyCrack`, `partySwirl`, `partyPillar`, `partyDome`, `partySunburst`, `partyRockSpike`, `partyWardRing`, `partyHolyOrb`; the ice mage's look (src/game/party/IceSpellFx.js): `partyIceLance` / `partyIceLanceLit`, `partyIceShard` / `partyIceShardLit`, `partyIceShell` / `partyIceShellLit` (a body and its lit layer: the hue shifts inside one effect), `partyIceFlake`, `partyIceMist`, `partyIceGlow`, `partyIceBokeh`. Since 2026-10-21 `partyDome` and `partyRockSpike` are no longer drawn (the greatshield's look draws a 3D dome and stone spikes: fx.md §9.8, §9.9) but stay painted in their cells |
+  | `dragonFx.js` (the sky dragon, Vorthrax) | `dragonFireball`, `dragonBlast`, `dragonRing`, `dragonScorch`, `dragonEmbers` |
+  | `bruteFx.js` (drakeborn, ashhound, wyrmcaller) | `bruteCleave`, `bruteQuake`, `bruteBreath`, `bruteFireball`, `brutePillar`, `bruteSigil`, `bruteFlames`, `bruteBite`, `bruteClaw` |
+  | `swarmFx.js` (kobold, whelp, ember imp) | `swarmOrb`, `swarmSpit`, `swarmBurst` |
+
+  The modules are in `COMBAT_PURE` (`vite.config.js`), like `FxSprites.js`.
+
+The 512² atlas painted in ≈ 8 ms; the 1024² one paints the 54 frames more (not re-measured for this
+page).
 
 - Painted in **grey levels** with binary alpha, white-hot cores and mid / dark greys for form, so
   the instance colour tints them. Pickups and the boulder carry a dark rim to read over any
@@ -492,6 +756,30 @@ coin, heart, mana, draught, upgrade, core, stun, pillar, wallFlame`) with `{ w, 
   bulge toward **+V** (texture top, the flat quad's forward axis) and sweep from the right to the
   left over their four frames (a reversed playback sweeps back); the `spin` ring's bright head
   circles once over its frames; `stun` stars orbit on an ellipse; `pillar` sparkles rise.
+
+### 5.7 The festival sheet (`createFestivalSheet`)
+
+[`FestivalPoses.js`](../../../src/engine/pixel/FestivalPoses.js) (2026-10-15, the siege package of
+the dragon campaign; [SIEGE_AND_FESTIVAL.md §6](../../design/SIEGE_AND_FESTIVAL.md#6-villagers))
+gives a character the poses of a panicking village and a festival. `createFestivalSheet(spec)` takes
+`createCharacterSheet`'s spec (an object or a preset name) and returns the same sheet shape, 15
+columns × 4 rows of 32 × 32 (480 × 128), texture `character:<preset>:festival`:
+
+- Columns 0–5 are the plain sheet's pixels, copied byte for byte (idle, walk and run play as
+  before); columns 6–14 are `FESTIVAL_POSE_NAMES`: `cower`, `cheer0`, `cheer1`, `dance0`–`dance3`,
+  `kneel`, `bow`.
+- `poses` maps every column's name to its column. The animations are the plain ones plus, per
+  direction, `cheer_<d>` (2 frames, 4 fps: a jump with both arms up), `dance_<d>` (4 frames, 5 fps)
+  and the held `cower_<d>`, `kneel_<d>`, `bow_<d>`.
+- The poses are composed, per view, from whole frames of the character's own combat sheet
+  (`RECIPES`: `cast` for the cheer, `spin` / `cast` / `wind` / `follow` for the dance, `tuck` for
+  cower; a hop is the frame lifted, a bow the head and shoulders lowered, a kneel the legs folded),
+  so they have the same outlines, ramps and light as every villager.
+- **Opt-in.** Only a character that needs a pose gets one: a villager of the `panic`, `dance`,
+  `cheer` or `cower` behaviour or one a story poses (`Npc.js`), the player and a party member a
+  story poses on a peaceful level (`Player.js`, `PartyMember.js`). Every other sheet, and the
+  plain sheets' hashes, are untouched; `sandbox/siege.html?mode=sheets` compares the plain columns
+  for every preset.
 
 ---
 
@@ -545,6 +833,46 @@ Where they are used:
   strips. `Sprite3D` accepts animated prop sprites directly if you want a sprite flame.
 - `Particles` builds its own internal textures ([fx.md](fx.md)).
 
+### 6.1 Arid ground sprites (`ARID_SPRITE_KINDS`)
+
+Nine more kinds (2026-10-15, the arid package; [ARID_LOOK.md §5](../../design/ARID_LOOK.md#5-ground-foliage)),
+made by `createPropSprite` like any other (the plants vary with the seed; pebbles, cinders and bones
+flip or shift). They are kept **out of `PROP_SPRITE_KINDS`**, whose sheets are the hashed baseline
+of the existing art (`sandbox/sprite_art.hashes.json`), and are painted only when a level has arid
+ground (GroundDetail's arid fields, `ARID_GROWTH` in [`src/game/GroundDetail.js`](../../../src/game/GroundDetail.js)).
+
+| Kind | Frame px | Use |
+| --- | --- | --- |
+| `dry_tuft` / `dry_grass_tall` | 16×12 / 16×24 | Dry grass (`Foliage:arid-grass`) |
+| `scrub` / `agave` / `thornbush` / `prickly_pear` | 20×14 / 22×16 / 22×16 / 18×20 | Sagebrush, an agave rosette, a thornbush, a prickly pear (`Foliage:arid-shrubs`) |
+| `pebbles` / `cinders` / `bones` | 16×8 / 16×8 / 22×11 | Sandstone pebbles, black cinders (basalt and ash ground), a bleached horned skull with a bone (`Foliage:arid-clutter`) |
+
+### 6.2 Season ground sprites (`SEASON_SPRITES`)
+
+Twenty-eight more kinds (2026-10-22, *The Bells of Evermere*'s seasons package;
+[SEASONS_LOOK.md §5](../../design/SEASONS_LOOK.md#5-ground-growth)) in
+[`SeasonSprites.js`](../../../src/engine/pixel/SeasonSprites.js), painted with the prop sprites' kit
+(`_spriteKit`) and seeded the same way. Like the arid ones they stay **out of
+`PROP_SPRITE_KINDS`** (the hashed baseline): `props/SeasonTrees.js` registers `SEASON_SPRITES` with
+`registerPropSprites` as the season kit loads, and `createPropSprite` then makes them like any other.
+
+| Family (`SEASON_FAMILIES`) | Kinds |
+| --- | --- |
+| spring | `spring_tuft`, `spring_tall`, `daisy`, `pink_flower` (lilac-pink campion), `primrose`, `bluebell`, `petal_drift` |
+| autumn | `autumn_tuft`, `autumn_tall`, `autumn_bush`, `bracken`, `chicory`, `leaf_pile`, `leaf_pile_gold` |
+| coast (the limestone's `headland` family mixes them with `spring_tuft` and the library's accents) | `dune_grass`, `dune_tall`, `thrift`, `campion`, `shells` |
+| winter | `winter_tuft`, `winter_tall`, `snow_shrub`, `snow_rock`, `twigs` |
+| crops (`CROP_FIELDS`, not a family: `foliage.cropAreas`) | `wheat`, `wheat_ripe`, `stubble_tuft`, `sheaf` |
+
+`SEASON_GROWTH` maps each season top to its family and growth (tufts, tall share, accent odds,
+clutter), `SEASON_FAMILIES` gives each family its grass, accent and clutter strips (with a few of
+the library's kinds: bush, fern, mushroom, rock_small), tints, reed chance and the growth of a
+blocked `T` tile; `seasonFieldSteps` makes the families' fields and the crop fields (one field a
+kind; `CROP_FIELDS`: wheat casts shadows, stubble not; `cropInstances` lays rows every 0.5 u with a
+plant every 0.3 u on its own stream, seed + 9157, at most `CROP_BUDGET` 24 000 plants a level).
+GroundDetail grows them like the arid ground (`growTile`), on a stream of its own (seed + 7351), and
+reaches them through the season kit's `SEASON_LAND`.
+
 ---
 
 ## 7. Extension points
@@ -564,11 +892,31 @@ Where they are used:
   key any new drawing branch on `pose.act` only; then run `sprite_art.combat.json`, which fails
   if any existing sheet's hash changes. After an *intended* change to the plain sheets, re-take
   the baseline with `?mode=hashes` and commit it with the change.
-- **New enemy kind:** add a `KINDS` entry (frame size, columns, aliases, `spriteOptions`, ramps,
-  painter) in `MonsterSprites.js` and to `ENEMY_SHEET_KINDS`; extend the combat sandbox's
-  `verify()` expectations.
-- **New FX frame:** add it to `FX_FRAMES` and a painter to `PAINT` in `FxSprites.js` (the
-  shelf packer places it; the atlas must still fit 512²).
+- **New enemy kind:** write `src/engine/pixel/monsters/<kind>.js` exporting `<kind>(kit) →
+  MonsterKind` (frame size, columns, aliases, `spriteOptions`, ramps, painter; a `layout` when it
+  needs more than one row of 4096 px), add it to `KINDS` and `ENEMY_SHEET_KINDS` in
+  `MonsterSprites.js` and to `EnemySheetKind`; give it a check of its own (the combat sandbox's
+  `verify()` covers the first eight). TASK_PLAYBOOKS §19 has the whole recipe.
+- **New FX frame:** a package's frame goes into a module under `pixel/fx/` (`FRAMES` + `paint`,
+  listed in `FX_MODULES`); the packer places it outside the base region and throws when the
+  1024² atlas is full. A frame of COMBAT.md §10.4's set goes into `BASE_FX_FRAMES` and `PAINT` — it
+  changes the base region, so the base-region hash in `sandbox/sprite_art.js` must be re-taken with
+  it (the base must still fit 512²).
+- **New on-demand texture set:** a module under `pixel/textures/` exporting `<set>(kit) →
+  { [name]: TexDef }`, added to the loop that builds `DEFS` in `Textures.js`; keep its names out of
+  `TEXTURE_NAMES` so no existing level paints more.
+- **New arid ground sprite:** a builder registered in `BUILDERS` and `ARID_SPRITE_KINDS` (never
+  `PROP_SPRITE_KINDS`, whose sheets are hashed). A season one goes into `SEASON_SPRITES`
+  (`SeasonSprites.js`), registered by the season kit.
+- **A campaign's enemy kind in a lazy pack** (2026-10-22): its painter under `monsters/<kind>.js`
+  exporting `<kind>(kit) → MonsterKind`, registered by the pack's module with
+  `api.registerMonsterKind(kind, recipe)` — never added to `KINDS` or `ENEMY_SHEET_KINDS` — and its
+  name in `EnemySheetKind`; its FX frames in a module under `pixel/fx/` registered with
+  `api.registerFxModule(mod)`, every frame `late: 3` (the next batch of a later campaign: 4) — never
+  in `FX_MODULES`. COMBAT.md §30 has the pack's API.
+- **New character part for one campaign:** a part only its data uses goes into a chunk like
+  `CharacterKit.js` (named in `usesCharacterKit`, loaded before the characters are made), keyed on
+  its own spec value, so every other sheet keeps its hash and the static graph stays small.
 
 ## 8. Gotchas
 
@@ -589,9 +937,9 @@ Where they are used:
 - **The value-contrast check is on the whole sheet.** Darkening a goblin's skin share (dark hair,
   boots, trousers) drops its ratio toward the grass value (1.71 now, limit 1.6).
 
-## 9. Design notes
+## 9. History and decisions
 
-- **Textures.**
+- **Textures (Phase 1).**
   - The builder kept every size the contract states, and made unspecified large surfaces bigger
     (4×4-unit tops and plaster, 2×2 walls and roofs) so 20×20-tile fields don't visibly repeat.
     As a result, TileMap and Props **must** scale UVs by `meta(name).units`.
@@ -601,7 +949,7 @@ Where they are used:
     ramp step.
   - The auditor made the `material()` cache key robust (functions keyed by source, textures by
     uuid) and made `fence_wood` seed-dependent.
-- **Sprite art.**
+- **Sprite art (Phase 1 audit).**
   - Prop results gained `rows: 1` + `animations`, so animated flames play in `Sprite3D`.
   - The tear in long hair on walk frames was fixed, the cleric's staff gem made visible, and the
     side-view bun redrawn.
@@ -620,6 +968,42 @@ Where they are used:
     on-demand `crag` texture was added for Cinderwatch Pass's ridge instead of a new contract
     texture — outside `TEXTURE_NAMES`, so `preload()`, the texture sandbox and every other level
     paint exactly what they did.
-- **Integration:** a review asked for a slower idle cycle. It was done on the demo side (idle
+- **Phase 2:** a review asked for a slower idle cycle. It was done on the demo side (idle
   playback speed, `IDLE_SPEED` in `src/game/config.js`), so the engine's sheet defaults (idle
   2.5 fps) are unchanged.
+- **Vanquish the Evil Dragon (2026-10-15,
+  [DRAGON_CAMPAIGN.md](../../contracts/DRAGON_CAMPAIGN.md)).** Several packages painted in parallel,
+  so the art was split into per-package modules the existing files merge (one owner per file): the
+  texture sets (`textures/arid.js`, `textures/buildings.js` through `TEXTURE_KIT`), the monster kinds
+  (`monsters/<kind>.js` through `MONSTER_KIT`), the FX frames (`fx/<package>Fx.js` through `FX_KIT`;
+  the atlas grew to 1024² with the base region kept byte for byte). Everything stays opt-in: the
+  textures are on demand, the arid sprites outside `PROP_SPRITE_KINDS`, the festival sheet only for
+  a character that needs it, and the new weapons' branches key on the weapon, so the plain sheets
+  keep their hashes (`sprite_art.hashes.json`) and the shipped levels their fingerprints. The frames grew
+  past the contract's sizes where a pose needed room (the brutes 76 × 72 / 64 × 48 / 56 × 56, the
+  dragon 192 × 176 with a front strip), which brought `MAX_SHEET_PX` and the laid-out sheet
+  (`layout`, `cells`, `cell()`).
+- **The heroes' looks (2026-10-19 → 2026-10-22,
+  [COMBAT.md §28 A13–A16](../../contracts/COMBAT.md#28-party-allies), §29.3).** Frames added to the
+  atlas in use came in batches that never move an older frame: `late` became a generation and
+  `RESERVED` keeps it (§5.6); the swordmaster's eight frames are generation 2. The heroes' glow
+  texels grew with them: the holy staff's sun and the ice staff's crystal were glow texels from the
+  start; the drawn sword's blade (`BLADE`, `gear.bladeGlow`) and the tower shield's crest (`CREST`,
+  `gear.crestGlow`) became two materials of their own, painted as glow texels only with those flags
+  (Aldric's campaign spec, Brannoc's villager spec), so their looks light them with `setGlow`
+  while every other sheet keeps its hash.
+- **The Bells of Evermere (2026-10-22, [EVERMERE_CAMPAIGN.md](../../contracts/EVERMERE_CAMPAIGN.md)
+  §6.2–§6.7).** The campaign's art is all registered at run time, never merged into the static
+  tables: the texture sets through `registerTextureSet` (the season kit), the ground sprites through
+  `registerPropSprites`, the enemy kinds through `registerMonsterKind` and the FX frames through
+  `registerFxModule` (the lazy enemy pack, the bellwarden's look) — so a page without them paints,
+  hashes and downloads none of it, `FX_FRAMES` holds 73 frames until a pack registers more, and
+  `ENEMY_SHEET_KINDS` stays fifteen. Generation 3 was opened for them, and the bellwarden's eight
+  frames moved from `heroFx.js` (the contract's place) into her look's chunk (`BellwardenFx.js`):
+  painting them in the combat chunk broke its budget, painting them into a built atlas broke
+  `sprite_art.combat`. The cast's parts (hammer, crown, greathelm, hood trim, crests) were first
+  gated branches in `CharacterSprites.js`, then moved into `CharacterKit.js` (review EV-24, decision
+  D2: game.html's static JavaScript is budgeted), every texel the same (96 sheets compared). The foes
+  were painted darker than the contract's values first and lightened where they went near-black at
+  night (review EV-46: the wolf's fur, the crow's rime, the cantor's bell); a value step in their
+  body ramps lifted the bodies themselves (2026-10-28, KNOWN_ISSUES EVM-05).

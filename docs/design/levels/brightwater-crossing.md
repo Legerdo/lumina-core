@@ -214,8 +214,9 @@ bench), 3 birds on the south path (17.5, 20.5, radius 1.2).
 
 ## How it was made
 
-This level was built **through the editor UI**, with clicks, drags and typing at 1920 × 1080,
-to exercise the complete editing workflow: File › New (name, 36 × 28), Rectangle, Paint and Stairs strokes, the Place
+In phase 3 of the project the verifier of the level-editor workflow built this level **only through
+the editor UI**, with real clicks, drags and typing at 1920 × 1080, to prove the tool end to end
+(history report 05): File › New (name, 36 × 28), Rectangle, Paint and Stairs strokes, the Place
 tool (a drag for the bridge, the fences and the regions), inspector edits (names, walls and roofs,
 dialogue and sign texts, emitter sizes, NPC action / look / behaviour), the Player-start tool, the
 Level settings dialog (subtitle, author, description, the high-ground tilt), then File › Save as ›

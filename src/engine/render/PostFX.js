@@ -14,6 +14,7 @@ import {
 import { GradeShader } from './shaders/GradeShader.js';
 import { BloomBrightPassShader } from './shaders/BloomShaders.js';
 import { CopyShader } from './shaders/PostCommon.js';
+import { StreakPrefilterShader, StreakBlurShader, StreakCompositeShader } from './shaders/CinematicShaders.js';
 
 /**
  * OutputPass as three.js implements it: render() reads only (renderer, writeBuffer, readBuffer);
@@ -31,9 +32,18 @@ import { CopyShader } from './shaders/PostCommon.js';
  *                         → highlight sprites (crisp bokeh discs) → full-res composite
  *                           (the in-focus band keeps every pixel exact)
  *         ─► UnrealBloomPass (bright pass at ½ res with a subtractive soft knee, additive)
+ *              [cinematic: anamorphic streaks from its bright pass, ¼ res]
  *         ─► OutputPass (ACES tone mapping + sRGB from renderer.toneMapping / toneMappingExposure)
  *         ─► grade (exposure, white balance, contrast, saturation, split toning, vignette,
  *                   chromatic aberration, grain, sharpen, dither) ─► screen
+ *              [cinematic: the grade's film variant — the streaks added, orange & teal, a print
+ *               curve, film grain]
+ *
+ * The cinematic stage (`settings.cinematic`, off by default) is a film look on top of the chain:
+ * anamorphic streaks (they start from the bloom's bright pass, so they need bloom), oval bokeh and
+ * the grade's `CINEMATIC` variant (it needs the grade). Its materials and targets are made on its
+ * first use, so a frame without it compiles and allocates nothing more; `warmup()` compiles them
+ * only while it is enabled.
  *
  * Every toggle in `settings` is read each frame, so GUI changes apply live. With
  * `settings.enabled = false` the scene is rendered straight to the screen by the renderer
@@ -162,6 +172,13 @@ export class PostFX {
      *  dof.focusSpeed (autofocus rate, 1/s); bloom.warmth (warm tint of the wide bloom mips),
      *  bloom.knee (soft threshold width); grade.vignetteRoundness (0 = follows the screen
      *  rectangle, 1 = circular), grade.vignetteColor, grade.grainSize (px), grade.dither (LSB).
+     *  cinematic (the film look, off by default): enabled; streaks (anamorphic streak strength,
+     *  0 = none), streakThreshold (bright-pass energy — above the bloom's threshold — below which
+     *  nothing streaks), streakTint ([r, g, b] the lens coating's colour), streakTintMix (0 = the
+     *  light's own colour … 1 = the tint), bokehSquash (1 = round bokeh … 3 = ovals three times as
+     *  tall as wide), tealOrange (0…1 pull of the hues toward the orange / teal axis), filmCurve
+     *  (0…1 print S-curve), black / white ([r, g, b] the print's black and white points),
+     *  grainChroma (0…1 colour in the grain, which turns into film grain).
      */
     this.settings = {
       enabled: true,
@@ -213,6 +230,19 @@ export class PostFX {
         grainSize: 1,
         dither: 1,
       },
+      cinematic: {
+        enabled: false,
+        streaks: 1.0,
+        streakThreshold: 1.0,
+        streakTint: [0.25, 0.5, 1.0],
+        streakTintMix: 0.85,
+        bokehSquash: 1.6,
+        tealOrange: 0.3,
+        filmCurve: 0.25,
+        black: [0.025, 0.035, 0.045],
+        white: [0.97, 0.955, 0.92],
+        grainChroma: 0.3,
+      },
     };
 
     this._focusTarget = null;
@@ -263,6 +293,13 @@ export class PostFX {
     this._gradeMat = makePostMaterial(GradeShader);
     this._copyMat = makePostMaterial(CopyShader);
     this._quad = new FullScreenQuad(null);
+    /**
+     * The cinematic stage's materials and streak targets, made on its first use (`_cinematic()`).
+     * @type {{ grade: THREE.ShaderMaterial, prefilter: THREE.ShaderMaterial,
+     *   blur: THREE.ShaderMaterial, composite: THREE.ShaderMaterial,
+     *   targets: THREE.WebGLRenderTarget[] }|null}
+     */
+    this._cine = null;
 
     // bokeh sprite points: one vertex per 2 × 2 block of the reduced-res target (sized in
     // _allocate; positions come from gl_VertexID)
@@ -412,6 +449,10 @@ export class PostFX {
       hdr = this._hdrRT;
     }
 
+    const grade = S.grade.enabled;
+    // the cinematic grade (and the streaks it adds) need the grade pass
+    const cine = S.cinematic.enabled && grade;
+    let streaks = false;
     if (S.bloom.enabled && S.bloom.strength > 0) {
       timer.begin('bloom');
       if (hdr === this._sceneRT) {
@@ -423,16 +464,24 @@ export class PostFX {
       this._updateBloom();
       this._bloom.render(renderer, null, hdr, dt, false);
       timer.end();
+      if (cine && S.cinematic.streaks > 0) {
+        timer.begin('streaks');
+        this._renderStreaks();
+        streaks = true;
+        timer.end();
+      }
     }
 
     timer.begin('output');
-    const grade = S.grade.enabled;
     this._output.renderToScreen = !grade;
     this._output.render(renderer, this._ldrRT, hdr);
     if (grade) {
-      this._updateGrade();
-      this._gradeMat.uniforms.tDiffuse.value = this._ldrRT.texture;
-      this._blit(this._gradeMat, null);
+      const m = cine ? this._cinematic().grade : this._gradeMat;
+      this._updateGrade(m);
+      // (a frame without streaks must not add the last frame's)
+      if (cine) m.uniforms.uStreaks.value = streaks ? 1 : 0;
+      m.uniforms.tDiffuse.value = this._ldrRT.texture;
+      this._blit(m, null);
     }
     timer.end();
 
@@ -465,6 +514,13 @@ export class PostFX {
     this._bloom.render(r, null, this._hdrRT, 0, false);
     this._output.renderToScreen = false;
     this._output.render(r, this._ldrRT, this._hdrRT);
+    // the cinematic stage's programs, only while it is on (a page without it makes none): the
+    // streak passes into their targets (after the bloom, whose bright pass they read), its grade to
+    // the screen
+    if (this.settings.cinematic.enabled) {
+      this._renderStreaks();
+      this._blit(this._cinematic().grade, null);
+    }
     r.autoClear = oldAutoClear;
     r.setRenderTarget(oldTarget);
   }
@@ -486,6 +542,12 @@ export class PostFX {
     for (const m of this._gatherMats.values()) m.dispose();
     this._gatherMats.clear();
     for (const m of [this._tentMat, this._spriteMat, this._compositeMat, this._debugMat, this._gradeMat, this._copyMat]) m.dispose();
+    if (this._cine) {
+      const c = this._cine;
+      for (const m of [c.grade, c.prefilter, c.blur, c.composite]) m.dispose();
+      for (const rt of c.targets) rt.dispose();
+      this._cine = null;
+    }
     this._spriteGeo.dispose();
     this._quad.dispose();
     this._bloom.dispose();
@@ -540,6 +602,78 @@ export class PostFX {
     }
     this._gradeMat.uniforms.uTexel.value.set(1 / w, 1 / h);
     this._gradeMat.uniforms.uAspect.value = w / h;
+    if (this._cine) this._sizeCinematic();
+  }
+
+  /** The cinematic stage's materials and targets: made on its first use, sized to the frame. */
+  _cinematic() {
+    if (!this._cine) {
+      const targets = [];
+      for (let i = 0; i < 5; i++) {
+        const rt = makeTarget(1, 1);
+        rt.texture.name = `PostFX.streak${i}`;
+        targets.push(rt);
+      }
+      this._cine = {
+        grade: makePostMaterial(GradeShader, null, { CINEMATIC: 1 }),
+        prefilter: makePostMaterial(StreakPrefilterShader),
+        blur: makePostMaterial(StreakBlurShader),
+        composite: makePostMaterial(StreakCompositeShader),
+        targets,
+      };
+      // the streaks: the composite's output, written into the prefilter's target once the first
+      // blur has read it
+      this._cine.grade.uniforms.tStreak.value = targets[0].texture;
+      this._sizeCinematic();
+    }
+    return this._cine;
+  }
+
+  /** The streak targets at ¼ of the frame; the cinematic grade's texel and aspect. */
+  _sizeCinematic() {
+    const c = this._cine;
+    const w = this._w;
+    const h = this._h;
+    const sw = Math.max(1, Math.ceil(w / 4));
+    const sh = Math.max(1, Math.ceil(h / 4));
+    for (const rt of c.targets) rt.setSize(sw, sh);
+    c.blur.uniforms.uTexel.value.set(1 / sw, 1 / sh);
+    c.grade.uniforms.uTexel.value.set(1 / w, 1 / h);
+    c.grade.uniforms.uAspect.value = w / h;
+  }
+
+  /**
+   * The anamorphic streaks (CinematicShaders.js): the bloom's bright pass (½ res — `round(w / 2)`,
+   * valid after its render) → prefilter (¼ res, `ceil(w / 4)`: half of it, rounded up) → four
+   * horizontal blurs (steps 1, 3, 9, 27) → their sum, tinted, at the exposure, into the first
+   * target, which the cinematic grade adds to the picture.
+   */
+  _renderStreaks() {
+    const s = this.settings.cinematic;
+    const c = this._cinematic();
+    const T = c.targets;
+    const bright = this._bloom.renderTargetBright;
+    const pu = c.prefilter.uniforms;
+    pu.tBright.value = bright.texture;
+    pu.uBrightTexel.value.set(1 / bright.width, 1 / bright.height);
+    pu.uThreshold.value = Math.max(0, s.streakThreshold ?? 1);
+    this._blit(c.prefilter, T[0]);
+    const bu = c.blur.uniforms;
+    for (let i = 1; i < 5; i++) {
+      bu.tSrc.value = T[i - 1].texture;
+      bu.uStep.value = 3 ** (i - 1);
+      this._blit(c.blur, T[i]);
+    }
+    const cu = c.composite.uniforms;
+    cu.t1.value = T[1].texture;
+    cu.t2.value = T[2].texture;
+    cu.t3.value = T[3].texture;
+    cu.t4.value = T[4].texture;
+    if (s.streakTint) cu.uTint.value.fromArray(s.streakTint);
+    cu.uTintMix.value = clamp(s.streakTintMix ?? 0.85, 0, 1);
+    cu.uStrength.value = Math.max(0, s.streaks);
+    cu.uExposure.value = Math.max(0, this.renderer.toneMappingExposure || 1);
+    this._blit(c.composite, T[0]);
   }
 
   /** Render the scene into the current target and record its draw statistics (sceneInfo). */
@@ -654,6 +788,8 @@ export class PostFX {
       su.tGather.value = this._gatherRT.texture;
       su.uBoost.value = Math.max(0, d.bokehBoost);
       su.uMaxRadius.value = radius;
+      const cine = this.settings.cinematic;
+      su.uSquash.value = cine.enabled ? clamp(cine.bokehSquash ?? 1, 1, 3) : 1;
       su.uMode.value = 0;
       renderer.setRenderTarget(this._tentRT);
       renderer.render(this._sprites, this._spriteCam);
@@ -692,9 +828,10 @@ export class PostFX {
     }
   }
 
-  _updateGrade() {
+  /** @param {THREE.ShaderMaterial} material the grade pass: `_gradeMat`, or the cinematic variant */
+  _updateGrade(material) {
     const g = this.settings.grade;
-    const u = this._gradeMat.uniforms;
+    const u = material.uniforms;
     u.uExposure.value = g.exposure;
     u.uContrast.value = g.contrast;
     u.uSaturation.value = g.saturation;
@@ -713,5 +850,12 @@ export class PostFX {
     u.uCA.value = g.chromaticAberration;
     u.uSharpen.value = g.sharpen;
     u.uDither.value = g.dither ?? 1;
+    if (material === this._gradeMat) return;
+    const c = this.settings.cinematic;
+    u.uTealOrange.value = clamp(c.tealOrange ?? 0, 0, 1);
+    u.uFilmCurve.value = clamp(c.filmCurve ?? 0, 0, 1);
+    if (c.black) u.uBlack.value.fromArray(c.black);
+    if (c.white) u.uWhite.value.fromArray(c.white);
+    u.uGrainChroma.value = clamp(c.grainChroma ?? 0, 0, 1);
   }
 }

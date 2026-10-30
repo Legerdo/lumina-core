@@ -70,6 +70,22 @@ const { story } = buildStory([{ name: 'main.json', text: JSON.stringify({
 }) }]);
 
 /**
+ * A stub AudioSystem: sounds, the music's start and stop, and its renders asked for and kept
+ * (`primed`, `retained`: what the runner asked for, in order).
+ * @returns {any}
+ */
+function stubAudio() {
+  return {
+    primed: [], retained: [], started: [],
+    playSfx() {},
+    startMusic(o) { this.started.push(o?.track); },
+    stopMusic() { this.started.push('off'); },
+    primeMusic(track) { this.primed.push(track); return Promise.resolve({ ok: true, failed: [] }); },
+    retainMusic(owner, tracks) { this.retained.push([owner, [...tracks]]); },
+  };
+}
+
+/**
  * A stub game: what the runner touches, nothing drawn.
  * @param {{ hour?: number, campaign?: any }} [opts]
  * @returns {any}
@@ -88,7 +104,7 @@ function stubGame({ hour = 9, campaign = null } = {}) {
       prompt: { hide() {} }, hud: { toast() {} }, fader: { opacity: 0, fadeIn: async () => {} },
       journal: null, emotes: null, banner: { show() {} },
     },
-    audio: { playSfx() {} },
+    audio: stubAudio(),
     refreshActors() {}, repaintLevelMap() {},
     setTime(h) { this.lighting.timeOfDay = ((h % 24) + 24) % 24; },
     /** @type {string[]} villagers `talkTo` was asked for */
@@ -1360,6 +1376,1000 @@ begin('review fixes: a shop item keeps the name it was given by');
   const odd = StoryState.fromJSON(JSON.parse(JSON.stringify({ items: { a: 1 }, itemNames: { a: '  Apple\u0007 ', gold: 'Gold', 'a b': 'Bad id', '1e5': 'A number', b: '', c: 7, ['d'.repeat(81)]: 'Long id', e: 'x'.repeat(300) } }).replace('"itemNames":{', '"itemNames":{"__proto__":"x","constructor":"y",')));
   eq('an untrusted save: plain names of item ids kept (control characters out, trimmed, cut at 200), the rest dropped', [Object.keys(odd.itemNames).sort(), odd.itemNames.a, odd.itemNames.e?.length], [['__proto__', 'a', 'constructor', 'e'], 'Apple', 200]);
   ok('… "__proto__" and "constructor" plain keys of a prototype-less map', Object.getPrototypeOf(odd.itemNames) === null && odd.itemNameOf('__proto__') === 'x' && odd.itemNameOf('toString') === '' && odd.itemNameOf('hasOwnProperty') === '');
+}
+
+// =================================================================================================
+// set-piece direction (DRAGON_CAMPAIGN.md §5.5, §6.10): a stage for it
+// (the rig, the effects and three by computed paths, like the runner: the tools' type check stays
+// out of the browser graph)
+/** @type {{ CameraRig: any }} */
+const { CameraRig } = await import(new URL('../src/engine/core/CameraRig.js', import.meta.url).href);
+/** @type {any} */
+const Effects = await import(new URL('../src/game/story/Effects.js', import.meta.url).href);
+/** @type {any} */
+const THREE = await import(['th', 'ree'].join(''));
+const DEG = Math.PI / 180;
+const near = (a, b, eps = 1e-3) => Math.abs(a - b) <= eps;
+/**
+ * A stage for the set-piece direction: a stub game with a real CameraRig (following the player's
+ * point), the engine's time, a particle stub that records bursts, sounds and shakes, a sheet with
+ * combat poses on the player, villagers (a plain look, a festival look), a well and a marker.
+ * @param {any[]} [extra] more level objects
+ */
+function cineStage(extra = []) {
+  const { g, r, state } = runnerWith([
+    { id: 'well', type: 'well', x: 6, z: 7 },
+    { id: 'gate', type: 'marker', x: 12, z: 3, name: 'gate', facing: 'up' },
+    ...extra,
+  ]);
+  g.tileMap = { getHeight: () => 0.5 };
+  g.lighting.followTarget = (o) => { g.lighting.followed = o; };
+  const cam = new THREE.PerspectiveCamera(28, 16 / 9, 0.1, 500);
+  const rig = new CameraRig(cam, { pitch: 32, distance: 24, fov: 28, minDistance: 14, maxDistance: 36 });
+  rig.bounds = { minX: 0, maxX: 32, minZ: 0, maxZ: 32 };
+  g.rig = rig;
+  g.camera = cam;
+  g.engine = { time: { timeScale: 1 }, input: { pressed: new Set(), action: () => false, actionPressed(n) { return this.pressed.has(n); } } };
+  g.particles = { bursts: [], burst(preset, pos, n, over) { this.bursts.push({ preset, x: pos.x, y: pos.y, z: pos.z, n, over: { ...over } }); } };
+  g.audio = { ...stubAudio(), sfx: [], playSfx(name, o) { this.sfx.push({ name, ...o }); return true; } };
+  const shakes = [];
+  const shake = rig.shake.bind(rig);
+  rig.shake = (a, d) => { shakes.push([a, d]); return shake(a, d); };
+  // the player: a point the rig follows, a sprite with a combat sheet's poses
+  const frames = [];
+  g.player.position = new THREE.Vector3(10, 0.5, 20);
+  g.player.sprite = {
+    isObject3D: false, x: 10, y: 0.5, z: 20, direction: 'down',
+    sheet: { name: 'traveler', poses: { idle0: 0, idle1: 1, wind: 6, slash: 7, spin: 11, cast: 12, tuck: 15 }, animations: { idle_down: { frames: [{ col: 0, row: 0 }], fps: 2 } } },
+    setFrame(col, row) { frames.push([col, row]); this.frame = [col, row]; },
+    play() {},
+  };
+  rig.setTarget(g.player.position);
+  rig.snap();
+  const plain = stubNpc('pip', 'Pip');
+  plain.sprite = { ...plain.sprite, direction: 'down', sheet: { name: 'villager', animations: { idle_down: { frames: [{ col: 0, row: 0 }] } } }, setFrame(c, row) { this.frame = [c, row]; }, play(n) { this.played = n; } };
+  const fest = stubNpc('mira', 'Mira');
+  fest.sprite = {
+    ...fest.sprite, direction: 'left',
+    sheet: { name: 'villager:festival', poses: { idle0: 0, cower: 6, kneel: 13, bow: 14 }, animations: { cheer_down: { frames: [{ col: 7, row: 0 }, { col: 8, row: 0 }], fps: 4, loop: true }, cheer_left: { frames: [{ col: 7, row: 1 }, { col: 8, row: 1 }], fps: 4, loop: true } } },
+    setFrame(c, row) { this.frame = [c, row]; }, play(n) { this.played = n; },
+  };
+  g.npcs = [plain, fest];
+  g.npcById = new Map([['pip', plain], ['mira', fest]]);
+  g.ui.dialog = { isOpen: false, isHeld: false, isChoosing: false, heldLine: null, closes: 0, open() { this.isHeld = true; return Promise.resolve(undefined); }, close() { this.closes++; this.isHeld = false; }, skip() {} };
+  /** One frame of the game (real seconds): the story, then the rig — as Game.update orders them. */
+  const frame = (real = 1 / 60) => {
+    const dt = real * g.engine.time.timeScale;
+    r.update(dt);
+    rig.update(dt, null);
+  };
+  /** Frames for `seconds` of real time. */
+  const play = async (seconds, step = 1 / 60) => {
+    for (let t = 0; t < seconds - 1e-9; t += step) {
+      frame(step);
+      await null;
+    }
+    await settle(2);
+  };
+  const exec = (lines, key = 'test:cine') => r._exec({ kind: 'test', key, nodes: parseScript(lines).nodes }, { ownBusy: true });
+  return { g, r, state, rig, cam, frames, plain, fest, shakes, frame, play, exec };
+}
+
+begin('runner: shot — framing, a move that waits, a cut, orbit, reset, the run\'s end');
+{
+  const S = cineStage();
+  const { g, r, state, rig, cam, play, exec } = S;
+  const p0 = exec(['shot yaw 90 pitch 40 dist 30 fov 40 lift 2 2', 'set framed', 'wait 1']);
+  await settle();
+  ok('a shot takes the camera (ownsCamera, framed)', r.ownsCamera && rig.framed);
+  await play(1);
+  ok('… half-way: between (the move waits)', !state.get('framed') && rig.yaw > 20 * DEG && rig.yaw < 70 * DEG, rig.yaw / DEG);
+  await play(1.05);
+  eq('… there: yaw 90, pitch 40, dist 30, fov 40, lift 2', [Math.round(rig.yaw / DEG), Math.round(rig.pitch / DEG), Math.round(rig.distance), Math.round(cam.fov), rig.lift], [90, 40, 30, 40, 2]);
+  ok('… the script went on after it', state.get('framed') === 1);
+  ok('… DOF\'s focus: the look-at point raised by the lift', near(rig.focusDistance, 30, 0.05), rig.focusDistance);
+  await play(1);
+  await p0;
+  ok('the run\'s end gives the camera back (ownsCamera false), the framing easing back', !r.ownsCamera && rig.framed);
+  await play(0.7);
+  eq('… back: yaw 0, pitch 32, dist 24, fov 28, lift 0, not framed', [Math.round(rig.yaw / DEG), Math.round(rig.pitch / DEG), Math.round(rig.distance), Math.round(cam.fov), rig.lift, rig.framed], [0, 32, 24, 28, 0, false]);
+  eq('… the rig\'s own limits again', [Math.round(rig.minPitch / DEG), Math.round(rig.maxPitch / DEG), rig.minDistance, rig.maxDistance, rig.freeYaw], [8, 80, 14, 36, false]);
+  // a cut: there this frame, the script goes on at once
+  const p1 = exec(['shot yaw 180 pitch 12 dist 9 fov 32', 'set cut', 'wait 0.5']);
+  await settle();
+  eq('a cut (no length): there at once, the script goes on', [Math.round(rig.yaw / DEG), Math.round(rig.pitch / DEG), Math.round(rig.distance), Math.round(cam.fov), state.get('cut')], [180, 12, 9, 32, 1]);
+  await play(0.6);
+  await p1;
+  await play(0.7);
+  // orbit: the yaw turns on and on through the lines after it
+  const p2 = exec(['shot pitch 20 orbit 90', 'wait 1', 'set orbited']);
+  await settle();
+  await play(1.02);
+  await p2;
+  ok('orbit 90: a quarter turn in a second', near(rig.yaw, 90 * DEG, 3 * DEG), rig.yaw / DEG);
+  await play(0.7);
+  ok('… stopped and back after the run', !rig.framed && near(rig.yaw, 0, 1e-6), rig.yaw);
+  // shot reset eases back and gives the camera to the game before the run ends
+  const p3 = exec(['shot pitch 60 dist 40 0', 'shot reset 1', 'set reset']);
+  await settle();
+  ok('shot reset waits for its move', rig.framed && !state.get('reset'));
+  await play(1.05);
+  await p3;
+  eq('… back and the game\'s camera again', [rig.framed, r.ownsCamera, Math.round(rig.pitch / DEG), Math.round(rig.distance), state.get('reset')], [false, false, 32, 24, 1]);
+  // nowait: the move goes on while the script does
+  const nodes = parseScript(['shot pitch 50 2', 'set going']).nodes;
+  /** @type {any} */ (nodes[0]).args.wait = false;
+  const p4 = r._exec({ kind: 'test', key: 'test:nowait', nodes: [...nodes, ...parseScript(['wait 2.2']).nodes] }, { ownBusy: true });
+  await settle();
+  ok('shot … nowait: the script goes on at once, the move goes on', state.get('going') === 1 && rig.pitch < 40 * DEG);
+  await play(2.3);
+  await p4;
+  await play(0.7);
+  // on: a place (the well) — the look target there, the rig and the shadow frustum follow it
+  const p5 = exec(['shot on well yaw 30 1', 'set on', 'wait 0.5']);
+  await settle();
+  ok('shot on <place>: the rig follows the story\'s look target (and the shadow frustum)', rig.target !== g.player.position && g.lighting.followed === rig.target);
+  await play(1.05);
+  ok('… the look there', near(rig.target.position.x, 6, 0.01) && near(rig.target.position.z, 7, 0.01) && near(rig.yaw, 30 * DEG, 1e-3), rig.target.position);
+  await play(0.6);
+  await p5;
+  await play(0.7);
+  ok('… the run\'s end: the player\'s again', rig.target === g.player.sprite && g.lighting.followed === g.player.sprite);
+  // an unknown target stops the script before anything moves
+  const errs = r.errors;
+  await exec(['shot on nowhere pitch 50', 'set bad']);
+  ok('shot on <unknown>: an error, the script stops, nothing framed', r.errors === errs + 1 && !state.get('bad') && !rig.framed && hasWarn('"nowhere" names nothing to look at here'));
+  // a skip in the middle of a move: the camera where the move goes, the end a cut
+  const p6 = exec(['cutscene', 'shot yaw 45 pitch 70 dist 50 6', 'set after']);
+  await settle();
+  await play(0.5);
+  ok('skip mid-shot: taken', r.skip());
+  await settle(4);
+  await p6;
+  eq('… the script went on and ended; the camera the game\'s at once (a cut)', [state.get('after'), rig.framed, r.ownsCamera, Math.round(rig.pitch / DEG)], [1, false, false, 32]);
+  // a travel (the level taken down) cuts a framing
+  const p7 = exec(['shot pitch 70 orbit 30', 'wait 5']);
+  await settle();
+  await play(0.2);
+  r.detachLevel();
+  ok('a travel: the framing ends at once', !rig.framed && !r.ownsCamera && near(rig.pitch, 32 * DEG, 1e-6));
+  r.skip();
+  await settle(4);
+  await p7;
+  r.attachLevel('here');
+}
+
+begin('runner: slowmo — the engine\'s time, eased; the story keeps real time; restored');
+{
+  const S = cineStage();
+  const { g, r, state, rig, play, exec } = S;
+  const p = exec(['slowmo 0.25 1', 'wait 2', 'set slowed', 'wait 1']);
+  await settle();
+  await play(0.5);
+  ok('easing down (half-way between)', g.engine.time.timeScale < 0.9 && g.engine.time.timeScale > 0.3, g.engine.time.timeScale);
+  await play(0.55);
+  ok('… at 0.25; the framing in real time (framingRate 4)', near(g.engine.time.timeScale, 0.25) && near(rig.framingRate, 4), [g.engine.time.timeScale, rig.framingRate]);
+  await play(1.0);
+  ok('the story\'s `wait 2` took 2 s of real time, not 8', state.get('slowed') === 1);
+  await play(1.05);
+  await p;
+  eq('the run\'s end: the time scale back to 1 at once, the rig at its pace', [g.engine.time.timeScale, rig.framingRate, r.cineInfo().timeScale], [1, 1, 1]);
+  const q = exec(['slowmo 0.3', 'slowmo 1 0.5', 'set back', 'wait 0.6', 'set done']);
+  await settle();
+  ok('slowmo 0.3 (no length): at once; slowmo 1 0.5 eases back', near(g.engine.time.timeScale, 0.3) && state.get('back') === 1);
+  await play(0.6);
+  ok('… back at 1 before the run ends (slow motion over)', g.engine.time.timeScale === 1 && r._slow === null);
+  await play(0.1);
+  await q;
+  // a travel restores it; a skip ends it with the run
+  const t1 = exec(['slowmo 0.2', 'wait 5']);
+  await settle();
+  r.detachLevel();
+  ok('a travel: the time scale back to 1', g.engine.time.timeScale === 1);
+  r.skip();
+  await settle(4);
+  await t1;
+  r.attachLevel('here');
+  const t2 = exec(['cutscene', 'slowmo 0.2 1', 'wait 3', 'set past']);
+  await settle();
+  await play(0.3);
+  r.skip();
+  await settle(4);
+  await t2;
+  eq('skipped mid-slowmo: the run ends, the time scale 1', [state.get('past'), g.engine.time.timeScale], [1, 1]);
+}
+
+begin('runner: flash, fade out … white, title (the card waited for, skippable, translated)');
+{
+  const S = cineStage();
+  const { g, r, state, play, exec } = S;
+  /** @type {any[]} */
+  const flashes = [];
+  /** @type {any[]} */
+  const cards = [];
+  let skipped = 0;
+  const card = {
+    phase: 'gone', active: false, texts: { title: '', subtitle: '' }, resolve: /** @type {any} */ (null),
+    show(title, subtitle) { cards.push([title, subtitle]); this.phase = 'hold'; this.active = true; this.texts = { title, subtitle }; return new Promise((res) => { this.resolve = () => { this.phase = 'gone'; this.active = false; res(undefined); }; }); },
+    update() {}, skip() { skipped++; this.resolve?.(); }, hide() {},
+  };
+  r._cine = { title: card, flash: { color: '', flash(c, s, k) { flashes.push([c, s, k]); }, clear() {} } };
+  await exec(['flash', 'flash gold 0.6', 'flash red']);
+  eq('flash: G\'s colours, the length, full strength', flashes, [['white', 0.35, 1], ['gold', 0.6, 1], ['red', 0.35, 1]]);
+  /** @type {any[]} */
+  const fades = [];
+  g.ui.fader = { opacity: 0, fadeIn: async () => { fades.push(['in']); }, fadeOut: async (s, c) => { fades.push(['out', s, c]); } };
+  await exec(['fade out 0.4 white', 'fade in 0.3', 'fade out 0.2']);
+  eq('fade out … white: to G\'s white (kf0); a plain fade out to black', fades, [['out', 0.4, 'var(--g-kf0)'], ['in'], ['out', 0.2, undefined]]);
+  // the title card: the run waits for it; translated by its keys (the line's tag and <tag>.2)
+  const K = guidOf('runtime-title:0');
+  const tks = /** @type {any} */ (parseScript([tagLine('title Vorthrax | The Ashen Tyrant', K)]).nodes[0]).tks;
+  eq('a title line\'s keys: its tag and <tag>.2', tks, [K, `${K}.2`]);
+  const tp = exec([tagLine('title Vorthrax | The Ashen Tyrant', K), 'set titled']);
+  await settle();
+  ok('title: the card, the run waits', cards.length === 1 && !state.get('titled'));
+  card.resolve();
+  await settle();
+  await tp;
+  ok('… goes on once the card is gone', state.get('titled') === 1);
+  setLang('ja');
+  setContentTables({ units: { [K]: { source: 'Vorthrax', target: 'ヴォルスラクス' }, [`${K}.2`]: { source: 'The Ashen Tyrant', target: '灰燼の暴君' } } });
+  try {
+    const tj = exec([tagLine('title Vorthrax | The Ashen Tyrant', K)]);
+    await settle();
+    eq('… translated at display (ja)', cards.at(-1), ['ヴォルスラクス', '灰燼の暴君']);
+    card.resolve();
+    await tj;
+  } finally {
+    setContentTables(null);
+    setLang('en');
+  }
+  // a skip takes the card off; a skipped run shows none
+  const ts = exec(['cutscene', 'title Golden Hour', 'set after-title']);
+  await settle();
+  r.skip();
+  await settle(4);
+  await ts;
+  ok('skip during a title: the card taken off, the run goes on', skipped === 1 && state.get('after-title') === 1);
+  const n0 = cards.length;
+  const tf = exec(['cutscene', 'wait 3', 'title Never Seen', 'flash']);
+  await settle();
+  r.skip();
+  await settle(4);
+  await tf;
+  ok('… after the skip: no card, no flash', cards.length === n0 && flashes.length === 3);
+  // without a card (no UI): the card's time
+  r._cine = null;
+  const tw = exec(['title Alone', 'set alone']);
+  await settle();
+  await play(4.0);
+  ok('no card (no UI): the run waits the card\'s time (about 4.5 s)', !state.get('alone'));
+  await play(0.6);
+  await tw;
+  ok('… then goes on', state.get('alone') === 1);
+}
+
+begin('runner: flash … hold — a memory over white: up until the next flash or the run\'s end, never a glare\'s, off on a skip (KNOWN_ISSUES EVM-07)');
+{
+  const S = cineStage();
+  const { r, state, exec } = S;
+  /** @type {any[]} */
+  const log = [];
+  const card = { phase: 'gone', active: false, texts: { title: '', subtitle: '' }, show() { return Promise.resolve(); }, update() {}, skip() {}, hide() {} };
+  const fl = {
+    color: '', held: false,
+    flash(c, s, k) { log.push([c, s, k]); this.held = false; this.color = c; },
+    hold(c, s, k) { log.push(['hold', c, s, k]); this.held = true; this.color = c; },
+    clear() { log.push(['clear']); this.held = false; this.color = ''; },
+  };
+  r._cine = /** @type {any} */ ({ title: card, flash: fl });
+  await exec(['flash white 1.2 hold', 'set held', 'flash white 2', 'set released']);
+  eq('held over its seconds, then the next flash releases it (fading back over its own seconds)', log, [['hold', 'white', 1.2, 1], ['white', 2, 1]]);
+  ok('… the run goes on under it (never waited for)', state.get('held') === 1 && state.get('released') === 1 && !fl.held);
+  log.length = 0;
+  await exec(['flash gold hold', 'set left-up']);
+  eq('a hold the run leaves up fades back at its end (0.6 s; at once without seconds on the way in)', log, [['hold', 'gold', 0, 1], ['gold', 0.6, 1]]);
+  log.length = 0;
+  fl.held = true;
+  r.screenFlash('white', 0.32, 0.5);
+  ok('a big effect\'s glare never takes a held white away', log.length === 0);
+  fl.held = false;
+  r.screenFlash('white', 0.32, 0.5);
+  eq('… without a hold the glare flashes', log, [['white', 0.32, 0.5]]);
+  log.length = 0;
+  const th = exec(['cutscene', 'flash white 1 hold', 'wait 5', 'set after-hold']);
+  await settle();
+  ok('a cutscene\'s hold is up', fl.held);
+  r.skip();
+  await settle(4);
+  await th;
+  ok('a skip takes it off at once (no fade over the next scene)', !fl.held && log.some((x) => x[0] === 'clear') && !log.some((x) => x[1] === 0.6) && state.get('after-hold') === 1, log);
+  log.length = 0;
+  const tf = exec(['cutscene', 'wait 2', 'flash white 1 hold', 'set after-skip']);
+  await settle();
+  r.skip();
+  await settle(4);
+  await tf;
+  ok('… and a skipped run holds none', !log.some((x) => x[0] === 'hold') && !fl.held && state.get('after-skip') === 1, log);
+}
+
+begin('runner: pose — combat frames on the player, festival frames on villagers, held / timed, ended');
+{
+  const S = cineStage();
+  const { g, r, state, frames, plain, fest, play, exec } = S;
+  const p = exec(['pose player victory', 'wait 1', 'set posed']);
+  await settle();
+  eq('pose player victory: the wind-up first (column 6, the row of its facing)', frames.at(-1), [6, 0]);
+  await play(0.3);
+  eq('… then the weapon raised and held (cast, 12)', frames.at(-1), [12, 0]);
+  eq('… cineInfo lists it', r.cineInfo().poses, ['player:victory']);
+  await play(0.75);
+  await p;
+  eq('the run\'s end ends a held pose', r.cineInfo().poses, []);
+  // timed: over by itself; ready = wind; cheer on a combat sheet: cast / idle in turn
+  const q = exec(['pose player ready 0.5', 'wait 1']);
+  await settle();
+  eq('pose player ready 0.5: wind', frames.at(-1), [6, 0]);
+  await play(0.6);
+  eq('… over after its seconds', r.cineInfo().poses, []);
+  await play(0.5);
+  await q;
+  const c = exec(['pose player cheer', 'wait 0.7']);
+  await settle();
+  const seen = new Set();
+  for (let k = 0; k < 40; k++) { S.frame(); seen.add(frames.at(-1)[0]); await null; }
+  ok('pose player cheer (combat sheet): both hands up and down in turn (12, 0)', seen.has(12) && seen.has(0), [...seen]);
+  await play(0.1);
+  await c;
+  // villagers: the festival sheet's animation and columns; a plain look: a warning, once, nothing
+  warned.length = 0;
+  const v = exec(['pose mira cheer', 'pose pip cheer', 'pose pip cheer', 'wait 0.3', 'pose mira cower', 'wait 0.2', 'pose mira none', 'set vill']);
+  await settle();
+  eq('pose mira cheer (festival sheet): its cheer animation in the row of its facing (left)', fest.sprite.frame, [7, 1]);
+  ok('… directs her', fest.directed === true);
+  eq('pose pip cheer (plain look): nothing, one warning', [plain.sprite.frame, warned.filter((w) => w.includes('"pip" has no "cheer" pose')).length], [undefined, 1]);
+  await play(0.32);
+  eq('pose mira cower: the festival column', fest.sprite.frame, [6, 1]);
+  await play(0.25);
+  await v;
+  ok('pose mira none: idle again, the run released her', fest.sprite.played === 'idle' && !fest.directed && state.get('vill') === 1);
+  // a walk ends a pose; an unknown actor warns and goes on
+  const w = exec(['pose mira kneel', 'walk mira 8 8 nowait', 'pose nobody bow', 'set walked']);
+  await settle();
+  ok('a walk ends the pose; an unknown actor: a warning, the run goes on', r.cineInfo().poses.length === 0 && state.get('walked') === 1 && hasWarn('"nobody" is no villager, party member or "player" here'));
+  await play(0.2);
+  await w;
+  // a background run poses a villager; its end ends the pose
+  r._enqueueBg({ kind: 'event', key: 'event:bg-pose', nodes: parseScript(['pose mira bow', 'wait 0.5']).nodes });
+  await play(0.1);
+  eq('a background run: the villager bows', [fest.sprite.frame, r.cineInfo().poses], [[14, 1], ['mira:bow']]);
+  await play(0.6);
+  eq('… its end ends the pose', r.cineInfo().poses, []);
+  // a skipped cutscene: a timed pose is over before it shows, a held one is held
+  frames.length = 0;
+  const k = exec(['cutscene', 'wait 2', 'pose player cast 1', 'pose mira kneel', 'set fast']);
+  await settle();
+  r.skip();
+  await settle(4);
+  await k;
+  ok('skipped: the timed pose not shown, the run ended its held one', frames.length === 0 && r.cineInfo().poses.length === 0 && state.get('fast') === 1);
+  void g;
+}
+
+begin('runner: effect — layered bursts, sound by distance, shakes, later layers in game time, priming');
+{
+  const S = cineStage([{ id: 'ev_show', type: 'event', minX: 0, maxX: 1, minZ: 0, maxZ: 1, on: 'use', run: ['effect fireworks gate', 'effect frost well 2'] }]);
+  const { g, r, shakes, play, exec } = S;
+  // attachLevel primed the pools the level's scripts name (one particle far below each)
+  r.detachLevel();
+  g.particles.bursts.length = 0;
+  r.attachLevel('here');
+  const primed = g.particles.bursts.filter((b) => b.y === -1000);
+  eq('attachLevel primes the burst pools of the named effects (fireworks, frost), one particle each far below', [primed.length, primed.every((b) => b.n === 1)], [Effects.poolsFor(['fireworks', 'frost']).length, true]);
+  eq('… the pools of fireworks and frost', Effects.poolsFor(['fireworks', 'frost']), ['spark', 'glow', 'star', 'ice', 'chips', 'smoke', 'snow']);
+  // an effect at a place that is not here stops the script (as camera)
+  const e0 = r.errors;
+  await exec(['effect explosion nowhere', 'set after-effect']);
+  ok('an effect at a place that is not here stops the script (as camera)', r.errors === e0 + 1 && !S.state.get('after-effect') && hasWarn('"nowhere" names no place here'));
+  g.particles.bursts.length = 0;
+  g.audio.sfx.length = 0;
+  await exec(['effect explosion well 2']);
+  const bursts = g.particles.bursts;
+  ok('effect explosion: several layers at once (core, fire, sparks, dust ring, debris)', bursts.length >= 5 && bursts.every((b) => near(b.x, 6, 2) && near(b.z, 7, 2)), bursts.length);
+  ok('… its sound and a shake', g.audio.sfx.some((s) => s.name === 'explosion') && shakes.length > 0);
+  ok('… nothing hurt, nothing waited for: later layers wait in game time', Effects.pending(g) > 0);
+  const before = bursts.length;
+  await play(0.3);
+  ok('… the plume and the embers after', bursts.length > before && Effects.pending(g) === 0);
+  // a fireball falls (its trail every frame) and explodes
+  bursts.length = 0;
+  g.audio.sfx.length = 0;
+  await exec(['effect fireball 10 12']);
+  ok('effect fireball: the fall\'s sound first', g.audio.sfx[0]?.name === 'fireballFall');
+  await play(0.6);
+  const mid = bursts.filter((b) => b.y > 3).length;
+  ok('… its head and trail high above while it falls', mid > 10, mid);
+  await play(0.7);
+  ok('… the blast where it lands', g.audio.sfx.some((s) => s.name === 'explosion') && bursts.some((b) => b.y < 2 && near(b.x, 10, 1.5)));
+  // the same effect on another game: the same bursts (seeded)
+  const replay = (game) => {
+    game.particles = { bursts: [], burst(preset, pos, n, over) { this.bursts.push([preset, +pos.x.toFixed(4), +pos.y.toFixed(4), +pos.z.toFixed(4), n]); } };
+    game.audio = stubAudio();
+    Effects.play(game, 'fireworks', 4, 0, 4, 1.5);
+    for (let k = 0; k < 300; k++) Effects.tick(game, 1 / 60);
+    return game.particles.bursts;
+  };
+  const a = replay({ rig: null });
+  const b = replay({ rig: null });
+  ok('fireworks: rockets climb and burst; the same on another game (seeded)', a.length > 50 && isDeepStrictEqual(a, b), a.length);
+  // every effect plays on a stub game without a rig or a story
+  const bare = { particles: { n: 0, burst() { this.n++; } }, audio: stubAudio() };
+  for (const name of ['explosion', 'fireball', 'flames', 'smoke', 'holy', 'frost', 'shockwave', 'dust', 'sparkle', 'fireworks', 'embers', 'roar']) ok(`play ${name}`, Effects.play(bare, name, 1, 0, 1, 1));
+  for (let k = 0; k < 400; k++) Effects.tick(bare, 1 / 60);
+  ok('… every layer burst (and none waits)', bare.particles.n > 100 && Effects.pending(bare) === 0, bare.particles.n);
+  ok('an unknown name or a point not a number: nothing', !Effects.play(bare, 'nope', 0, 0, 0) && !Effects.play(bare, 'toString', 0, 0, 0) && !Effects.play(bare, 'smoke', NaN, 0, 0));
+  // a skip plays nothing; a travel drops what is still to come
+  bursts.length = 0;
+  const k = exec(['cutscene', 'wait 2', 'effect explosion well']);
+  await settle();
+  r.skip();
+  await settle(4);
+  await k;
+  ok('skipped: no effect', bursts.length === 0);
+  await exec(['effect flames well']);
+  ok('flames: burning for a while', Effects.pending(g) > 20);
+  r.detachLevel();
+  ok('a travel: what is still to come is dropped', Effects.pending(g) === 0);
+  r.attachLevel('here');
+}
+
+begin('runner: the frozen year — thaw, wait thaw, toll, time … <seconds>, the new effects (foundation stubs; EVERMERE_CAMPAIGN.md §5.6)');
+{
+  const Frost = await import(new URL('../src/game/thaw/Frost.js', import.meta.url).href);
+  const LevelStates = await import(new URL('../src/game/thaw/LevelStates.js', import.meta.url).href);
+  const { thawField } = await import(new URL('../src/engine/world/ThawField.js', import.meta.url).href);
+  const S = cineStage([
+    { id: 'belfry', type: 'belfry', x: 16, z: 2, opts: { kind: 'town', bell: 'bronze' } },
+    { id: 'chime_1', type: 'monument', x: 8, z: 8, opts: { kind: 'chime' } },
+    { id: 'hush', type: 'belfry', x: 20, z: 2, opts: { kind: 'hush', bell: 'black' } },
+    { id: 'shrine', type: 'belfry', x: 4, z: 2, opts: { kind: 'shrine', bell: 'bronze' } },
+    { id: 'grave', type: 'monument', x: 10, z: 8, opts: { kind: 'grave' } },
+    { id: 'chime_2', type: 'monument', x: 12, z: 8, opts: { kind: 'chime' } },
+    { id: 'lighthouse', type: 'belfry', x: 24, z: 2, opts: { kind: 'lighthouse', bell: 'bronze' } },
+    { id: 'abbey', type: 'belfry', x: 28, z: 2, opts: { kind: 'abbey', bell: 'bronze' } },
+    { id: 'chime_3', type: 'monument', x: 14, z: 8, opts: { kind: 'chime' } },
+    { id: 'odd', type: 'belfry', x: 30, z: 2, opts: { kind: 'shrine', bell: 'black' } },
+    { id: 'quiet', type: 'belfry', x: 30, z: 6, opts: { kind: 'hush', bell: 'bronze' } },
+  ]);
+  const { g, r, play, exec } = S;
+  // the world's bells (World.bells: present groups only — the belfry's kind, 'chime'), each ringing into a log
+  const rung = [];
+  const bell = (id, kind) => ({ ring: (p = 1) => rung.push([id, p]), mouth: [16, 8, 2], kind });
+  g.world.bells = new Map([['belfry', 'town'], ['chime_1', 'chime'], ['hush', 'hush'], ['shrine', 'shrine'], ['chime_2', 'chime'], ['lighthouse', 'lighthouse'], ['abbey', 'abbey'], ['chime_3', 'chime'], ['odd', 'shrine'], ['quiet', 'hush']]
+    .map(([id, kind]) => [id, bell(id, kind)]));
+  let changed = 0;
+  g.levelStatesChanged = () => { changed++; };
+  // ---- toll ----
+  g.audio.sfx.length = 0;
+  g.particles.bursts.length = 0;
+  await exec(['toll belfry', 'toll chime_1 0.5', 'toll hush']);
+  eq('toll: rings each bell with its strength', rung, [['belfry', 1], ['chime_1', 0.5], ['hush', 1]]);
+  eq('… its sound by the bell (the composer\'s names)', g.audio.sfx.map((s) => s.name), ['bellToll', 'waysideChime', 'bellTollBlack']);
+  ok('… and the toll effect at its mouth (a ring, never on the ground)', g.particles.bursts.length > 0 && g.particles.bursts.every((b) => b.y > 5));
+  // each Season Bell on its note of the motif, the chimes in the level's order; the sound by the
+  // bell's own metal (KNOWN_ISSUES EVM-10, EVM-26) — the audio pack's tables
+  const { BELL_PITCH, CHIME_PITCH } = await import(new URL('../src/engine/audio/EvermereAudio.js', import.meta.url).href);
+  g.audio.sfx.length = 0;
+  await exec(['toll shrine', 'toll lighthouse', 'toll abbey', 'toll belfry', 'toll hush', 'toll chime_3', 'toll chime_1', 'toll chime_2', 'toll odd', 'toll quiet']);
+  const played = g.audio.sfx.map((s) => [s.name, +(s.pitch ?? 0).toFixed(4)]);
+  const st = (n) => +(2 ** (n / 12)).toFixed(4);
+  eq('toll: the Season Bells on A, F♯, B and D; the Hush Bell on D; the chimes A F♯ B by their place among the level\'s chimes', played.slice(0, 8), [
+    ['bellToll', st(7)], ['bellToll', st(4)], ['bellToll', st(9)], ['bellToll', 1], ['bellTollBlack', 1], ['waysideChime', st(2)], ['waysideChime', 1], ['waysideChime', st(-3)],
+  ]);
+  eq('… the pack\'s own tables (BELL_PITCH, CHIME_PITCH)', [BELL_PITCH.shrine, BELL_PITCH.lighthouse, BELL_PITCH.abbey, ...CHIME_PITCH].map((v) => +v.toFixed(4)), [st(7), st(4), st(9), 1, st(-3), st(2)]);
+  eq('a black bell tolls black on any belfry, a bronze one bronze — each on its belfry\'s note', played.slice(8), [['bellTollBlack', st(7)], ['bellToll', 1]]);
+  ok('… the voice in the trace', r._trace.some((l) => l.includes('[bell: waysideChime ×1.122]')), r._trace.slice(-6));
+  const w0 = warned.length;
+  await exec(['toll nowhere', 'set after-toll']);
+  ok('toll: no such bell here — a warning, the script goes on', warned.length === w0 + 1 && hasWarn('"nowhere" is no bell here') && S.state.get('after-toll') === 1);
+  // ---- thaw / wait thaw ----
+  ok('no front runs', !Frost.thawRunning());
+  changed = 0;
+  const t0 = g.engine.time.timeScale;
+  const run = exec(['thaw belfry 2', 'set thaw-started', 'wait thaw', 'set thaw-waited']);
+  await play(0.2);
+  ok('thaw: does not wait; the front runs', S.state.get('thaw-started') === 1 && Frost.thawRunning() && !S.state.get('thaw-waited'));
+  await play(2.1);
+  await run;
+  ok('… wait thaw waits for its end; at its end the level states are applied again', S.state.get('thaw-waited') === 1 && !Frost.thawRunning() && changed >= 1, changed);
+  ok('thaw at a place not here stops the script', await (async () => { const e0 = r.errors; await exec(['thaw nowhere']); return r.errors === e0 + 1; })());
+  // a skipped cutscene: the front ends at once
+  const k = exec(['cutscene', 'thaw', 'wait thaw', 'set skipped-thaw']);
+  await settle();
+  r.skip();
+  await settle(6);
+  await k;
+  ok('skipped: the front ends at once', S.state.get('skipped-thaw') === 1 && !Frost.thawRunning());
+  eq('thaw seconds by the level\'s size (10 – 13)', [Frost.thawSeconds({ width: 40, depth: 56 }), Frost.thawSeconds({ width: 120, depth: 88 }), Frost.thawSeconds({ width: 128, depth: 128 })], [10, 13, 13]);
+  ok('the time scale untouched', g.engine.time.timeScale === t0);
+  // ---- time … <seconds> ----
+  g.setTime(22.5);
+  const glide = exec(['time 6.7 3', 'set glided']);
+  await play(1); ok('time … <seconds>: waits while the shown hour glides', !S.state.get('glided'));
+  await play(2.2); await glide;
+  ok('… and ends there (a stub game without a glide: at once)', near(g.lighting.timeOfDay, 6.7) && S.state.get('glided') === 1);
+  // ---- the new effects ----
+  const bare = { particles: { n: 0, burst() { this.n++; } }, audio: { sfx: [], playSfx(n) { this.sfx.push(n); } } };
+  for (const name of ['toll', 'thaw', 'petals', 'leaves', 'memory', 'crows']) ok(`play ${name}`, Effects.play(bare, name, 1, 0, 1, 1));
+  ok('… every one bursts; their sounds are the composer\'s names', bare.particles.n >= 6 && ['thawSweep', 'windGust', 'memoryChime', 'crowFlock'].every((n) => bare.audio.sfx.includes(n)), bare.audio.sfx);
+
+  // ---- the level's frost and states (src/game/thaw/LevelStates.js) ----
+  const env = {
+    weather: 'frost', timeOfDay: 7.5,
+    frost: { until: 'bell-waking', cover: 0.8, at: [16, 2] },
+    states: [{ when: 'bell-waking', time: 9, weather: 'clear', soundtrack: { explore: 'waking' } }, { when: 'never-set', aurora: 1 }],
+  };
+  const level = { name: 'Stub', width: 64, depth: 64, objects: [], environment: env };
+  const flags = new Set();
+  const holds = (c) => flags.has(c);
+  let ev = LevelStates.evaluateLevelStates(level, holds);
+  eq('evaluate: frozen, no state holds', [ev.frozen, ev.key, ev.env.weather, ev.env.timeOfDay], [true, '00', 'frost', 7.5]);
+  eq('… without a story: frozen, no states', [LevelStates.evaluateLevelStates(level, null).frozen, LevelStates.evaluateLevelStates(level, null).key], [true, '']);
+  flags.add('bell-waking');
+  ev = LevelStates.evaluateLevelStates(level, holds);
+  eq('evaluate: released, the first state holds (its fields over the level\'s)', [ev.frozen, ev.key, ev.env.weather, ev.env.timeOfDay, ev.env.soundtrack], [false, '10', 'clear', 9, { explore: 'waking' }]);
+  ok('… a frozen copy; the level untouched', Object.isFrozen(ev.env) && env.weather === 'frost' && env.timeOfDay === 7.5);
+  // applied to a stub game (the weather's snow hold, the hour, envNow and the 'env' event)
+  const game = {
+    level, story: { holds }, envs: [],
+    weather: { weather: 'frost', snowHold: null, snowCover: 0, setWeather(w, o) { this.weather = w; this.instant = !!o?.instant; } },
+    lighting: { timeOfDay: 7.5 },
+    setTime(h) { this.lighting.timeOfDay = h; },
+    emit(e, v) { if (e === 'env') this.envs.push(v); },
+  };
+  flags.delete('bell-waking');
+  LevelStates.applyLevelStates(game);
+  eq('arrival, frozen: the snow held at the cover, the field frozen, envNow set', [game.weather.snowHold, game.weather.snowCover, thawField.frozen, game.envs.length, game.envNow.weather], [0.8, 0.8, true, 1, 'frost']);
+  flags.add('bell-waking');
+  LevelStates.levelStatesChanged(game);
+  eq('the story changed: the frost released (Weather melts it), the state\'s weather blends, envNow follows', [game.weather.snowHold, thawField.frozen, game.weather.weather, game.weather.instant, game.envs.length, game.lighting.timeOfDay], [null, false, 'clear', false, 2, 7.5]);
+  LevelStates.levelStatesChanged(game);
+  eq('… nothing changed: nothing told', game.envs.length, 2);
+  game.weather.weather = 'frost';
+  LevelStates.applyLevelStates(game);
+  eq('arrival, released: the state\'s hour and weather at once', [game.lighting.timeOfDay, game.weather.weather, game.weather.instant, thawField.frozen], [9, 'clear', true, false]);
+  // a release waits for a running front
+  flags.delete('bell-waking');
+  LevelStates.applyLevelStates(game);
+  flags.add('bell-waking');
+  let end;
+  Frost.startThaw(game, { seconds: 1, wait: () => new Promise((res) => { end = res; }) });
+  LevelStates.levelStatesChanged(game);
+  ok('a release waits for the front', thawField.frozen && game.weather.snowHold === 0.8);
+  game.levelStatesChanged = () => LevelStates.levelStatesChanged(game);
+  end();
+  await settle(2);
+  ok('… and comes at its end', !thawField.frozen && game.weather.snowHold === null && !Frost.thawRunning());
+  // a level without frost or states: nothing frozen, envNow its own environment
+  LevelStates.applyLevelStates({ ...game, level: { width: 8, depth: 8, objects: [], environment: { weather: 'snow' } }, envs: [] });
+  ok('a level without frost: thawed', !thawField.frozen);
+}
+
+begin('runner: a held dialog — pose, effect, flash and slowmo leave it up; shot and title close it');
+{
+  const S = cineStage();
+  const { g, play, exec } = S;
+  const d = g.ui.dialog;
+  d.closes = 0;
+  await exec(['Pip: Hello.', 'pose pip bow 0', 'effect sparkle pip', 'flash', 'slowmo 0.5', 'Pip: Again.', 'set x']);
+  eq('pose, effect, flash, slowmo: the window stays up (closed once, at the end)', d.closes, 1);
+  d.closes = 0;
+  const p = exec(['Pip: Hello.', 'shot pitch 40', 'Pip: There.']);
+  await settle();
+  await p;
+  eq('shot: closes it (and the end once more)', d.closes, 2);
+  await play(0.7);
+}
+
+begin('runner: the opening — an arrive cutscene that fades in first opens on black');
+{
+  const { story: opening } = buildStory([{ name: 'main.json', text: JSON.stringify({
+    format: 'luminati-story', version: 1,
+    scripts: { prologue: ['music dread', 'shot on player 0', 'fade in 2'], chat: ['Hollis: Hello.'] },
+  }) }]);
+  const mk = (run, extra = {}) => {
+    const g = stubGame();
+    g.level.objects = [{ id: 'ev_open', type: 'event', minX: 0, maxX: 1, minZ: 0, maxZ: 1, on: 'arrive', once: true, run, ...extra }];
+    const r = new StoryRunner({ game: g, story: opening, state: new StoryState(opening), levelId: 'here' });
+    r.attachLevel('here');
+    r.onArrive();
+    return r.openingRun();
+  };
+  eq('cutscene, party lines, a cut, then fade in: opens on black (no music of its own)', mk(['cutscene', 'shot on player yaw 0 pitch 9 dist 9 0', 'fade in 2', 'Mira: Help!']), { music: false, tracks: [] });
+  eq('… with a music line before the fade in: the script\'s music', mk(['cutscene', 'music dread', 'fade in 2']), { music: true, tracks: ['dread'] });
+  eq('… through a called script', mk(['cutscene', 'call prologue']), { music: true, tracks: ['dread'] });
+  eq('no fade: not an opening', mk(['cutscene', 'Hollis: Hello.']), null);
+  eq('fade out first: not an opening', mk(['fade out 0.5', 'fade in 1']), null);
+  eq('a block first: not an opening', mk(['if hour > 3', '  fade in 1']), null);
+  eq('a call with no fade: not an opening', mk(['call chat']), null);
+  eq('a background arrive event: not an opening', mk(['fade in 1'], { background: true }), null);
+  // a run that ends on black (a story's travel after `fade out`) leaves the screen covered for an
+  // opening queued next; otherwise its end fades in as before
+  const g = stubGame();
+  g.level.objects = [{ id: 'ev_open', type: 'event', minX: 0, maxX: 1, minZ: 0, maxZ: 1, on: 'arrive', once: true, run: ['cutscene', 'fade in 1'] }];
+  const r = new StoryRunner({ game: g, story: opening, state: new StoryState(opening), levelId: 'here' });
+  r.attachLevel('here');
+  let fadedIn = 0;
+  g.ui.fader = { opacity: 1, fadeIn: async () => { fadedIn++; }, fadeOut: async () => {} };
+  r.onArrive();
+  await r._exec({ kind: 'test', key: 'test:before-opening', nodes: parseScript(['set a']).nodes }, { ownBusy: true });
+  eq('a run ending on black, an opening queued next: no fade in', fadedIn, 0);
+  r.queue.length = 0;
+  await r._exec({ kind: 'test', key: 'test:no-opening', nodes: parseScript(['set b']).nodes }, { ownBusy: true });
+  eq('… nothing queued: its end fades in (as before)', fadedIn, 1);
+}
+
+begin("runner: the music rendered ahead — a run's music lines, the opening's, the opening waits for its renders on black");
+{
+  const { story: tunes } = buildStory([{ name: 'main.json', text: JSON.stringify({
+    format: 'luminati-story', version: 1,
+    scripts: { prologue: ['music dread', 'shot on player 0', 'fade in 2'], tune: ['music festival'] },
+  }) }]);
+  const mk = (objects = []) => {
+    const g = stubGame();
+    g.level.objects = objects;
+    const r = new StoryRunner({ game: g, story: tunes, state: new StoryState(tunes), levelId: 'here' });
+    r.attachLevel('here');
+    return { g, r };
+  };
+  const arrive = (run, extra = {}) => ({ id: 'ev_open', type: 'event', minX: 0, maxX: 1, minZ: 0, maxZ: 1, on: 'arrive', once: true, run, ...extra });
+  // what a level's build renders ahead for its arrival (Game._buildLevel), before anything is queued
+  eq('openingMusic: the music the opening of the arrival starts on black (through a call)', mk([arrive(['cutscene', 'call prologue', 'music siege'])]).r.openingMusic(), ['dread']);
+  eq('… none before its fade in: none', mk([arrive(['cutscene', 'fade in 1', 'music siege'])]).r.openingMusic(), []);
+  eq('… no opening (a block first): none', mk([arrive(['if hour > 3', '  music siege', '  fade in 1'])]).r.openingMusic(), []);
+  eq('… a background arrive event is not the opening', mk([arrive(['music siege', 'fade in 1'], { background: true })]).r.openingMusic(), []);
+  // a run's start: every track its lines name (blocks, calls; not off / on) rendered and kept for the story
+  {
+    const { g, r } = mk();
+    await r._exec({ kind: 'test', key: 'test:music', nodes: parseScript(['music siege', 'if hour > 3', '  music ascent', 'music off', 'music siege', 'call tune']).nodes }, { ownBusy: true });
+    eq("a run's start: its music kept for the story", g.audio.retained, [['story', ['siege', 'ascent', 'festival']]]);
+    eq('… and rendered ahead (each once)', g.audio.primed, ['siege', 'ascent', 'festival']);
+    eq('… then played by its lines (no wait off black)', g.audio.started, ['siege', 'ascent', 'off', 'siege', 'festival']);
+    g.audio.retained.length = 0;
+    await r._exec({ kind: 'test', key: 'test:quiet', nodes: parseScript(['set quiet']).nodes }, { ownBusy: true });
+    eq('a run without music lines keeps what the story kept', g.audio.retained, []);
+  }
+  // the opening on black: its music line waits for the renders, then the music starts, then the fade in
+  {
+    const { g, r } = mk([arrive(['music dread', 'fade in 1', 'set after'])]);
+    /** @type {() => void} */
+    let release = () => {};
+    g.audio.primeMusic = (track) => {
+      g.audio.primed.push(track);
+      return new Promise((res) => { release = () => res({ ok: true, failed: [] }); });
+    };
+    let faded = 0;
+    g.ui.fader = { opacity: 1, fadeIn: async () => { faded++; }, fadeOut: async () => {} };
+    r.onArrive();
+    r._next();
+    await settle();
+    eq("the opening waits on black for its music's renders: no music yet", g.audio.started, []);
+    eq('… nor the fade in', faded, 0);
+    release();
+    await settle();
+    eq('rendered: the music starts with its line', g.audio.started, ['dread']);
+    ok('… and the scene fades in after it', faded >= 1, faded);
+    await r.whenIdle(2000);
+  }
+  // a run that is not the opening never waits for its music (the AudioSystem waits, the old track goes on)
+  {
+    const { g, r } = mk();
+    g.audio.primeMusic = (track) => { g.audio.primed.push(track); return new Promise(() => {}); };
+    const p = r._exec({ kind: 'test', key: 'test:nowait', nodes: parseScript(['music siege', 'set done']).nodes }, { ownBusy: true });
+    await settle();
+    await p;
+    eq('not the opening: the line goes on at once', g.audio.started, ['siege']);
+  }
+  // while the game loads (its warm-up not done, a travel): the opening's own tracks render at once,
+  // the rest on the first frame of play after the load — all of them kept for the story meanwhile
+  {
+    const g = stubGame();
+    /** @type {() => void} */
+    let warm = () => {};
+    g.warmedUp = new Promise((res) => { warm = () => res(undefined); });
+    g.level.objects = [arrive(['music dread', 'fade in 1', 'music siege', 'call tune'])];
+    const r = new StoryRunner({ game: g, story: tunes, state: new StoryState(tunes), levelId: 'here' });
+    r.attachLevel('here');
+    r.primeMusicAhead();
+    eq('loading: the arrival\'s opening renders its own track ahead', g.audio.primed, ['dread']);
+    g.audio.primed.length = 0;
+    g.audio.retained.length = 0;
+    r.onArrive();
+    r._next();
+    await settle();
+    eq('… its run: every track kept for the story', g.audio.retained, [['story', ['dread', 'siege', 'festival']]]);
+    eq('… the one it plays on black at once (and its line waits on that prime), the others not yet', g.audio.primed, ['dread', 'dread']);
+    r.update(0.016);
+    eq('… a frame before the load is over: still not', g.audio.primed, ['dread', 'dread']);
+    warm();
+    await settle();
+    eq('the load over: the others render (once)', g.audio.primed, ['dread', 'dread', 'siege', 'festival']);
+    r.update(0.016);
+    eq('… and not again on the next frame', g.audio.primed, ['dread', 'dread', 'siege', 'festival']);
+    await r.whenIdle(2000);
+  }
+  // a travel builds the next level: a run starting then defers what is not its opening's to the
+  // first frame of play after it; a run starting in play renders all at once
+  {
+    const { g, r } = mk();
+    g.mode = 'travel';
+    r._primeMusic(['ascent', 'dragon'], ['ascent']);
+    eq('traveling: the first track at once', g.audio.primed, ['ascent']);
+    r.update(0.016);
+    eq('… frames of the travel (not play): nothing more', g.audio.primed, ['ascent']);
+    g.mode = 'play';
+    r.update(0.016);
+    eq('… the first frame of play: the rest', g.audio.primed, ['ascent', 'dragon']);
+    g.audio.primed.length = 0;
+    r._primeMusic(['ascent', 'dragon'], []);
+    eq('in play: every track at once', g.audio.primed, ['ascent', 'dragon']);
+    g.mode = 'travel';
+    g.audio.primed.length = 0;
+    r._primeMusic(['siege', 'triumph'], ['siege']);
+    r._primeMusic(['festival'], []);
+    g.mode = 'play';
+    r.update(0.016);
+    eq('a later call replaces what was left for later (as it replaces what is kept)', g.audio.primed, ['siege', 'festival']);
+  }
+}
+
+begin('review fixes: the director (camera, skip, lock-on, enemy groups, primed alternatives)');
+{
+  // an orbit asked while the framing eases back (a run's end: 0.6 s) takes the camera again
+  const S = cineStage();
+  const { g, r, rig, play, exec } = S;
+  const p0 = exec(['shot yaw 60 pitch 20 dist 14', 'wait 0.2']);
+  await play(0.3);
+  await p0;
+  ok('the run over: the framing eases back', rig.framed && !r.ownsCamera);
+  const p1 = exec(['shot orbit 30', 'wait 1', 'set orbiting']);
+  await settle();
+  ok('… `shot orbit` during the ease back: the orbit is on (not dropped)', near(rig.orbitRate, 30, 1e-6), rig.orbitRate);
+  const y0 = rig.yaw;
+  await play(1.1);
+  await p1;
+  const turned = (rig.yaw - y0) / DEG;
+  ok('… the yaw turns about 30° in a second', turned > 24 && turned < 36, turned);
+  await play(0.8);
+  ok('… the run\'s end: the camera the game\'s again', !rig.framed && !r.ownsCamera);
+  // the rig's own limits are never the framing's: a boss zoom Targeting sets meanwhile stands
+  const p2 = exec(['shot yaw 0 pitch 20 dist 8', 'wait 0.3']);
+  await settle();
+  eq('framed: the rig\'s own limits untouched (the framing clamps to FRAMING_LIMITS)', [rig.minDistance, rig.maxDistance, rig.freeYaw], [14, 36, false]);
+  ok('… a framed distance under the rig\'s minimum all the same', near(rig.distance, 8, 1e-6), rig.distance);
+  rig.minDistance = 30;
+  rig.distanceTarget = 30;
+  await play(0.4);
+  await p2;
+  rig.endFraming();
+  ok('endFraming: the minimum Targeting set stands (not the one from before the framing)', rig.minDistance === 30, rig.minDistance);
+  await play(1.5);
+  ok('… the distance eases into it', rig.distance > 29, rig.distance);
+  rig.minDistance = 14;
+  rig.distanceTarget = 24;
+  await play(1.5);
+  // a skip drops the effects to come (a fireball in its fall never lands)
+  g.audio.sfx.length = 0;
+  const p3 = exec(['cutscene', 'effect fireball 10 12', 'effect flames well', 'wait 3', 'set after-skip']);
+  await play(0.2);
+  ok('an effect falling: jobs to come', Effects.pending(g) > 0, Effects.pending(g));
+  r.skip();
+  ok('… skipped: none left', Effects.pending(g) === 0, Effects.pending(g));
+  await settle(4);
+  await p3;
+  await play(1.2);
+  ok('… no blast lands after the skip', !g.audio.sfx.some((s) => s.name === 'explosion'), g.audio.sfx.map((s) => s.name));
+  // a cutscene lets the combat's lock-on go
+  let released = 0;
+  g.combat = { enemies: [], applyPresence() {}, targeting: { release() { released++; } } };
+  await exec(['cutscene', 'set cut1']);
+  ok('cutscene: the lock-on released (Targeting.release, once per run)', released === 1, released);
+  await exec(['set no-cut']);
+  ok('… a run without `cutscene`: not', released === 1, released);
+  // `shot on <enemy group>` / `camera <group>`: its live boss, else its first living foe, the next when it falls
+  const foe = (uid, x, z, extra = {}) => {
+    const sprite = new THREE.Object3D();
+    sprite.position.set(x, 0.5, z);
+    return { uid, groupId: 'pack', alive: true, boss: false, sprite, ...extra };
+  };
+  const a = foe('pack#0', 20, 20);
+  const b = foe('pack#1', 24, 18);
+  const other = { ...foe('wolves#0', 2, 2), groupId: 'wolves' };
+  g.combat.enemies = [other, a, b];
+  const p4 = exec(['shot on pack yaw 0 pitch 30 dist 16', 'set g1', 'wait 2', 'set g2']);
+  await settle();
+  const look = () => rig.target.position;
+  eq('shot on pack: the look on its first living foe (followed), not its home', [r.cineInfo().follows, +look().x.toFixed(2), +look().z.toFixed(2)], ['pack#0', 20, 20]);
+  a.sprite.position.set(21, 0.5, 19);
+  await play(0.05);
+  ok('… followed as it moves', near(look().x, 21, 1e-3) && near(look().z, 19, 1e-3), [look().x, look().z]);
+  a.alive = false;
+  await play(0.05);
+  eq('… it falls: the group\'s next', r.cineInfo().follows, 'pack#1');
+  ok('… the look eases there (no cut)', look().x > 21 && look().x < 24, look().x);
+  await play(1);
+  ok('… there', near(look().x, 24, 1e-3) && near(look().z, 18, 1e-3), [look().x, look().z]);
+  b.alive = false;
+  await play(0.2);
+  ok('… the last one falls: the look stays on it', near(look().x, 24, 1e-3) && r.cineInfo().follows === 'pack#1', [look().x, r.cineInfo().follows]);
+  await play(1);
+  await p4;
+  await play(0.8);
+  // a boss of the group is followed first; a group with none alive: its home (the object's place)
+  b.alive = true;
+  const boss = foe('pack#boss', 30, 8, { boss: true });
+  g.combat.enemies = [other, b, boss];
+  g.level.objects.push({ id: 'pack', type: 'enemy', x: 33, z: 4 });
+  const pb = exec(['camera pack 0', 'set cb', 'wait 0.3']);
+  await settle();
+  eq('camera pack: its live boss first (followed)', [r.cineInfo().follows, +look().x.toFixed(2)], ['pack#boss', 30]);
+  await play(0.4);
+  await pb;
+  await play(0.2);
+  boss.alive = false;
+  b.alive = false;
+  // (E6) a fallen boss while its body is seen: a look asked after the kill (a death scene's
+  // `shot on <boss group>`) follows the body — not the group's home, nor the boss's pooled add
+  // waiting out of play (alive, its sprite hidden)
+  const add = foe('pack#boss:add#0', 33, 4, { isAdd: true });
+  add.sprite.visible = false;
+  g.combat.enemies.push(add);
+  const pf = exec(['camera pack 0', 'set cf', 'wait 0.3']);
+  await settle();
+  eq('… none alive, the boss fallen and its body still seen: the body (followed), not the home', [r.cineInfo().follows, +look().x.toFixed(2), +look().z.toFixed(2)], ['pack#boss', 30, 8]);
+  boss.sprite.position.set(31, 0.5, 9);
+  await play(0.05);
+  ok('… followed as the body moves', near(look().x, 31, 1e-3) && near(look().z, 9, 1e-3), [look().x, look().z]);
+  await play(0.4);
+  await pf;
+  await play(0.2);
+  // a shot on the group when its boss falls (no other alive): the look stays on the body, at
+  // once (no re-focus started over every frame)
+  boss.alive = true;
+  boss.sprite.position.set(30, 0.5, 8);
+  const pd = exec(['shot on pack yaw 0 pitch 30 dist 16', 'set d1', 'wait 1', 'set d2']);
+  await settle();
+  eq('… shot on pack: its live boss', r.cineInfo().follows, 'pack#boss');
+  boss.alive = false;
+  await play(0.1);
+  boss.sprite.position.set(32, 0.5, 10);
+  await play(0.05);
+  ok('… the boss falls: the look stays on its body and keeps up with it', near(look().x, 32, 1e-3) && near(look().z, 10, 1e-3) && r.cineInfo().follows === 'pack#boss', [look().x, look().z, r.cineInfo().follows]);
+  await play(1);
+  await pd;
+  await play(0.8);
+  // the body faded out (or hidden): the group's home, as before
+  boss.sprite.opacity = 0;
+  const po = exec(['camera pack 0', 'set co', 'wait 0.3']);
+  await settle();
+  eq('… none alive, the body faded out (opacity 0): the group\'s home', [r.cineInfo().follows, +look().x.toFixed(2), +look().z.toFixed(2)], ['', 33, 4]);
+  await play(0.4);
+  await po;
+  await play(0.2);
+  boss.sprite.opacity = 1;
+  boss.sprite.visible = false;
+  const ph = exec(['camera pack 0', 'set ch', 'wait 0.3']);
+  await settle();
+  eq('… none alive, the body hidden: the group\'s home', [r.cineInfo().follows, +look().x.toFixed(2), +look().z.toFixed(2)], ['', 33, 4]);
+  await play(0.4);
+  await ph;
+  await play(0.2);
+  // a fallen foe that is no boss is never looked at
+  boss.boss = false;
+  boss.sprite.visible = true;
+  ok('… a fallen foe that is no boss: nothing to follow', r._groupFoe('pack') === null);
+  g.combat = null;
+  g.level.objects.pop();
+  // the story files' effects primed through `* effect` alternatives (a `cycle` / `seq` / `pick`)
+  const saved = r.story;
+  r.story = { ...saved, scripts: { 'fx-cycle': { lines: ['cycle fx', '  * effect fireworks gate', '  *  effect frost well', '  * bark mira Ooh!'] } } };
+  eq('`* effect …` alternatives in a story file are primed', [...r._effectNames()].sort(), ['fireworks', 'frost']);
+  r.story = saved;
+}
+
+begin('runner: staging around a cutscene — focus on a cut, an area banner taken down, villagers quiet under a card');
+{
+  const S = cineStage();
+  const { g, r, play, exec } = S;
+  // (E4) a cut — `shot` without seconds, with a look or a framing, and `shot reset 0` — asks the
+  // game's render to put the depth of field in focus at once (`focusCut`); a move does not
+  const cutOf = async (lines) => {
+    r.focusCut = false;
+    let done = false;
+    const p = exec(lines).then(() => { done = true; });
+    // (nothing draws here: the flag stays up once set, as until the game's next frame)
+    for (let k = 0; k < 60 && !done; k++) await play(0.1);
+    await p;
+    const v = r.focusCut;
+    await play(0.7);
+    return v;
+  };
+  ok('a cut with a framing: focusCut', await cutOf(['shot yaw 120 pitch 14 dist 9', 'wait 0.2']));
+  ok('a cut on a place: focusCut', await cutOf(['shot on well', 'wait 0.2']));
+  ok('a move (seconds): no focusCut', !(await cutOf(['shot pitch 40 dist 20 0.25', 'wait 0.1'])));
+  ok('… nowait: none either', !(await cutOf(['shot on well dist 12 2 nowait', 'wait 0.2'])));
+  ok('an orbit alone: none', !(await cutOf(['shot orbit 20', 'wait 0.2'])));
+  ok('shot reset 0 (back at once): focusCut', await cutOf(['shot pitch 50 1', 'set x', 'shot reset 0', 'wait 0.2']));
+  // (E2b) an area banner raised just before a `cutscene` is taken down and counted as not shown
+  // (the game shows it again after the run if the player is still in the region)
+  g.engine.time.elapsed = 100;
+  /** @type {any} */
+  const banner = { visible: true, _titleText: 'The Green', hides: 0, now: [], show() {}, hide(immediate) { this.hides++; this.now.push(immediate === true); this.visible = false; } };
+  g.ui.banner = banner;
+  g._bannersShown = new Set(['The Green']);
+  g._regionBanner = { name: 'The Green', title: 'The Green', at: 99.4 };
+  await exec(['set before', 'cutscene', 'set in']);
+  ok('a cutscene 0.6 s after an area banner: the banner taken down, its region not shown', banner.hides === 1 && !g._bannersShown.has('The Green') && g._regionBanner === null, [banner.hides, [...g._bannersShown]]);
+  ok('… taken down at once (`hide(true)`: no fade-out over the first shot)', banner.now[0] === true, banner.now);
+  banner.visible = true;
+  g._bannersShown.add('The Green');
+  g._regionBanner = { name: 'The Green', title: 'The Green', at: 98 };
+  await exec(['cutscene', 'set in2']);
+  ok('… 2 s after it: left up (it was read), still shown', banner.hides === 1 && g._bannersShown.has('The Green'), [banner.hides, [...g._bannersShown]]);
+  g._regionBanner = { name: 'The Green', title: 'The Green', at: 99.8 };
+  banner._titleText = 'Chapter Two';
+  await exec(['cutscene', 'set in3']);
+  ok('… another banner over it since (a chapter\'s): left up', banner.hides === 1 && g._bannersShown.has('The Green'));
+  banner._titleText = 'The Green';
+  g._regionBanner = { name: 'The Green', title: 'The Green', at: 99.8 };
+  await exec(['set no-cutscene']);
+  ok('… a run without `cutscene` (a talk): left up', banner.hides === 1 && g._regionBanner !== null);
+  g._regionBanner = null;
+  // (E3) a title card up: `cardUp` (the villagers' barks wait: Npc `_bark`); the villagers' own
+  // bubbles popped when a card comes up (`hush`), at a title and at the ending's end card
+  /** @type {any[]} */
+  const hushed = [];
+  const emotes = { clear() {} };
+  g.ui.emotes = emotes;
+  S.fest.hush = (e) => hushed.push(['mira', e === emotes]);
+  S.plain.hush = (e) => hushed.push(['pip', e === emotes]);
+  const card = {
+    phase: 'gone', active: false, texts: { title: '', subtitle: '' }, resolve: /** @type {any} */ (null),
+    show(title, subtitle) { this.phase = 'hold'; this.active = true; this.texts = { title, subtitle }; return new Promise((res) => { this.resolve = () => { this.phase = 'gone'; this.active = false; res(undefined); }; }); },
+    update() {}, skip() { this.resolve?.(); }, hide() {},
+  };
+  r._cine = { title: card, flash: { color: '', flash() {}, clear() {} } };
+  ok('no card: cardUp false', r.cardUp === false);
+  const tp = exec(['title The Bonfire | That night', 'set titled']);
+  await settle();
+  ok('a title card held: cardUp', r.cardUp === true);
+  eq('… every villager hushed as it came up (with the story UI\'s bubbles)', hushed, [['pip', true], ['mira', true]]);
+  card.resolve();
+  await settle();
+  await tp;
+  ok('… gone: cardUp false', r.cardUp === false);
+  hushed.length = 0;
+  g.ui.endCard = { active: false, show() { this.active = true; hushed.push(['card']); return Promise.resolve(); } };
+  g.returnToTitle = () => {};
+  g.ui.fader = { opacity: 0, fadeIn: async () => {}, fadeOut: async () => {} };
+  await exec(['ending victory The End']);
+  eq('the ending: the villagers hushed before the end card shows', hushed, [['pip', true], ['mira', true], ['card']]);
+  r.state.ending = '';
+}
+
+begin('runner: the speaker `player`');
+{
+  const { g, r } = runnerWith([]);
+  /** @type {any[][]} */
+  const opens = [];
+  g.ui.dialog = { isOpen: false, isHeld: false, isChoosing: false, heldLine: null, open({ lines }) { opens.push(lines.map((l) => ({ ...l }))); return Promise.resolve(undefined); }, close() {}, skip() {} };
+  const exec = (lines) => r._exec({ kind: 'test', key: 'test:speaker', nodes: parseScript(lines).nodes }, { ownBusy: true });
+  await exec(['player: Onward.']);
+  eq('the speaker player without a hero name: as written (as before)', opens.at(-1)[0].speaker, 'player');
+  g.playerName = 'Aldric';
+  g.player.sheet = { canvas: { id: 'hero-sheet' } };
+  await exec(['Player: Onward.']);
+  eq('… with campaign.json player.name: that name (a term) and the player\'s portrait', [opens.at(-1)[0].speaker, opens.at(-1)[0].sheet?.id], ['Aldric', 'hero-sheet']);
 }
 
 // =================================================================================================

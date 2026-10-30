@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Sprite3D, createCharacterSheet, CHARACTER_PRESETS, damp, clamp, hashString } from '../../engine/index.js';
 import { makeShadowOnly } from '../../engine/world/ShadowCasters.js';
 import { PARTY_CLASSES } from '../../engine/level/PartyRules.js';
+import { festivalKit } from '../siege/festival.js';
 import { CHARACTER_SPRITE_OPTS, IDLE_SPEED, SPRITE_FILL } from '../config.js';
 
 /**
@@ -126,6 +127,12 @@ export class PartyMember {
     this._out = { x: 0, z: 0 };
     /** What `attach` registered on the level (released by `detach`). */
     this._reg = { emissive: null, blobs: null, spriteManager: null };
+    /**
+     * Its festival sheet (a peaceful level whose story poses it, `festival`), kept across levels
+     * for its look (`key`) and freed by `dispose`; null until one is needed.
+     * @type {{ key: string, sheet: ReturnType<import('../siege/festival.js').FestivalKitModule['createFestivalSheet']> }|null}
+     */
+    this._festival = null;
   }
 
   /** The class (PARTY_CLASSES entry). */
@@ -140,8 +147,9 @@ export class PartyMember {
   /**
    * Into the level being played: a sprite of its sheet (the combat sheet with its class weapon on a
    * combat level) at (x, z), registered like the level's actors (scene, sprite manager, warm fill,
-   * contact shadow; the shadow quad drawn only in the shadow pass on batched / combat levels). Its
-   * sheet's texture is uploaded now (no hitch at its first frame).
+   * contact shadow; the shadow quad drawn only in the shadow pass on batched / combat levels). On a
+   * peaceful level whose story poses it (`game.posed`: its id, actor or name) the sheet is its
+   * festival sheet (`festivalSheet`). Its sheet's texture is uploaded now (no hitch at its first frame).
    * @param {Game} game
    * @param {number} x
    * @param {number} z
@@ -151,7 +159,7 @@ export class PartyMember {
     if (this.sprite) this.detach();
     this.game = game;
     const combat = !!game.combatEnabled;
-    const sheet = this.party.sheetFor(this.record, combat);
+    const sheet = !combat && this.posedBy(game.posed) ? this.festivalSheet() : this.party.sheetFor(this.record, combat);
     const sprite = new Sprite3D(sheet, combat ? { ...CHARACTER_SPRITE_OPTS, combatFx: true } : { ...CHARACTER_SPRITE_OPTS });
     sprite.name = `Party:${this.id}`;
     this.sprite = sprite;
@@ -204,6 +212,35 @@ export class PartyMember {
     fo.wayHold = false;
     fo.gx = this.position.x;
     fo.gz = this.position.z;
+  }
+
+  /**
+   * Whether a story poses it (`Game.posed`: the names its level's and campaign's scripts pose,
+   * lower-cased): its id, its actor or its name.
+   * @param {Set<string>|null|undefined} posed
+   */
+  posedBy(posed) {
+    if (!posed?.size) return false;
+    const r = this.record;
+    return [r.id, r.actor, r.name].some((k) => typeof k === 'string' && k !== '' && posed.has(k.toLowerCase()));
+  }
+
+  /**
+   * Its festival sheet (FestivalPoses.js: the plain sheet's pixels and the festival poses, for the
+   * story's `pose` on a peaceful level), made once per look. The poses a member plays from its
+   * combat sheet elsewhere map to the nearest festival frames: `cast` (both arms up) → `cheer0`,
+   * `wind` (`ready`, the first of `victory`) → `dance2`.
+   */
+  festivalSheet() {
+    const key = JSON.stringify([this.record.preset, this.record.spec]);
+    if (this._festival?.key === key) return this._festival.sheet;
+    this._festival?.sheet.dispose();
+    const sheet = festivalKit(`the party member "${this.id}" posed by the story`).createFestivalSheet(memberSpec(this.record, false));
+    const poses = /** @type {Record<string, number>} */ (/** @type {{ poses?: Record<string, number> }} */ (sheet).poses);
+    poses.cast = poses.cheer0;
+    poses.wind = poses.dance2;
+    this._festival = { key, sheet };
+    return sheet;
   }
 
   /** Out of the level (its sprite and everything `attach` registered released; the position is kept). */
@@ -409,6 +446,8 @@ export class PartyMember {
 
   dispose() {
     this.detach();
+    this._festival?.sheet.dispose();
+    this._festival = null;
   }
 }
 

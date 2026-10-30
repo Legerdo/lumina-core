@@ -10,6 +10,7 @@ import { FONT, HALF, capMid, inkH, grow, measure, fit, styleText, lineCount, cjk
 import { group, put, win, place } from './layout/layout.js';
 import { onScale, currentScale } from './UiScale.js';
 import { currentFonts } from './FontLoader.js';
+import { createKeycaps, keycapsWidth } from './HUD.js';
 
 /** @import { RoleId } from './layout/type.js' */
 /** @import { FrameStyle } from './art/frames.js' */
@@ -23,7 +24,8 @@ import { currentFonts } from './FontLoader.js';
  * title); typewriter text in the body role with punctuation pauses; a question under the speech
  * (DialogLine.ask: a gap, a gold gem, the question in the selection colour); a bobbing ▼ "next"
  * mark (a breathing ◆ on the last line) and an optional choice list in an XS window above the
- * window's right end, with a gilt selection band and a nudging gem cursor. Everything is placed in
+ * window's right end, with a gilt selection band, a nudging gem cursor and G's keycap F at the band's
+ * right end (shown once the answers are armed, below). Everything is placed in
  * art px of G's 640 × 360 frame and drawn on canvases (frames.js); the text is DOM in the type roles
  * (layout/type.js), so the window grows with its text in every language. The window never shrinks
  * with the corner groups (UiScale.js): on a screen too narrow for G's 496 art px clear of the skill
@@ -34,11 +36,27 @@ import { currentFonts } from './FontLoader.js';
  *
  * Input (via `update(dt, input)`, using `input.consumeAction(name)` when the Input has it — so the
  * press is swallowed for the rest of the frame — otherwise `input.actionPressed(name)`):
- *  - `confirm` while typing → completes the line; otherwise advances (or selects the choice)
- *  - `cancel` while typing  → completes the line
- *  - `up` / `down`          → move the choice cursor (wrapping; nothing on a one-item list)
- * Mouse: clicking the window acts as confirm; hovering / clicking a choice selects it.
- * A choice list may have a single item (the confirm then picks index 0).
+ *  - `confirm` (Space, Enter, F) while typing → completes the line; otherwise pages on
+ *  - `cancel` while typing → completes the line
+ *  - the answers (a line's `choices`) are mash-proof. Only `choose` (F, Enter) picks one, the one
+ *    under the cursor; `confirm`'s Space never does. The list comes up **locked**: every `confirm` or
+ *    `choose` press (Space, Enter, F) and every click on the window is swallowed and restarts a quiet
+ *    timer (`choiceQuiet`); when it runs out with no such press the list **arms** and the next F /
+ *    Enter picks — a player tapping through the text never answers by accident, one who stops to
+ *    read answers with the next press. `up` / `down` move the cursor at once, locked or not
+ *    (wrapping; nothing to move on a one-item list), and arm the list (a deliberate act: F / Enter
+ *    right after picks). While locked the selection band, the gem cursor and the F keycap are
+ *    hidden; they fade in as the list arms. A list armed by the quiet takes a press only once its
+ *    look has shown for `choiceReact` s (`isChoiceReady`): a press sooner cannot answer what the
+ *    player saw — it is still the tapping, so the list locks again and the quiet starts over. A
+ *    Space or a window click on a ready list picks nothing: the keycap hops (a nudge toward the key
+ *    that answers). `cancel` does nothing on the answers.
+ *    (`choose` is read first, so it takes Enter / F and `confirm` is left with Space. The game never
+ *    sees a pick: it reads its input before the UI does and starts no talk while the window is open.)
+ * Mouse: clicking the window pages on but never picks an answer; moving the pointer over an answer
+ * moves the cursor (it does not arm the list; a pointer the answers appear under moves nothing until
+ * it moves); clicking an answer picks it, locked or not — a deliberate act.
+ * A choice list may have a single item (F / Enter then picks index 0 once armed).
  */
 
 /** Seconds of extra pause after punctuation (only when followed by whitespace / end of line / CJK). */
@@ -65,6 +83,15 @@ const WM = 6, WGAP = 12, WMINW = 240;
 const ASK_PI = 8, ASK_GAP = 5, ASK_GAP_CJK = 3;
 /** Seconds the typewriter rests, at least, between the speech and its question. */
 const ASK_BEAT = 0.3;
+/**
+ * The keycap on the chosen answer's row (G's keycap, HUD.js `createKeycaps`): the key that answers,
+ * its right edge `KEY_IN` art px in from the row's right end (where the band's wash fades out), the
+ * labels kept `KEY_GAP` clear of it. The answers' window makes room for it: max(100, longest +
+ * 40 + the cap's width) wide (G: longest + 38).
+ */
+const CHOOSE_KEY = 'F', KEY_IN = 6, KEY_GAP = 4;
+/** A row's label starts 24 art px in from the answers' window's left edge (G). */
+const LABEL_X = 24;
 
 /** The window, the name cartouche and the choice window (G's `win()` styles). */
 /** @type {FrameStyle} */
@@ -156,10 +183,18 @@ export class DialogBox {
     /** Seconds after open() during which confirm is ignored (avoids the "talk" press skipping text). */
     this.inputGuard = 0.15;
     /**
-     * Seconds after the choices appear during which input is ignored, so a player mashing confirm
-     * through the text doesn't pick the pre-selected first choice by accident.
+     * Seconds of quiet the answers wait for before they arm: from the moment they appear, and again
+     * from every `confirm` / `choose` press (Space, Enter, F) or click on the window while they are
+     * locked — so a player tapping through the text never picks the pre-selected answer by accident.
+     * `up` / `down` arm the list at once.
      */
-    this.choiceGuard = 0.25;
+    this.choiceQuiet = 0.4;
+    /**
+     * Seconds the armed look (band, cursor, keycap) of a list armed by the quiet shows before a press
+     * picks — about a reaction time: a press sooner is still the tapping, so the list locks again and
+     * the quiet starts over. (A list armed by up / down takes the next press at once.)
+     */
+    this.choiceReact = 0.2;
     /** @type {((char: string) => void) | null} called for every revealed visible character (dialog blip hook). */
     this.onChar = null;
     /**
@@ -203,12 +238,17 @@ export class DialogBox {
     const title = layer('lu-dialog__title');
     name.append(this._nameArt, speaker, title);
     panel.append(this._art, text, ask, next, name);
-    // the choices: an XS window above the window's right end
+    // the choices: an XS window above the window's right end; the keycap that answers (F) is one
+    // element of its own, put on the chosen row (`_placeKey`) — out of the rows, so their text is
+    // only their label
     const choices = document.createElement('ul');
     choices.className = 'g lu-dialog__choices';
     choices.setAttribute('aria-label', t('dialog.choices'));
     this._choiceArt = layer('lu-dialog__art');
-    choices.append(this._choiceArt);
+    const key = createKeycaps(CHOOSE_KEY);
+    key.classList.add('lu-choice__key');
+    key.setAttribute('aria-hidden', 'true');
+    choices.append(this._choiceArt, key);
     this._win.append(panel, choices);
 
     /** @type {HTMLElement} */
@@ -227,6 +267,8 @@ export class DialogBox {
     this._nextEl = next;
     /** @type {HTMLElement} */
     this._choicesEl = choices;
+    /** @type {HTMLElement} the F keycap on the chosen row (shown while the answers are armed) */
+    this._keyEl = key;
 
     /** @type {DialogLine[]} */
     this._lines = [];
@@ -258,6 +300,19 @@ export class DialogBox {
     this._choicesLine = -1;
     this._choiceIndex = 0;
     this._choicesActive = false;
+    /** The answers are armed: F / Enter picks (else locked: `_quiet` counts down to arming). */
+    this._choiceArmed = false;
+    /** Seconds of quiet left before locked answers arm (`choiceQuiet`, restarted by a press). */
+    this._quiet = 0;
+    /** Seconds before armed answers take a press (`choiceReact` after the quiet; 0 after up / down). */
+    this._react = 0;
+    /** The keycap's last nudge ran keyframes 'a' (the next one runs 'b', so it starts over). */
+    this._nudgeA = false;
+    /**
+     * Where the keycap sits on each answer's row, relative to the answers' window (art px).
+     * @type {{ x: number, y: number, w: number }[]}
+     */
+    this._keyRows = [];
     this._choiceDelay = -1;
     this._lastChoice = undefined;
     this._clickQueued = false;
@@ -286,8 +341,14 @@ export class DialogBox {
   get isOpen() { return this._open; }
   /** True while the typewriter is revealing text. */
   get isTyping() { return this._typing; }
-  /** True while the choice list is active. */
+  /** True while the choice list is active (locked or armed). */
   get isChoosing() { return this._choicesActive; }
+  /**
+   * True while the answers show and take a press: the next `choose` press (F / Enter) picks the one
+   * under the cursor. (Locked answers arm after `choiceQuiet` s without a press and are ready
+   * `choiceReact` s later; up / down arm them and make them ready at once.)
+   */
+  get isChoiceReady() { return this._choicesActive && this._choiceArmed && this._react <= 0; }
 
   /**
    * Open the dialog.
@@ -448,15 +509,35 @@ export class DialogBox {
       this._clickQueued = false;
       return;
     }
-    const confirm = this._pressed(input, 'confirm') || this._clickQueued;
+    const click = this._clickQueued;
     this._clickQueued = false;
 
     if (this._choicesActive) {
-      if (this._pressed(input, 'up')) this._moveChoice(-1);
-      if (this._pressed(input, 'down')) this._moveChoice(1);
-      if (confirm) this._selectChoice(this._choiceIndex);
+      // `choose` first: it takes Enter / F, so `confirm` is left with Space
+      const choose = this._pressed(input, 'choose');
+      const tap = this._pressed(input, 'confirm') || click;
+      let moved = false;
+      if (this._pressed(input, 'up')) { this._moveChoice(-1); moved = true; }
+      if (this._pressed(input, 'down')) { this._moveChoice(1); moved = true; }
+      // moving the cursor is deliberate: the list arms and takes the next press at once
+      if (moved) this._arm(0);
+      if (!this._choiceArmed) {
+        // locked: a press (or a click on the window) is swallowed and starts the quiet over
+        if (choose || tap) this._quiet = this.choiceQuiet;
+        else if ((this._quiet -= dt) <= 0) this._arm(this.choiceReact);
+        return;
+      }
+      if (this._react > 0) {
+        // armed too lately for a press to answer what the player saw: it is still the tapping
+        if (choose || tap) this._lock();
+        else this._react -= dt;
+        return;
+      }
+      if (choose) this._selectChoice(this._choiceIndex);
+      else if (tap) this._nudgeKey();
       return;
     }
+    const confirm = this._pressed(input, 'confirm') || click;
     if (this._typing) {
       if (confirm || this._pressed(input, 'cancel')) this._completeLine();
       return;
@@ -474,6 +555,7 @@ export class DialogBox {
     this._closing = false;
     this._typing = false;
     this._choicesActive = false;
+    this._choiceArmed = false;
     this._choiceDelay = -1;
     this.element.classList.remove('is-closing', 'is-open');
     if (immediate) this._setChoicesVisible(false);
@@ -909,8 +991,9 @@ export class DialogBox {
 
   /**
    * The choice window (G): an XS window above the window's right end, as wide as its longest option
-   * (100 art px at least), rows 16 art px round English capitals (taller round CJK text; a label too
-   * long for the window wraps), lifted clear of a long name plate.
+   * and the F keycap at its row's right end (100 art px at least), rows 16 art px round English
+   * capitals (taller round CJK text; a label too long for the window wraps), lifted clear of a long
+   * name plate.
    */
   _layoutChoices() {
     const g = this._geo;
@@ -918,8 +1001,12 @@ export class DialogBox {
     const { x0, y0, w, LH } = g;
     const RW = 16 + 2 * Math.ceil(rise('body') / 2);
     const labels = this._choiceLabels;
-    const cw = Math.min(w - 20, Math.max(100, Math.max(...labels.map((c) => measure(c, 'body'))) + 38));
-    const room = cw - 38;
+    // a label runs from LABEL_X to KEY_GAP before the keycap, which ends KEY_IN in from the row's
+    // right end (the row: 6 in from each side of the window)
+    const KW = keycapsWidth(CHOOSE_KEY);
+    const side = 6 + KEY_IN + KW + KEY_GAP;
+    const cw = Math.min(w - 20, Math.max(100, Math.max(...labels.map((c) => measure(c, 'body'))) + LABEL_X + side));
+    const room = cw - LABEL_X - side;
     const rows = labels.map((c) => {
       const nl = measure(c, 'body') > room ? lineCount(null, c, 'body', room) : 1;
       return { nl, rh: RW + (nl - 1) * LH };
@@ -935,6 +1022,7 @@ export class DialogBox {
     A.replaceChildren();
     win(A, CHOICES(), cx0, cy0, cw, ch);
     let ry = cy0 + 6;
+    this._keyRows.length = 0;
     this._choiceEls.forEach((li, i) => {
       const { nl, rh } = rows[i];
       place(li, 6, ry - cy0, cw - 12, rh);
@@ -945,13 +1033,25 @@ export class DialogBox {
       put(li, selBand(cw - 12, rh), cx0 + 6, ry, 1, 'lu-choice__band');
       put(li, glyph('cursorGem'), cx0 + 8, ry + RW / 2 - 4, 1, 'lu-choice__cursor');
       styleText(label, 'body', { drop: true, maxW: nl > 1 ? room : null });
-      placeText(label, 'body', cx0 + 24, ry + RW / 2 - capMid('body'), li);
+      placeText(label, 'body', cx0 + LABEL_X, ry + RW / 2 - capMid('body'), li);
+      // the keycap's place on this row: centred on the first line, as the cursor
+      this._keyRows.push({ x: cw - 6 - KEY_IN - KW, y: Math.round(ry - cy0 + RW / 2 - 5.5), w: KW });
       ry += rh;
     });
+    this._placeKey();
+  }
+
+  /** Put the F keycap on the chosen row (`_keyRows`, laid out by `_layoutChoices`). */
+  _placeKey() {
+    const r = this._keyRows[this._choiceIndex];
+    if (r) place(this._keyEl, r.x, r.y, r.w, 11);
   }
 
   _buildChoices(choices) {
     const ul = this._choicesEl;
+    // new labels: the last list's armed look (left on its pick as it faded out) goes now
+    ul.classList.remove('is-armed');
+    this._keyEl.classList.remove('is-nudge-a', 'is-nudge-b');
     for (const li of this._choiceEls) li.remove();
     this._choiceEls.length = 0;
     this._choiceLabels = choices.map((c) => String(c));
@@ -962,7 +1062,8 @@ export class DialogBox {
       lab.className = 'lu-choice__label';
       lab.textContent = label;
       li.append(lab);
-      li.addEventListener('mouseenter', () => { if (this._choicesActive && this._choiceIndex !== i) this._setChoice(i, true); });
+      // (moves, not enters: answers that appear under a resting pointer must not move the cursor)
+      li.addEventListener('pointermove', () => { if (this._choicesActive && this._choiceIndex !== i) this._setChoice(i, true); });
       li.addEventListener('click', (e) => {
         e.stopPropagation();
         if (this._choicesActive && this._guard <= 0) this._selectChoice(i);
@@ -975,15 +1076,51 @@ export class DialogBox {
     this._setChoice(0, false);
   }
 
+  /** The answers show, locked: they arm after `choiceQuiet` s of quiet (or at an up / down). */
   _activateChoices() {
     this._choiceDelay = -1;
-    this._guard = Math.max(this._guard, this.choiceGuard);
     this._choicesActive = true;
+    this._choiceArmed = false;
+    this._quiet = this.choiceQuiet;
+    this._react = 0;
+    this._choicesEl.classList.remove('is-armed');
+    this._keyEl.classList.remove('is-nudge-a', 'is-nudge-b');
     this._setChoicesVisible(true);
   }
 
+  /**
+   * The answers arm: the band, the cursor and the keycap fade in (dialog.css); F / Enter picks once
+   * `react` s have passed (0: at once).
+   * @param {number} react
+   */
+  _arm(react) {
+    if (this._choiceArmed) { this._react = Math.min(this._react, react); return; }
+    this._choiceArmed = true;
+    this._react = react;
+    this._choicesEl.classList.add('is-armed');
+  }
+
+  /** A press on answers armed too lately to be answered: they lock again, the quiet starts over. */
+  _lock() {
+    this._choiceArmed = false;
+    this._react = 0;
+    this._quiet = this.choiceQuiet;
+    this._choicesEl.classList.remove('is-armed');
+  }
+
+  /** A Space or a window click on ready answers: nothing is picked, the keycap hops (dialog.css). */
+  _nudgeKey() {
+    // two keyframe names in turn, so a nudge right after another starts over
+    this._nudgeA = !this._nudgeA;
+    this._keyEl.classList.toggle('is-nudge-a', this._nudgeA);
+    this._keyEl.classList.toggle('is-nudge-b', !this._nudgeA);
+  }
+
   _setChoicesVisible(on) {
-    if (!on) this._choicesActive = false;
+    if (!on) {
+      this._choicesActive = false;
+      this._choiceArmed = false;
+    }
     this._choicesEl.classList.toggle('is-on', on);
   }
 
@@ -992,6 +1129,7 @@ export class DialogBox {
     if (!n) return;
     this._choiceIndex = ((i % n) + n) % n;
     for (let k = 0; k < n; k++) this._choiceEls[k].classList.toggle('is-sel', k === this._choiceIndex);
+    this._placeKey();
     if (sound) this._sound('blip');
   }
 

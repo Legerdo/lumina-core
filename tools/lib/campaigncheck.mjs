@@ -685,7 +685,7 @@ export function checkCampaign(campaign, readLevel, { strict = false, levelChecks
       for (const a of r.actors) {
         if (isVillager(a)) continue;
         if (!isStoryActor(a)) warn(`${here}: "${a}" is no actor of the story files and no villager of the campaign's levels`);
-        else if (staged.has(a)) warn(`${here}: "${a}" is an actor of the story files, but no villager of the campaign's levels is — walk / teleport / face / home stop the script (emote, bark and wait do nothing)`);
+        else if (staged.has(a)) warn(`${here}: "${a}" is an actor of the story files, but no villager of the campaign's levels is — walk / teleport / face / home stop the script (emote, bark, pose and wait do nothing)`);
       }
       // `party join <who>`: a villager of the level the script runs in (else refused, with a warning)
       for (const a of r.joins) {
@@ -697,7 +697,7 @@ export function checkCampaign(campaign, readLevel, { strict = false, levelChecks
       for (const t of r.targets) {
         if (places.has(t) || isVillager(t)) continue;
         warn(isStoryActor(t)
-          ? `${here}: "${t}" is an actor of the story files, but no villager of the campaign's levels is — a walk, teleport or camera to it stops the script`
+          ? `${here}: "${t}" is an actor of the story files, but no villager of the campaign's levels is — a walk, teleport, camera, shot or effect to it stops the script`
           : `${here}: "${t}" names no actor, villager, object, entrance or marker of the campaign`);
       }
       for (const t of r.travels) {

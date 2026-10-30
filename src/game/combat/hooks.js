@@ -127,8 +127,21 @@ export function makeHooks(sys) {
       sys._fightTime = 0;
       sys._phaseTimes = [0, 0, 0];
       sys._levelAfterResults = null;
+      // the set pieces as at load (§29): wards gone, the intros on appearing and swarms armed again,
+      // the focus boss the first
+      sys._wards.length = 0;
+      // (§30: no release pending, the packs' systems from the start)
+      sys._releaseAsk.length = 0;
+      for (const s of sys.systems) s.reset?.();
+      sys._goldFeed = 0;
+      sys._goldFeedT = 0;
+      sys._goldFeedAge = 0;
+      sys._boss = sys._bosses[0] ?? null;
+      sys._armSetPieces();
       sys.music.reset();
-      if (sys.audio.musicPlaying && sys.audio.musicTrack !== 'emberfall') sys.audio.startMusic({ track: 'emberfall', fade: 1.5 });
+      // (the level's own track: its `environment.soundtrack`, else Emberfall's — CombatMusic.tracks)
+      const track = sys.music.tracks.emberfall;
+      if (sys.audio.musicPlaying && sys.audio.musicTrack !== track) sys.audio.startMusic({ track, fade: 1.5 });
       sys.waystones.reset();
       sys.pc.reset();
       sys.player.sprite.mesh.position.x = 0;
@@ -477,6 +490,72 @@ export function makeHooks(sys) {
 
     /** The story's `heal` for the companions: every one full and up; how many. */
     healAllies: () => sys.healAllies(),
+
+    // ---- Vanquish the Evil Dragon (COMBAT.md §29) ----
+
+    /** The party's ward (a new one first with `frac` / `seconds`): the strongest now and every ward. */
+    ward(frac, seconds) {
+      if (frac !== undefined) sys.ward(Number(frac), Number(seconds));
+      return { frac: +sys.wardFrac.toFixed(3), wards: sys._wards.map((w) => ({ frac: +w.frac.toFixed(3), t: +w.t.toFixed(3) })) };
+    },
+
+    /** An enemy's status effects, taunt and target (null: no such enemy). */
+    statusOf(uid) {
+      const e = byUid(uid);
+      if (!e) return null;
+      return {
+        uid: e.uid, state: e.state, ...e.statusInfo(),
+        taunt: e.tauntT > 0 && e.target ? e.target.id : null, tauntT: +Math.max(0, e.tauntT).toFixed(3),
+        target: e.target ? e.target.id : 'player', aggro: e.aggro, swarm: e.swarm, besiege: e.besiege ? { ...e.besiege } : null,
+        marks: e.marks, submerged: e.submerged, released: e.released,
+      };
+    },
+
+    /** Status effects on an enemy (uid or 'all') as a player-side hit puts them (not a foe the story took away). */
+    status: (uid, st) => each(uid, (e) => {
+      if (!e.alive || !inPlay(e) || !st || typeof st !== 'object') return;
+      sys._applyStatus(e, st);
+    }),
+
+    /** A companion's taunt at (x, z): the foes it drew; null without such a companion. */
+    taunt(id, x, z, r, seconds) {
+      const a = byAlly(id);
+      return a ? sys.taunt(a, Number(x), Number(z), Number(r), Number(seconds)) : null;
+    },
+
+    /** `CombatSystem.strike(spec)`: an enemy-side area hit from no enemy. */
+    strike: (spec) => sys.strike(spec),
+
+    // ---- The Bells of Evermere (COMBAT.md §30) ----
+
+    /** An enemy's resonance marks (with `n`: set first, 0–3, the 6 s renewed); null: no such enemy. */
+    marks(uid, n) {
+      const e = byUid(uid);
+      if (!e) return null;
+      if (n !== undefined && e.alive) {
+        e.marks = 0;
+        e.addMarks(Number(n));
+      }
+      return e.marks;
+    },
+
+    /** Submerge (true) or surface (false, at x, z when given) an enemy → its `submerged`; null: no such enemy. */
+    submerge(uid, on, x, z) {
+      const e = byUid(uid);
+      if (!e) return null;
+      if (on) sys.submerge(e);
+      else sys.surface(e, x, z);
+      return e.submerged;
+    },
+
+    /** `CombatSystem.pulse(spec)`: a hazard pulse over the party with safe discs. */
+    pulse: (spec) => sys.pulse(spec),
+
+    /** Release an enemy now (`CombatSystem.release`): false when there is none or it is not alive. */
+    release(uid) {
+      const e = byUid(uid);
+      return !!e && sys.release(e);
+    },
 
     /** The CombatSystem itself (scripts that need more than the hooks). */
     system: sys,

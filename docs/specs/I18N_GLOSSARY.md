@@ -61,11 +61,13 @@ traveller." is yours to translate, and the name inside it must be this file's: {
 their own tables (§3.12, §4.12), and so do the terms the content shares with the combat and party
 UI (§3.13, §4.13).
 
-**Counts.** Per language the tables hold 975 units and 286 terms: 272 distinct names, 12 of them in
-more than one table. §3 and §4 list 380 rows per language: the 272 names; 98 lines (units:
-subtitles, title-screen and chapter lines, banners, region lines, custom prompts, shared narration
-and choices); and 10 code defaults and prompt verbs (UI strings). Then come 63 names and terms
-found only inside lines or in the UI (§3.12–3.13, §4.12–4.13).
+**Counts** (2026-10-22, after *The Bells of Evermere*). Per language the tables hold 1,830 units
+and 414 terms: 398 distinct names, 14 of them in more than one table. §3 and §4 list about 545 rows
+per language (541 in §3, 548 in §4): the names; the lines worth fixing (units: subtitles,
+title-screen and chapter lines, banners, region lines, custom prompts, shared narration and
+choices); the code defaults and prompt verbs (UI strings); the names and terms found only inside
+lines or in the UI (§3.12–3.13, §4.12–4.13); and a section per campaign (§3.14–3.15,
+§4.14–4.15).
 
 ### 1.1 Naming rules
 
@@ -736,6 +738,139 @@ Where: lines, banners and the combat/party UI (`src/game/*/strings.js`). Not ter
 | Golden Hour · Dusk | 夕映え・黄昏 | UI mockup. |
 | HP · MP · SP · XP · Lv · G | HP・MP・SP・XP・Lv・G | Latin, as in Japanese RPGs. |
 
+### 3.14 Vanquish the Evil Dragon
+
+Where: `campaigns/vanquish-the-evil-dragon` (levels and story files) and the combat / party UI strings
+of its classes, skills and monsters (`src/game/combat/strings.js`, `src/game/party/strings.js`).
+Translated 2026-10-15.
+
+| English | 日本語 | Why |
+|---|---|---|
+| Vanquish the Evil Dragon | 邪竜を討て | The campaign's title (and the title screen's logo). |
+| Aldric | アルドリック | The hero (the speaker `player`, campaign.json `player.name`): plain, terse. |
+| Sister Seraphine | シスター・セラフィーヌ | です / ます; title 暁の僧侶 (Cleric of the Dawn). |
+| Lyra | ライラ | Teasing 〜わね / 〜のよ; title ハルヴァードの氷術士. |
+| Brannoc | ブラノック | As サー・ブラノック; 俺, calls Mira 嬢ちゃん; title 辺境の盾. |
+| Mira | ミラ | The existing term; title サンハロウの村娘. |
+| Elder Hesk | ヘスク長老 | わし / 〜じゃ; title サンハロウの長老. |
+| Tobin · Old Marta · Pell · Sefa | トビン・マルタばあさん・ペル・セファ | Villagers. |
+| Old Joss · Rina · Corwin · Garrick | ジョスじいさん・リナ・コーウィン・ギャリック | Villagers (Garrick existing). |
+| Ana the Fiddler · Teo the Drummer | フィドル弾きアナ・太鼓叩きテオ | "X the Y" = role + name. |
+| Sunhallow | サンハロウ | Transliterated; Sunhallow Square サンハロウ広場, Upper / Lower Sunhallow サンハロウ上町 / 下町. |
+| The South Road · The Pass Gate | 南の街道・峠の門 | Regions. |
+| The Wyrmspine | 竜の背骨 | Meaningful rendering. |
+| The Ashen Throne · The Ashen Tyrant | 灰燼の玉座・灰燼の暴君 | The lair; Vorthrax's epithet (the UI's). |
+| Vorthrax | ヴォルスラクス | The dragon (the UI's term). |
+| Sunstone · Watchtower Waystone · Cinder Waystone | 陽の石・物見塔の道標石・シンダーの道標石 | Waystones. |
+| The Trailhead · The Red Canyon · The Chasm Bridge | 登山口・赤岩の峡谷・裂け谷の橋 | Regions of the climb. |
+| The Switchbacks · The Old Watchtower | つづら折りの坂・古の物見塔 | Regions. |
+| The Field of Bones · The Cinder Vents | 白骨の野・シンダー噴気孔 | Regions. |
+| Fire over Sunhallow | 火の降るサンハロウ | Chapter One, the quest, the level subtitle. |
+| Into the Wyrmspine · The Bonfire | 竜の背骨へ・かがり火 | Chapter Two / Three subtitles. |
+| Slay the Ashen Tyrant | 灰燼の暴君を討て | Quest title. |
+| Golden Hour | 夕映え | The title card (the UI's word). |
+| The End | おわり | As the UI default. |
+| the Sun & Sickle · Temple of the Dawn · Dragon's Fangs | 陽と鎌亭・暁の神殿・竜の牙 | Names inside lines. |
+| the brood · Scalekin · Valley Road · the Marches | 眷属・鱗族・谷の街道・辺境 | Words inside lines. |
+| Cleric · Ice Mage · Greatshield | 僧侶・氷術士・大盾使い | The classes (UI). Weapons 聖杖・氷の杖・大盾. |
+| Tempest Edge · Dragonfang Wave · Skyfall Judgement | 嵐刃乱舞・龍牙烈波・天墜の裁き | The swordmaster's skills (UI). |
+| Drakeborn Ravager · Ashen Hellhound · Wyrmcult Pyromancer | 竜裔の蹂躙者・灰燼の魔犬・竜教団の火術師 | The brutes (UI). |
+| Scalekin Skirmisher · Ashwing Whelp · Ember Imp | 鱗族の小兵・灰翼の幼竜・燠火の小鬼 | The swarm (UI). |
+
+"A star coming down backwards" (Corwin) is rendered 逆さに流れる星 (literal; the image is odd in
+English too). Hesk's double meaning (the bonfire / the fire that burned the village) is kept:
+「じゃが、これほどの火は――一度もなかったと思うのう」.
+
+### 3.15 The Bells of Evermere
+
+Where: `campaigns/bells-of-evermere` (levels and story files) and the combat / party UI strings of its
+foes, bosses, epithets, the bellwarden's skills and the companions' classes
+(`src/game/combat/strings.js`, `src/game/combat/packs/evermere/core.js`, `src/game/party/strings.js`).
+Translated 2026-10-22.
+
+| English | 日本語 | Why |
+|---|---|---|
+| The Bells of Evermere | エヴァーミアの鐘 | The campaign's title (and the title screen's THE BELLS OF EVERMERE); subtitle 止まった年の物語. |
+| Evermere · Evermere Water | エヴァーミア・エヴァーミア湖 | A settlement: katakana, mere = ミア as in Willowmere ウィロウミア; the lake + 湖 ("the lake" in lines: 湖). |
+| Where the Bells Fell Silent · Day One | 鐘の黙した地・一日目 | Evermere's subtitles (units): 〜地 as §2.2 asks (the design's 鐘の黙した町); Day One also the epilogue's chapter and card. |
+| Linnet · Young Linnet | リネット・幼いリネット | The heroine (the speaker `player`; Linnet Halloway リネット・ハロウェイ in lines): 私, plain and clipped. |
+| Osmund · The Hushed King | オズマンド・静寂の王 | Osmund as Edmund エドマンド, kept apart from Osric オズリック; the King is the UI's term (epithet 止まった年の主). Osmund Halloway オズマンド・ハロウェイ. |
+| Tin | ブリキ | A nickname from the metal, not a personal name: Dilly's "the tin knight" is ブリキの騎士, so the name keeps its meaning; ティン would mean nothing. |
+| Corin | コリン | The poacher (Corin Ashby コリン・アシュビー); kept apart from Corwin コーウィン. |
+| Wenna | ウェンナ | The harbour master (Morwenna Gale モルウェンナ・ゲイル); one name, one rendering with Gildhaven's ウェンナおかみ. |
+| Elin | エリン | Linnet's mother, heard only in memory. |
+| Dilly · Agathe | ディリー・アガット | Dilly kept apart from Tilly ティリー; Agathe in its French sound, as the design proposed. |
+| Old Nettle · Gran Maud | ネトルばあさん・モードばあちゃん | Old X = Xばあさん; Gran = ばあちゃん (Dilly's Gran ディリーのおばあちゃん). |
+| Cobb · Cob | コッブ・コブ | Two men (Evermere's lamplighter, Amberfield's farmer) kept apart: the doubled b as ッブ (Webb ウェッブ), the plain word "cob" as コブ (the design proposed コブ for Cobb before Cob existed). |
+| Gilly · Bryn · Osric · Jory | ギリー・ブリン・オズリック・ジョーリー | The English sound; Bryn kept apart from Bran ブラン and Bram ブラム; Jory not ジョリー ("jolly"). |
+| Mother Yarrow | マザー・ヤロウ | Mother as a Western title before the name, like シスター・ (she keeps the shrine; title 社の守り手). |
+| Brother Fallow · Old Mabry | ファロウ修道士・メイブリーじいさん | Brother = 修道士 after the name; Old X = Xじいさん (title アンバーフィールドの村長). |
+| Saffy · Ebba · Bessa | サフィー・エッバ・ベッサ | Saffy kept apart from Saffi サフィ, Ebba from Edda エッダ. |
+| Hushguard | 静寂の鎧兵 | The UI's kind name (the design proposed 静寂の衛士); the statues of the hub are the same thing. Hush = 静寂 throughout. |
+| Door Warden | 扉の衛士 | A Hushguard posted at the doors; Warden = 衛士 as in §1.1 and the UI's class. |
+| Rimehart · Rimehart's Glade | ライムハート・ライムハートの林 | The UI's name (epithet 目覚めの森の牡鹿); Glade = 林. |
+| Old Gullet | オールド・ガレット | The UI's name (epithet 湾の底に潜むもの): a monster keeps the UI's katakana "Old", like 古豪アイアンハイド. |
+| The Harvest Mawkin | 収穫のかかし | The UI's name (epithet 凍てつく畑の番人); "the" disappears. |
+| Day board | 日数板 | The town's board counting the days of winter (its lines' speaker). |
+| The Halloway Forge | ハロウェイ鋳鐘所 | 鋳鐘, the casting of bells, says what the family does; "the forge" in lines is 工房 (its fire 炉). |
+| The Frost Gate · The Square · Bell Street | 霜の門・広場・鐘通り | As the design proposed. |
+| The Mill Pond · The Churchyard · The Gorge Road | 風車池・教会墓地・峡谷道 | Bryn's mill is a windmill (Fairfield Mill フェアフィールドの風車); "the gorge road" in lines is 峡谷道 too. |
+| The East Shore · The South Shore | 東の岸辺・南の岸辺 | As Starfall's The North Shore 北の岸辺 (the design's 東岸・南岸 read like a survey map). |
+| The Blossomwood | 花咲きの森 | A natural place: kanji; Wood = 森. |
+| The Shrine of Waking · Shrine Waystone · Valley Waystone | 目覚めの社・社の道標石・谷の道標石 | Shrine = 社 (Shrine of the Tide 潮の社); Waking = 目覚め, as the UI's 目覚めの森. |
+| The Upper Wood · The Wayside Chimes | 上の森・道ばたの小鐘 | Chimes = 小鐘, kept apart from the Bells 鐘; also the quest. |
+| The Woodcutters' Camp | きこりの野営地 | As Starfall's Woodcutter's Camp. |
+| Saltcombe | ソルトコーム | A settlement: katakana. |
+| Quay Waystone · Mole's End Waystone | 波止場の道標石・突堤の先の道標石 | Quay = 波止場; the Mole (the breakwater) = 突堤 (the sign THE MOLE 突堤). |
+| The Upper Town · The Lighthouse Head · Harbour Row | 上の町・灯台岬・港通り | 上の町 kept apart from Gildhaven's High Town 上町; Head = 岬; Row = 通り. |
+| The Frozen Bay · The Harbour Basin · The Coast Road | 凍てつく湾・港の船溜まり・海辺の街道 | Frozen = 凍てつく, as the UI's epithet; a boat basin = 船溜まり. |
+| Amberfield | アンバーフィールド | A settlement: katakana. |
+| The Abbey of Amberfield · The Reeve's Farm | アンバーフィールド修道院・村長の農場 | Reeve = 村長 (Old Mabry's office). |
+| The Harvest Close · Close Waystone | 収穫の囲い畑・囲い畑の道標石 | A close is an enclosed field; Harvest = 収穫 as the UI's mawkin. |
+| Mill Lane · Mill Lane Waystone | 風車小路・風車小路の道標石 | Three windmills line it ("the sails are turning"): Mill = 風車 in this campaign. Gildhaven's Mill Lane 粉挽き小路 is another lane, named only inside lines. |
+| Rimeholt | ライムホルト | The citadel: katakana, Rime = ライム as the UI's ライムハート; subtitle The Citadel of Ice 氷の城塞. |
+| The Outer Gate · The Inner Ward · The Barracks Ward | 外門・内郭・兵舎の郭 | Castle words. |
+| The Long Stair · The Frozen Causeway · The Hush Bell | 長階段・凍てつく堤道・静寂の鐘 | Stair as The Grand Stair 大階段; a causeway = 堤道. |
+| Barracks Waystone · The Last Waystone · Court Waystone | 兵舎の道標石・最後の道標石・宮廷の道標石 | Waystone = 道標石. |
+| The Bell Court · The Court Stair | 鐘の宮廷・宮廷の階段 | The Hushed King's court. |
+| The Bell of Waking · Tides · Harvest · Rest | 目覚めの鐘・潮の鐘・実りの鐘・眠りの鐘 | The four Season Bells (四季の鐘), named in the song's own words (めざめよ・めぐれよ・みのれよ・ねむれよ): 実り, not 収穫, so the four read as one set. The Bell of Rest is a term (the dais); the others are units. |
+| The Year That Stopped | 止まった年 | The quest and the prologue; as the UI's 止まった年の主 (the design's 止まった一年 split the phrase from the epithet). |
+| Something for Dilly · Wenna's Ledger · The Stopped Mills | ディリーへのおみやげ・ウェンナの帳簿・止まった風車 | Quests. |
+| Cherry Blossom · Seashell · Red Leaf | 桜の小枝・貝殻・赤い葉 | Dilly's three; the blossom is a sprig (its item text): 桜の小枝 (the design's 花の小枝 was for "A Sprig of Blossom"). |
+| Grandda's Coat · Grandda's Tuning Fork · A Child's Drawing | じいちゃんの上着・じいちゃんの音叉・子どもの絵 | Grandda = じいちゃん, Linnet's word for him. |
+| Wenna's Receipt | ウェンナの領収書 | Its text: 「クラーケン一匹、撤去済み。代金：未払い」. |
+| Bellkeeper | 鐘守 | The office, a title (Osmund's The Bellkeeper 鐘守), as 墓守, 灯台守. |
+| Old Hush | しじまじいさん | The folk name of the Hushed King (no line says it yet): しじま, the native word for 静寂; Old X. |
+| sparrow | 小すずめ | Osmund's pet name for Linnet: keep the small brown bird. |
+| mawkin | かかし | As the UI's 収穫のかかし. |
+| Waking Cake | 目覚めのケーキ | Agathe's cake for the day spring wakes. |
+| ice shove | 押し氷 | Lake ice pushed up onto a shore in walls, built like 流氷. |
+| founder · bell-founder | 鐘造り | One who casts bells, as people say it; the forge's name keeps 鋳鐘. |
+| brazier | 篝火台 | Rimeholt's and the Bell Court's fires (in lines), as Cinderwatch Pass's lines. |
+| Season Bells · Grandda · Mam · Da | 四季の鐘・じいちゃん・母さん・父さん | Linnet's and Elin's family words. |
+| Frost Wolf · Rime Crow · Hush Cantor · Tentacle | 霜狼・霧氷ガラス・静寂の詠唱者・触手 | The UI's kinds; cantors in lines are 詠唱者, Fallow's "ringers" 鐘鳴らし. |
+| The Stag of the Waking Wood · The Thing under the Bay · Keeper of the Frozen Field · Lord of the Stopped Year | 目覚めの森の牡鹿・湾の底に潜むもの・凍てつく畑の番人・止まった年の主 | The UI's epithets; the boss cards' second lines copy them exactly. |
+| Peal · Toll · Carillon | 鐘声の波・時の鐘・カリヨン | The bellwarden's skills (UI). |
+| Ranger · Greatshield · Warden | 狩人・大盾使い・衛士 | Corin's, Wenna's and Tin's classes (UI); Wenna's shield, her office door, is 大盾. |
+| Freed | 解放 | The release banner (`combatEv`, core.js): 霜は牡鹿を手放した, 湾に静けさが戻った … |
+| the Patience · the Prosper · Gull Steps | ペイシェンス号・プロスパー号・カモメの石段 | Names inside lines (Saltcombe): ships take 号; Jory's title Of the Patience ペイシェンス号の船乗り. |
+| the Chapel Steps · the Quay · the Mole · the Harbour | 礼拝堂の石段・波止場・突堤・港 | Saltcombe's signs. |
+| the Abbey · The Cider Press | 修道院・リンゴ酒の搾り場 | Amberfield's signs. |
+| old Halloway · old Penhallow · Mabli Price | ハロウェイのじいさん・ペンハロウのじいさん・マブリ・プライス | Names inside lines: a lowercase "old X" is Xのじいさん. |
+| The Silent Bell · The Moot Hall · Chapel of the Bells | 鳴らずの鐘亭・寄合所・鐘の礼拝堂 | The hub's buildings (design names; the hall's notice 今週の寄合はなし). A cooper is 樽職人 (Gildhaven's Barrelhouse is 樽屋). |
+
+**The song** (Mam's lullaby: the forge's hum, the cards, the King's and Dilly's lines) is a 七・七
+lullaby: four lines, each two half-lines of seven morae, the imperative first, a full-width space
+between the halves and ―― in the fourth:
+めざめよ、つぼみ　霜がほどける / めぐれよ、潮よ　舟を岸へと / みのれよ、麦よ　刈り手が帰る /
+ねむれよ、年よ――また、はじめから. Its first words are the three chimes' notes and the Bells'
+names (目覚め・潮・実り・眠り); "little" lives in つぼみ and the vocative よ, since ちいさな would
+break the metre; "turn" is めぐる, as in the end card 年はめぐる. **Dilly's mishearing** in the
+epilogue turns 霜 (しも) into ひも, one mora with the same vowels (し for ひ, the classic slip):
+めざめよ、つぼみ　ひもがほどける, "the string's coming undone", what a child says over a
+shoelace. ひも stays in hiragana and the rest of her song is the canonical text, so the one wrong
+word stands out.
+
 ## 4. Simplified Chinese (zh)
 
 ### 4.1 Code defaults and strings every level shares
@@ -1281,6 +1416,146 @@ Where: lines, banners and the combat/party UI (`src/game/*/strings.js`). Not ter
 | Tactics · Presets · Rules · Party | 战术 · 预设 · 规则 · 队伍 | UI mockup. |
 | Golden Hour · Dusk | 夕照 · 黄昏 | UI mockup. |
 | HP · MP · SP · XP · Lv · G | HP · MP · SP · XP · Lv · G | Latin, as in Chinese RPGs. |
+
+### 4.14 Vanquish the Evil Dragon
+
+Where: `campaigns/vanquish-the-evil-dragon` (levels and story files) and the combat / party UI strings
+of its classes, skills and monsters (`src/game/combat/strings.js`, `src/game/party/strings.js`).
+Translated 2026-10-15.
+
+| English | 中文 | Why |
+|---|---|---|
+| Vanquish the Evil Dragon | 讨伐恶龙 | The campaign's title (and the title screen's logo). |
+| Aldric | 奥尔德里克 | The hero (the speaker `player`, campaign.json `player.name`). |
+| Sister Seraphine | 塞拉菲娜修女 | Title 曙光牧师 (Cleric of the Dawn). |
+| Lyra | 莱拉 | Title 哈尔瓦德冰术师. |
+| Brannoc | 布兰诺克 | As Sir Brannoc; title 边境之盾. |
+| Mira | 米拉 | Willowmere's term; title 圣阳村的姑娘. |
+| Elder Hesk | 赫斯克长老 | As Miller Hesk; title 圣阳村长老. |
+| Tobin · Old Marta · Pell · Sefa | 托宾・玛尔塔婆婆・佩尔・塞法 | Villagers (Pell as Guardsman Pell). |
+| Old Joss · Rina · Corwin · Garrick | 老乔斯・莉娜・科温・加里克 | Villagers. |
+| Ana the Fiddler · Teo the Drummer | 提琴手安娜・鼓手特奥 | Role + name. |
+| Sunhallow | 圣阳村 | Meaningful rendering; Upper / Lower Sunhallow 圣阳上村 / 圣阳下村, Sunhallow Square 圣阳广场. |
+| The South Road · The Pass Gate | 南大路・隘口之门 | Regions; the pass road 隘口山道, the Valley Road 山谷大路. |
+| The Wyrmspine | 龙脊山 | Meaningful rendering. |
+| The Ashen Throne · The Ashen Tyrant | 灰烬王座・灰烬暴君 | The lair; Vorthrax's epithet (the UI's). |
+| Vorthrax | 沃斯拉克斯 | The dragon (the UI's term); 它 in lines. |
+| Sunstone · Watchtower Waystone · Cinder Waystone | 太阳石・瞭望塔的路标石・烬火路标石 | Waystones. |
+| The Trailhead · The Red Canyon · The Chasm Bridge | 登山口・赤色峡谷・裂谷桥 | Regions of the climb. |
+| The Switchbacks · The Old Watchtower | 盘山道・旧瞭望塔 | Regions. |
+| The Field of Bones · The Cinder Vents | 骸骨之野・烬火喷口 | Regions. |
+| Fire over Sunhallow | 烽火圣阳 | Chapter One, the quest, the level subtitle. |
+| The Bonfire | 篝火 | Chapter Three subtitle. |
+| Slay the Ashen Tyrant | 诛杀灰烬暴君 | Quest title. |
+| Golden Hour | 夕照时分 | The title card (the UI clock's 夕照). |
+| the Sun & Sickle · Temple of the Dawn · Dragon's Fangs | 日镰旅店・曙光神殿・龙牙峰 | Names inside lines. |
+| the brood · Scalekin · pack | 眷属・鳞族・魔物群 | Words inside lines. |
+| Cleric · Ice Mage · Greatshield | 牧师・冰术师・巨盾手 | The classes (UI). Weapons 圣杖・冰杖・巨盾. |
+| Tempest Edge · Dragonfang Wave · Skyfall Judgement | 风暴剑刃・龙牙斩波・天坠审判 | The swordmaster's skills (UI). |
+| Drakeborn Ravager · Ashen Hellhound · Wyrmcult Pyromancer | 龙裔掠夺者・灰烬地狱犬・龙教火术师 | The brutes (UI). |
+| Scalekin Skirmisher · Ashwing Whelp · Ember Imp | 鳞族散兵・灰翼幼龙・余烬小鬼 | The swarm (UI). |
+
+The credits card "Aldric · Seraphine · Lyra · Brannoc" reads 奥尔德里克、塞拉菲娜、莱拉、布兰诺克 with a
+break hint after the second name (the title font). "Golden hour" (Lyra's joke) plays on
+夕阳西下…传说总在夕阳下落幕.
+
+### 4.15 The Bells of Evermere
+
+Where: `campaigns/bells-of-evermere` (levels and story files) and the combat / party UI strings
+of its foes, bosses, skills and classes (`src/game/combat/strings.js`,
+`src/game/combat/packs/evermere/core.js`, `src/game/party/strings.js`).
+Translated 2026-10-22.
+
+| English | 中文 | Why |
+|---|---|---|
+| The Bells of Evermere | 永湖钟声 | The campaign's title (also the title screen's THE BELLS OF EVERMERE and the forge's card). 永湖 drops 镇 before 钟声, as 烬落 drops 村 before 瀑布. |
+| Evermere · Evermere Water | 永湖镇 · 永湖 | Translated by meaning, as §1.1 does for settlements: *ever* 永 + *mere* 湖, so the name keeps the frozen year in it. The town is 永湖镇 (every region's sub line), the lake 永湖. The design page proposed a transliteration (埃弗米尔); the other places of the valley are translated by meaning too. |
+| Where the Bells Fell Silent · Day One | 钟声沉寂之地 · 第一天 | Evermere's subtitle (之地, §2.3); the epilogue's chapter subtitle, card and level subtitle. |
+| The Year Turns | 岁月流转 | The end card (the ending's title). |
+| Linnet · Young Linnet | 琳内特 · 幼年琳内特 | The heroine (the speaker `player`, campaign.json `player.name`). 琳 marks a girl's name, and 内特 is the established rendering (Christie's Linnet Ridgeway). Full name 琳内特·哈洛韦. Young Linnet is the flashback's speaker. |
+| Osmund · The Hushed King | 奥斯蒙德 · 寂静之王 | Osmund is the standard transliteration. The King's name is the UI's boss name (`enemy.hushedking`), 他 in lines; his epithet is 停滞之年的主宰. |
+| Elin | 埃琳 | Linnet's mother, heard only in memory (Osmund's daughter). |
+| Corin | 科林 | Corin Ashby 科林·阿什比; kept apart from Vanquish's Corwin 科温. Class 游侠 (UI). |
+| Wenna | 温娜 | The rendering already used for Gildhaven's Mother Wenna (温娜大娘): one name has one rendering (§1.2). Morwenna Gale 莫温娜·盖尔. Class 巨盾手 (UI). |
+| Tin | 阿锡 | A nickname, not a name: Linnet's word for the tin-coloured knight (Dilly's "tin knight" 锡骑士). 阿 + 锡 is how Chinese makes a pet name out of a word; it stays meaningful, as 老铁皮 and 公爵夫人 do. 它 in lines. Class 守卫 (UI). |
+| Hushguard | 寂静卫士 | The UI's foe name (`enemy.hushguard`), exactly. The design page's 寂静守卫 would differ from the combat UI. In lines the Hushguard are also 骑士 (the knights), counted 具. |
+| Door Warden | 守门卫士 | The elite pair of Hushguard at Rimeholt's door (shown as 精英守门卫士 by the UI's `elite`); built on 卫士. |
+| Dilly | 迪莉 | 莉 for a girl. |
+| Agathe | 阿加特 | The French Agathe (Agatha would be 阿加莎). Title The Baker 面包师. |
+| Old Nettle | 内特尔婆婆 | An old woman: "Old X" = X婆婆 (内尔婆婆, 南婆婆). The name goes by its sound, as Old Thistle 老西斯尔 and the Japanese ネトルばあさん do; the design page's 老荨麻 translated it. |
+| Gran Maud | 莫德阿婆 | Gran = 阿婆 (§1.1; 泰莎莉阿婆). Dilly's "Gran says" is 阿婆说, as Starfall's Tansy says it. Title Dilly's Gran 迪莉的阿婆. |
+| Cobb · Cob | 科布 · 柯伯 | Evermere's lamplighter (The Lamplighter 点灯人) and Amberfield's farmer. Both characters differ: Cob spent seven years in Evermere, so one rendering would make them the same man. |
+| Gilly | 基利 | A boy (his sprite has no `female`). Not 吉莉, because 莉 marks a girl, and not 吉利, the everyday word for "lucky". |
+| Bryn | 布琳 | The miller is a woman (琳). Title The Miller 磨坊主. |
+| Osric | 奥斯里克 | Title The Gate Watch 守门人. |
+| Jory | 乔里 | Wenna's younger brother, so "brother" inside lines is 弟弟 (she is in her late forties). Title Of the Patience 耐心号船员. |
+| Mother Yarrow | 亚罗大娘 | A folk "Mother" is 大娘 (Mother Wenna 温娜大娘); an abbess would be 院长. Title Keeper of the Shrine 神祠守护人. |
+| Bessa · Saffy · Ebba | 贝莎 · 萨菲 · 埃芭 | Women's characters. Saffy shares 萨菲 with Saffi: the same sound gets the same rendering (Fenn and Fen are both 芬, §1.2). Titles Fishwife of Saltcombe 盐谷镇的鱼贩, The Cider Wife 苹果酒娘. |
+| Old Mabry · Brother Fallow | 老马布里 · 法洛修士 | An old man: "Old X" = 老X. Brother = 修士 after the name. Titles Reeve of Amberfield 琥珀原的庄头, Last Monk of Amberfield 琥珀原最后的修士. |
+| Day board | 计日牌 | A sign's speaker: the board that counts the days (牌, as in 指示牌). |
+| The Halloway Forge | 哈洛韦铸钟坊 | The family name by its sound + 铸钟坊, a bell-founder's workshop ("the forge" is 铸钟坊 in lines). |
+| The Frost Gate · The Square · Bell Street | 霜之门 · 广场 · 钟街 | Evermere's regions, as the design page proposed. |
+| The Mill Pond · The Churchyard · The Gorge Road | 磨坊池 · 教堂墓园 · 峡谷路 | Mill = 磨坊 (§1.1). |
+| The East Shore · The South Shore | 东岸 · 南岸 | Descriptive names. |
+| The Blossomwood | 繁花林 | Translated by meaning: blossom, and Wood = 林 (§1.1). |
+| The Shrine of Waking · Shrine Waystone | 苏醒神祠 · 神祠的路标石 | Waking = 苏醒 (the UI's 苏醒之森). 神祠 because the shrine is a building that holds a bell; Gildhaven's 潮汐神龛 is a niche. |
+| Rimehart · Rimehart's Glade | 莱姆哈特 · 莱姆哈特林地 | The UI's boss name (`enemy.rimehart`); Glade = 林地. Epithet 苏醒之森的雄鹿 (UI). |
+| The Upper Wood · The Woodcutters' Camp | 高林 · 樵夫营地 | 高林 is also Mother Yarrow's "high wood". 樵夫营地 is Starfall's Woodcutter's Camp. |
+| Valley Waystone | 山谷的路标石 | Waystones are named X的路标石 (十字路口的路标石). |
+| Saltcombe | 盐谷镇 | Translated by meaning: salt + *combe* (a short valley) 谷. It is a 镇, not a 港: Harbour Master of Saltcombe 盐谷镇港务长 would otherwise read 港港. |
+| Old Gullet | 老饕 | The UI's boss name (`enemy.gullet`): a glutton. Epithet 海湾之下的怪物. |
+| Quay Waystone · Mole's End Waystone | 码头的路标石 · 堤头的路标石 | Quay = 码头 (§1.1). The mole is a 防波堤, and its end is 堤头. |
+| The Upper Town · The Lighthouse Head · Harbour Row | 上城 · 灯塔岬 · 港口街 | Head is a headland, 岬 (Jory's "round the head" is 绕过岬角). Row = 街 (礼拜堂街). |
+| The Frozen Bay · The Harbour Basin · The Coast Road | 冰封海湾 · 港池 · 海岸路 | Frozen = 冰封, as in the UI's 冰封田野. |
+| Amberfield | 琥珀原 | Translated by meaning: amber + field, 原 (Emberfall's Amberleaf Grove is 琥珀叶林). |
+| The Harvest Mawkin | 丰收稻草人 | The UI's boss name (`enemy.mawkin`); a mawkin is a 稻草人. Epithet 冰封田野的守望者. |
+| The Abbey of Amberfield · The Harvest Close · The Reeve's Farm | 琥珀原修道院 · 丰收围场 · 庄头农场 | Harvest = 丰收 (UI). A close is an enclosed field, 围场 ("the Close" in lines is 围场). A reeve is a manor's 庄头; X's Farm = X农场. |
+| Mill Lane · Mill Lane Waystone · Close Waystone | 磨坊巷 · 磨坊巷的路标石 · 围场的路标石 | Mill Lane is also 磨坊巷 in Gildhaven's lines. |
+| Rimeholt | 雾凇堡 | Translated by meaning: rime = 雾凇 (the UI's Rime Crow is 雾凇鸦), with 堡 for the citadel. Subtitle The Citadel of Ice 冰之城塞. |
+| The Hush Bell · The Inner Ward · The Long Stair | 寂静之钟 · 内城 · 长石阶 | Hush = 寂静 (UI); Stair = 石阶 (大石阶). The Hush Bell is both a region and the black fifth bell. |
+| The Barracks Ward · The Outer Gate · The Frozen Causeway | 营房区 · 外城门 · 冰封堤道 | Descriptive names. |
+| Barracks Waystone · The Last Waystone | 营房的路标石 · 最后的路标石 | Named like the other waystones. |
+| The Bell Court · The Court Stair · Court Waystone | 钟庭 · 钟庭石阶 · 钟庭的路标石 | The court of the bells at the top of Rimeholt. |
+| The Bell of Rest | 安眠之钟 | The fourth Season Bell (a region, a card and a chapter). 安眠 is the year's sleep. The other three are units: 苏醒之钟 · 潮汐之钟 · 丰收之钟. |
+| Cherry Blossom · Seashell · Red Leaf | 樱花枝 · 贝壳 · 红叶 | Dilly's souvenirs; the blossom is a sprig (see the item text). The goals A blossom · A seashell · A red leaf are 一枝花 · 一枚贝壳 · 一片红叶. |
+| Grandda's Coat · Grandda's Tuning Fork | 外公的大衣 · 外公的音叉 | Grandda = 外公 because Osmund is Elin's father, Linnet's mother's father; 爷爷 would be her father's father. 大衣 avoids 外公的外套. |
+| A Child's Drawing · Wenna's Receipt | 孩子的画 · 温娜的收据 | Plain item words. |
+| The Year That Stopped · Something for Dilly | 停滞之年 · 给迪莉的礼物 | Quests. 停滞之年 is also the prologue's subtitle and the King's epithet (停滞之年的主宰). |
+| The Wayside Chimes · Wenna's Ledger · The Stopped Mills | 道旁钟铃 · 温娜的账本 · 停转的风车 | Quests (the chimes are a region too). A chime is a struck bronze 钟铃, counted 座. Amberfield's mills are windmills, so they are 风车 when they turn. |
+| Bellkeeper | 守钟人 | The office, used as a title (Osmund's title The Bellkeeper 守钟人; "Go on, Bellkeeper" 去吧，守钟人). |
+| bell-founder · founder | 铸钟匠 | One who casts bells. "Then they'll be wanting a founder" is 那就该轮到铸钟匠了. |
+| Season Bells: Waking · Tides · Harvest · Rest | 季节之钟：苏醒 · 潮汐 · 丰收 · 安眠 | Each bell is 某某之钟, counted 口 (四口钟). The west / south / east bell is 西边 / 南边 / 东边的钟. |
+| Old Hush | 寂静老人 | The folk name of the Hushed King, built like 圣诞老人. No line uses it yet. |
+| sparrow | 小麻雀 | Osmund's pet name for Linnet. It stays a small brown bird. |
+| mawkin | 稻草人 | The dialect word for a scarecrow; Saffy's "a new mawkin" is 新稻草人. |
+| Waking Cake | 苏醒蛋糕 | Agathe's cake, named for the Bell of Waking (苏醒). "Iced" is 抹了糖霜. |
+| the day board | 计日牌 | As the term Day board. |
+| ice shove | 冰推 | Lake ice pushed up onto a shore in walls (the physical term). "One ridge" is 冰脊一道. |
+| the knights · cantors · ringers · kraken | 骑士 · 咏者 · 鸣钟者 · 海怪 | Words inside lines. 咏者 comes from the UI's 寂静咏者. |
+| Peal · Toll · Carillon | 钟声之波 · 幻钟 · 钟乐齐鸣 | Linnet's skills (UI, `skill.peal`, `skill.toll`, `skill.carillon`). |
+| Ranger · Greatshield · Warden | 游侠 · 巨盾手 · 守卫 | The companions' classes (UI): Corin, Wenna, Tin. |
+| Frost Wolf · Rime Crow · Hush Cantor · Tentacle | 霜狼 · 雾凇鸦 · 寂静咏者 · 触手 | The foes (UI). |
+| The Stag of the Waking Wood · The Thing under the Bay · Keeper of the Frozen Field · Lord of the Stopped Year | 苏醒之森的雄鹿 · 海湾之下的怪物 · 冰封田野的守望者 · 停滞之年的主宰 | The bosses' epithets (UI). The second lines of the boss cards match them exactly. |
+| Freed · The crown of frost is broken | 解放 · 霜之冠已然破碎 | The bosses' victory banners (`combatEv`). The crown of frost is 霜之冠 in lines too; Dilly's crown is a 花冠. |
+| Morwenna Gale · Corin Ashby · Halloway | 莫温娜·盖尔 · 科林·阿什比 · 哈洛韦 | Full names inside lines. In signatures the initials stay Latin: — W. Gale is ——W. 盖尔, — C. A. is ——C. A. |
+| the Patience · the Prosper | 耐心号 · 兴旺号 | Ships: the meaning + 号 (the joke of the Patience is Wenna's seven years of waiting). |
+| Penhallow · Mabli Price | 彭哈洛 · 玛布丽·普赖斯 | The people Jory asks after. |
+| Gull Steps · the Chapel Steps · the Quay · the Mole · the Harbour | 海鸥石阶 · 礼拜堂石阶 · 码头 · 防波堤 · 港口 | Saltcombe's signposts and lines. |
+| the Abbey · the Cider Press · the Close | 修道院 · 苹果酒坊 · 围场 | Amberfield's signposts and lines. |
+| Agathe's Bakery · The Weaver's House · The Silent Bell · The Moot Hall | 阿加特面包房 · 织工之家 · 静钟旅店 · 议事厅 | Evermere's houses, which the game does not show today. Inns end in 旅店 (§1.1), not 客栈. |
+| Old Nettle's House · The Cooper's House · The Chapel of the Bells | 内特尔婆婆家 · 箍桶匠之家 · 钟之礼拜堂 | Also not shown today. |
+
+**The song** (one unit per line, four lines, the dash kept). Each line has two half-lines: an
+imperative with 吧 and a 小 + noun (three characters each), then a clause of five characters:
+醒来吧，小花苞，冰花正松手 / 转回吧，小潮水，送船儿归岸 / 金黄吧，小麦田，割麦人回家 /
+安睡吧，小年年——再重来一遍. Lines 2 and 4 rhyme (岸 / 遍); the others need not. The first characters
+醒 / 转 / 金 are the chimes' three notes (Wake, Turn, Gold = 醒、转、金). The fourth line breaks at
+the dash: Osmund sings 安睡吧，小年年——, and Linnet answers ——再重来一遍。 小年年 is a pet-name
+reduplication, as in 小宝宝; it echoes 年年 "year after year" and does not read as the festival 小年.
+The bell cards show the lines without end punctuation. **Dilly's mishearing** ("the frog's letting
+go") is 冰蛙正松手 for 冰花正松手: a small child drops the *h* (bīnghuā → bīngwā), and an "ice
+frog" wakes in spring, just as the English frog does. That one character is the only change; her
+other three lines are the canon lines.
 
 ## 5. Changing the glossary
 

@@ -12,6 +12,6 @@
   { "shot": "02b_ruins_stair_nav" },
   { "eval": "import('/sandbox/combat_fixture.js').then((m) => { m.use(m.cinderwatch); return JSON.stringify(m.tests.photo()); })" },
   { "eval": "import('/sandbox/combat_fixture.js').then((m) => { m.use(m.cinderwatch); return JSON.stringify(m.tests.resume()); })" },
-  { "eval": "import('/sandbox/combat_fixture.js').then((m) => { m.use(m.cinderwatch); return JSON.stringify(m.tests.padLegend()); })" },
+  { "eval": "import('/sandbox/combat_fixture.js').then((m) => { m.use(m.cinderwatch); return JSON.stringify(m.tests.legend()); })" },
   { "eval": "JSON.stringify(window.__game.combat.stats())" }
 ]

@@ -23,7 +23,7 @@ const MAX_DELTA = 1 / 20;
  * Engine — owns the renderer, scene, camera, input and the main loop.
  *
  * Frame order (per `setAnimationLoop` tick):
- *   input.update() → systems.update (ascending order) → events 'update' →
+ *   systems.update (ascending order) → events 'update' →
  *   systems.lateUpdate → events 'lateUpdate' → globalUniforms.uTime → 'beforeRender' →
  *   render fn → 'afterRender' → input.endFrame()
  *
@@ -428,8 +428,6 @@ export class Engine {
     time.frame++;
     if (rd > 0) time.fps += (1 / rd - time.fps) * 0.05;
     const t = time.elapsed;
-
-    this.input.update();
 
     const systems = this._systems;
     for (let i = 0; i < systems.length; i++) {

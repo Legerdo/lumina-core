@@ -16,6 +16,19 @@ import { ownValue } from '../utils/own.js';
  * 8 `SFX_NAMES`, the ambience and the bus / compressor / reverb mix are unchanged; the combat
  * sounds' QA (loudness, clicks, spectrum, dense mixes) lives in `sandbox/combat_audio.html`.
  *
+ * Vanquish the Evil Dragon (DRAGON_CAMPAIGN.md §6.9, all opt-in): six scored tracks built lazily
+ * like the combat tracks (sections with their own tempo, `MUSIC_ROLE_SECTIONS` for CombatMusic),
+ * played by the score's own instruments — live string, brass and choir ensembles, an organ and a
+ * drone; drums, timpani, bells, cymbals and a lute rendered once into shared buffers before the
+ * track starts (`primeMusic`, `musicReady`, `retainMusic`: a score track's `startMusic` waits for
+ * its renders) —, 31 sounds (`VQ_SFX_NAMES`) rendered once into shared buffers by
+ * OfflineAudioContext graphs — off the main thread, started by the first Vanquish track, sound or
+ * crowd / blaze level (`primeSfx`) — and the `crowd` / `blaze` ambience with its own RNG. Their
+ * names live here; the scores, their instruments and the music's renders live under vanquish/, the
+ * sound recipes and the layers in VanquishAudio.js — the one door to all of them, a module imported
+ * (`import()`) the first time one of them is asked for: a level that uses none of them never
+ * fetches it. Its QA lives in `sandbox/vq_audio.html`.
+ *
  * Graph:
  *   voices → [sfx | ambience | music] buses ─┬──────────────→ mix → compressor → master → out
  *                                             └→ reverb send → convolver (generated IR) → mix
@@ -32,23 +45,73 @@ export const COMBAT_SFX_NAMES = Object.freeze(/** @type {const} */ (['swing', 's
   'bolt', 'boltHit', 'nova', 'drink', 'guard', 'enemyAlert', 'windup', 'arrow', 'arrowHit', 'hexBurst', 'slimeHop',
   'batScreech', 'boarSnort', 'boarCharge', 'stun', 'enemyDie', 'bossRoar', 'slam', 'rockToss', 'gateClose', 'pickup',
   'coin', 'chestOpen', 'waystone', 'levelup', 'playerDown', 'heartbeat']));
-/** @typedef {typeof SFX_NAMES[number] | typeof COMBAT_SFX_NAMES[number]} SfxName a `playSfx` name */
+/**
+ * The sound effects of Vanquish the Evil Dragon (docs/contracts/DRAGON_CAMPAIGN.md §6.9), also
+ * accepted by `playSfx` — a list of their own, so `SFX_NAMES` and `COMBAT_SFX_NAMES` stay as they
+ * are. Each is a seeded synth rendered once into buffers (VanquishAudio.js `VQ_SOUNDS`; one or a
+ * few variants, one picked per play) and played through the combat panner banks: two nodes per play.
+ */
+export const VQ_SFX_NAMES = Object.freeze(/** @type {const} */ (['roar', 'roarFar', 'wingbeat', 'fireballFall', 'explosion',
+  'fireRoar', 'breath', 'quake', 'swordWave', 'bladeStorm', 'skyfall', 'holyBolt', 'holyPillar', 'sanctuary', 'iceShard',
+  'blizzard', 'iceSpike', 'freeze', 'shieldBash', 'taunt', 'earthshatter', 'ward', 'cheer', 'firework', 'scream', 'growl',
+  'yip', 'screech', 'cackle', 'crash', 'wallHit']));
+/**
+ * The sound effects of The Bells of Evermere (docs/contracts/EVERMERE_CAMPAIGN.md §5.7), also
+ * accepted by `playSfx` — a list of their own like Vanquish's: each a seeded synth rendered once
+ * into buffers by Evermere's audio pack (EvermereAudio.js, imported on the first use of one of its
+ * names) and played through the combat panner banks, two nodes a play.
+ */
+export const EV_SFX_NAMES = Object.freeze(/** @type {readonly ('bellToll'|'bellTollBlack'|'waysideChime'|'thawSweep'|'iceCrack'|'iceBreak'|'drip'
+  |'fallsBreak'|'millStart'|'wolfHowl'|'crowCaw'|'crowFlock'|'gulletRoar'|'tentacleSlam'|'hammerHit'|'hammerSlam'|'peal'|'tollBell'|'carillon'
+  |'markPop'|'reap'|'hushToll'|'crownShatter'|'tuningFork'|'memoryChime'|'gullCry'|'windGust'|'braziersLit'|'stagBellow'|'motif'|'bellTollFar'
+  |'hushSeal'|'wolfSnarl'|'frostBreath'|'shardSpit'|'cantorHush')[]} */ (
+  // (one string: the game chunk carries them every page — EVERMERE_CAMPAIGN.md §8's 1.5 kB)
+  'bellToll bellTollBlack waysideChime thawSweep iceCrack iceBreak drip fallsBreak millStart wolfHowl crowCaw crowFlock gulletRoar tentacleSlam hammerHit hammerSlam peal tollBell carillon markPop reap hushToll crownShatter tuningFork memoryChime gullCry windGust braziersLit stagBellow motif bellTollFar hushSeal wolfSnarl frostBreath shardSpit cantorHush'.split(' ')));
+/** @typedef {typeof SFX_NAMES[number] | typeof COMBAT_SFX_NAMES[number] | typeof VQ_SFX_NAMES[number] | typeof EV_SFX_NAMES[number]} SfxName a `playSfx` name */
 /** @type {Set<string>} */
 const COMBAT_SFX = new Set(COMBAT_SFX_NAMES);
+/** @type {Set<string>} */
+const VQ_SFX = new Set(VQ_SFX_NAMES);
+/** @type {Set<string>} */
+const EV_SFX = new Set(EV_SFX_NAMES);
 /**
  * Music tracks `startMusic({ track })` accepts (COMBAT.md §12.2): the default song 'emberfall'
- * ("Emberfall Evening", 72 bpm) and the combat tracks 'battle' (132 bpm) and 'boss' (140 bpm).
+ * ("Emberfall Evening", 72 bpm) and the combat tracks 'battle' (132 bpm) and 'boss' (140 bpm); and
+ * Vanquish the Evil Dragon's scored tracks (DRAGON_CAMPAIGN.md §6.9; vanquish/Scores.js): 'dread'
+ * (64 bpm), 'siege' (92), 'ascent' (128; B 96), 'dragon' (76; C 84), 'festival' (a 6/8 jig) and
+ * 'triumph' (80).
  */
-export const MUSIC_TRACKS = Object.freeze(['emberfall', 'battle', 'boss']);
+export const MUSIC_TRACKS = Object.freeze(['emberfall', 'battle', 'boss', 'dread', 'siege', 'ascent', 'dragon', 'festival', 'triumph']);
+/**
+ * The Bells of Evermere's tracks (docs/contracts/EVERMERE_CAMPAIGN.md §5.7; evermere/Scores.js), also
+ * accepted by `startMusic` — a list of their own, so `MUSIC_TRACKS` stays as it is. Their sections
+ * are the pack's (`setMusicSection` takes any name for one before it plays, and the track starts in
+ * it if it has it); a region's track starts in its `frozen` section while the level is frozen where
+ * the camera looks, and the pack moves it to its season's at the thaw (EvermereAudio.js).
+ */
+export const EV_MUSIC_TRACKS = Object.freeze(['hush', 'waking', 'tides', 'harvest', 'rimeholt', 'hushfight', 'guardian', 'hushedking', 'firstspring']);
 /** Stingers accepted by `playStinger` (played over the music on the music bus). */
 export const MUSIC_STINGERS = Object.freeze(['victory', 'levelup']);
-/** Ambience layer names accepted by `setAmbience`. */
-export const AMBIENCE_LAYERS = Object.freeze(['wind', 'birds', 'crickets', 'fire', 'water']);
+/**
+ * Ambience layer names accepted by `setAmbience`; 'crowd' (a frightened crowd's babble and cries)
+ * and 'blaze' (a big fire's roar, crackles, pops and cracking timber) are Vanquish the Evil
+ * Dragon's (DRAGON_CAMPAIGN.md §6.9).
+ */
+export const AMBIENCE_LAYERS = Object.freeze(['wind', 'birds', 'crickets', 'fire', 'water', 'crowd', 'blaze']);
+/**
+ * The Bells of Evermere's layers (EVERMERE_CAMPAIGN.md §5.7: the surf with its gulls, a winter howl,
+ * the ice's crackle and creak — and, with `setAmbience`'s `params.melt`, the thaw's drips), accepted
+ * by `setAmbience` — a list of their own, built by Evermere's pack (EvermereAudio.js) when it has
+ * arrived; 0 on every other level, which creates none of them.
+ */
+export const EV_AMBIENCE_LAYERS = Object.freeze(['surf', 'howl', 'icebed']);
+/** Every layer `setAmbience` takes, in the order they are applied (the old ones first, as before). */
+const LAYERS = [...AMBIENCE_LAYERS, ...EV_AMBIENCE_LAYERS];
 
 const mtof = (m) => 440 * 2 ** ((m - 69) / 12);
 
 /** Per-layer loudness at level 1 (before the ambience bus). */
-const LAYER_GAIN = { wind: 0.62, birds: 1.5, crickets: 0.95, fire: 0.29, water: 0.62 };
+const LAYER_GAIN = { wind: 0.62, birds: 1.5, crickets: 0.95, fire: 0.29, water: 0.62, crowd: 0.3, blaze: 0.38 };
 
 /** Internal make-up gain per bus so the public 0..1 volumes land at sensible loudness. */
 const BUS_TRIM = { music: 2.4, sfx: 1.9, amb: 1.5 };
@@ -62,6 +125,11 @@ const SFX_MIN_INTERVAL = {
   arrowHit: 0.04, hexBurst: 0.05, slimeHop: 0.04, batScreech: 0.05, boarSnort: 0.06, boarCharge: 0.06, stun: 0.06,
   enemyDie: 0.04, bossRoar: 0.06, slam: 0.06, rockToss: 0.05, gateClose: 0.06, pickup: 0.035, coin: 0.03,
   chestOpen: 0.06, waystone: 0.06, levelup: 0.06, playerDown: 0.06, heartbeat: 0.06,
+  // Vanquish the Evil Dragon (DRAGON_CAMPAIGN.md §6.9)
+  roar: 0.25, roarFar: 0.25, wingbeat: 0.12, fireballFall: 0.05, explosion: 0.06, fireRoar: 0.08, breath: 0.2, quake: 0.2,
+  swordWave: 0.08, bladeStorm: 0.1, skyfall: 0.2, holyBolt: 0.05, holyPillar: 0.08, sanctuary: 0.2, iceShard: 0.05,
+  blizzard: 0.2, iceSpike: 0.1, freeze: 0.06, shieldBash: 0.05, taunt: 0.2, earthshatter: 0.2, ward: 0.2, cheer: 0.3,
+  firework: 0.08, scream: 0.08, growl: 0.08, yip: 0.05, screech: 0.06, cackle: 0.1, crash: 0.15, wallHit: 0.04,
 };
 /** Combat SFX that also feed the reverb (magic, big impacts, chimes). */
 const COMBAT_WET = new Set(['perfect', 'nova', 'drink', 'hexBurst', 'bossRoar', 'slam', 'gateClose', 'chestOpen', 'waystone', 'levelup', 'playerDown']);
@@ -259,6 +327,95 @@ const COMBAT_TRACKS = {
 };
 
 /**
+ * The sections of Vanquish's tracks (their scores live in vanquish/Scores.js, behind
+ * VanquishAudio.js): `setMusicSection` checks a name against them before the module arrives.
+ * @type {Readonly<Record<string, readonly string[]>>}
+ */
+const SCORE_SECTIONS = Object.freeze({
+  dread: ['A', 'B'], siege: ['A', 'B'], ascent: ['A', 'B'], dragon: ['A', 'B', 'C'], festival: ['A', 'B'], triumph: ['A', 'B'],
+});
+
+/**
+ * Vanquish the Evil Dragon's audio module (VanquishAudio.js: the sound recipes and their renders,
+ * the crowd / blaze ambience, and the door to vanquish/ — the scores, their instruments, the
+ * music's renders), imported the first time a Vanquish track, sound or layer is asked for — a
+ * level that uses none of them never fetches it. One for every AudioSystem; `VQ` once it has
+ * arrived.
+ * @type {Promise<typeof import('./VanquishAudio.js')>|null}
+ */
+let vqImport = null;
+/** @type {typeof import('./VanquishAudio.js')|null} */
+let VQ = null;
+
+/** Import Vanquish's audio module (once). */
+function loadVq() {
+  vqImport ??= import('./VanquishAudio.js').then((m) => (VQ = m));
+  return vqImport;
+}
+
+/**
+ * The Bells of Evermere's audio pack (EvermereAudio.js: its bells, scores, sounds and layers, on the
+ * score kit it shares with Vanquish — vanquish/ScoreKit, ScoreVoices, RenderKit, MusicRenders, a
+ * chunk of their own), imported the first time an Evermere track, sound or layer is asked for, like
+ * Vanquish's: neither campaign fetches the other's scores or recipes. `EV` once it has arrived.
+ * @type {Promise<typeof import('./EvermereAudio.js')>|null}
+ */
+let evImport = null;
+/** @type {typeof import('./EvermereAudio.js')|null} */
+let EV = null;
+
+/** Import Evermere's audio pack (once). */
+function loadEv() {
+  evImport ??= import('./EvermereAudio.js').then((m) => (EV = m));
+  return evImport;
+}
+
+/**
+ * The pack a score track belongs to (`'vq'` Vanquish's, `'ev'` Evermere's) or null: a track that
+ * renders nothing (the song, the combat tracks).
+ * @param {string} t
+ * @returns {'vq'|'ev'|null}
+ */
+const packOf = (t) => (Object.hasOwn(SCORE_SECTIONS, t) ? 'vq' : EV_MUSIC_TRACKS.includes(t) ? 'ev' : null);
+/** A pack's module once it has arrived (null before). @param {'vq'|'ev'} p */
+const packMod = (p) => (p === 'ev' ? EV : VQ);
+/** What a campaign's pack that failed to load or prime logs. */
+const PACK_ERROR = '[AudioSystem] campaign audio:';
+/** Import a pack (once). @param {'vq'|'ev'} p */
+const loadPack = (p) => (p === 'ev' ? loadEv() : loadVq());
+/**
+ * A track name without the section it may carry ('hushedking.rest' → 'hushedking': `startMusic`).
+ * @param {string} t
+ */
+const trackOf = (t) => t.split('.')[0];
+
+/**
+ * What each owner wants kept (`retainMusic`) while a pack is still on its way — per pack the
+ * latest wish per owner, handed over when it arrives (an earlier wish never overtakes a later
+ * release).
+ * @type {Map<'level'|'next'|'story', string[]>}
+ */
+const pendingRetains = new Map();
+/** @type {Record<'vq'|'ev', Map<'level'|'next'|'story', string[]>>} */
+const PENDING = { vq: pendingRetains, ev: new Map() };
+
+/**
+ * Which section each part of play takes on a track that has them (CombatMusic,
+ * DRAGON_CAMPAIGN.md §6.9): `explore` (the level's track) and `battle` (a fight) — on one track,
+ * the fight moves to its section at the next bar instead of crossfading —, and `phases` (the boss
+ * fight's phase 1, 2, 3 …; the last entry holds for later phases). A track without an entry — the
+ * default song, 'battle', 'boss', and the tracks played whole ('dread', 'festival', 'triumph') —
+ * keeps CombatMusic's own behaviour. (The Bells of Evermere's role sections are CombatMusic's own
+ * table, `EV_ROLE_SECTIONS`: the combat chunk's, not the game chunk's.)
+ * @type {Readonly<Record<string, Readonly<{ explore: string, battle: string, phases: readonly string[] }>>>}
+ */
+export const MUSIC_ROLE_SECTIONS = Object.freeze({
+  siege: Object.freeze({ explore: 'A', battle: 'B', phases: Object.freeze(['B']) }),
+  ascent: Object.freeze({ explore: 'A', battle: 'B', phases: Object.freeze(['B']) }),
+  dragon: Object.freeze({ explore: 'A', battle: 'A', phases: Object.freeze(['A', 'B', 'C']) }),
+});
+
+/**
  * Build one combat-track section's sorted event list (pad, bass, taiko, harp, flute).
  * @param {{ prog: string[], bass: number[], bassVel: number[], drums: number[], fill?: boolean,
  *   harp: { step: number, pat: number[], vel: number }, melody?: number[][] }} sec a COMBAT_TRACKS
@@ -355,8 +512,10 @@ function buildStinger(name) {
  * @property {number} bpm
  * @property {string} order
  * @property {string} start
- * @property {Record<string, ReturnType<typeof buildCombatSection>>} sections
+ * @property {Record<string, { events: any[], lengthBeats: number, bpm?: number, bpb?: number, issues?: string[] }>} sections
+ *   (a score track's sections carry their tempo and beats per bar)
  * @property {() => number} rng
+ * @property {import('./VanquishAudio.js').ScoreTrackDef} [score] the score track's definition (Vanquish's and Evermere's tracks)
  */
 /**
  * A stereo panner from `_panner`, with its optional reverb send (disconnected with it).
@@ -388,10 +547,13 @@ export class AudioSystem {
     this.bpm = bpm;
 
     this._rng = mulberry32(0x5eed1);
-    this._ambTargets = { wind: 0, birds: 0, crickets: 0, fire: 0, water: 0 };
+    this._ambTargets = { wind: 0, birds: 0, crickets: 0, fire: 0, water: 0, crowd: 0, blaze: 0 };
     this._ambFade = 2.5;
     this._layers = {};
     this._musicWanted = false;
+    /** the last music wish was a stop (`stopMusic`), no start since: `musicStopped` */
+    this._musicStopped = false;
+    /** @type {any} the playing instance: the song's, a combat track's or a score track's (null: none) */
     this._music = null;
     /** @type {Record<string, number>} last start time by sfx name (no prototype: a well's `sfx` is level data) */
     this._lastSfx = Object.create(null);
@@ -421,6 +583,24 @@ export class AudioSystem {
     /** High-passed brown noise of the combat rumbles (`_combatBrown`), created on first use. */
     this._cBrown = null;
     this._warnedMusic = null;
+    // Vanquish the Evil Dragon's sounds and ambience voices (DRAGON_CAMPAIGN.md §6.9) — lazy
+    /** Seeded RNG of the VQ sounds and the crowd / blaze layers (variants, jitter, scheduling). */
+    this._vrng = mulberry32(0x7a6e5);
+    /** Whether this system asked for every VQ render (`_packPrime`). */
+    this._vqPrimed = false;
+    /**
+     * A Vanquish track `startMusic` waits for (its rendered music: `primeMusic`) and since when
+     * (performance.now()), or null; the wait of the last one started (ms: `vqRenders.music.waitMs`).
+     * @type {{ track: string, t0: number }|null}
+     */
+    this._musicGate = null;
+    this._musicWaitMs = 0;
+    /** A track whose renders failed: it starts anyway, once (its missing notes are skipped and counted). */
+    this._musicGo = null;
+    /** @type {Set<string>} tracks whose failed renders were reported */
+    this._musicFailed = new Set();
+    /** Whether this system asked for every Evermere render (`_packPrime`; EVERMERE_CAMPAIGN.md §6.8). */
+    this._evPrimed = false;
 
     this._tick = this._tick.bind(this);
     this._onVisibility = this._onVisibility.bind(this);
@@ -532,6 +712,8 @@ export class AudioSystem {
     if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', this._onVisibility);
     if (this.ctx) {
       for (const name of Object.keys(this._layers)) this._destroyLayer(name);
+      // (the playing track's faders down and its modulators stopped: the stop path, at once)
+      if (this._music) this._stopInstance(this._music, 0.05);
       this._music = null;
       // (closed only when this system created it, and then it is a live AudioContext)
       const ctx = /** @type {AudioContext} */ (this.ctx);
@@ -553,7 +735,7 @@ export class AudioSystem {
 
   /**
    * Play a one-shot sound effect.
-   * @param {SfxName} name one of SFX_NAMES or COMBAT_SFX_NAMES
+   * @param {SfxName} name one of SFX_NAMES, COMBAT_SFX_NAMES, VQ_SFX_NAMES or EV_SFX_NAMES
    * @param {{ volume?: number, pitch?: number, pan?: number, delay?: number }} [opts]
    *   volume multiplier (1), pitch frequency ratio (1), pan −1..1, delay seconds
    * @returns {boolean} whether a sound was started
@@ -580,6 +762,11 @@ export class AudioSystem {
       default:
         if (COMBAT_SFX.has(name)) {
           this._sfxCombat(name, t, v, p, pan);
+          break;
+        }
+        // (a campaign's sound: Vanquish's or Evermere's pack)
+        if (VQ_SFX.has(name) || EV_SFX.has(name)) {
+          this._sfxPack(VQ_SFX.has(name) ? 'vq' : 'ev', name, t, v, p, pan);
           break;
         }
         if (!this._warnedSfx?.has(name)) {
@@ -1384,20 +1571,201 @@ export class AudioSystem {
   }
 
   // ---------------------------------------------------------------------------
+  // Vanquish the Evil Dragon's sounds (DRAGON_CAMPAIGN.md §6.9; VanquishAudio.js)
+  // ---------------------------------------------------------------------------
+
+  /**
+   * One sound of a campaign's pack (`'vq'` VanquishAudio.js, `'ev'` EvermereAudio.js: its
+   * `playSfx`, two nodes): before the pack has arrived, or its buffer has rendered, it plays when
+   * they do if that is within 0.4 s of its time, else it is dropped; the pack's other renders are
+   * asked for (`_packPrime`).
+   * @param {'vq'|'ev'} pk @param {string} name @param {number} t @param {number} v @param {number} p @param {number} pan
+   */
+  _sfxPack(pk, name, t, v, p, pan) {
+    const mod = packMod(pk);
+    if (mod) mod.playSfx(this, name, t, v, p, pan);
+    else {
+      loadPack(pk).then((m) => {
+        if (this._disposed || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        if (now - t <= 0.4) m.playSfx(this, name, Math.max(t, now + 0.005), v, p, pan);
+      });
+    }
+    this._packPrime(pk);
+  }
+
+  /**
+   * Render Vanquish's sound buffers now (`names`, default: every `VQ_SFX_NAMES` sound and the crowd /
+   * blaze voices) rather than when they are first needed: its audio module is imported (once), then
+   * the renders run on the audio rendering thread one after another (an OfflineAudioContext each);
+   * the buffers belong to no context, so this works before `unlock()` and every AudioSystem shares
+   * them. Resolves when they are all ready, with the time that took (ms).
+   * @param {readonly string[]} [names]
+   * @returns {Promise<number>}
+   */
+  primeSfx(names) {
+    const t0 = performance.now();
+    return loadVq().then((m) => m.primeSfx(names)).then(() => performance.now() - t0);
+  }
+
+  /**
+   * Diagnostics of the VQ renders (shared by every AudioSystem): buffers made, sample bytes, the
+   * milliseconds the main thread spent building their graphs and finishing them, its longest
+   * block, the blocks over 6 ms — the sounds' and voices' —, and `music`: the score's renders
+   * (VanquishAudio.js `musicRenders`). Zeros before the module has arrived.
+   * @returns {{ buffers: number, bytes: number, mainMs: number, maxBlockMs: number, slow: string[],
+   *   music: import('./VanquishAudio.js').MusicRenderStats }}
+   */
+  get vqRenders() {
+    // (the render caches are the shared kit's: either pack reports both campaigns' renders)
+    const mod = VQ ?? EV;
+    if (mod) return { ...mod.renders(), music: { ...mod.musicRenders(), waitMs: this._musicWaitMs } };
+    return {
+      buffers: 0, bytes: 0, mainMs: 0, maxBlockMs: 0, slow: [],
+      music: { buffers: 0, bytes: 0, mainMs: 0, maxBlockMs: 0, missed: 0, waitMs: this._musicWaitMs, primed: [] },
+    };
+  }
+
+  /**
+   * Render the music of a Vanquish score track ahead of its first note (VanquishAudio.js
+   * `primeMusic`: the buffers belong to no context, so this works before `unlock()` and every
+   * AudioSystem shares them). Any other track renders nothing and resolves at once, without
+   * fetching Vanquish's audio module; a score track imports it first (once). Never rejects:
+   * `failed` names what could not be rendered (the track itself when the module could not be
+   * loaded or its priming failed). Its score is built once it is primed (`_combatTrack`: not in
+   * the first `startMusic` of the track, which a boss's intro or the credits wait on), and — this
+   * system playing live — its instruments are warmed for this system's context before the promise
+   * resolves (VanquishAudio.js `warmMusic`: compiled, their caches filled, its waves made, in
+   * pieces between page turns), so the first start does not do that work in one call.
+   * Evermere's score tracks likewise, through its pack (EvermereAudio.js); a name may carry a
+   * section ('hushedking.rest': the track's).
+   * @param {string} track
+   * @returns {Promise<{ ok: boolean, failed: string[] }>}
+   */
+  primeMusic(track) {
+    track = trackOf(track);
+    const pk = packOf(track);
+    if (!pk) return Promise.resolve({ ok: true, failed: [] });
+    return loadPack(pk).then((m) => m.primeMusic(track, this)).then((r) => (this._combatTrack(track), r)).catch((err) => {
+      console.error(PACK_ERROR, err);
+      return { ok: false, failed: [track] };
+    });
+  }
+
+  /**
+   * Whether a track's music is ready to start at once: true for every track that renders nothing
+   * (all but Vanquish's score tracks); for a score track, whether its renders are done
+   * (VanquishAudio.js `musicReady`) — false before Vanquish's audio module has arrived (this asks,
+   * it does not fetch it: `primeMusic` does).
+   * @param {string} track
+   * @returns {boolean}
+   */
+  musicReady(track) {
+    track = trackOf(track);
+    const pk = packOf(track);
+    if (!pk) return true;
+    const mod = packMod(pk);
+    return mod ? mod.musicReady(track) : false;
+  }
+
+  /**
+   * Keep the rendered music of `tracks` for `owner` — the level being played, the next one built
+   * ahead, a story run — instead of what that owner kept before (VanquishAudio.js `retainMusic`:
+   * a set no owner keeps and nothing plays may be freed). Only Vanquish's score tracks render
+   * anything: the others are left out, and with none of them and the module not loaded yet
+   * nothing is kept or fetched, so this returns at once. While the module is on its way the
+   * latest wish of each owner is remembered and handed over when it arrives (a release made
+   * meanwhile is never overtaken by the keep before it).
+   * Each pack keeps its own tracks (Vanquish's, Evermere's: what an owner keeps of one is left to
+   * the other's calls); a name may carry a section ('hushedking.rest').
+   * @param {'level'|'next'|'story'} owner
+   * @param {readonly string[]} tracks
+   */
+  retainMusic(owner, tracks) {
+    for (const pk of /** @type {const} */ (['vq', 'ev'])) {
+      const score = tracks.map(trackOf).filter((t) => packOf(t) === pk);
+      const mod = packMod(pk);
+      if (mod) {
+        mod.retainMusic(owner, score);
+        continue;
+      }
+      const pending = PENDING[pk];
+      if (!score.length && !pending.has(owner)) continue;
+      // (the first wish while the pack is on its way asks for it)
+      if (!pending.size) {
+        loadPack(pk).then((m) => {
+          for (const [o, t] of pending) m.retainMusic(o, t);
+          pending.clear();
+        }, (err) => {
+          pending.clear();
+          console.error(PACK_ERROR, err);
+        });
+      }
+      pending.set(owner, score);
+    }
+  }
+
+  /**
+   * @internal Vanquish's audio module (VanquishAudio.js), imported once — diagnostics and tests
+   * (sandbox/vq_audio.js), which wait for it before building a score track themselves.
+   * @returns {Promise<typeof import('./VanquishAudio.js')>}
+   */
+  _vqModule() {
+    return loadVq();
+  }
+
+  /**
+   * Evermere's audio pack (EvermereAudio.js) once it has arrived, else null — asking for it (once):
+   * the game's AudioDirector on a level of The Bells of Evermere (its `direct`), diagnostics and
+   * tests (sandbox/ev_audio.js).
+   * @returns {typeof import('./EvermereAudio.js')|null}
+   */
+  get evPack() {
+    return EV ?? (loadEv(), null);
+  }
+
+  /**
+   * @internal the rendered buffers of a VQ sound or voice (null: not one, or the module has not
+   * arrived) — diagnostics (sandbox/vq_audio.js)
+   * @param {string} name
+   * @returns {(AudioBuffer|null)[]|null}
+   */
+  _vqBuffersOf(name) {
+    return VQ ? VQ.buffersOf(name) : null;
+  }
+
+  /**
+   * @internal Ask for every render of a pack once one of its sounds, score tracks or layers is used
+   * (its own only: Vanquish's `primeSfx()`, Evermere's), so the next one plays at once.
+   * @param {'vq'|'ev'} pk
+   */
+  _packPrime(pk) {
+    const flag = pk === 'ev' ? '_evPrimed' : '_vqPrimed';
+    if (this[flag] || this._disposed || typeof OfflineAudioContext === 'undefined') return;
+    this[flag] = true;
+    loadPack(pk).then((m) => m.primeSfx()).catch((err) => console.error(PACK_ERROR, err));
+  }
+
+  // ---------------------------------------------------------------------------
   // Ambience
   // ---------------------------------------------------------------------------
 
   /**
    * Set ambience layer levels (0..1). Only the given layers change; they crossfade smoothly.
-   * @param {{ wind?: number, birds?: number, crickets?: number, fire?: number, water?: number }} levels
+   * @param {{ wind?: number, birds?: number, crickets?: number, fire?: number, water?: number, crowd?: number, blaze?: number,
+   *   surf?: number, howl?: number, icebed?: number }} levels (EV_AMBIENCE_LAYERS: Evermere's, its pack's)
    * @param {{ replace?: boolean, fade?: number }} [opts] replace: layers not mentioned fade to 0;
    *   fade: approximate crossfade time in seconds (2.5)
    */
   setAmbience(levels = {}, { replace = false, fade = 2.5 } = {}) {
-    for (const name of AMBIENCE_LAYERS) {
+    for (const name of LAYERS) {
       if (levels[name] !== undefined) this._ambTargets[name] = clamp(Number(levels[name]) || 0, 0, 1);
-      else if (replace) this._ambTargets[name] = 0;
+      // (Evermere's layers are kept only once set: every other level's targets stay the seven)
+      else if (replace && name in this._ambTargets) this._ambTargets[name] = 0;
     }
+    // (the crowd's and the blaze's voices: rendered in idle slices before their layers need them;
+    // Evermere's when its first layer is built)
+    if (this._ambTargets.crowd > 0.001 || this._ambTargets.blaze > 0.001) this._packPrime('vq');
     this._ambFade = Math.max(0.05, fade);
     if (this.ctx && !this._disposed) this._applyAmbience();
   }
@@ -1405,20 +1773,30 @@ export class AudioSystem {
   _applyAmbience() {
     const now = this.ctx.currentTime;
     const tau = this._ambFade / 3;
-    for (const name of AMBIENCE_LAYERS) {
+    for (const name of LAYERS) {
+      if (!(name in this._ambTargets)) continue;
       const level = this._ambTargets[name];
       let layer = this._layers[name];
       if (level > 0.001 && !layer) layer = this._createLayer(name);
       if (!layer) continue;
       layer.gain.gain.cancelScheduledValues(now);
       layer.gain.gain.setValueAtTime(layer.gain.gain.value, now);
-      layer.gain.gain.setTargetAtTime(level * LAYER_GAIN[name], now, tau);
+      layer.gain.gain.setTargetAtTime(level * (LAYER_GAIN[name] ?? EV.LAYER_GAIN[name]), now, tau);
       layer.level = level;
       layer.silentAt = level > 0.001 ? Infinity : now + this._ambFade * 2 + 1;
     }
   }
 
   _createLayer(name) {
+    // (Vanquish's crowd and blaze come with its audio module, Evermere's layers with its pack:
+    // built when it has arrived)
+    const pk = name === 'crowd' || name === 'blaze' ? 'vq' : EV_AMBIENCE_LAYERS.includes(name) ? 'ev' : null;
+    if (pk && !packMod(pk)) {
+      loadPack(pk).then(() => {
+        if (this.ctx && !this._disposed) this._applyAmbience();
+      });
+      return null;
+    }
     const ctx = this.ctx;
     const gain = ctx.createGain();
     gain.gain.value = 0;
@@ -1555,7 +1933,12 @@ export class AudioSystem {
         layer.next = ctx.currentTime + 0.1;
         break;
       }
+      case 'crowd':
+      case 'blaze':
+        VQ.buildLayer(this, name, layer, { add, src, lfo });
+        break;
       default:
+        if (pk) EV.buildLayer(this, name, layer, { add, src, lfo });
         break;
     }
     this._layers[name] = layer;
@@ -1628,6 +2011,11 @@ export class AudioSystem {
         water.next += -Math.log(1 - r() * 0.999) / rate;
       }
     }
+
+    // Vanquish's crowd and blaze (VanquishAudio.js; their own RNG: the shared one's sequence stays)
+    if (VQ && (L.crowd || L.blaze)) VQ.scheduleLayers(this, L, now, ahead);
+    // Evermere's layers and its crows, once its pack is here (EvermereAudio.js; their own RNG too)
+    EV?.scheduleLayers(this, L, now, ahead);
 
     // Tear down layers that have been silent for a while.
     for (const name in L) {
@@ -1740,11 +2128,17 @@ export class AudioSystem {
    *   plays crossfades: the current track takes the stop path with this `fade` while the new one
    *   fades in over the same time (COMBAT.md §12.2).
    * - Combat tracks ('battle', 'boss') are built on first use, each from its own seeded RNG.
-   * @param {{ fade?: number, track?: string }} [opts] fade-in seconds (2.5); `track` one of MUSIC_TRACKS
+   * - A section: `section`, or the name's ('hushedking.rest'; the story's `music` line takes one word)
+   *   — the new track starts there, the playing one moves there at the next bar (`setMusicSection`);
+   *   without one the track's own start (Evermere's region tracks: their `frozen` section while the
+   *   level is frozen — EvermereAudio.js).
+   * @param {{ fade?: number, track?: string, section?: string }} [opts] fade-in seconds (2.5); `track`
+   *   one of MUSIC_TRACKS or EV_MUSIC_TRACKS
    */
-  startMusic({ fade = 2.5, track } = {}) {
-    const want = track ?? this._musicTrackWanted;
-    if (!MUSIC_TRACKS.includes(want)) {
+  startMusic({ fade = 2.5, track, section } = {}) {
+    const name = track ?? this._musicTrackWanted;
+    const want = trackOf(name);
+    if (!MUSIC_TRACKS.includes(want) && !EV_MUSIC_TRACKS.includes(want)) {
       this._warnMusic(`unknown music track "${want}"`);
       return;
     }
@@ -1752,14 +2146,46 @@ export class AudioSystem {
       this._musicTrackWanted = want;
       this._sectionWanted = null;
     }
+    section ??= name.split('.')[1];
+    if (section) this.setMusicSection(section);
     this._musicWanted = true;
+    this._musicStopped = false;
     if (!this.ctx || this._disposed) return;
     const cur = this._music;
+    if (cur && !cur.stopping && cur.track === want) return;
+    const pk = packOf(want);
+    if (pk) {
+      // (a campaign's score track: its sounds rendered from now on, off the main thread; its score
+      // comes with its pack and its rendered instruments with `primeMusic` — the playing track goes
+      // on until they are here; renders that failed: it starts anyway, their notes skipped and counted)
+      this._packPrime(pk);
+      const mod = packMod(pk);
+      if (!mod || (this._musicGo !== want && !mod.musicReady(want))) {
+        if (this._musicGate?.track !== want) this._musicGate = { track: want, t0: performance.now() };
+        this.primeMusic(want).then((r) => {
+          if (this._disposed || !this._musicWanted || this._musicTrackWanted !== want || !packMod(pk)) return;
+          if (!r.ok) {
+            if (!this._musicFailed.has(want)) {
+              this._musicFailed.add(want);
+              console.error(`[AudioSystem] "${want}" plays without its failed renders: ${r.failed}`);
+            }
+            this._musicGo = want;
+          }
+          this.startMusic({ track: want, fade });
+        });
+        return;
+      }
+    }
     if (cur && !cur.stopping) {
-      if (cur.track === want) return;
       this._music = null;
       this._stopInstance(cur, fade); // crossfade: fades out while the new track fades in
     }
+    if (pk) {
+      // (how long this start waited for the track's renders: 0 when they were here)
+      this._musicWaitMs = this._musicGate?.track === want ? Math.round(performance.now() - this._musicGate.t0) : 0;
+      this._musicGo = null;
+    }
+    this._musicGate = null;
     const now = this.ctx.currentTime;
     this._music = want === 'emberfall' ? this._startSong(now, fade) : this._startCombatTrack(want, now, fade);
     this._scheduleMusic(now);
@@ -1815,20 +2241,32 @@ export class AudioSystem {
     const send = ctx.createGain();
     send.gain.value = 0.4;
     out.connect(send).connect(this._reverbIn);
+    // the harp and the flute; the combat tracks' pad, drum and bass (a score track has its own
+    // instruments: VanquishAudio.js)
+    const combat = !tr.score;
     const harpBus = this._biquad('lowpass', 4600, 0.5);
     harpBus.connect(out);
-    const padBus = ctx.createGain();
-    padBus.gain.value = 0.9;
-    padBus.connect(out);
+    let padBus = null;
+    if (combat) {
+      padBus = ctx.createGain();
+      padBus.gain.value = 0.9;
+      padBus.connect(out);
+    }
     const fluteBus = this._biquad('lowpass', 3600, 0.5);
     fluteBus.connect(out);
-    const drumBus = ctx.createGain();
-    drumBus.gain.value = 1;
-    drumBus.connect(out);
-    const bassBus = this._biquad('lowpass', 2200, 0.6);
-    bassBus.connect(out);
+    let drumBus = null;
+    let bassBus = null;
+    if (combat) {
+      drumBus = ctx.createGain();
+      drumBus.gain.value = 1;
+      drumBus.connect(out);
+      bassBus = this._biquad('lowpass', 2200, 0.6);
+      bassBus.connect(out);
+    }
+    // (a score track's `start` may be its pack's live choice: Evermere's region tracks start in their
+    // frozen section while the level is frozen — a getter, evermere/Scores.js)
     const start = this._sectionWanted && tr.sections[this._sectionWanted] ? this._sectionWanted : tr.start;
-    return {
+    const m = {
       out, send, harpBus, padBus, fluteBus, drumBus, bassBus,
       section: tr.sections[start],
       sectionStart: now + 0.15,
@@ -1836,30 +2274,56 @@ export class AudioSystem {
       loop: 0,
       stopping: false,
       track: name,
-      bpm: tr.bpm,
-      nodes: [harpBus, padBus, fluteBus, drumBus, bassBus, send, out],
+      bpm: tr.sections[start].bpm ?? tr.bpm,
+      nodes: combat ? [harpBus, padBus, fluteBus, drumBus, bassBus, send, out] : [harpBus, fluteBus, send, out],
       sections: tr.sections,
       sectionName: start,
       pending: null,
       switchAt: -1,
       lastBeat: -1,
       rng: tr.rng,
+      // (the section that follows: it moves only `mm`'s name — MusicRenders.js asks it on a
+      // stand-in for the section a timpani roll ends in)
       next: (mm) => {
         if (tr.order === 'alternate') mm.sectionName = mm.sectionName === 'A' ? 'B' : 'A';
         return tr.sections[mm.sectionName];
       },
+      // the gains the stop path, the stinger's duck and `dispose` automate (each at 1 when it plays:
+      // a score track adds its reverb sends' fader), the sources they stop (a score track's
+      // modulators), the notes a score track holds for a phase-aligned re-speak (cleared at a
+      // section change)
+      faders: [out],
+      sources: [],
+      held: null,
     };
+    // (a score track's own buses: the shared kit's ScoreVoices.js, through whichever pack has arrived —
+    // both re-export it) — its other faders
+    // fade in with `out`
+    if (tr.score) {
+      (VQ ?? EV).scoreBuses(this, m, tr.score);
+      for (const f of m.faders) {
+        if (f === out) continue;
+        f.gain.setValueAtTime(0, now);
+        f.gain.linearRampToValueAtTime(1, now + Math.max(0.05, fade));
+      }
+    }
+    return m;
   }
 
-  /** @internal build (once) and return a combat track: sections, tempo, order, play RNG */
+  /** @internal build (once) and return a combat or score track: sections, tempo, order, play RNG */
   _combatTrack(name) {
     let tr = this._tracks.get(name);
     if (!tr) {
-      const def = COMBAT_TRACKS[name];
-      const rng = mulberry32(def.seed);
-      const sections = {};
-      for (const key of Object.keys(def.sections)) sections[key] = buildCombatSection(def.sections[key], rng);
-      tr = { name, title: def.title, bpm: def.bpm, order: def.order, start: def.start, sections, rng: mulberry32(def.seed ^ 0x5bd1e995) };
+      // (a campaign's score track: its score from its pack, there by now — `startMusic` waits for it)
+      const pk = packOf(name);
+      if (pk) tr = packMod(pk).scoreTrack(name);
+      else {
+        const def = COMBAT_TRACKS[name];
+        const rng = mulberry32(def.seed);
+        const sections = {};
+        for (const key of Object.keys(def.sections)) sections[key] = buildCombatSection(def.sections[key], rng);
+        tr = { name, title: def.title, bpm: def.bpm, order: def.order, start: def.start, sections, rng: mulberry32(def.seed ^ 0x5bd1e995) };
+      }
       this._tracks.set(name, tr);
     }
     return tr;
@@ -1871,20 +2335,35 @@ export class AudioSystem {
    */
   stopMusic({ fade = 2.5 } = {}) {
     this._musicWanted = false;
+    this._musicStopped = true;
     const m = this._music;
     if (!m || !this.ctx) return;
     this._music = null;
     this._stopInstance(m, fade);
   }
 
-  /** @internal the stop path: fade an instance out, stop scheduling it, disconnect it later */
+  /**
+   * @internal the stop path: fade an instance out — every fader (`m.faders`: its `out`, and a score
+   * track's reverb sends too) —, stop scheduling it, stop its modulators (`m.sources`) when the fade
+   * is done, disconnect it later
+   */
   _stopInstance(m, fade) {
     m.stopping = true;
     const now = this.ctx.currentTime;
-    const g = m.out.gain;
-    g.cancelScheduledValues(now);
-    g.setValueAtTime(g.value, now);
-    g.linearRampToValueAtTime(0, now + Math.max(0.05, fade));
+    const end = now + Math.max(0.05, fade);
+    for (const f of m.faders ?? [m.out]) {
+      const g = f.gain;
+      g.cancelScheduledValues(now);
+      g.setValueAtTime(g.value, now);
+      g.linearRampToValueAtTime(0, end);
+    }
+    for (const s of m.sources ?? []) {
+      try {
+        s.stop(end + 0.1);
+      } catch {
+        /* already stopped */
+      }
+    }
     // Disconnect after the fade and the longest tails have finished.
     setTimeout(() => {
       for (const n of m.nodes) {
@@ -1902,46 +2381,69 @@ export class AudioSystem {
     return this._musicWanted;
   }
 
+  /**
+   * Whether the music was stopped (`stopMusic`: a story's `music off`, the player's toggle) and not
+   * started since: a written silence, which a start of the game's own — the level's track at the
+   * first gesture (`Game._armAudioUnlock`) — leaves alone. (A start still waiting for its renders
+   * when the stop comes is cancelled: it checks the wish when they arrive.)
+   */
+  get musicStopped() {
+    return this._musicStopped;
+  }
+
   /** The playing (or requested) music track (MUSIC_TRACKS), or null when the music is off. */
   get musicTrack() {
     return this._musicWanted ? this._musicTrackWanted : null;
   }
 
-  /** The current section ('A' | 'B') of a playing combat track, else null (diagnostics). */
+  /** The current section ('A' | 'B', 'C' on 'dragon') of a playing combat or score track, else null (diagnostics). */
   get musicSection() {
     const m = this._music;
     return m && !m.stopping && m.sections ? m.sectionName : null;
   }
 
   /**
-   * Switch the current track's section ('A' | 'B') at the next bar line; ignored by tracks without
-   * sections ('emberfall') and by unknown names (COMBAT.md §12.2). The request is remembered for
-   * the track (a restart of the same track begins there) and cleared when another track starts.
-   * 'battle' keeps alternating A, B, A … from the new section; 'boss' loops the requested one.
+   * Switch the current track's section ('A' | 'B'; 'dragon' also has 'C') at the next bar line;
+   * ignored by tracks without sections ('emberfall') and by names the track does not have
+   * (COMBAT.md §12.2). The request is remembered for the track (a restart of the same track begins
+   * there) and cleared when another track starts. 'battle', 'dread', 'festival' and 'triumph' keep
+   * alternating A, B, A … from the new section; 'boss', 'siege', 'ascent' and 'dragon' loop the
+   * requested one (a section with its own tempo — 'dragon' C — takes it at its first beat).
    * @param {string} name
    */
   setMusicSection(name) {
-    const def = COMBAT_TRACKS[this._musicTrackWanted];
-    if (!def || !def.sections[name]) return;
+    const w = this._musicTrackWanted;
+    const def = ownValue(COMBAT_TRACKS, w);
+    // (an Evermere track: any name — its sections are its pack's; a playing instance moves only to one
+    // it has, a track not playing yet starts in it if it has it)
+    const names = def ? Object.keys(def.sections) : ownValue(SCORE_SECTIONS, w) ?? (EV_MUSIC_TRACKS.includes(w) ? [name] : null);
+    if (!names || !names.includes(name)) return;
     this._sectionWanted = name;
     const m = this._music;
-    if (!m || m.stopping || !m.sections || m.track !== this._musicTrackWanted) return;
+    if (!m || m.stopping || !m.sections?.[name] || m.track !== w) return;
     if (name === m.sectionName) {
       m.pending = null; // already there (or back to it): cancel a pending switch
       m.switchAt = -1;
       return;
     }
     m.pending = name;
-    const bar = (Math.floor(m.lastBeat / 4) + 1) * 4; // the first bar line not yet scheduled
+    const bpb = m.section.bpb ?? 4;
+    const bar = (Math.floor(m.lastBeat / bpb) + 1) * bpb; // the first bar line not yet scheduled
     m.switchAt = bar < m.section.lengthBeats ? bar : -1; // at the section's end the advance takes it
   }
 
-  /** @internal enter the pending section */
+  /**
+   * @internal enter the pending section — the notes a score track held for a phase-aligned re-speak
+   * (`m.held`, ScoreVoices.js) are forgotten: a re-speak pairs notes of one section, across its loop
+   * too (the next section forgets them as well, `_scheduleMusic`; a section looping into itself keeps
+   * them)
+   */
   _takeSection(m) {
     const name = m.pending;
     m.pending = null;
     m.switchAt = -1;
     m.sectionName = name;
+    if (m.held) m.held = {};
     return m.sections[name];
   }
 
@@ -2001,11 +2503,14 @@ export class AudioSystem {
         this._music = null;
         this._stopInstance(m, 0.35);
       } else {
-        const g = m.out.gain;
-        g.cancelScheduledValues(now);
-        g.setValueAtTime(g.value, now);
-        g.setTargetAtTime(level, now, 0.12);
-        g.setTargetAtTime(1, t0 + dur * 0.85, 0.6);
+        // (every fader of the track: a score track's reverb sends duck with its dry mix)
+        for (const f of m.faders ?? [m.out]) {
+          const g = f.gain;
+          g.cancelScheduledValues(now);
+          g.setValueAtTime(g.value, now);
+          g.setTargetAtTime(level, now, 0.12);
+          g.setTargetAtTime(1, t0 + dur * 0.85, 0.6);
+        }
       }
     }
     if (!this._offline) {
@@ -2039,17 +2544,28 @@ export class AudioSystem {
   _scheduleMusic(now) {
     const m = this._music;
     if (!m || m.stopping) return;
-    const beat = 60 / m.bpm;
+    let beat = 60 / m.bpm;
     const ahead = now + LOOKAHEAD;
+    // a score section with its own tempo ('dragon' C) takes it at its first beat (the song's `bpm`
+    // is a getter on the public field and its sections carry none)
+    const tempo = () => {
+      if (m.section.bpm && m.section.bpm !== m.bpm) {
+        m.bpm = m.section.bpm;
+        beat = 60 / m.bpm;
+      }
+    };
     let guard = 0;
     while (guard++ < 4096) {
       const sec = m.section;
       if (m.cursor >= sec.events.length) {
         m.sectionStart += sec.lengthBeats * beat;
         m.section = m.pending !== null ? this._takeSection(m) : m.next(m);
+        // (a section looping into itself keeps them: its first bar re-speaks its last bar's pedal)
+        if (m.held && m.section !== sec) m.held = {};
         m.cursor = 0;
         m.lastBeat = -1;
         m.loop++;
+        tempo();
         continue;
       }
       const ev = sec.events[m.cursor];
@@ -2059,6 +2575,7 @@ export class AudioSystem {
         m.section = this._takeSection(m);
         m.cursor = 0;
         m.lastBeat = -1;
+        tempo();
         continue;
       }
       const t = m.sectionStart + ev.beat * beat + (ev.jitter ?? 0);
@@ -2070,11 +2587,15 @@ export class AudioSystem {
       if (this._voices > MAX_VOICES * 1.5) continue;
       switch (ev.kind) {
         case 'harp': this._pluck(tt, ev.midi, ev.vel * 0.34, ev.pan, m.harpBus); break;
-        case 'pad': this._pad(tt, ev.notes, ev.dur * beat, m.padBus, m.rng); break;
+        case 'pad': this._pad(tt, ev.notes, ev.dur * beat, m.padBus, m.rng, ev.vel); break;
         case 'flute': this._flute(tt, ev.midi, ev.dur * beat, ev.vel, m.fluteBus, m.rng); break;
         case 'taiko': this._taiko(tt, ev.vel, ev.big, m.drumBus, m.rng); break;
         case 'bass': this._sawBass(tt, ev.midi, ev.dur * beat, ev.vel, m.bassBus); break;
-        default: break;
+        // the score's instruments (Vanquish's and Evermere's tracks: the shared kit's ScoreVoices.js,
+        // through whichever pack has arrived)
+        default:
+          (VQ ?? EV)?.scoreVoice(this, ev, tt, beat, m);
+          break;
       }
     }
   }
@@ -2093,15 +2614,18 @@ export class AudioSystem {
     this._cleanup(src, [src, g, p]);
   }
 
-  /** Soft string pad: detuned saws through a slowly breathing lowpass, slow attack. */
-  _pad(t, notes, dur, dest, rng = this._rng) {
+  /**
+   * Soft string pad: detuned saws through a slowly breathing lowpass, slow attack. `vel` (1) scales
+   * it (the score tracks'; the song and the combat tracks play it at 1).
+   */
+  _pad(t, notes, dur, dest, rng = this._rng, vel = 1) {
     const ctx = this.ctx;
     const lp = this._biquad('lowpass', 700, 0.45);
     lp.frequency.setValueAtTime(650, t);
     lp.frequency.linearRampToValueAtTime(1350, t + dur * 0.55);
     lp.frequency.linearRampToValueAtTime(800, t + dur + 1.6);
     const g = ctx.createGain();
-    const peak = 0.03;
+    const peak = 0.03 * vel;
     g.gain.setValueAtTime(0, t);
     g.gain.linearRampToValueAtTime(peak, t + Math.min(1.2, dur * 0.4));
     g.gain.setValueAtTime(peak, t + dur);

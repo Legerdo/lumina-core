@@ -2,14 +2,14 @@
 
 Luminati is a three.js (r186) **2.5D pixel-art** engine inspired by Square Enix's HD-2D games:
 hand-crafted pixel-art sprites living inside a lit, shadowed, depth-of-field-blurred 3D diorama.
-Game textures, sprites, sounds and music are **procedurally generated at runtime**. UI fonts
-load from Google Fonts first, with packaged fonts available locally; documentation screenshots
-and UI sandbox backdrops are the repository's image assets.
+Everything (textures, sprites, sounds) is **procedurally generated at runtime** — there are no
+binary assets.
 
 This file is the single source of truth for module boundaries. Every module MUST implement the
 exact exported names and signatures below. If you need something extra, add it — but never rename
-or change the meaning of a contract member. See the
-[contract change rules](docs/contracts/README.md#3-how-to-change-a-contract-the-additive-rule).
+or change the meaning of a contract member (the deliberate exceptions: the engine's rename to
+Luminati, which renamed every format id, browser key and hook and stopped reading the former names,
+and the gamepad's removal, §4.1).
 
 ---
 
@@ -39,10 +39,9 @@ The 2.5D pixel-art look (Square Enix's HD-2D games are the reference) is the com
 7. **Ornate UI.** Dark translucent dialog windows with thin gold double borders and corner
    ornaments, serif typography, speaker name plates, typewriter text; elegant area-title banners.
 
-Performance target: **60 fps at 1600×900 with hardware-accelerated desktop rendering**. Budget:
-≤ 300 draw calls, ≤ 12 active point lights, one 2048² directional shadow map, DOF at half resolution.
-Actual performance depends on the browser and hardware; see the
-[measurement conditions and profiling guide](docs/architecture/PERFORMANCE.md).
+Performance target: **60 fps at 1600×900 on a GTX 1060-class GPU** ([the reference hardware](docs/architecture/PERFORMANCE.md#reference-hardware)). Budget: ≤ 300 draw
+calls, ≤ 12 active lamp point lights (plus the 4 combat VFX lights every level has, parked at 0
+while unused), one 2048² directional shadow map, DOF at half resolution.
 
 ---
 
@@ -52,11 +51,12 @@ Actual performance depends on the browser and hardware; see the
   (e.g. `three/addons/postprocessing/EffectComposer.js` — *note 2026-10-07, following the code
   (KNOWN_ISSUES DOC-12): only an example of the import path; `PostFX` uses no `EffectComposer`
   and drives `UnrealBloomPass`, `OutputPass` and `FullScreenQuad` itself*). Plain JavaScript (no TypeScript source
-  files), JSDoc comments on public APIs. No external asset files; fonts come from `@fontsource/*`
-  npm packages. *(Added 2026-09-30, additive: the JSDoc is type-checked by `tsc` with `checkJs` and
+  files), JSDoc comments on public APIs. No external asset files; the UI fonts load from Google Fonts first, else from the
+  `@fontsource/*` copies the build emits into `dist/` (`FontLoader.js`). *(Added 2026-09-30, additive: the JSDoc is type-checked by `tsc` with `checkJs` and
   `noEmit` — `npm run typecheck`, which must report 0 errors; types JSDoc cannot express live in
-  type-only `types.d.ts` files that no bundle includes. See
-  [CONVENTIONS.md §3.1](docs/development/CONVENTIONS.md#31-the-type-check).)*
+  type-only `types.d.ts` files that no bundle includes. See docs/development/CONVENTIONS.md §3.1.
+  JSDoc rather than `.ts` files: a conversion would touch nearly every file and the docs' path
+  mentions and break the Node generators, which import `src/` modules directly.)*
 - **Units:** `PPU = 16` texels per world unit; 1 tile = 1 unit; terrain level height `LEVEL_HEIGHT = 0.5`
   (see `src/engine/constants.js`). Characters are ~2 units tall (32 px frames).
 - **Axes:** Y up. Map tile `(i, j)` covers `x∈[i,i+1], z∈[j,j+1]`, centre `(i+0.5, h, j+0.5)`.
@@ -130,7 +130,8 @@ src/engine/constants.js, utils/math.js, utils/own.js   shared foundation (own.js
                                lookups of level names)
 src/engine/level/              LevelFormat.js, ObjectCatalog.js, ObjectBuilder.js, LevelStorage.js,
                                LevelMap.js, Travel.js, StoryScript.js, StoryChecks.js (docs/contracts/LEVEL_EDITOR.md)
-src/engine/lighting/           + LightPool.js (at most 12 point lights shared by any number of sources)
+src/engine/lighting/           + LightPool.js (at most 12 lamp lights shared by any number of sources),
+                               VfxLights.js (the 4 combat VFX lights, made once in Game.init)
 src/engine/world/              + SpatialSplit.js, ShadowCasters.js (big-level batching), WaterShore.js,
                                shoreWorker.js (the shore bake), world/props/*.js (the prop builders)
 src/engine/sprite/             + BlobBatch.js (instanced contact shadows)
@@ -179,7 +180,7 @@ export class Engine {
   start(); stop(); dispose()
 }
 ```
-Frame order: `input.update()` → systems `update` (ascending `order`) → `events 'update'` →
+Frame order: systems `update` (ascending `order`) → `events 'update'` →
 systems `lateUpdate` → `events 'lateUpdate'` → write `globalUniforms.uTime` → `'beforeRender'` →
 render fn → `'afterRender'` → `input.endFrame()`. The engine resizes to its container
 (ResizeObserver) and emits `'resize'`. Exposes itself as `window.__engine` when `?debug` or
@@ -197,26 +198,30 @@ export class Input {
   constructor(target = window)
   isDown(code) ; wasPressed(code) ; wasReleased(code)   // KeyboardEvent.code, e.g. 'KeyW'
   action(name) ; actionPressed(name) ; actionReleased(name)
-  getMoveVector()   // {x, y} in [-1,1], y>0 = up/forward (screen up), from WASD/arrows + gamepad stick, length ≤ 1
+  getMoveVector()   // {x, y} in [-1,1], y>0 = up/forward (screen up), from WASD/arrows, length ≤ 1
   wheelDelta        // accumulated mouse-wheel deltaY this frame (reset in endFrame)
   pointer           // { x, y, down } in CSS px
   enabled           // when false all queries return false/zero
-  update(); endFrame(); dispose()
+  endFrame(); dispose()
   bindings          // { [action]: string[] } editable
 }
 ```
 Default action bindings: `up` KeyW/ArrowUp, `down` KeyS/ArrowDown, `left` KeyA/ArrowLeft,
 `right` KeyD/ArrowRight, `run` ShiftLeft/ShiftRight, `confirm` Space/Enter/KeyF,
-`cancel` Escape/Backspace, `camLeft` KeyQ, `camRight` KeyE, `zoomIn` KeyZ/Equal,
-`zoomOut` KeyX/Minus, `debug` Backquote/F1, `time` KeyT, `photo` KeyP, `help` KeyH, `weather` KeyR,
-`music` KeyM, `map` KeyN/Tab (world map). Gamepad (standard mapping): A=confirm, B=cancel,
-LB/RB=camLeft/camRight, left stick = move, RT = run, Back/View = map, right stick click = photo. Keys pressed between frames must still register `wasPressed` on the
-next frame. Prevent default browser behaviour for bound keys (arrows/space scrolling, F1 help).
-*Added 2026-10-07, following the code (KNOWN_ISSUES DOC-12):* the constructor is
-`Input(target = window, { deadzone = 0.2, wheelIgnoreSelector })` — `deadzone` is the radial,
-rescaled stick deadzone; wheel events whose target is inside an element matching
-`wheelIgnoreSelector` (default `.lil-gui, input, textarea, select, [contenteditable],
-[data-input-ignore]`) do not reach `wheelDelta`. Both are also writable members.
+`choose` Enter/KeyF (a dialog's answers; *added 2026-10-14*), `cancel` Escape/Backspace,
+`camLeft` KeyQ, `camRight` KeyE, `zoomIn` KeyZ/Equal, `zoomOut` KeyX/Minus, `debug` Backquote/F1,
+`time` KeyT, `photo` KeyP, `help` KeyH, `weather` KeyR, `music` KeyM, `map` KeyN/Tab (world map).
+*Changed 2026-10-14: the game is keyboard and mouse only — the
+gamepad bindings (`DEFAULT_PAD_BINDINGS`, `GAMEPAD_BUTTON_CODES`), the pad polling `update()` and
+`getLookVector()` were removed by design (a full pad layout of its own meant every input change had
+to be designed and tested twice), the second deliberate removal from this contract after the
+engine's rename.* Keys pressed between frames must still register `wasPressed` on
+the next frame. Prevent default browser behaviour for bound keys (arrows/space scrolling, F1 help).
+*Added 2026-10-07, following the code (KNOWN_ISSUES DOC-12; the `deadzone` option went with the
+gamepad on 2026-10-14):* the constructor is `Input(target = window, { wheelIgnoreSelector })` —
+wheel events whose target is inside an element matching `wheelIgnoreSelector` (default
+`.lil-gui, input, textarea, select, [contenteditable], [data-input-ignore]`) do not reach
+`wheelDelta`. It is also a writable member.
 
 ```js
 // CameraRig.js
@@ -265,11 +270,11 @@ export class AudioSystem {
 ```
 
 **Combat additions (additive, [COMBAT.md](docs/contracts/COMBAT.md) §5.3, §12).**
-`input.addBindings(keyBindings, padBindings)` merges extra actions at runtime (combat levels
-register J / K / L / U / I / O / C / 1–4 and the pad X / Y / B / LT / RS / LS actions this way, never
-through `DEFAULT_BINDINGS`); `input.enableMouseButtons(canvas)` turns canvas mouse buttons into the
-virtual codes `Mouse0` / `Mouse1` / `Mouse2`; `input.lastDevice` is `'keyboard' | 'mouse' |
-'gamepad'`. `CameraRig.stickZoom` (default 0 = off) zooms with the right stick's Y axis.
+`input.addBindings(keyBindings)` merges extra actions at runtime (combat levels register
+J / K / L / U / I / O / C / 1–4 and the mouse buttons this way, never through `DEFAULT_BINDINGS`);
+`input.enableMouseButtons(canvas)` turns canvas mouse buttons into the virtual codes `Mouse0` /
+`Mouse1` / `Mouse2`; `input.lastDevice` is `'keyboard' | 'mouse'`. *(2026-10-14: the pad argument
+of `addBindings`, `'gamepad'` in `lastDevice` and `CameraRig.stickZoom` went with the gamepad.)*
 `AudioSystem` adds `COMBAT_SFX_NAMES` (35 names, played only on combat levels; `SFX_NAMES` is
 unchanged), `startMusic({ track })` with the tracks `emberfall` / `battle` / `boss`,
 `setMusicSection`, `playStinger` (`victory`, `levelup`) and the getter `musicTrack`. Without these
@@ -303,6 +308,10 @@ confusion from linear depth vs focus + screen-space tilt-shift term; half-res go
 gather; composited over full-res sharp image by CoC so in-focus pixels stay crisp) → bloom
 (`UnrealBloomPass`) → `OutputPass` → grade/vignette/grain/CA/sharpen in display space. When
 `settings.enabled` is false render directly. Every sub-effect toggle must work live.
+
+Additive (2026-10-15): `settings.cinematic` (off by default) is an opt-in film-look stage, made on
+its first use; with it off every frame is as above. The game turns it on with
+`game.html?look=cinematic` ([CINEMATIC_LOOK.md](docs/design/CINEMATIC_LOOK.md)).
 
 ### 4.3 Pixel art — `src/engine/pixel/`
 
@@ -635,10 +644,13 @@ depth) so DOF works; slight transparency acceptable via alpha blending of the ti
  *              sails?: THREE.Group,                          // windmills: the turning sails
  *              controls?: { opened?, open?(instant), attuned?, setAttuned?(on) }, // chests, waystones
  *              lid?: THREE.Group, crystal?: THREE.Group,     // chests / waystones: animated parts
+ *              bell?: { ring(power?): void, mouth: [x, y, z], kind: string }, // belfries, chimes, the bell blank
+ *              warmth?: { at: [x, z], r: number },          // a warm brazier: the Hush Bell's safe zone
  *              dispose: () => void }} PropResult */
 //   (interact.lookSpan: optional segment the player may face instead of position — a house door's leaf)
 //   (walkRects … dispose: additive, recorded 2026-09-30; the type-checked copy is the PropResult
 //    typedef in src/engine/world/Props.js, docs/architecture/modules/world.md §4.1)
+//   (bell, warmth: additive, 2026-10-22, The Bells of Evermere — §4.10)
 export class PropFactory {
   constructor({ textures /* TextureLibrary */, seed = 42 })
   // Every method: (x, y, z, opts) where (x, z) is the world position (usually a tile centre or
@@ -667,6 +679,11 @@ export class PropFactory {
   counter(x, y, z, opts); rug(x, y, z, opts); staircase(x, y, z, opts); wardrobe(x, y, z, opts)
   wallWindow(x, y, z, opts) // window seen from inside: emissive panes, curtains, a light shaft by day
   sacks(x, y, z, opts)
+  // The Bells of Evermere's types (additive, 2026-10-22; the season kit's builders — §4.10):
+  belfry(x, y, z, opts)     // a bell tower whose bell swings when rung (`bell`)
+  ship(x, y, z, opts)       // y = the water surface; a walkable deck (`walkRects`), frozen in ice or afloat
+  monument(x, y, z, opts)   // grave, statue, cairn, wayside chime (`bell`), brazier (`warmth`), bell-lantern
+  smithy(x, y, z, opts)     // the bell-founder's furniture (interior); a bell blank (`bell`)
   dispose()
 }
 ```
@@ -706,6 +723,11 @@ export class DialogBox {
   get isOpen()
   update(dt, input)     // consumes input.actionPressed('confirm') (skip typewriter → next line → close),
                         // arrow keys for choices; typewriter ~45 chars/s; blinking ▼ indicator
+                        // (2026-10-14: a line's answers are picked with the 'choose' action (F / Enter)
+                        // only once ready — armed after `choiceQuiet` (0.4 s) without a confirm / choose
+                        // press or window click, then ready `choiceReact` (0.2 s) later (a press in it
+                        // locks them again), or at once on up / down; confirm (Space) never picks
+                        // an answer; a click on an answer picks it; getter `isChoiceReady`)
   onChar              // optional callback(char) — hook for dialog blip sfx
   close()
 }
@@ -765,7 +787,8 @@ pre-renders the death screen (COMBAT.md §27.14).
 The ARPG combat of levels with enemies added opt-in engine pieces; every default reproduces the
 behaviour above, and peaceful levels never construct them. The binding text is
 [`docs/contracts/COMBAT.md`](docs/contracts/COMBAT.md): `Input.addBindings` /
-`enableMouseButtons` / `lastDevice` and `CameraRig.stickZoom` (§5.3), `createCharacterSheet(spec,
+`enableMouseButtons` / `lastDevice` (§5.3; `CameraRig.stickZoom` was removed with the gamepad on
+2026-10-14), `createCharacterSheet(spec,
 { combat: true })`, `createEnemySheet`, `createFxAtlas` and the `Sprite3D` option `combatFx` with
 `setFlash` / `setGlow` / `setHighlight` (§10, §27.10), `FxQuads`, `GroundMarkers` and six burst presets (§11),
 `COMBAT_SFX_NAMES`, music tracks and stingers (§12), `UI.enableCombat()` with `CombatHUD`,
@@ -777,6 +800,24 @@ added, still additively: `Sprite3D.bodyOpacity`, `Engine#manualStep` / `step(dt,
 `crag` texture outside `TEXTURE_NAMES`, and the sliced height bake of `GroundMarkers`. The combat
 engine modules are marked side-effect free in `vite.config.js`, so the barrel's exports put them
 into no chunk that does not use them.
+
+### 4.10 The Bells of Evermere additions (2026-10-22, additive)
+
+The fourth demo campaign ([`docs/contracts/EVERMERE_CAMPAIGN.md`](docs/contracts/EVERMERE_CAMPAIGN.md))
+added, every default reproducing the behaviour above and none of it loaded where a level does not
+use it: `PropResult.bell` / `warmth` and the `PropFactory` methods `belfry`, `ship`, `monument`,
+`smithy` (built by the season kit, `world/SeasonKit.js`, a chunk of its own; a tree of the season
+kinds, a rock or crag of the `ice` / `snow` stones and a house's `icicles` too), the thaw field
+`world/ThawField.js` (`thawField`: `frozen`, `at(x, z)`, `version`, `onPass`, `register` … — written
+by the game, read by the props), `TileMap`'s `registerTops`, `LevelMap`'s `registerTopColors`, the
+minimap art's `registerMapClasses` / `setMapTint`, the `Sky` uniform `uAurora` (0: the sky as
+before), the lazy-pack registries `MonsterSprites.registerMonsterKind` / `monsterKind`,
+`FxSprites.registerFxModule` (FX frames of generation 3 and later), `GroundMarkers`'
+`registerMarkerStyles` and `presets/combat.js` `registerPackPresets`, `CharacterSprites`'
+`loadCharacterKit` / `usesCharacterKit` (the cast's sprite parts, `pixel/CharacterKit.js`, a chunk of
+their own), the bellwarden's `fx/SpectralBells.js` (combat only), and `level/Owners.js` (which
+campaign owns a name). The per-module pages under
+[`docs/architecture/modules/`](docs/architecture/modules/README.md) describe each.
 
 ---
 
@@ -814,12 +855,12 @@ before (`src/game/campaign/`).
 
 ## 6. Testing each module in isolation
 
-Each module has a `sandbox/<module>.html` (+ `.js`) that exercises it with three.js and the
-shared foundation. Keep these checks small enough to isolate a failure; stub unrelated systems
-when needed. Verify with:
+Each module author creates `sandbox/<module>.html` (+ `.js`) that exercises the module with raw
+three.js and the shared foundation files ONLY (other modules are being written concurrently and may
+not exist yet — stub what you need locally in your sandbox). Verify with:
 
 ```bash
 npm run check -- --page=sandbox/<module>.html --out=<module> --wait=3000
 ```
-Then inspect `.check/<module>/*.png` and fix every console error and page error.
+then inspect `.check/<module>/*.png` (Read the PNG) and fix every console error / page error.
 A module is not done until its sandbox renders correctly with zero errors.

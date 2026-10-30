@@ -30,9 +30,12 @@ import { cleanTextKeysOf } from '../i18n/ContentKeys.js';
  *   DialoguePage, Rect, XZ, ObjectTypeDef, FieldDef } from './types.js'
  */
 
-export const WALL_TEXTURES = ['timber_frame', 'plaster', 'brick', 'stone_brick', 'log_wall', 'wood_planks', 'wood_planks_dark'];
-export const ROOF_TEXTURES = ['roof_red', 'roof_blue', 'roof_thatch', 'roof_slate'];
-export const TREE_KINDS = ['oak', 'autumn', 'pine', 'birch'];
+// (the last four walls, the last two roofs and the last four tree kinds: the arid village and
+// mountain of Vanquish the Evil Dragon, docs/contracts/DRAGON_CAMPAIGN.md §5.3)
+export const WALL_TEXTURES = ['timber_frame', 'plaster', 'brick', 'stone_brick', 'log_wall', 'wood_planks', 'wood_planks_dark', 'adobe', 'sandstone_brick', 'whitewash', 'charred_wall'];
+export const ROOF_TEXTURES = ['roof_red', 'roof_blue', 'roof_thatch', 'roof_slate', 'roof_terracotta', 'roof_charred'];
+// (the last five: The Bells of Evermere's, owned in ./Owners.js — EVERMERE_CAMPAIGN.md §5.3)
+export const TREE_KINDS = ['oak', 'autumn', 'pine', 'birch', 'juniper', 'deadwood', 'palm', 'cypress', 'blossom', 'maple', 'goldbirch', 'snowpine', 'bare'];
 export const CLOTH_TEXTURES = ['cloth_stripe', 'cloth_red'];
 export const FACINGS = ['down', 'left', 'right', 'up'];
 export const CARDINALS = ['N', 'S', 'E', 'W'];
@@ -51,8 +54,20 @@ export const NPC_ACTIONS = [
   { value: 'music', label: 'Bard: play music (offers quiet when playing)' },
 ];
 
-/** How an NPC moves (implemented by the game's Npc): wander around home, stand at a post and look around, perform (face the audience), chase the chickens. */
-export const NPC_BEHAVIOURS = ['wander', 'post', 'perform', 'chase'];
+/**
+ * How an NPC moves (implemented by the game's Npc): wander around home, stand at a post and look
+ * around, perform (face the audience), chase the chickens; and the set-piece behaviours
+ * (`SETPIECE_BEHAVIOURS`).
+ */
+export const NPC_BEHAVIOURS = ['wander', 'post', 'perform', 'chase', 'panic', 'dance', 'cheer', 'cower', 'still'];
+
+/**
+ * The set-piece villager behaviours of Vanquish the Evil Dragon (docs/contracts/DRAGON_CAMPAIGN.md
+ * §5.3): `panic` (runs between random points of its wander radius, cowers, flees foes and
+ * fireballs, cries out), `dance`, `cheer`, `cower`. Starfall Vale's coverage skips them; the dragon
+ * campaign's generator places them.
+ */
+export const SETPIECE_BEHAVIOURS = ['panic', 'dance', 'cheer', 'cower'];
 
 /**
  * Hand-written conversations (implemented in src/game/dialogue.js). '' = use `dialogue`.
@@ -107,10 +122,26 @@ export const BLANKET_COLORS = ['red', 'blue', 'green', 'ochre', 'plum'];
 /** Rug colours (`opts.color`; the texture `rug_<colour>`, props/Furniture.js RUGS). */
 export const RUG_COLORS = ['red', 'blue', 'green'];
 
-/** Hostile kinds an `enemy` group can spawn (COMBAT.md §7.1); the game's stats are in src/game/combat/defs.js. */
-export const ENEMY_KINDS = ['slime', 'goblin', 'archer', 'shaman', 'bat', 'boar', 'dummy', 'golem'];
+/**
+ * Hostile kinds an `enemy` group can spawn (COMBAT.md §7.1); the game's stats are in
+ * src/game/combat/defs.js. The last seven are the set-piece kinds of Vanquish the Evil Dragon
+ * (`ENEMY_INFO[k].setpiece`, docs/contracts/DRAGON_CAMPAIGN.md §5.3): Cinderwatch Pass's coverage
+ * skips them.
+ */
+export const ENEMY_KINDS = ['slime', 'goblin', 'archer', 'shaman', 'bat', 'boar', 'dummy', 'golem',
+  'drakeborn', 'ashhound', 'wyrmcaller', 'kobold', 'whelp', 'emberimp', 'dragon',
+  'hushguard', 'frostwolf', 'rimecrow', 'cantor', 'rimehart', 'mawkin', 'gullet', 'hushedking'];
 
-/** Node-safe traits of every enemy kind, for the editor and the level generators. */
+/** The traits of a kind of The Bells of Evermere (set-piece kinds it owns). @returns {{ label: string, flier: boolean, boss: boolean, passive: boolean, humanoid: boolean, setpiece: boolean, owner: string }} */
+const evermere = (label, boss = 0, flier = 0, humanoid = 0) => ({ label, flier: !!flier, boss: !!boss, passive: false, humanoid: !!humanoid, setpiece: true, owner: 'evermere' });
+/**
+ * Node-safe traits of every enemy kind, for the editor and the level generators. `boss`: the kind
+ * is a boss (one per group, an arena and a gate, the boss bar); `setpiece`: the kind runs the
+ * ambient step (COMBAT.md §29); `owner`: the campaign whose generator covers it (./Owners.js; absent:
+ * the dragon campaign's for a set-piece kind, else Cinderwatch Pass's).
+ * @type {Readonly<Record<string, { label: string, flier: boolean, boss: boolean, passive: boolean,
+ *   humanoid: boolean, setpiece?: boolean, owner?: string }>>}
+ */
 export const ENEMY_INFO = Object.freeze({
   slime:  { label: 'Moss Slime',     flier: false, boss: false, passive: false, humanoid: false },
   goblin: { label: 'Bramble Goblin', flier: false, boss: false, passive: false, humanoid: true },
@@ -120,6 +151,23 @@ export const ENEMY_INFO = Object.freeze({
   boar:   { label: 'Ironhide Boar',  flier: false, boss: false, passive: false, humanoid: false },
   dummy:  { label: 'Straw Dummy',    flier: false, boss: false, passive: true,  humanoid: false },
   golem:  { label: 'Cinderheart (boss)', flier: false, boss: true, passive: false, humanoid: false },
+  // Vanquish the Evil Dragon (DRAGON_CAMPAIGN.md §5.3)
+  drakeborn:  { label: 'Drakeborn Ravager',    flier: false, boss: false, passive: false, humanoid: false, setpiece: true },
+  ashhound:   { label: 'Ashen Hellhound',      flier: false, boss: false, passive: false, humanoid: false, setpiece: true },
+  wyrmcaller: { label: 'Wyrmcult Pyromancer',  flier: false, boss: false, passive: false, humanoid: false, setpiece: true },
+  kobold:     { label: 'Scalekin Skirmisher',  flier: false, boss: false, passive: false, humanoid: false, setpiece: true },
+  whelp:      { label: 'Ashwing Whelp',        flier: false, boss: false, passive: false, humanoid: false, setpiece: true },
+  emberimp:   { label: 'Ember Imp',            flier: true,  boss: false, passive: false, humanoid: false, setpiece: true },
+  dragon:     { label: 'Vorthrax (boss)',      flier: false, boss: true,  passive: false, humanoid: false, setpiece: true },
+  // The Bells of Evermere (EVERMERE_CAMPAIGN.md §5.4: `evermere`: label, boss, flier, humanoid)
+  hushguard: evermere('Hushguard', 0, 0, 1),
+  frostwolf: evermere('Frost Wolf'),
+  rimecrow: evermere('Rime Crow', 0, 1),
+  cantor: evermere('Hush Cantor', 0, 0, 1),
+  rimehart: evermere('Rimehart (boss)', 1),
+  mawkin: evermere('Harvest Mawkin (boss)', 1),
+  gullet: evermere('Old Gullet (boss)', 1),
+  hushedking: evermere('Hushed King (boss)', 1, 0, 1),
 });
 
 /** What a `chest` can hold besides gold and draughts (COMBAT.md §6.1: +20 max HP, +10 max MP, +3 attack). */
@@ -127,8 +175,40 @@ export const CHEST_UPGRADES = ['none', 'maxHp', 'maxMp', 'attack'];
 /** Inspector labels of the chest upgrades (the stored values stay `CHEST_UPGRADES`; amounts from the game's rules). */
 const CHEST_UPGRADE_LABELS = { none: 'None', maxHp: 'Max HP +20', maxMp: 'Max MP +10', attack: 'Attack +3' };
 
+// ---- the set-piece types of Vanquish the Evil Dragon (docs/contracts/DRAGON_CAMPAIGN.md §5.3):
+// `setpiece: true`, covered by the dragon campaign's generator, skipped by Starfall Vale's and
+// Cinderwatch Pass's coverage (`isSetpieceType`)
+
+/** `fire` kinds (`opts.kind`): a blaze on rubble or a roof edge, the festival's great bonfire, a stone brazier, glowing coals. */
+export const FIRE_KINDS = ['blaze', 'bonfire', 'brazier', 'embers'];
+/** `debris` kinds (`opts.kind`). */
+export const DEBRIS_KINDS = ['rubble', 'cart', 'timbers', 'wall', 'tent', 'bones', 'barricade'];
+/** `crag` kinds (`opts.kind`). */
+export const CRAG_KINDS = ['spire', 'mesa', 'arch', 'pillar', 'boulders', 'hoodoo'];
+/**
+ * Stones of a `crag` and of a `rock` (`opts.stone`; a rock without one is the mossy grey of old);
+ * `ice` is The Bells of Evermere's (./Owners.js), and so is the rock-only `snow` (`ROCK_STONES`).
+ */
+export const CRAG_STONES = ['sandstone', 'redrock', 'basalt', 'ice'];
+/** Stones of a `rock` (`opts.stone`): every crag stone and the drifts of snow. */
+export const ROCK_STONES = [...CRAG_STONES, 'snow'];
+/** `belfry` kinds (`opts.kind`; EVERMERE_CAMPAIGN.md §5.3). */
+export const BELFRY_KINDS = ['town', 'shrine', 'lighthouse', 'abbey', 'citadel', 'hush'];
+/** `ship` kinds (`opts.kind`). */
+export const SHIP_KINDS = ['cog', 'sloop', 'rowboat'];
+/** `monument` kinds (`opts.kind`): a brazier's fire is `opts.fire`, a lantern's glow `opts.lit`. */
+export const MONUMENT_KINDS = ['grave', 'statue', 'cairn', 'chime', 'brazier', 'lantern'];
+/** A brazier monument's fire (`opts.fire`; absent: warm): a fire with warmth, a cold cyan fire, out. */
+export const BRAZIER_FIRES = ['warm', 'cold', 'out'];
+/** `smithy` kinds (`opts.kind`): the Halloway forge's furniture. */
+export const SMITHY_KINDS = ['forge', 'anvil', 'bellows', 'mould', 'rack', 'bellblank'];
+/** `garland` kinds (`opts.kind`): pennants, lanterns (glow at night) or both. */
+export const GARLAND_KINDS = ['pennants', 'lanterns', 'both'];
+
 /** @type {FieldDef} */
 const ROT = { key: 'rotation', label: 'Rotation', type: 'angle', step: 15 };
+/** @param {any[]} options @returns {FieldDef} */
+const KIND = (options) => ({ key: 'opts.kind', label: 'Kind', type: 'select', options });
 /** @type {FieldDef} */
 const SEED = { key: 'opts.seed', label: 'Variation seed', type: 'int', min: 0, max: 9999 };
 /** @type {FieldDef} */
@@ -163,6 +243,13 @@ export const OBJECT_TYPES = {
       { key: 'opts.doorHood', label: 'Door hood', type: 'bool' },
       { key: 'opts.woodpile', label: 'Woodpile', type: 'bool' },
       { key: 'opts.gableFront', label: 'Gable faces front', type: 'bool' },
+      // (the set-piece options of Vanquish the Evil Dragon, DRAGON_CAMPAIGN.md §5.3; no defaults:
+      // absent from every file that does not use them)
+      { key: 'opts.flatRoof', label: 'Flat roof (adobe)', type: 'bool', help: 'A flat adobe roof with a parapet and roof beams instead of the gable.' },
+      { key: 'opts.ruin', label: 'Damage', type: 'int', min: 0, max: 2, help: '0 intact, 1 damaged (roof holes, cracked and charred walls), 2 gutted (roof mostly gone, a wall broken).' },
+      { key: 'opts.burning', label: 'Burning', type: 'number', min: 0, max: 1, step: 0.05, help: 'Fire on the roof and in the windows, a dark smoke column, embers and a fire light (0 = none).' },
+      // (The Bells of Evermere, EVERMERE_CAMPAIGN.md §5.3; no default)
+      { key: 'opts.icicles', label: 'Icicles (while frozen)', type: 'bool' },
       { key: 'light', label: 'Door lantern casts light', type: 'bool', help: 'A real light while near the camera (the game shares 12 point lights among all lights).' },
       { ...TEXT, label: 'Text when knocking', help: 'One paragraph per dialog page. Blank = the door is not interactive. {word} is shown in gold.' },
       SEED,
@@ -189,6 +276,20 @@ export const OBJECT_TYPES = {
       SEED,
     ],
   },
+  // ---- The Bells of Evermere's types (`owner`: covered by its generator only, ./Owners.js;
+  // built by the season kit, src/engine/world/SeasonKit.js — EVERMERE_CAMPAIGN.md §5.3)
+  belfry: {
+    label: 'Belfry', category: 'Buildings', placement: 'point', kind: 'prop', owner: 'evermere', glyph: '♮', color: '#c9a45c', radius: 2,
+    help: 'A bell tower; the story rings its bell (toll <id>).',
+    defaults: { opts: { kind: 'town', height: 9, bell: 'bronze', lantern: false, seed: 1 } },
+    fields: [
+      KIND(BELFRY_KINDS),
+      { key: 'opts.height', label: 'Height', type: 'number', min: 4, max: 24, step: 0.5 },
+      { key: 'opts.bell', label: 'Bell', type: 'select', options: ['bronze', 'black'] },
+      { key: 'opts.lantern', label: 'Lantern', type: 'bool' },
+      SEED,
+    ],
+  },
 
   // ------------------------------------------------------------------ Nature
   tree: {
@@ -198,18 +299,38 @@ export const OBJECT_TYPES = {
       { key: 'opts.kind', label: 'Kind', type: 'select', options: TREE_KINDS },
       { key: 'opts.height', label: 'Height', type: 'number', min: 2.5, max: 8, step: 0.1 },
       { key: 'collider', label: 'Blocks the player', type: 'bool' },
+      // (no default: absent from every file that does not use it)
+      { key: 'opts.charred', label: 'Charred', type: 'bool', help: 'Burnt black (dead wood, junipers).' },
       SEED,
     ],
   },
   rock: {
     label: 'Rock', category: 'Nature', placement: 'point', kind: 'prop', glyph: '●', color: '#8a8a92', radius: 0.5,
     defaults: { opts: { size: 1, seed: 1 } },
-    fields: [{ key: 'opts.size', label: 'Size', type: 'number', min: 0.3, max: 2.5, step: 0.05 }, SEED],
+    fields: [
+      { key: 'opts.size', label: 'Size', type: 'number', min: 0.3, max: 2.5, step: 0.05 },
+      // (no default: absent from every file that does not use it)
+      { key: 'opts.stone', label: 'Stone', type: 'select', options: [{ value: '', label: 'Mossy grey' }, { value: 'sandstone', label: 'Sandstone' }, { value: 'redrock', label: 'Red rock' }, { value: 'basalt', label: 'Basalt' }, { value: 'ice', label: 'Ice' }, { value: 'snow', label: 'Snow drift' }] },
+      SEED,
+    ],
   },
   haystack: {
     label: 'Haystack', category: 'Nature', placement: 'point', kind: 'prop', glyph: '▲', color: '#d8b453', radius: 0.9,
     defaults: { opts: { size: 1 } },
     fields: [{ key: 'opts.size', label: 'Size', type: 'number', min: 0.5, max: 1.6, step: 0.05 }, SEED],
+  },
+  crag: {
+    label: 'Crag', category: 'Nature', placement: 'point', kind: 'prop', setpiece: true, glyph: '◭', color: '#c48a52', radius: 1.25, rotatable: true,
+    help: 'A set-piece rock formation (Vanquish the Evil Dragon): a spire, mesa, arch, pillar, boulder pile or hoodoo of sandstone, red rock or basalt. Blocks the player and casts shadows.',
+    defaults: { opts: { kind: 'spire', stone: 'sandstone', height: 6, width: 2.5, seed: 1 } },
+    fields: [
+      ROT,
+      { key: 'opts.kind', label: 'Kind', type: 'select', options: [{ value: 'spire', label: 'Spire' }, { value: 'mesa', label: 'Mesa' }, { value: 'arch', label: 'Arch' }, { value: 'pillar', label: 'Pillar' }, { value: 'boulders', label: 'Boulders' }, { value: 'hoodoo', label: 'Hoodoo' }] },
+      { key: 'opts.stone', label: 'Stone', type: 'select', options: [{ value: 'sandstone', label: 'Sandstone' }, { value: 'redrock', label: 'Red rock' }, { value: 'basalt', label: 'Basalt' }, { value: 'ice', label: 'Ice' }] },
+      { key: 'opts.height', label: 'Height', type: 'number', min: 1, max: 24, step: 0.25 },
+      { key: 'opts.width', label: 'Width', type: 'number', min: 0.8, max: 14, step: 0.1 },
+      SEED,
+    ],
   },
 
   // ------------------------------------------------------------------ Lights
@@ -244,6 +365,18 @@ export const OBJECT_TYPES = {
       { key: 'nightOnly', label: 'Only at night', type: 'bool' },
     ],
   },
+  fire: {
+    label: 'Fire', category: 'Lights', placement: 'point', kind: 'prop', setpiece: true, glyph: '✺', color: '#ff5a1f', radius: 0.8,
+    help: 'A set-piece fire (Vanquish the Evil Dragon): a blaze on rubble or a roof edge, the festival bonfire (blocks the player), a stone brazier or glowing embers. Flames, smoke and embers; one point light, day and night (the game shares 12 point lights).',
+    defaults: { opts: { kind: 'blaze', size: 1.5, smoke: true, light: true, seed: 1 } },
+    fields: [
+      { key: 'opts.kind', label: 'Kind', type: 'select', options: [{ value: 'blaze', label: 'Blaze' }, { value: 'bonfire', label: 'Bonfire' }, { value: 'brazier', label: 'Brazier' }, { value: 'embers', label: 'Embers' }] },
+      { key: 'opts.size', label: 'Size', type: 'number', min: 0.3, max: 6, step: 0.1 },
+      { key: 'opts.smoke', label: 'Smoke', type: 'bool' },
+      { key: 'opts.light', label: 'Casts light', type: 'bool', help: 'A real light while near the camera (the game shares 12 point lights among all lights).' },
+      SEED,
+    ],
+  },
 
   // ------------------------------------------------------------------ Props
   bench: {
@@ -275,6 +408,30 @@ export const OBJECT_TYPES = {
     label: 'Signpost', category: 'Props', placement: 'point', kind: 'prop', glyph: '⚑', color: '#c9a45c', radius: 0.3, rotatable: true,
     defaults: { rotation: 0, speaker: 'Signpost', text: ['↑ Somewhere nice'], opts: { boards: 2 } },
     fields: [ROT, { key: 'opts.boards', label: 'Boards', type: 'int', min: 1, max: 3 }, { key: 'speaker', label: 'Speaker', type: 'text', i18n: true }, { ...TEXT, label: 'Sign text' }],
+  },
+  debris: {
+    label: 'Debris', category: 'Props', placement: 'point', kind: 'prop', setpiece: true, glyph: '▚', color: '#8a6a4a', radius: 0.8, rotatable: true,
+    help: 'Set-piece wreckage (Vanquish the Evil Dragon): rubble, an overturned cart, fallen timbers, a broken wall stub, a torn awning, a dragon\'s bones (huge with Size) or a barricade.',
+    defaults: { opts: { kind: 'rubble', size: 1, charred: false, seed: 1 } },
+    fields: [
+      ROT,
+      { key: 'opts.kind', label: 'Kind', type: 'select', options: [{ value: 'rubble', label: 'Rubble' }, { value: 'cart', label: 'Overturned cart' }, { value: 'timbers', label: 'Fallen timbers' }, { value: 'wall', label: 'Broken wall' }, { value: 'tent', label: 'Torn awning' }, { value: 'bones', label: 'Bones' }, { value: 'barricade', label: 'Barricade' }] },
+      { key: 'opts.size', label: 'Size', type: 'number', min: 0.3, max: 8, step: 0.1 },
+      { key: 'opts.charred', label: 'Charred', type: 'bool' },
+      SEED,
+    ],
+  },
+  monument: {
+    label: 'Monument', category: 'Props', placement: 'point', kind: 'prop', owner: 'evermere', glyph: '⊓', color: '#a8a8b4', radius: 0.6,
+    help: 'A grave, statue, cairn, wayside chime, brazier or bell-lantern.',
+    defaults: { opts: { kind: 'grave', seed: 1 } },
+    fields: [
+      KIND(MONUMENT_KINDS),
+      // (no defaults: a brazier's fire — absent: warm —, a lantern's glow)
+      { key: 'opts.fire', label: 'Fire (brazier)', type: 'select', options: BRAZIER_FIRES },
+      { key: 'opts.lit', label: 'Lit (lantern)', type: 'bool' },
+      SEED,
+    ],
   },
 
   // ------------------------------------------------------------------ Interior (furniture of rooms)
@@ -410,6 +567,12 @@ export const OBJECT_TYPES = {
     defaults: { rotation: 0, opts: { count: 3 } },
     fields: [ROT, { key: 'opts.count', label: 'Sacks', type: 'int', min: 1, max: 4 }, SEED],
   },
+  smithy: {
+    label: 'Smithy', category: 'Interior', placement: 'point', kind: 'prop', interior: true, owner: 'evermere', glyph: '⚒', color: '#b0603a', radius: 0.8, rotatable: true, snap: 0.25,
+    help: 'A bell-founder\'s forge, anvil, bellows, bell mould, tool rack or bell blank.',
+    defaults: { rotation: 0, opts: { kind: 'forge', seed: 1 } },
+    fields: [ROT, KIND(SMITHY_KINDS), SEED],
+  },
 
   // ------------------------------------------------------------------ Structures (two-point)
   fence: {
@@ -428,6 +591,17 @@ export const OBJECT_TYPES = {
       { key: 'deckY', label: 'Deck height, world units (blank = auto)', type: 'number', min: -2, max: 20, step: 0.05, nullable: true, help: 'World height = height level × 0.5. Blank: the height of the banks.' },
     ],
   },
+  garland: {
+    label: 'Garland', category: 'Structures', placement: 'line', kind: 'prop', setpiece: true, glyph: '⌒', color: '#e05a5a', radius: 0.2,
+    help: 'Click one end, then the other: a sagging line of pennants and / or lanterns at roof height (Vanquish the Evil Dragon\'s festival). Lanterns glow at night.',
+    defaults: { opts: { kind: 'pennants', sag: 0.5, posts: true, seed: 1 } },
+    fields: [
+      { key: 'opts.kind', label: 'Kind', type: 'select', options: [{ value: 'pennants', label: 'Pennants' }, { value: 'lanterns', label: 'Lanterns' }, { value: 'both', label: 'Pennants and lanterns' }] },
+      { key: 'opts.sag', label: 'Sag', type: 'number', min: 0, max: 2, step: 0.05 },
+      { key: 'opts.posts', label: 'Posts at the ends', type: 'bool' },
+      SEED,
+    ],
+  },
 
   // ------------------------------------------------------------------ Water
   waterfall: {
@@ -437,6 +611,18 @@ export const OBJECT_TYPES = {
     fields: [
       { key: 'width', label: 'Width', type: 'number', min: 1, max: 6, step: 0.5 },
       { key: 'facing', label: 'Falls toward', type: 'select', options: CARDINALS },
+    ],
+  },
+  ship: {
+    label: 'Ship', category: 'Water', placement: 'point', kind: 'prop', owner: 'evermere', glyph: '⛵', color: '#8a6440', radius: 2, rotatable: true,
+    help: 'A cog, sloop or rowboat; frozen: locked in the ice until the thaw. Its deck is walkable.',
+    defaults: { rotation: 0, opts: { kind: 'cog', frozen: true, sails: 'furled', seed: 1 } },
+    fields: [
+      ROT,
+      KIND(SHIP_KINDS),
+      { key: 'opts.frozen', label: 'Frozen in', type: 'bool' },
+      { key: 'opts.sails', label: 'Sails', type: 'select', options: ['furled', 'set'] },
+      SEED,
     ],
   },
 
@@ -557,7 +743,9 @@ export const OBJECT_TYPES = {
   // ------------------------------------------------------------------ Combat (COMBAT.md §14)
   // Optional `enemy` fields, never in `defaults` and all relative to x / z: spotOffsets [[dx, dz], …],
   // area { minX, maxX, minZ, maxZ }, seed (int), arena { minX, maxX, minZ, maxZ } and
-  // gate [dx0, dz0, dx1, dz1] (both required for a golem).
+  // gate [dx0, dz0, dx1, dz1] (both required for a boss: golem, dragon); and the set-piece fields
+  // of Vanquish the Evil Dragon (DRAGON_CAMPAIGN.md §5.3) — besiege [x, z] or [x, z, r] (world
+  // coordinates: the point the idle group attacks; no inspector field) and swarm (bool).
   enemy: {
     label: 'Enemy group', category: 'Combat', placement: 'point', kind: 'actor', combat: true,
     glyph: '⚔', color: '#e0674f', radius: 0.45,
@@ -570,6 +758,8 @@ export const OBJECT_TYPES = {
       { key: 'level', label: 'Level', type: 'int', min: 1, max: 10 },
       { key: 'elite', label: 'Elite', type: 'bool' },
       { key: 'name', label: 'Name plate (optional)', type: 'text', i18n: true },
+      // (no default: absent from every file that does not use it)
+      { key: 'swarm', label: 'Swarm (rushes the party)', type: 'bool', help: 'On appearing (or at load when present) the whole group wakes and rushes the party: no leash, no home zone, aggro at any distance.' },
     ],
   },
   chest: {
@@ -588,6 +778,23 @@ export const OBJECT_TYPES = {
     help: 'Walk close to attune (respawn point); Space to rest (heal, enemies return).',
     defaults: { name: 'Waystone' },
     fields: [{ key: 'name', label: 'Name', type: 'text', i18n: true }],
+  },
+  // a set-piece of Vanquish the Evil Dragon (DRAGON_CAMPAIGN.md §5.3, §6.5): no geometry — the
+  // combat system flies it (src/game/combat/SkyDragon.js); its fields are top-level, not opts
+  skyDragon: {
+    label: 'Sky dragon (shadow)', category: 'Combat', placement: 'rect', kind: 'actor', combat: true, setpiece: true,
+    glyph: '❂', color: '#c0392b', radius: 0,
+    help: 'Drag a rectangle: a dragon\'s shadow flies over it and hurls telegraphed fireballs every few seconds; it cannot be attacked. When the story removes it, it flies off toward "Leaves toward".',
+    defaults: { interval: [5, 9], volley: 2, radius: 2.4, power: 1.6, leave: 'N', ambient: true },
+    fields: [
+      { key: 'interval.0', label: 'Volley every (s), least', type: 'number', min: 1, max: 60, step: 0.5 },
+      { key: 'interval.1', label: 'Volley every (s), most', type: 'number', min: 1, max: 60, step: 0.5 },
+      { key: 'volley', label: 'Fireballs per volley', type: 'int', min: 0, max: 10 },
+      { key: 'radius', label: 'Fireball radius', type: 'number', min: 0.5, max: 6, step: 0.1 },
+      { key: 'power', label: 'Fireball power', type: 'number', min: 0, max: 6, step: 0.1 },
+      { key: 'leave', label: 'Leaves toward', type: 'select', options: CARDINALS },
+      { key: 'ambient', label: 'Flies in cutscenes (harmless)', type: 'bool', help: 'While a story scene holds the player, it keeps flying and its fireballs fall without hurting anyone.' },
+    ],
   },
 };
 
@@ -811,6 +1018,9 @@ export function objectBounds(obj) {
   else if (obj.type === 'emitter') { hw = (obj.size?.[0] ?? 8) / 2; hd = (obj.size?.[2] ?? 8) / 2; }
   else if (obj.type === 'critters') { hw = hd = obj.radius ?? 2.5; }
   else if (obj.type === 'enemy') { hw = hd = obj.radius ?? 3; }
+  else if (obj.type === 'crag') { hw = hd = optNum(obj.opts?.width, 2.5, 0.8, 14) / 2; }
+  else if (obj.type === 'fire') { hw = hd = Math.max(0.3, optNum(obj.opts?.size, 1.5, 0.3, 6) * 0.5); }
+  else if (obj.type === 'debris') { hw = hd = Math.max(0.3, optNum(obj.opts?.size, 1, 0.3, 8) * 0.8); }
   const rot = obj.type === 'waterfall' ? (obj.facing === 'E' || obj.facing === 'W' ? Math.PI / 2 : 0) : (obj.rotation ?? 0);
   const c = Math.abs(Math.cos(rot));
   const s = Math.abs(Math.sin(rot));
@@ -1082,7 +1292,7 @@ export function critterStartPoints(g, isWalkable = null) {
 /**
  * World start positions of an `enemy` group, exactly as the game, the editor previews and the
  * generators choose them — the `critterStartPoints` algorithm, copied: `count` enemies (0–8; a
- * golem group is a single boss: 0–1), the first ones on the exact relative `spotOffsets`, the
+ * boss group — golem, dragon — is a single boss: 0–1), the first ones on the exact relative `spotOffsets`, the
  * others scattered over the relative `area` (else the home-radius square) with the group's seeded
  * RNG (`seed`, default a hash of 'enemy:' + id) and up to 6 tries onto ground `isWalkable` accepts.
  * @param {LevelObjectOf<'enemy'>} g enemy level object
@@ -1095,7 +1305,7 @@ export function enemyStartPoints(g, isWalkable = null) {
   const x = Number(g.x) || 0;
   const z = Number(g.z) || 0;
   const R = Math.max(0.3, Number(g.radius) || 3);
-  const max = kind === 'golem' ? 1 : 8;
+  const max = ENEMY_INFO[kind].boss ? 1 : 8;
   let spots = null;
   if (Array.isArray(g.spotOffsets)) spots = g.spotOffsets.filter(isFinitePoint).map(([dx, dz]) => [x + dx, z + dz]);
   spots = spots?.slice(0, max) ?? null;
@@ -1150,6 +1360,17 @@ export function isCampaignType(type) {
  */
 export function isInteriorType(type) {
   return isOwnKey(OBJECT_TYPES, type) && !!(/** @type {ObjectTypeDef} */ (OBJECT_TYPES[type]).interior);
+}
+
+/**
+ * Is `type` one of the set-piece types of Vanquish the Evil Dragon (`setpiece: true`: fire, debris,
+ * crag, garland, skyDragon — docs/contracts/DRAGON_CAMPAIGN.md §5.3)? Starfall Vale's and
+ * Cinderwatch Pass's coverage skip them; the dragon campaign's generator covers them.
+ * @param {string} type any string (unknown types are not set-piece types)
+ * @returns {boolean}
+ */
+export function isSetpieceType(type) {
+  return isOwnKey(OBJECT_TYPES, type) && !!(/** @type {ObjectTypeDef} */ (OBJECT_TYPES[type]).setpiece);
 }
 
 /**

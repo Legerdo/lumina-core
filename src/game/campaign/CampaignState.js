@@ -25,9 +25,15 @@ import { StoryState } from '../story/StoryState.js';
 /** @type {LevelSpawn['facing'][]} */
 const FACINGS = ['down', 'up', 'left', 'right'];
 const PREFIX = 'luminati.campaign.';
+/**
+ * The draughts a new journey's `progress` gives when it names none: PlayerCombat's start
+ * (combat/rules.js `POTION_START`, 3 — not imported: rules.js's types pull the whole combat graph
+ * into the Node tools that import this file).
+ */
+const START_POTIONS = 3;
 export const SAVE_VERSION = 2;
 /** The top-level keys of a save this engine reads (the rest are kept in `extra`). */
-const KNOWN = new Set(['version', 'story', 'level', 'at', 'via', 'time', 'weather', 'combat', 'opened', 'cleared', 'visited', 'chapter', 'savedAt', 'playTime']);
+const KNOWN = new Set(['version', 'story', 'level', 'at', 'via', 'time', 'weather', 'combat', 'opened', 'cleared', 'fallen', 'visited', 'chapter', 'savedAt', 'playTime']);
 /** At most this many group ids per level in `cleared` (a saved game is untrusted). */
 const MAX_IDS = 4096;
 /** Keys never copied into `extra` (they would change its prototype, not add a field). */
@@ -66,6 +72,23 @@ export function formatPlayTime(seconds) {
  *   upgrades: { maxHp: number, maxMp: number, attack: number, def: number }, wares: string[] }} CombatProgress
  */
 
+/**
+ * The combat progress a new journey of `campaign` starts with (its `progress`: the level, 1 when
+ * absent; the draughts, `START_POTIONS` — PlayerCombat's — when absent; nothing else), or null for a
+ * campaign without one (the first combat level starts afresh, as before). CombatSystem
+ * `importProgress` takes it on the first combat level: HP, MP and SP full.
+ * @param {Campaign} campaign
+ * @returns {CombatProgress|null}
+ */
+export function startProgress(campaign) {
+  const p = campaign.progress;
+  if (!p) return null;
+  return {
+    level: p.level ?? 1, xp: 0, gold: 0, potions: p.potions ?? START_POTIONS,
+    upgrades: { maxHp: 0, maxMp: 0, attack: 0, def: 0 }, wares: [],
+  };
+}
+
 export class CampaignState {
   /**
    * A new game of `campaign` (its starting flags and the story's declared variables, at its start).
@@ -96,8 +119,13 @@ export class CampaignState {
     /** Hour of day (null: the level's start time). @type {number|null} */
     this.time = null;
     this.weather = 'clear';
-    /** @type {CombatProgress|null} */
-    this.combat = null;
+    /**
+     * The combat progress carried between combat levels (null: none yet — the first combat level
+     * starts afresh). A new journey of a campaign with `progress` (DRAGON_CAMPAIGN.md §5.1) starts
+     * with it: that level and those draughts, no XP, gold, upgrades or wares (`startProgress`).
+     * @type {CombatProgress|null}
+     */
+    this.combat = startProgress(campaign);
     /** @type {Record<string, string[]>} level id → chests opened there */
     this.opened = Object.create(null);
     /**
@@ -107,6 +135,14 @@ export class CampaignState {
      * @type {Record<string, string[]>}
      */
     this.cleared = Object.create(null);
+    /**
+     * Base level id → the foes fallen there in groups not yet defeated, by uid (`<group id>#<index>`),
+     * on a level whose foes never come back (CombatSystem `fallenFoes`: `environment.respawn: false`):
+     * a reload or a return does not bring them back (DRAGON_CAMPAIGN.md §5.2, COMBAT.md §29 V18).
+     * Written only when a level has some (version 2 unchanged).
+     * @type {Record<string, string[]>}
+     */
+    this.fallen = Object.create(null);
     /** @type {string[]} the levels entered so far (the campaign's world map dims the others) */
     this.visited = [];
     /** Chapter id in force when saved ('' = none yet). */
@@ -158,6 +194,7 @@ export class CampaignState {
       combat: this.combat,
       opened: { ...this.opened },
       cleared: { ...this.cleared },
+      ...(Object.keys(this.fallen).length ? { fallen: { ...this.fallen } } : {}),
       visited: [...this.visited],
       chapter: this.chapter,
       savedAt: this.savedAt,
@@ -210,6 +247,12 @@ export class CampaignState {
       if (!Array.isArray(v) || !campaign.levels.some((l) => l.id === k)) continue;
       const ids = [...new Set(v.filter((id) => typeof id === 'string' && id && id.length <= 200))].slice(0, MAX_IDS);
       if (ids.length) s.cleared[k] = ids;
+    }
+    // (the same rules; a foe's uid holds its group id and its index)
+    for (const [k, v] of Object.entries(isPlain(d.fallen) ? d.fallen : {})) {
+      if (!Array.isArray(v) || !campaign.levels.some((l) => l.id === k)) continue;
+      const uids = [...new Set(v.filter((id) => typeof id === 'string' && id.length <= 220 && /#\d+$/.test(id)))].slice(0, MAX_IDS);
+      if (uids.length) s.fallen[k] = uids;
     }
     s.chapter = text(d.chapter);
     s.savedAt = num(d.savedAt) ?? 0;

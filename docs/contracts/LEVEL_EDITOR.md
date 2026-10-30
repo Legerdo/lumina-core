@@ -110,6 +110,8 @@ A level is plain JSON (`format: "luminati-level"`, `version: 1`):
 | `forest` `{ areas: [{ minX, maxX, minZ, maxZ, kinds: { oak?, pine?, birch?, autumn? } }] }` | the tree kinds of the forest border (`T` tiles), deep-forest patches and outer scenery by area, in **world** units (a tree at (x, z) is inside when minX ≤ x < maxX and minZ ≤ z < maxZ; rects may reach past the map for the outer woods; first match wins). `kinds` are relative weights. Positions, the random sequence and every tree outside the areas are unchanged; default: the automatic mix (pines in the north rows, an autumn-heavy east third). `Scenery.forestKindAreas(env)` reads it; the editor's scenery preview follows it. |
 | `interior` | `true` makes the level a **room** (*added 2026-10-07*; never written by default): no forest border, outer scenery, god rays or weather inside, whatever those fields say, and a campaign keeps the level the player came from while they are in it and the last room after they leave ([LEVEL_FORMAT.md §9](../specs/LEVEL_FORMAT.md), [CAMPAIGN_FORMAT.md §6.3](../specs/CAMPAIGN_FORMAT.md#rooms-the-levels-set-aside)). Level settings › Environment › *Interior (room)* writes `true` and removes the key when switched off; File › New › *Room (interior)* starts one. |
 | `backdrop` | `"void"` or `"#rrggbb"`: an interior's surround instead of the sky (*added 2026-10-07*; absent = the sky). Level settings › Environment › *Backdrop* writes it only when changed and removes it again for the sky. |
+| `cinematic` `{ streaks?, streakThreshold? }` | the cinematic look's lens-streak strength on this level, 0–4 (*added 2026-10-15*; never written by default; absent = the look's 2.2), read only on a page with the cinematic look (`applyLevelLook`; the Vanquish festival: 0.27); `streakThreshold` 1.2–3 (*The Bells of Evermere*, 2026-10-22; absent = the look's 1.0): the streaks' threshold, so sunlit snow does not streak. No inspector field; kept when editing. The set-piece fields `climate`, `respawn`, `soundtrack`: [LEVEL_FORMAT.md §9.2](../specs/LEVEL_FORMAT.md#92-optional-fields). |
+| `season`, `frost`, `states`, `aurora`, `foliage.cropAreas` | *The Bells of Evermere* (*added 2026-10-22*; never written by default; validated by `normalizeLevel`, a bad value dropped with a warning — [LEVEL_FORMAT.md §9.2](../specs/LEVEL_FORMAT.md#92-optional-fields)): the look under the frost (`spring` / `summer` / `autumn` / `winter`), the frozen year (`{ until, cover?, at?, ice?, falls?, patches? }`: frozen while the story condition `until` does not hold), the environment's overrides by story condition (≤ 8 `{ when, time?, weather?, soundtrack?, aurora?, streaks?, cover? }`), the aurora's strength at night (0–1) and crop fields (≤ 32 `{ x, z, w, h, kind: 'wheat' \| 'stubble' }`, world units). No Level settings or inspector field; kept when editing. The 3D preview shows the season's scenery and sky keyframes (`SceneryPreview`, `showLevelSky`), the aurora's band in the sky at the preview's hour (not its light), the ground growth and crops (`FoliagePreview`, the game's `GroundDetail`), and — with the atmosphere preview on — a frozen level frozen: the frost's snow cover, its water iced and its props frozen (`Viewport3D._previewFrost`: the thaw kit's chunk loaded the first time a frozen level is shown, its `previewFrost` setting the thaw field frozen — icicles, snow drifts, ice on belfries and crags, the ships' ice collars, the windmills still; inactive again with the atmosphere off; no rings, no thaw, no frozen falls; `states` are not applied). Level settings › Environment › *Weather* and the inspector's level weather offer *Frost* (`frost`: a clear, cold sky over settled snow). |
 
 `LevelFormat.resizeLevel` / `shiftLevelContent` move every absolute position with the content:
 spawn, objects (including the legacy absolute `bounds` / `spots` / `talkPoint`), camera bounds,
@@ -119,9 +121,12 @@ shrinking back is an exact identity.
 ## 2. Object catalog — `src/engine/level/ObjectCatalog.js` (written, use it)
 
 `OBJECT_TYPES[type]` = `{ label, category, placement: 'point'|'line'|'rect', kind: 'prop'|'actor'|'marker',
-glyph, color, radius, rotatable?, snap?, help?, combat?, campaign?, story?, interior?, defaults, fields }`
+glyph, color, radius, rotatable?, snap?, help?, combat?, campaign?, story?, interior?, setpiece?, owner?, defaults, fields }`
 (`combat: true` marks the combat-only types, COMBAT.md §14; `campaign: true` / `story: true` the
-campaign and story markers; `interior: true` the furniture of rooms — additive, 2026-10-07; the entry
+campaign and story markers; `setpiece: true` Vanquish the Evil Dragon's set pieces; `owner` the
+campaign that owns the type — `'evermere'`, additive 2026-10-22: only that campaign's generator
+covers it (`src/engine/level/Owners.js`, which also lists the enemy kinds, effects, weathers,
+stones, tree kinds and villager behaviours it owns); `interior: true` the furniture of rooms — additive, 2026-10-07; the entry
 shape is `ObjectTypeDef` in `level/types.d.ts`, checked with `@satisfies`, and the level object types
 are derived from the entries). Types:
 
@@ -138,6 +143,7 @@ are derived from the entries). Types:
 | Markers | `emitter` (particle area), `region` (rect, HUD location name) |
 | Combat (`combat: true`) | `enemy` (actor: a group of hostile creatures, the training dummies or the boss), `chest` (prop), `waystone` (prop, checkpoint) — [COMBAT.md §14](COMBAT.md#14-level-data) |
 | Campaign (`campaign: true`) | `exit` (rect: `to`, `entrance`, `mode` walk / use, `label`, `requires`, `locked`), `entrance` (marker: `name`, `facing`) — markers that build nothing; only a campaign reads them ([CAMPAIGN_FORMAT.md](../specs/CAMPAIGN_FORMAT.md)) |
+| *The Bells of Evermere* (`owner: 'evermere'`, *added 2026-10-22*) | `belfry` (Buildings), `ship` (Water), `monument` (Props), `smithy` (Interior, also `interior: true`) — built by the season kit; their fields and kinds: [OBJECT_CATALOG.md § The Bells of Evermere](../specs/OBJECT_CATALOG.md#the-bells-of-evermere) |
 
 The player start is `level.spawn` (editors show it as `SPAWN_MARKER`). `fields` is the inspector
 schema (`key` = dotted path, `type` ∈ number | int | angle | bool | select | text | textarea | lines |
@@ -164,7 +170,11 @@ the npc field `flag`, `isCampaignType(type)`; exits and entrances sit in `'Marke
 rooms: `OBJECT_CATEGORIES` gains `'Interior'` after `'Props'`, `BLANKET_COLORS`, `RUG_COLORS`,
 `isInteriorType(type)`, `interiorFootprint(obj)` — a piece's local footprint rectangle (`solid`,
 `round`), which `objectBounds` turns by the rotation — and `staircaseFoot(obj)`, where the player
-stands to use a staircase's exit).
+stands to use a staircase's exit; additions for *The Bells of Evermere*, 2026-10-22: `BELFRY_KINDS`,
+`SHIP_KINDS`, `MONUMENT_KINDS`, `BRAZIER_FIRES`, `SMITHY_KINDS`, `ROCK_STONES` (`CRAG_STONES` and
+`snow`), `CRAG_STONES` gains `ice`, `TREE_KINDS` the five season kinds, `NPC_BEHAVIOURS` `still`,
+`ENEMY_KINDS` / `ENEMY_INFO` the campaign's eight kinds with `owner`, the house field
+`opts.icicles`).
 
 Interior types (`interior: true`; defaults in file order; every one rotatable, snap 0.25):
 `bed { rotation 0, opts { width 1.2, length 2.2, blanket 'red' } }`, `table { rotation 0, opts
@@ -202,7 +212,7 @@ set). Markup `{word}` renders gold.
 
 | type | field | meaning |
 | --- | --- | --- |
-| `npc` | `title` | *(added 2026-10-10, additive; an inspector field "Title" after Name)* the small title beside the name plate when this villager speaks (Sela's "Warden of the Cinderwatch"); a translatable text (`i18n: true`, extracted as kind `title`, shown by the key the object holds for it, `textKeyOf(obj, 'title')`, I18N.md §4.8); absent by default, so no saved level changes; blank = none ([PIXEL_UI.md §8.1](../specs/PIXEL_UI.md#81-component-interfaces)). |
+| `npc` | `title` | *(added 2026-10-10, additive; an inspector field "Title" after Name)* the small title beside the name plate when this villager speaks (Sela's "Warden of the Cinderwatch"); a translatable text (`i18n: true`, extracted as kind `title`, shown by the key the object holds for it, `textKeyOf(obj, 'title')`, I18N.md §4.8); absent by default, so no saved level changes; blank = none ([PIXEL_UI.md §8.1](../specs/PIXEL_UI.md#81-interfaces-between-owners-phase-2)). |
 | npc | `talkOffset: [dx, dz]` | where the player talks to the NPC, **relative** to its x / z (the absolute legacy `talkPoint: [x, z]` is still read) |
 | npc | `area: { minX, maxX, minZ, maxZ }` | the rect a `chase` NPC roams, **relative** to x / z (legacy absolute `bounds`) |
 | npc | `talkRadius` | talk distance (default 1.6) |
@@ -263,7 +273,11 @@ preview draw them.
   (n = one segment per half unit), so a bank one level (0.5) below the deck is just too high a step
   (> 0.55) to get on or off — Level › Check for problems lists such bridge ends (with the bank's
   position) so they can be levelled, or the deck height / arch set.
-- `LIGHT_PRIORITY` (`campfire` / `hearth` 0, `wallTorch` / `light` 1, `lamppost` 2, `house` 3),
+- `LIGHT_PRIORITY` (`campfire` / `hearth` 0, `wallTorch` / `light` 1, `lamppost` 2, `house` 3;
+  the set pieces' `fire` 0 — and any descriptor with `fire: true`, a burning house's, a brazier's —;
+  *The Bells of Evermere*'s `smithy` 0 — the forge —, `monument` 1 (its one light, a brazier's, is a
+  fire: 0), `belfry` 2 — the lighthouse, a chamber lamp; a `ship` is built at the water surface
+  where there is water),
   `bridgeDeckHeight(tileMap, obj)` (the bank height, never below the highest water
   surface under the span + 0.1; with no bank at either end, the water surface + 0.3), `buildWaterfall(tileMap, obj)`,
   `computeCameraBounds(level, margin)`.
@@ -496,6 +510,17 @@ Views are **dumb about editing**: they translate pointer input into map coordina
 it to the active tool; they render the level and the tool preview. All edits go through tools →
 EditorState.
 
+**The lazy kits at start** (additions; *The Bells of Evermere*, 2026-10-22): before the first level
+opens, `EditorApp.start` loads — in parallel with the 3D preview's module — the set-piece kit
+(Vanquish's), the **season kit** (`loadSeasonKit`: the Evermere types, tree kinds, stones and
+season textures), the **character kit** (`loadCharacterKit`: the hammer, the crown, the greathelm,
+fur rims, crests) and **every enemy pack** (`loadEnemyPacks` with `EDITOR_PACK_API`: their defs and
+sheets for the enemy preview; brains, FX frames and presets are ignored), so the editor places and
+previews every type and kind on any level (a kit that fails to load is logged; the rest open). The
+2D map draws a `ship` in the layer of the line props and waterfalls (2) and a `belfry` in the
+buildings' (3); the painted maps (`LevelMap.js`, `LEVEL_MAP_TYPES`) draw a ship's hull and a
+belfry's slate square, and colour the `ice` stone and the five season tree kinds.
+
 ### Viewport3D contract (`src/editor/viewport3d/Viewport3D.js`)
 
 ```js
@@ -690,7 +715,7 @@ vary with position and seed), so it shows exactly what a click places.
 
 ## 9. Performance
 
-60 fps while editing a 64×64 level with ~200 objects on the reference desktop GPU. Brush feedback in the 3D
+60 fps while editing a 64×64 level with ~200 objects on [the reference hardware](../architecture/PERFORMANCE.md#reference-hardware). Brush feedback in the 3D
 view within ~100 ms (throttle full terrain rebuilds during a stroke, rebuild only changed objects —
 diff by id + JSON signature; objects standing on changed tiles must be rebuilt so their height
 follows). Keep a fixed pool of point lights in the 3D preview (never add / remove lights per edit).
@@ -770,7 +795,7 @@ with `reset: true` on a document load), so it ranks, culls and crossfades exactl
   big levels). Sprite shadow quads draw in the shadow pass only (every level). Starfall Vale
   (128 × 128, 874 objects, split layout): ~915 draw calls instead of ~2870 (shadow pass ~190
   instead of ~1000), idle at the display rate (render ≈ 13 ms of CPU per frame instead of 24),
-  strokes (paint / height / move in the 2D map and the 3D view) at
+  strokes (the Starfall review's editor task: paint / height / move in the 2D map and the 3D view) at
   frame p50 18 ms, p95 18–36 ms, worst frame 36–54 ms on a quiet machine (were p95 33–50, worst
   50–117 ms); the exactness check still holds; a chunk merge takes ≤ 14 ms, a cell ≤ 24 ms, once
   per edit pause.

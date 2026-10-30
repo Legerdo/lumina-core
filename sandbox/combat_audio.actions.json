@@ -1,7 +1,7 @@
 [
   { "eval": "window.__caudio.ready.then(() => JSON.stringify({ allOk: window.__caudio.results.allOk, ms: window.__caudio.results.ms, checks: window.__caudio.summary().checks }))" },
   { "shot": "01_hit" },
-  { "eval": "window.__caudio.identity().then((r) => JSON.stringify(r))" },
+  { "eval": "window.__caudio.identity().then((r) => { if (!r.recorded || !r.ok) console.error('[combat_audio] identity FAIL (the peaceful golden: song, events, sounds, ambience) ' + JSON.stringify(r)); return JSON.stringify(r); })" },
   { "eval": "JSON.stringify(window.__caudio.summary().scenes)" },
   { "eval": "window.__caudio.summary().victory" },
   { "eval": "window.__caudio.select('bossRoar')" },

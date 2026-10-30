@@ -417,6 +417,10 @@ export function createPlacer(g) {
       case 'npc': return [{ c: 'circle', x: o.x, z: o.z, r: 0.34 }];
       case 'chest': return [{ c: 'circle', x: o.x, z: o.z, r: 0.45 }];
       case 'waystone': return [{ c: 'circle', x: o.x, z: o.z, r: 0.5 }];
+      // set pieces (DRAGON_CAMPAIGN.md §5.3): the builders' own colliders (setpieceColliders)
+      case 'crag': case 'fire': case 'debris': case 'garland': return setpieceColliders(o) ?? [];
+      // The Bells of Evermere's (EVERMERE_CAMPAIGN.md §5.3): the builders' own colliders (evermereColliders)
+      case 'belfry': case 'monument': case 'smithy': case 'ship': return evermereColliders(o) ?? [];
       default: {
         // interior furniture: its footprint (rugs and wall windows have no collider)
         const r = interiorFootprint(o);
@@ -608,8 +612,14 @@ export const stairT = (dir, lx, lz) => (dir === 'N' ? 1 - lz : dir === 'S' ? lz 
 export function createWalkModel(g, P, level, { starts = null, reuse = null } = {}) {
   const { W, D } = g;
   const LEGEND = level.legend;
-  const walkRects = P.objects.filter((o) => o.type === 'bridge').flatMap(walkRectsOf);
   const tileDef = (i, j) => (g.inMap(i, j) ? LEGEND[g.T(i, j)] : null);
+  // (bridge decks; The Bells of Evermere's ship decks and gangplanks over the water's surface — the
+  // tile's level + 0.35, TileMap's automatic water depth)
+  const waterAt = (x, z) => { const i = Math.floor(x); const j = Math.floor(z); return g.inMap(i, j) ? g.L(i, j) * 0.5 + (tileDef(i, j)?.water ? 0.35 : 0) : 0; };
+  const walkRects = [
+    ...P.objects.filter((o) => o.type === 'bridge').flatMap(walkRectsOf),
+    ...P.objects.filter((o) => o.type === 'ship').flatMap((o) => shipWalkRects(o, waterAt(o.x, o.z))),
+  ];
   const surfaceAt = (x, z) => {
     let best = null;
     for (const r of walkRects) if (x >= r.minX && x <= r.maxX && z >= r.minZ && z <= r.maxZ && (best === null || r.y > best)) best = r.y;
@@ -1269,4 +1279,201 @@ export function splitSharedKeys(copies) {
     }
   }
   return n;
+}
+
+/**
+ * The set-piece props' colliders as their builders make them (props/Crags.js, props/SetPieces.js:
+ * circles, boxes, a skeleton's spine), for the walk model of `createPlacer.collidersOf` and the
+ * level checks (DRAGON_CAMPAIGN.md §5.3); null for any other type.
+ * @param {any} o
+ * @returns {Array<object>|null}
+ */
+export function setpieceColliders(o) {
+  const op = o.opts ?? {};
+  const n = (v, d, lo, hi) => clamp(Number.isFinite(v) ? v : d, lo, hi);
+  switch (o.type) {
+    case 'crag': {
+      const W = n(op.width, 2.5, 0.8, 14);
+      // (props/Crags.js: a spire's foot 0.475 W, a mesa's circles along its long axis, a pillar 0.42 W, a hoodoo's stem
+      // 0.34 W, a boulder pile's blocks round its centre; an arch's two legs, the opening walkable)
+      const r = { spire: 0.48, mesa: 0.5, pillar: 0.42, hoodoo: 0.34, boulders: 0.42, arch: 0 }[op.kind] ?? 0.48;
+      if (op.kind === 'arch') {
+        const legW = clamp(W * 0.19, 0.5, 2.6);
+        return [-1, 1].map((sx) => { const [dx, dz] = rot(sx * (W / 2 - legW / 2), 0, o.rotation ?? 0); return { c: 'circle', x: o.x + dx, z: o.z + dz, r: legW * 0.7 }; });
+      }
+      return [{ c: 'circle', x: o.x, z: o.z, r: W * r + (op.kind === 'boulders' ? W * 0.3 : 0) }];
+    }
+    case 'fire': {
+      // (props/SetPieces.js FIRE_KINDS: collide × size + 0.2)
+      const s = n(op.size, 1.5, 0.3, 6);
+      const k = { blaze: 0.36, bonfire: 0.62, brazier: 0.3 }[op.kind] ?? 0;
+      return k ? [{ c: 'circle', x: o.x, z: o.z, r: k * s + 0.2 }] : [];
+    }
+    case 'debris': {
+      // (props/SetPieces.js buildDebris: boxes for the cart, the barricade and the wall stub, a ring for
+      // timbers and rubble, the awning's four posts, the skeleton's spine and skull)
+      const s = n(op.size, 1, 0.3, 8);
+      const a = o.rotation ?? 0;
+      const circ = (lx, lz, r) => { const [dx, dz] = rot(lx, lz, a); return { c: 'circle', x: o.x + dx, z: o.z + dz, r }; };
+      switch (op.kind) {
+        case 'cart': return [rotBox(o.x, o.z, a, -0.9 * s, 0.9 * s, -0.775 * s, 0.525 * s)];
+        case 'barricade': return [rotBox(o.x, o.z, a, -1.3 * s, 1.3 * s, -0.5 * s, 0.5 * s)];
+        case 'wall': return [rotBox(o.x, o.z, a, -1.3 * s, 1.3 * s, -0.225 * s - 0.1, 0.225 * s + 0.1)];
+        case 'timbers': return [{ c: 'circle', x: o.x, z: o.z, r: 0.95 * s }];
+        case 'tent': return [[-1.1, -0.55], [1.1, -0.55], [-1.1, 0.65], [1.1, 0.65]].map(([lx, lz]) => circ(lx * s, lz * s, 0.2));
+        case 'bones': {
+          const zOf = (t) => (Math.sin(t * 3.1) * 0.35 - (t > 0.82 ? (t - 0.82) * 2.6 : 0)) * s;
+          const out = [1, 4, 7, 10, 13].map((i) => circ(-3.6 * s + (7.2 * s * i) / 14, zOf(i / 14), 0.42 * s));
+          out.push(circ(3.6 * s + 1.05 * s, zOf(1), 0.75 * s));
+          return out;
+        }
+        default: return [{ c: 'circle', x: o.x, z: o.z, r: 0.75 * s }];
+      }
+    }
+    case 'garland': {
+      if (op.posts === false) return [];
+      return [{ c: 'circle', x: o.x0, z: o.z0, r: 0.18 }, { c: 'circle', x: o.x1, z: o.z1, r: 0.18 }];
+    }
+    default: return null;
+  }
+}
+
+// =============================================================================================
+// The Bells of Evermere's props (EVERMERE_CAMPAIGN.md §5.3; the architecture package): their
+// colliders and the ships' walk surfaces as the builders make them (src/engine/world/props/
+// Belfry.js, Monuments.js, Smithy.js, Ships.js — keep these in step with them)
+// =============================================================================================
+
+/** The ships' hulls (Ships.js SHIP_HULLS; a copy: the builders import three.js). */
+const EV_SHIP_HULLS = {
+  cog: { L: 8, B: 3, F: 1.6, D: 0.82, bow: 0.5, stern: 0.7, transom: 0, bulwark: 0.55, mast: [0.4, 8.2], plank: -1.1, N: 14 },
+  sloop: { L: 6, B: 2.2, F: 1.0, D: 0.65, bow: 0.35, stern: 0.18, transom: 0.55, bulwark: 0.42, mast: [0.8, 7.0], plank: -0.6, N: 12 },
+  rowboat: { L: 3.2, B: 1.25, F: 0.45, D: 0.28, bow: 0.16, stern: 0.1, transom: 0.45, bulwark: 0.37, mast: null, plank: null, N: 8 },
+};
+
+/** A hull's station (Ships.js `hullStation`). */
+function evHullStation(H, t) {
+  const a = Math.abs(t);
+  const hw = t >= 0
+    ? (H.B / 2) * Math.pow(Math.max(0, 1 - Math.pow(a, 2.4)), 0.55)
+    : H.transom > 0
+      ? (H.B / 2) * (1 + (H.transom - 1) * Math.pow(a, 2.2))
+      : (H.B / 2) * Math.pow(Math.max(0, 1 - Math.pow(a, 2.6)), 0.55);
+  const G = H.F + (t >= 0 ? H.bow : H.stern) * t * t;
+  const keel = -H.D * (1 - Math.pow(a, 5) * (t > 0 || H.transom <= 0 ? 0.85 : 0.3));
+  return { hw, G, keel };
+}
+const evWidthAt = (st, y) => st.hw * Math.pow(Math.sin((clamp((y - st.keel) / Math.max(1e-3, st.G - st.keel), 0, 1) * Math.PI) / 2), 0.5);
+
+/** A ship's hull, deck and plank in its own frame (Ships.js buildShip): what the colliders and rects need. */
+function evShipFrame(o) {
+  const H = Object.hasOwn(EV_SHIP_HULLS, o.opts?.kind ?? '') ? EV_SHIP_HULLS[o.opts.kind] : EV_SHIP_HULLS.cog;
+  const { L, N } = H;
+  const floor = H === EV_SHIP_HULLS.rowboat;
+  const st = (z) => evHullStation(H, (z / L) * 2);
+  const deckY = (s) => (floor ? 0.08 : s.G - H.bulwark);
+  return { H, L, N, floor, st, deckY, zAt: (i) => -L / 2 + (i / N) * L };
+}
+
+/**
+ * The colliders of a belfry, monument, smithy piece or ship; null for any other type.
+ * @param {any} o
+ * @returns {Array<object>|null}
+ */
+export function evermereColliders(o) {
+  const op = o.opts ?? {};
+  const a = o.rotation ?? 0;
+  const circ = (lx, lz, r) => { const [dx, dz] = rot(lx, lz, a); return { c: 'circle', x: o.x + dx, z: o.z + dz, r }; };
+  switch (o.type) {
+    case 'belfry': {
+      const H = clamp(Number.isFinite(op.height) ? op.height : 9, 4, 24);
+      switch (op.kind) {
+        case 'lighthouse': return [{ c: 'circle', x: o.x, z: o.z, r: 2.02 }];
+        case 'citadel': return [rotBox(o.x, o.z, 0, -2.7, 2.7, -2.7, 2.7)];
+        case 'hush': return setpieceColliders({ type: 'crag', x: o.x, z: o.z, rotation: 0, opts: { kind: 'arch', width: Math.max(6.5, H * 0.75) } }) ?? [];
+        default: return [rotBox(o.x, o.z, 0, -2.2, 2.2, -2.2, 2.2)];
+      }
+    }
+    case 'monument': {
+      switch (op.kind) {
+        case 'statue': return [circ(0, 0, 0.6)];
+        case 'cairn': return [circ(0, 0, 0.55)];
+        case 'chime': return [circ(-0.45, 0, 0.2), circ(0.45, 0, 0.2)];
+        case 'brazier': return [circ(0, 0, 0.5)];
+        case 'lantern': return [circ(-0.4, 0, 0.18), circ(0.4, 0, 0.18)];
+        default: return [circ(0, -0.42, 0.42)];
+      }
+    }
+    case 'smithy': {
+      const F = { forge: [1.0, 0.7], anvil: [0.45, 0.3], bellows: [0.75, 0.42], mould: [0.65, 0.65], rack: [0.8, 0.2], bellblank: [0.95, 0.35] };
+      const [hw, hd] = Object.hasOwn(F, op.kind ?? '') ? F[op.kind] : F.forge;
+      return [rotBox(o.x, o.z, a, -hw, hw, -hd, hd)];
+    }
+    case 'ship': {
+      const S = evShipFrame(o);
+      const { H, L, N } = S;
+      if (S.floor) return [rotBox(o.x, o.z, a, -H.B / 2, H.B / 2, -L / 2, L / 2)];
+      const out = [];
+      for (let i = 0; i <= N * 2; i++) {
+        const t = (i / (N * 2)) * 2 - 1;
+        const s0 = evHullStation(H, t);
+        const zz = (t * L) / 2;
+        for (const s of [-1, 1]) {
+          if (H.plank != null && s > 0 && Math.abs(zz - H.plank) < 0.5) continue;
+          out.push(circ(s * Math.max(0, s0.hw - 0.12), zz, 0.24));
+        }
+      }
+      const stI = (z) => S.st(-L / 2 + Math.round(((z + L / 2) / L) * N) * (L / N));
+      if (o.opts?.kind === 'sloop') {
+        const c0 = -L / 2 + 1.0, c1 = -0.6;
+        const s1 = stI(c0);
+        const cw = Math.max(0.5, evWidthAt(s1, S.deckY(s1)) - 0.32);
+        out.push(rotBox(o.x, o.z, a, -cw - 0.05, cw + 0.05, c0 - 0.05, c1 + 0.05));
+      } else {
+        const z0 = -L / 2 + 0.55, z1 = -L / 2 + 2.45;
+        const s1 = stI(z0);
+        const cw = Math.max(0.6, evWidthAt(s1, S.deckY(s1)) - 0.12);
+        out.push(rotBox(o.x, o.z, a, -cw - 0.05, cw + 0.05, z0 - 0.1, z1 + 0.05));
+        const f0 = L / 2 - 2.1;
+        const s2 = stI(f0);
+        const fw = Math.max(0.5, evWidthAt(s2, S.deckY(s2)) - 0.12);
+        out.push(rotBox(o.x, o.z, a, -fw - 0.05, fw + 0.05, f0 - 0.1, L / 2));
+      }
+      out.push(circ(0, H.mast[0], 0.3));
+      return out;
+    }
+    default: return null;
+  }
+}
+
+/**
+ * A ship's walk surfaces (Ships.js: the deck stepped with the sheer, the step and the gunwale at
+ * the gangplank, the gangplank's steps), world AABBs with `y` over the water surface `waterY`;
+ * [] for a rowboat.
+ * @param {any} o
+ * @param {number} waterY
+ * @returns {{ minX: number, maxX: number, minZ: number, maxZ: number, y: number }[]}
+ */
+export function shipWalkRects(o, waterY) {
+  const S = evShipFrame(o);
+  if (S.floor) return [];
+  const { H, N, zAt } = S;
+  const a = o.rotation ?? 0;
+  const local = [];
+  for (let i = 0; i < N; i++) {
+    const A = S.st(zAt(i)), B = S.st(zAt(i + 1));
+    const w = Math.min(evWidthAt(A, S.deckY(A)), evWidthAt(B, S.deckY(B))) - 0.25;
+    if (w < 0.45) continue;
+    local.push([-w, w, zAt(i), zAt(i + 1), Math.max(S.deckY(A), S.deckY(B))]);
+  }
+  const p = S.st(H.plank);
+  const yd = S.deckY(p);
+  const wIn = Math.max(0, evWidthAt(p, yd) - 0.09);
+  const wOut = evWidthAt(p, p.G);
+  local.push([wIn - 0.36, wIn, H.plank - 0.36, H.plank + 0.36, yd + 0.27], [wIn, wOut + 0.05, H.plank - 0.36, H.plank + 0.36, p.G]);
+  const drop = p.G - 0.05;
+  const n = Math.max(2, Math.ceil(drop / 0.42));
+  const x0 = wOut - 0.05;
+  for (let k = 0; k < n; k++) local.push([x0 + (n * 0.5 * k) / n, x0 + (n * 0.5 * (k + 1)) / n, H.plank - 0.36, H.plank + 0.36, p.G - (drop * (k + 0.5)) / n + 0.06]);
+  return local.map(([x0r, x1r, z0r, z1r, y]) => ({ ...rotBox(o.x, o.z, a, x0r, x1r, z0r, z1r), y: waterY + y }));
 }

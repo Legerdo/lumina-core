@@ -11,6 +11,7 @@
 import { isOwnKey, showValue } from '../../engine/utils/own.js';
 import { storyFileList } from './StoryFormat.js';
 import { cleanTextKeysOf } from '../../engine/i18n/ContentKeys.js';
+import { CHARACTER_PRESET_NAMES } from '../../engine/level/ObjectCatalog.js';
 
 /** Any value for a message, never throwing (`{"toString": 1}`), at most 80 characters. @param {unknown} v */
 const show = (v) => {
@@ -49,6 +50,28 @@ const RESERVED = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])$/;
  *   subtitle (GUIDs, docs/specs/I18N.md §4.2; absent: none)
  */
 
+/** The page's post looks a campaign may choose (`look`; src/game/CinematicLook.js `PostLook`). */
+export const CAMPAIGN_LOOKS = /** @type {const} */ (['cinematic', 'diorama']);
+/**
+ * The player's kits (`player.kit`): `traveler` — the default, today's traveler and sword —,
+ * `swordmaster` (docs/contracts/DRAGON_CAMPAIGN.md §6.8: the player package's kit) and `bellwarden`
+ * (docs/contracts/EVERMERE_CAMPAIGN.md §5.5: Linnet's hammer, Peal, Toll and Carillon).
+ */
+export const PLAYER_KITS = /** @type {const} */ (['traveler', 'swordmaster', 'bellwarden']);
+/** The keys a campaign may turn off (`controls`): T (the time of day) and R (the weather). */
+export const CONTROL_KEYS = /** @type {const} */ (['time', 'weather']);
+
+/**
+ * The player of a campaign (`player`, DRAGON_CAMPAIGN.md §5.1): every field optional — absent, the
+ * traveler as before.
+ * @typedef {object} CampaignPlayer
+ * @property {string} [name]   the name the story shows for the speaker `player` (a term)
+ * @property {string} [preset] the look: a `CHARACTER_PRESET_NAMES` value (absent: the traveler)
+ * @property {Record<string, any>} [spec] sheet spec overrides merged over the preset (as an npc's
+ *   `spec`: `createCharacterSheet`'s fields — plain JSON, copied)
+ * @property {typeof PLAYER_KITS[number]} [kit] the combat kit (absent: `traveler`)
+ */
+
 /**
  * @typedef {object} Campaign
  * @property {'luminati-campaign'} format
@@ -57,6 +80,13 @@ const RESERVED = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])$/;
  * @property {string} subtitle
  * @property {{ title?: string, subtitle?: string, prompt?: string, credit?: string }} title
  *   title-screen overrides (as a level's `environment.title`)
+ * @property {typeof CAMPAIGN_LOOKS[number]} [look]   the page's post look for the campaign (absent:
+ *   the diorama; `?look=` in the URL wins — src/main.js)
+ * @property {CampaignPlayer} [player]   the player's name, look and kit (absent: the traveler)
+ * @property {{ level?: number, potions?: number }} [progress]   the combat progress a new journey
+ *   starts with (level 1–10, draughts 0–5; CampaignState seeds its `combat` from it)
+ * @property {{ time?: false, weather?: false }} [controls]   keys turned off for the whole campaign
+ *   (`false`: T / R do nothing and the controls legend leaves them out)
  * @property {{ level: string, entrance: string }} start   where a new game begins ('' entrance:
  *   the level's player start)
  * @property {CampaignLevel[]} levels
@@ -71,7 +101,7 @@ const RESERVED = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])$/;
  */
 
 /** The top-level keys of a campaign file this engine reads (the rest go to `extra`). */
-const KNOWN_KEYS = new Set(['format', 'version', 'name', 'subtitle', 'title', 'start', 'levels', 'chapters', 'flags', 'story', 'textKeys']);
+const KNOWN_KEYS = new Set(['format', 'version', 'name', 'subtitle', 'title', 'look', 'player', 'progress', 'controls', 'start', 'levels', 'chapters', 'flags', 'story', 'textKeys']);
 /** Keys never copied into `extra` (they would change its prototype, not add a field). */
 const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
@@ -156,6 +186,10 @@ export function normalizeCampaign(raw) {
   for (const k of ['title', 'subtitle', 'prompt', 'credit']) if (typeof t[k] === 'string') title[k] = t[k];
 
   const story = storyFileList(r.story, warnings);
+  const look = r.look === undefined ? undefined : readLook(r.look, warnings);
+  const player = r.player === undefined ? undefined : readPlayer(r.player, warnings);
+  const progress = r.progress === undefined ? undefined : readProgress(r.progress, warnings);
+  const controls = r.controls === undefined ? undefined : readControls(r.controls, warnings);
   const rootKeys = cleanTextKeysOf('root', r.textKeys);
   if (rootKeys.dropped) warnings.push(`textKeys: ${rootKeys.dropped} malformed or unknown text key(s) dropped`);
   /** @type {Record<string, any>} */
@@ -170,6 +204,10 @@ export function normalizeCampaign(raw) {
     name: text(r.name).trim() || 'Untitled campaign',
     subtitle: text(r.subtitle),
     title,
+    ...(look ? { look } : {}),
+    ...(player ? { player } : {}),
+    ...(progress ? { progress } : {}),
+    ...(controls ? { controls } : {}),
     start,
     levels,
     chapters,
@@ -179,6 +217,136 @@ export function normalizeCampaign(raw) {
     extra,
   };
   return { campaign, warnings, errors };
+}
+
+/** The longest name `player.name` may be (a name plate). */
+const MAX_PLAYER_NAME = 60;
+/** How deep and how wide a `player.spec` may be (it is copied: untrusted data). */
+const SPEC_LIMITS = Object.freeze({ depth: 4, keys: 64 });
+
+/**
+ * `look` → 'cinematic' | 'diorama', or null (dropped with a warning).
+ * @param {unknown} v
+ * @param {string[]} warnings
+ * @returns {Campaign['look']|null}
+ */
+function readLook(v, warnings) {
+  if (CAMPAIGN_LOOKS.includes(/** @type {any} */ (v))) return /** @type {Campaign['look']} */ (v);
+  warnings.push(`"look" must be ${CAMPAIGN_LOOKS.map((l) => `"${l}"`).join(' or ')}, not ${show(v)} — ignored`);
+  return null;
+}
+
+/**
+ * `player` → its usable fields (null when none is: dropped), each bad one dropped with a warning.
+ * @param {unknown} v
+ * @param {string[]} warnings
+ * @returns {CampaignPlayer|null}
+ */
+function readPlayer(v, warnings) {
+  if (!isPlain(v)) {
+    warnings.push(`"player" must be an object { name, preset, spec, kit } — ignored`);
+    return null;
+  }
+  const p = /** @type {Record<string, unknown>} */ (v);
+  /** @type {CampaignPlayer} */
+  const out = {};
+  for (const k of Object.keys(p)) if (!['name', 'preset', 'spec', 'kit'].includes(k)) warnings.push(`player: "${show(k)}" is not a field of the player (name, preset, spec, kit) — ignored`);
+  if (p.name !== undefined) {
+    const n = typeof p.name === 'string' ? p.name.trim() : '';
+    if (n && n.length <= MAX_PLAYER_NAME) out.name = n;
+    else warnings.push(`player.name must be a name of 1–${MAX_PLAYER_NAME} characters, not ${show(p.name)} — ignored`);
+  }
+  if (p.preset !== undefined) {
+    if (typeof p.preset === 'string' && CHARACTER_PRESET_NAMES.includes(p.preset)) out.preset = p.preset;
+    else warnings.push(`player.preset ${show(p.preset)} is not a look (${CHARACTER_PRESET_NAMES.join(', ')}) — ignored`);
+  }
+  if (p.spec !== undefined) {
+    const spec = isPlain(p.spec) ? plainCopy(p.spec, 0) : undefined;
+    if (spec && Object.keys(spec).length) out.spec = spec;
+    else warnings.push('player.spec must be an object of sheet fields (as an npc\'s spec) — ignored');
+  }
+  if (p.kit !== undefined) {
+    if (PLAYER_KITS.includes(/** @type {any} */ (p.kit))) out.kit = /** @type {CampaignPlayer['kit']} */ (p.kit);
+    else warnings.push(`player.kit ${show(p.kit)} is not a kit (${PLAYER_KITS.join(', ')}) — ignored`);
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+/**
+ * A copy of plain JSON data (objects without prototype keys, arrays, strings, finite numbers,
+ * booleans, null), at most `SPEC_LIMITS` deep and wide; anything else is left out. undefined for
+ * a value that is none of these.
+ * @param {unknown} v
+ * @param {number} depth
+ * @returns {any}
+ */
+function plainCopy(v, depth) {
+  if (v === null || typeof v === 'string' || typeof v === 'boolean') return v;
+  if (typeof v === 'number') return Number.isFinite(v) ? v : undefined;
+  if (depth >= SPEC_LIMITS.depth) return undefined;
+  if (Array.isArray(v)) return v.slice(0, SPEC_LIMITS.keys).map((x) => plainCopy(x, depth + 1)).filter((x) => x !== undefined);
+  if (!isPlain(v)) return undefined;
+  /** @type {Record<string, any>} */
+  const out = {};
+  for (const [k, x] of Object.entries(/** @type {object} */ (v)).slice(0, SPEC_LIMITS.keys)) {
+    if (UNSAFE_KEYS.has(k)) continue;
+    const c = plainCopy(x, depth + 1);
+    if (c !== undefined) out[k] = c;
+  }
+  return out;
+}
+
+/**
+ * `progress` → `{ level?, potions? }` (whole numbers clamped into 1–10 and 0–5, with a warning when
+ * moved), or null (none usable: dropped).
+ * @param {unknown} v
+ * @param {string[]} warnings
+ * @returns {Campaign['progress']|null}
+ */
+function readProgress(v, warnings) {
+  if (!isPlain(v)) {
+    warnings.push('"progress" must be an object { level, potions } — ignored');
+    return null;
+  }
+  const p = /** @type {Record<string, unknown>} */ (v);
+  /** @type {{ level?: number, potions?: number }} */
+  const out = {};
+  for (const k of Object.keys(p)) if (k !== 'level' && k !== 'potions') warnings.push(`progress: "${show(k)}" is not a field of the progress (level, potions) — ignored`);
+  for (const [k, lo, hi] of /** @type {const} */ ([['level', 1, 10], ['potions', 0, 5]])) {
+    const x = p[k];
+    if (x === undefined) continue;
+    if (typeof x !== 'number' || !Number.isFinite(x)) {
+      warnings.push(`progress.${k} must be a number (${lo}–${hi}), not ${show(x)} — ignored`);
+      continue;
+    }
+    const n = Math.min(hi, Math.max(lo, Math.round(x)));
+    if (n !== x) warnings.push(`progress.${k} ${x} is read as ${n} (a whole number, ${lo}–${hi})`);
+    out[k] = n;
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+/**
+ * `controls` → `{ time?: false, weather?: false }` (only `false` turns a key off; `true` is the
+ * default and is dropped), or null (nothing turned off).
+ * @param {unknown} v
+ * @param {string[]} warnings
+ * @returns {Campaign['controls']|null}
+ */
+function readControls(v, warnings) {
+  if (!isPlain(v)) {
+    warnings.push('"controls" must be an object { time: false, weather: false } — ignored');
+    return null;
+  }
+  const c = /** @type {Record<string, unknown>} */ (v);
+  /** @type {{ time?: false, weather?: false }} */
+  const out = {};
+  for (const [k, x] of Object.entries(c)) {
+    if (!CONTROL_KEYS.includes(/** @type {any} */ (k))) warnings.push(`controls: "${show(k)}" is not a key a campaign turns off (${CONTROL_KEYS.join(', ')}) — ignored`);
+    else if (x === false) out[/** @type {typeof CONTROL_KEYS[number]} */ (k)] = false;
+    else if (x !== true) warnings.push(`controls.${k} must be false (or true, the default), not ${show(x)} — ignored`);
+  }
+  return Object.keys(out).length ? out : null;
 }
 
 /**
@@ -202,6 +370,11 @@ export function serializeCampaign(c) {
     name: c.name,
     subtitle: c.subtitle,
     ...(Object.keys(c.title).length ? { title: c.title } : {}),
+    // (DRAGON_CAMPAIGN.md §5.1: only when present, each in a fixed order of its fields)
+    ...(c.look ? { look: c.look } : {}),
+    ...(c.player ? { player: pick(c.player, ['name', 'preset', 'spec', 'kit']) } : {}),
+    ...(c.progress ? { progress: pick(c.progress, ['level', 'potions']) } : {}),
+    ...(c.controls ? { controls: pick(c.controls, CONTROL_KEYS) } : {}),
     start: c.start,
     levels: c.levels.map((l) => (l.at ? { id: l.id, at: l.at } : { id: l.id })),
     chapters: c.chapters.map((ch) => ({
@@ -219,6 +392,18 @@ export function serializeCampaign(c) {
   };
   // (an `at` pair on one line)
   return `${JSON.stringify(out, null, 2).replace(/\[\n\s+(-?[\d.e+-]+),\n\s+(-?[\d.e+-]+)\n\s+\]/g, '[$1, $2]')}\n`;
+}
+
+/**
+ * The fields of `o` named in `keys`, in that order (absent ones left out).
+ * @param {Record<string, any>} o
+ * @param {readonly string[]} keys
+ */
+function pick(o, keys) {
+  /** @type {Record<string, any>} */
+  const out = {};
+  for (const k of keys) if (o[k] !== undefined) out[k] = o[k];
+  return out;
 }
 
 /**

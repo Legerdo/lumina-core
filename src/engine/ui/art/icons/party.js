@@ -318,6 +318,73 @@ export const PARTY_ICONS = {
       '................',
     ],
   },
+  // ---- the heroes of Vanquish the Evil Dragon (DRAGON_CAMPAIGN.md §5.4; PARTY.md §12) ----
+  // Cleric: main the gilded staff and the sun's disc; a b c the rays, w the glint.
+  holystaff: {
+    palette: pal(MAIN.GOLD, ACCENT.FIRE),
+    rows: [
+      '........o.oco.o.',
+      '.......obooooobo',
+      '........oohhloo.',
+      '.......oohwllmoo',
+      '......ocohllmdoc',
+      '.......oollmddoo',
+      '........oomddoo.',
+      '.......oldoooobo',
+      '......oldooco.o.',
+      '.....ohdo..o....',
+      '....oldo........',
+      '...ohdo.........',
+      '..oldo..........',
+      '.oldo...........',
+      'omdo............',
+      '.oo.............',
+    ],
+  },
+  // Ice Mage: main the silver staff and its claw; a b c the ice crystal (shaded, mid, lit), w its glint.
+  icestaff: {
+    palette: pal(MAIN.STEEL, ACCENT.WIND),
+    rows: [
+      '..............oo',
+      '......o.....oocb',
+      '.....oco...occao',
+      '......o...owcbao',
+      '.........occbao.',
+      '........occbaao.',
+      '.......olcbaao..',
+      '.......ohbaoo...',
+      '......oldmo....o',
+      '.....oldoo....oc',
+      '....oldo.......o',
+      '...oldo.........',
+      '..oldo..........',
+      '.oldo...........',
+      'omdo............',
+      '.oo.............',
+    ],
+  },
+  // Greatshield: main the gilt rim, the dragon crest and the mace's head; a b the shield's field.
+  towershield: {
+    palette: pal(MAIN.GOLD, ACCENT.RED),
+    rows: [
+      '...ooooooooo.olo',
+      '..ollllmddddohlm',
+      '.olwbaaaaaaddmdo',
+      '.olbbaaaaaaadoo.',
+      '.olbhaawaahado..',
+      '.olbbhahahaado..',
+      '.olbbhhhhhaado..',
+      '.olbbahhhaaado..',
+      '.olbbaahaaaado..',
+      '.ombbaahaaaado..',
+      '.ombbahaaaaado..',
+      '..ombaahaaado...',
+      '...omaaaaado....',
+      '....omaaado.....',
+      '.....omado......',
+      '......omo.......',
+    ],
+  },
 };
 
 /** The icon of each party rule field (src/engine/level/PartyRules.js RULE_FIELDS ids). */
@@ -329,7 +396,9 @@ export const PRESET_ICONS = Object.freeze({
   balanced: 'scales', aggressive: 'fury', guardian: 'shield', support: 'heart', hunter: 'eye', passive: 'hand',
 });
 /** The icon of each party class (PartyRules.js PARTY_CLASSES ids). */
-export const CLASS_ICONS = Object.freeze({ warden: 'spear', ranger: 'bow', mystic: 'staff' });
+export const CLASS_ICONS = Object.freeze({
+  warden: 'spear', ranger: 'bow', mystic: 'staff', cleric: 'holystaff', icemage: 'icestaff', greatshield: 'towershield',
+});
 
 /**
  * An icon's canvas: a party icon or a core one (`icon(name, { palette, scale, mono, outline })`).

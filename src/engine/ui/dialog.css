@@ -46,7 +46,7 @@
 .lu-root[data-lu-scale="shrunk"] .lu-dialog .tx.fx-aa { filter: url(#lu-aa); }
 
 /* the window's box is the click target (its frame canvases overhang it: no pointer there) */
-.lu-root .lu-dialog .lu-dialog__panel { cursor: pointer; }
+.lu-root .lu-dialog .lu-dialog__panel { cursor: var(--lu-cursor-pointer, pointer); }
 .lu-root .lu-dialog.is-open .lu-dialog__panel { pointer-events: auto; }
 .lu-root .lu-dialog .lu-dialog__panel * { pointer-events: none; }
 /* art layers: placed by their frame origin, no stacking context of their own (the frame under the
@@ -105,13 +105,38 @@
 }
 .lu-root .lu-dialog .lu-dialog__choices .lu-dialog__art,
 .lu-root .lu-dialog .lu-dialog__choices .lu-dialog__art * { pointer-events: none; }
-.lu-root .lu-dialog .lu-choice { cursor: pointer; }
+.lu-root .lu-dialog .lu-choice { cursor: var(--lu-cursor-pointer, pointer); }
 .lu-root .lu-dialog .lu-choice__label { color: var(--g-tx2); }
-.lu-root .lu-dialog .lu-choice.is-sel .lu-choice__label { color: var(--g-sel); }
+.lu-root .lu-dialog .lu-dialog__choices.is-armed .lu-choice.is-sel .lu-choice__label { color: var(--g-sel); }
+/* G's keycap F (HUD.js createKeycaps), one element the module puts on the chosen row's right end
+   (DialogBox._placeKey); over the rows, under nothing; a click on it falls through to its row */
+.lu-root .lu-dialog .lu-choice__key { position: absolute; z-index: 4; display: flex; align-items: center; pointer-events: none; }
+/* Locked answers (DialogBox.choiceQuiet: a press restarts the quiet) show no selection: the band,
+   the gem cursor and the keycap are hidden, every label alike. When the list arms they fade in, two
+   steps in 0.12 s; then the band and the cursor follow the chosen row at once. A press within
+   DialogBox.choiceReact of that locks the list again: the look goes at once (no fade). */
+.lu-root .lu-dialog .lu-dialog__choices:not(.is-armed) :is(.lu-choice__band, .lu-choice__cursor, .lu-choice__key) { opacity: 0; visibility: hidden; }
+.lu-root .lu-dialog .lu-dialog__choices.is-armed :is(.lu-choice__band, .lu-choice__cursor, .lu-choice__key) { opacity: 1; transition: opacity 0.12s steps(2, end); }
 /* the selection band and the gem cursor on the chosen row only; the cursor nudges while it can move */
 .lu-root .lu-dialog .lu-choice:not(.is-sel) .lu-choice__band,
 .lu-root .lu-dialog .lu-choice:not(.is-sel) .lu-choice__cursor { visibility: hidden; }
-.lu-root .lu-dialog.is-open .lu-dialog__choices.is-on .lu-choice.is-sel .lu-choice__cursor { animation: lu-g-nudge 0.8s infinite; }
+.lu-root .lu-dialog.is-open .lu-dialog__choices.is-on.is-armed .lu-choice.is-sel .lu-choice__cursor { animation: lu-g-nudge 0.8s infinite; }
+/* a Space or a window click on armed answers picks nothing: the keycap hops one art px, twice (two
+   keyframe names in turn, so a nudge right after another starts over) */
+.lu-root .lu-dialog .lu-dialog__choices.is-armed .lu-choice__key.is-nudge-a { animation: lu-dlg-key-hop-a 0.4s 1 both; }
+.lu-root .lu-dialog .lu-dialog__choices.is-armed .lu-choice__key.is-nudge-b { animation: lu-dlg-key-hop-b 0.4s 1 both; }
+@keyframes lu-dlg-key-hop-a {
+  0%, 24.9% { translate: 0 calc(var(--px) * -1); }
+  25%, 49.9% { translate: 0 0; }
+  50%, 74.9% { translate: 0 calc(var(--px) * -1); }
+  75%, 100% { translate: 0 0; }
+}
+@keyframes lu-dlg-key-hop-b {
+  0%, 24.9% { translate: 0 calc(var(--px) * -1); }
+  25%, 49.9% { translate: 0 0; }
+  50%, 74.9% { translate: 0 calc(var(--px) * -1); }
+  75%, 100% { translate: 0 0; }
+}
 
 /* ------------------------------------------------------------------------------------------ */
 /* Interaction prompt                                                                           */

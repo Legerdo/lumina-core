@@ -89,7 +89,7 @@
 /* --- the member's slots (`.lu-party__tab`: a member; EMPTY) ---------------------------------- */
 .lu-root .lu-party__tab,
 .lu-root .lu-party__slot { position: absolute; }
-.lu-root .lu-party__tab { cursor: pointer; }
+.lu-root .lu-party__tab { cursor: var(--lu-cursor-pointer, pointer); }
 .lu-root .lu-party__tab .lu-party__tab-frame--on { display: none; }
 .lu-root .lu-party__tab.is-on .lu-party__tab-frame--on { display: block; }
 .lu-root .lu-party__tab.is-on .lu-party__tab-frame--off { display: none; }
@@ -101,7 +101,7 @@
 .lu-root .lu-party__desc { position: absolute; }
 
 /* --- preset cards: a dim card; gold-cornered while focused; the member's own gold and ✓ --------- */
-.lu-root .lu-party__card { position: absolute; cursor: pointer; }
+.lu-root .lu-party__card { position: absolute; cursor: var(--lu-cursor-pointer, pointer); }
 .lu-root .lu-party__card .lu-party__card-frame--focus,
 .lu-root .lu-party__card .lu-party__card-frame--sel,
 .lu-root .lu-party__card .lu-party__card-mark,
@@ -131,7 +131,7 @@
 
 /* --- rule rows: icon LABEL ◀ value ▶ hint; the focused one on A's band with the cursor ---------- */
 .lu-root .lu-party__rules { margin: 0; padding: 0; list-style: none; }
-.lu-root .lu-party__row { position: absolute; cursor: pointer; list-style: none; }
+.lu-root .lu-party__row { position: absolute; cursor: var(--lu-cursor-pointer, pointer); list-style: none; }
 .lu-root .lu-party__row .lu-party__band,
 .lu-root .lu-party__row .lu-party__cursor,
 .lu-root .lu-party__row .lu-party__icon--on,
@@ -149,7 +149,7 @@
 .lu-root .lu-party__row.is-sel .lu-party__value-t { color: var(--g-sel); }
 .lu-root .lu-party__hint { color: var(--g-tx3); }
 .lu-root .lu-party__row.is-sel .lu-party__hint { color: var(--g-tx1); }
-.lu-root .lu-party__arrow { position: absolute; cursor: pointer; }
+.lu-root .lu-party__arrow { position: absolute; cursor: var(--lu-cursor-pointer, pointer); }
 .lu-root .lu-party__arrow:hover .lu-party__arrow-on { display: block; }
 .lu-root .lu-party__arrow:hover .lu-party__arrow-off { display: none; }
 /* a value changed: it slides in 2 art px in two steps (left / right; two identical keyframes each) */

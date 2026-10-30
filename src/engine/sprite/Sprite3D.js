@@ -139,6 +139,12 @@ uniform float uRoundness;`,
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${GLSL_BENT_NORMAL}`);
 }
 
+/** three's light loop with each point light × (1 − the hit flash) (`patchCombatFx`). */
+const POINT_LIGHT_INFO = 'getPointLightInfo( pointLight, geometryPosition, directLight );';
+if (!THREE.ShaderChunk.lights_fragment_begin.includes(POINT_LIGHT_INFO)) throw new Error('Sprite3D: three\'s lights_fragment_begin changed (the point lights under a hit flash)');
+const LIGHTS_UNDER_FLASH = THREE.ShaderChunk.lights_fragment_begin
+  .replace(POINT_LIGHT_INFO, `${POINT_LIGHT_INFO}\n\t\tdirectLight.color *= 1.0 - uFlash.a;`);
+
 /**
  * Combat fx additions to the lit sprite shader (program `luminati-sprite3d-lit-fx-v1`, COMBAT.md §10.1),
  * applied after the regular lit patch:
@@ -151,7 +157,10 @@ uniform float uRoundness;`,
  *     silhouette, KNOWN_ISSUES COMBAT-03); `k` fades out above luminance 0.45 so glow texels and
  *     sunlit highlights do not bloom into a glare;
  *   - hit flash: then the colour is mixed toward `uFlash.rgb` by `uFlash.a` (a short silhouette
- *     flash; linear HDR, before fog; tone mapping happens later in PostFX).
+ *     flash; linear HDR, before fog; tone mapping happens later in PostFX). While it is up the
+ *     point lights (the lamps and the combat VFX lights) reach the sprite × (1 − `uFlash.a`): a
+ *     spell's light over a struck foe no longer lifts the part the flash leaves, so the flash does
+ *     not bloom wider under it (KNOWN_ISSUES COMBAT-27).
  * @param {{fragmentShader:string, uniforms:Record<string, THREE.IUniform>}} shader
  * @param {Record<string, {value:any}>} u sprite uniforms holding `uFlash`, `uGlow` and `uHighlight` (THREE.Vector4)
  */
@@ -161,6 +170,7 @@ function patchCombatFx(shader, u) {
   shader.uniforms.uHighlight = u.uHighlight;
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', '#include <common>\nuniform vec4 uFlash;\nuniform vec4 uGlow;\nuniform vec4 uHighlight;')
+    .replace('#include <lights_fragment_begin>', LIGHTS_UNDER_FLASH)
     .replace(
       'totalEmissiveRadiance *= diffuseColor.rgb;',
       'totalEmissiveRadiance *= diffuseColor.rgb;\n\tif ( diffuseColor.a < 0.98 ) totalEmissiveRadiance += uGlow.rgb * uGlow.a * diffuseColor.rgb;',

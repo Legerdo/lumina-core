@@ -27,7 +27,8 @@ import './worldfx.css';
  *   --g-heal, --g-mp3, --g-hp3), a crit in `numL` (--g-crit); a word (Guard, Perfect!, translated:
  *   the 'worldfx' strings) in `name`. They move in whole art px with steps(): appear two art px low,
  *   hop one up, rest, rise ten art px one at a time, fade in three steps; a crit's and Perfect!'s
- *   pop is two frames at twice the size (an integer pop) then one two art px up;
+ *   pop is two frames at twice the size (an integer pop) then one two art px up; numbers at one
+ *   anchor stack, and a word never overlaps another label (STACK_MS below);
  * - the enemy bar a 34 × 4 art-px pixel bar (an ink outline, the trough rows --g-tr0 / --g-tr1, the
  *   fill's ramp rows --g-hp3 / --g-hp1, the pale chip --g-g5 / --g-g4 trailing it), quantised to
  *   whole art px; an elite's gets a gilt ring and the line "Lv 3 BRAMBLE GOBLIN CAPTAIN" — "Lv" in
@@ -110,14 +111,76 @@ const ZONE_MERGE_AREA = 1.5;
 const SCATTER = 6;
 /**
  * Stacking: a number spawned within STACK_MS of another at the same anchor (±0.8 u) — a combo's
- * hits, a hit's 'Guard' — starts one line (its role's line box) higher per earlier one and
- * alternates sides by STACK_SIDE art px (they used to fuse: "23" + "19" read "2319", "Guard" sat on
- * "19").
+ * hits — starts one line (its role's line box) higher per earlier one and alternates sides by
+ * STACK_SIDE art px (they used to fuse: "23" + "19" read "2319").
+ *
+ * Words (Guard, Perfect!) are wider than that side step (the party hitting a guarded boss fused
+ * them into "Gu8rd10d", "Guardiard"), so a word never shares a spot: a word stacked on earlier
+ * labels starts a full line up, not sideways, and every word is placed on the nearest spot clear of
+ * every live label for as long as both are seen — their whole motion, their anchors as the camera
+ * sees them now, where the HUD keep-out draws them (`_avoid`); a number keeps its place unless a
+ * word is in its way (or the keep-out moves it onto another label: a stack pushed against a panel's
+ * edge), then it takes the nearest clear spot the same way. The same word again at the same anchor
+ * within STACK_MS of a live one is merged into it (not shown twice: "Guard" once, whoever's hit it
+ * was).
  */
 const STACK_MS = 520;
 const STACK_SIDE = 9;
 /** How far a number rises (art px, one at a time over its last 70 %; worldfx.css lu-num-*). */
 const NUMBER_RISE = 10;
+/**
+ * The number's motion in ms (worldfx.css lu-num-* / lu-crit-* over NUMBER_MS 800, hard steps): 2 art
+ * px low (a pop: twice the size, centred) until 6 %, 1 up (a pop: 2) until 12 %, at rest until 30 %,
+ * then one art px up every 7 %; seen (opacity above 0) until 94 %.
+ */
+const HOP_MS = 48;
+const REST_MS = 96;
+const RISE_MS = 240;
+const STEP_MS = 56;
+const SEEN_MS = 752;
+/**
+ * Every label's CSS animation counts from its spawn (`_pin` sets its start time), so a frame shows
+ * two labels at phases exactly their spawn times apart; the overlap test looks this many ms either
+ * side of each sample (one sample step: it sees every step of the other label's motion).
+ */
+const PHASE_SLOP = 8;
+/** Sample step (ms) of the overlap test: every step of the motion starts on it (48, 56 — 8's multiples). */
+const PHASE_STEP = 8;
+/** Clearance (art px) between a word and another label. */
+const LABEL_GAP = 1;
+
+/**
+ * A number's lift at `age` ms (art px, up negative): worldfx.css lu-num-*, a pop's lu-crit-*.
+ * @param {number} age
+ * @param {boolean} pop
+ */
+function liftAt(age, pop) {
+  if (age < HOP_MS) return pop ? 0 : 2;
+  if (age < REST_MS) return pop ? -2 : -1;
+  if (age < RISE_MS) return 0;
+  return -Math.min(NUMBER_RISE, Math.floor((age - RISE_MS) / STEP_MS));
+}
+
+/**
+ * The lowest and highest lift (art px) between the ages `a0` and `a1` ms (every step of the
+ * motion starts on a multiple of PHASE_STEP: those and the ends are all its values).
+ * @param {number} a0
+ * @param {number} a1
+ * @param {boolean} pop
+ * @param {{ lo: number, hi: number }} out
+ */
+function liftSpan(a0, a1, pop, out) {
+  let lo = liftAt(a0, pop);
+  let hi = lo;
+  for (let a = Math.ceil(a0 / PHASE_STEP) * PHASE_STEP; a <= a1; a += PHASE_STEP) {
+    const l = liftAt(a, pop);
+    if (l < lo) lo = l;
+    else if (l > hi) hi = l;
+  }
+  out.lo = lo;
+  out.hi = hi;
+  return out;
+}
 const NUMBER_KINDS = new Set(['dmg', 'crit', 'hurt', 'heal', 'mp', 'guard', 'perfect', 'ally']);
 /**
  * Kinds with a fixed text: the key of their word in the 'worldfx' strings (en 'Guard', 'Perfect!';
@@ -525,9 +588,11 @@ class EdgeSlot {
  * @property {import('./layout/type.js').RoleId|''} role
  * @property {string} sk the role and size the text is styled in (`_styleNumber`)
  * @property {number} k its size factor (`_sizeK`)
+ * @property {boolean} word a word (Guard, Perfect!: the `name` role), not a number
  * @property {boolean} pop
  * @property {boolean} live
- * @property {number} end
+ * @property {number} end its spawn time + NUMBER_MS (performance.now(); its motion's start pinned
+ *   to the spawn: `_pin`)
  * @property {boolean} flip
  * @property {number} wx world anchor
  * @property {number} wy
@@ -608,13 +673,28 @@ export class WorldLabels {
       n.appendChild(tEl);
       el.appendChild(n);
       this._nums.push({
-        el: n, t: tEl, x$: xEl, text, str: '', role: '', sk: '', k: 1, pop: false, live: false, end: 0, flip: false,
+        el: n, t: tEl, x$: xEl, text, str: '', role: '', sk: '', k: 1, word: false, pop: false, live: false, end: 0, flip: false,
         wx: 0, wy: 0, wz: 0, dx: 0, dy: 0, out: false, x: NaN, y: NaN, hw: NaN, mid: NaN, mb: 0,
       });
     }
     this._numNext = 0;
     /** Visual-only scatter RNG (never the combat RNG). */
     this._rng = new RNG(0x6d6e);
+    /** The heights a new label must not take (`_forbid`): open intervals, flat [lo, hi, …] (CSS px). */
+    /** @type {number[]} */
+    this._iv = [];
+    /** Label boxes about the ink centre (`_labelBox`): half width, up, down (CSS px). */
+    this._boxN = { w: 0, u: 0, d: 0 };
+    this._boxNp = { w: 0, u: 0, d: 0 };
+    this._boxO = { w: 0, u: 0, d: 0 };
+    this._boxOp = { w: 0, u: 0, d: 0 };
+    this._span = { lo: 0, hi: 0 };
+    /** A number's keep-out box (`_keepBox`): half width, up, down (CSS px). */
+    this._keep = { w: 0, u: 0, d: 0 };
+    /** @type {NumberRec[]} numbers spawned since the last `update`, which pins their motion (`_pin`) */
+    this._pins = [];
+    /** @type {Map<Element, NumberRec>} `_pin`'s animated elements → their numbers */
+    this._pinEls = new Map();
 
     // the words a number can be: their font slices in before one is measured (CJK fonts come in
     // unicode-range slices; FontLoader.ensure)
@@ -713,7 +793,10 @@ export class WorldLabels {
   /**
    * A floating number at a world point (rises 10 art px in whole steps and fades over 0.8 s; seeded
    * ±6 art px scatter; numbers spawned in quick succession at the same anchor stack upward,
-   * alternating sides). The oldest number is reused when all 40 are live.
+   * alternating sides). A word (Guard, Perfect!) never overlaps another label: it takes the nearest
+   * clear spot (a stacked one a full line up), a number in a word's way moves off it, and the same
+   * word again at the same anchor within 0.52 s of a live one is merged into it. The oldest number
+   * is reused when all 40 are live.
    * @param {number} x
    * @param {number} y
    * @param {number} z
@@ -725,14 +808,23 @@ export class WorldLabels {
    */
   number(x, y, z, text, kind = 'dmg') {
     const k = NUMBER_KINDS.has(kind) ? kind : 'dmg';
-    const n = this._nums[this._numNext];
-    this._numNext = (this._numNext + 1) % NUMBER_POOL;
     const now = performance.now();
     // the text and its role: a word (translated) in `name`, a crit in `numL`, other numbers in `big`
     const wordKey = hasOwn(NUMBER_TEXT, k) ? NUMBER_TEXT[k] : typeof text === 'string' && hasOwn(WORD_OF, text) ? WORD_OF[text] : null;
     const str = wordKey ? t(`worldfx.${wordKey}`) : String(text ?? '');
     /** @type {import('./layout/type.js').RoleId} */
     const role = k === 'crit' && !wordKey ? 'numL' : wordKey || (str && !NUMERIC.test(str)) ? 'name' : 'big';
+    const word = role === 'name';
+    const near = (o) => Math.abs(o.wx - x) < 0.8 && Math.abs(o.wz - z) < 0.8 && Math.abs(o.wy - y) < 1.2;
+    // the same word at this anchor, still young: it stands for this one too (whatever the kind)
+    if (word) {
+      for (let i = 0; i < NUMBER_POOL; i++) {
+        const o = this._nums[i];
+        if (o.live && o.word && o.str === str && o.end - now >= NUMBER_MS - STACK_MS && near(o)) return;
+      }
+    }
+    const n = this._nums[this._numNext];
+    this._numNext = (this._numNext + 1) % NUMBER_POOL;
     const pop = POP_KINDS.has(k);
     const size = this._sizeK(role);
     // earlier numbers at the same anchor that are still young: stack above them
@@ -740,7 +832,7 @@ export class WorldLabels {
     for (let i = 0; i < NUMBER_POOL; i++) {
       const o = this._nums[i];
       if (o === n || !o.live || o.end - now < NUMBER_MS - STACK_MS) continue;
-      if (Math.abs(o.wx - x) < 0.8 && Math.abs(o.wz - z) < 0.8 && Math.abs(o.wy - y) < 1.2) stack++;
+      if (near(o)) stack++;
     }
     n.wx = x;
     n.wy = y;
@@ -752,19 +844,25 @@ export class WorldLabels {
       n.dx = sx;
       n.dy = sy;
     } else {
-      // one line per earlier number: the role's line box and its outline and drop (a pop's half again)
+      // one line per earlier number: the role's line box and its outline and drop (a pop's half again);
+      // a word a full line up over the middle (sideways it would cover the numbers either side)
       const line = (this._roleBox(role, size).L + 3 * px) * (pop ? 1.5 : 1);
-      n.dx = (stack % 2 ? STACK_SIDE : -STACK_SIDE) * px + sx * 0.25;
+      n.dx = word ? sx * 0.25 : (stack % 2 ? STACK_SIDE : -STACK_SIDE) * px + sx * 0.25;
       n.dy = -stack * line + sy * 0.2;
     }
     n.end = now + NUMBER_MS;
     n.live = true;
+    n.word = word;
     n.pop = pop;
     this._styleNumber(n, role);
     if (str !== n.str) { n.str = str; n.text.nodeValue = str; }
     this._fitNumber(n);
+    // (a word clear of every label; a number clear of the words)
+    this._avoid(n, now);
     n.flip = !n.flip;
     n.el.className = `lu-num lu-num--${k} ${n.flip ? 'is-a' : 'is-b'}`;
+    // its motion counts from now, not from the frame it is first drawn in (`update` pins it)
+    this._pins.push(n);
     n.out = false;
     n.x = NaN;
     if (this._ready) this._placeNumber(n);
@@ -901,6 +999,29 @@ export class WorldLabels {
       }
       this._placeNumber(n);
     }
+    if (this._pins.length) this._pin();
+  }
+
+  /**
+   * Pin the motion of the numbers spawned since the last frame to their spawn times (their CSS
+   * animations' start): a frame that comes late — after a long task, a stepped test's second of
+   * play — shows every label at its age, as `_avoid` reads it, not fresh from that frame on. One
+   * style update for all of them (`getAnimations`; no layout), once a frame with new numbers.
+   */
+  _pin() {
+    const els = this._pinEls;
+    for (const n of this._pins) {
+      if (!n.live) continue;
+      els.set(n.t, n);
+      els.set(n.x$, n);
+    }
+    this._pins.length = 0;
+    if (!els.size) return;
+    for (const a of this.element.getAnimations({ subtree: true })) {
+      const n = els.get(/** @type {KeyframeEffect|null} */ (a.effect)?.target);
+      if (n) a.startTime = n.end - NUMBER_MS;
+    }
+    els.clear();
   }
 
   /** Hide every label (numbers, bars, pips, edge arrows, alerts and the reticle). */
@@ -1037,6 +1158,181 @@ export class WorldLabels {
       s.setProperty('--lu-mid', `${rb.mid}px`);
     }
     n.mb = rb.L - rb.mid;
+  }
+
+  /**
+   * A label's box about its ink centre (CSS px): `w` half its width, `u` above, `d` below — its ink
+   * at `k` times the size (a pop) and G's ol8 outline (one art px; the drop two below), one device px
+   * more across (a CJK bold's copy, rounding).
+   * @param {NumberRec} n
+   * @param {number} k
+   * @param {{ w: number, u: number, d: number }} out
+   */
+  _labelBox(n, k, out) {
+    const px = this._px;
+    const half = (this._roleBox(n.role || 'big', n.k).ink * k) / 2;
+    out.w = (n.hw || 0) * k + px + 1;
+    out.u = half + px;
+    out.d = half + 2 * px;
+    return out;
+  }
+
+  /**
+   * Keep a new label off the others (`number`): a word off every live label, a number off the live
+   * words (and, when the HUD keep-out moves it, off every live label) — where it would be drawn (its
+   * spot, moved out of the HUD panels as `_placeNumber` moves it) unless one is in its way, else at
+   * the nearest clear height (up on a tie) above or below that, across where it would be drawn:
+   * clear of the others as they are drawn, out of the panels and on screen, so the keep-out never
+   * moves it onto another (the boss's title card pushed the labels stacked into it down onto one
+   * line: "Gu8rd10d"). Clear of another label means: for as long as both are seen, at every step of
+   * both motions (each label's phase ± PHASE_SLOP ms), their boxes apart by LABEL_GAP art px; the
+   * anchors and panels as they are now (a camera move after the spawn can still bring two labels of
+   * different anchors together, or push one against a panel: the keep-out moves each label alone).
+   * Only `n.dy` changes (and `n.dx` to where the keep-out moved it across). No layout reads (spawn
+   * time, not the frame loop).
+   * @param {NumberRec} n
+   * @param {number} now performance.now() (a label's age counts from `end` − NUMBER_MS)
+   */
+  _avoid(n, now) {
+    if (!this._ready || !this._screen(n.wx, n.wy, n.wz)) return;
+    const ax = this._sx;
+    const ay = this._sy;
+    // the frame that draws n first samples the motions at its own time, the document timeline's —
+    // behind `now` by the time this frame has run (a long task: much): n on its first step then,
+    // the others younger than they are now
+    const tl = document.timeline?.currentTime;
+    const lag = typeof tl === 'number' ? Math.max(0, now - tl) : 0;
+    // its spot, and where it would be drawn (moved out of the panels)
+    this._numberSpot(n, ax, ay, false);
+    const xs = this._sx;
+    const ys = this._sy;
+    this._numberSpot(n, ax, ay, true);
+    const x0 = this._sx;
+    const y0 = this._sy;
+    // (a number moved by the keep-out has left its stack's row: kept off every label then, else
+    // the keep-out piles a stack onto one line at the panel's edge)
+    const moved = x0 !== xs || y0 !== ys;
+    if (!n.word && !this._blocked(y0, this._forbid(n, now, lag, x0, false, !moved))) return;
+    // the height clear of the others, the panels and the screen's edges, across where it is drawn
+    const m = this._forbid(n, now, lag, x0, true, false);
+    if (!m) return;
+    if (x0 !== xs) n.dx = x0 - ax;
+    n.dy = this._nearest(y0, m) - ay;
+  }
+
+  /**
+   * Fill `_iv` with the heights (open intervals of the drawn anchor's y, CSS px) at which `n`, drawn
+   * at `x` across, would overlap a live label (`wordsOnly`: a live word) as it is drawn, at some step
+   * of the time both are seen — from `lag` ms before now (n held on its first step, as a frame drawn
+   * at that time shows it) on; `edges`: also where its motion's box would reach into a HUD panel's
+   * keep-out zone or off the screen's top or bottom. Returns the array's length.
+   * @param {NumberRec} n
+   * @param {number} now performance.now()
+   * @param {number} lag how far the current frame's time is behind `now` (ms)
+   * @param {number} x n's drawn anchor across (CSS px)
+   * @param {boolean} edges
+   * @param {boolean} wordsOnly
+   */
+  _forbid(n, now, lag, x, edges, wordsOnly) {
+    const iv = this._iv;
+    let m = 0;
+    const px = this._px;
+    const gap = LABEL_GAP * px;
+    const bN = this._labelBox(n, 1, this._boxN);
+    const bNp = n.pop ? this._labelBox(n, 2, this._boxNp) : bN;
+    for (let i = 0; i < NUMBER_POOL; i++) {
+      const o = this._nums[i];
+      if (o === n || !o.live || (wordsOnly && !o.word)) continue;
+      const ageO = now - (o.end - NUMBER_MS);
+      // the time both are seen (o's phase up to PHASE_SLOP late)
+      const shared = Math.min(SEEN_MS, SEEN_MS + PHASE_SLOP - ageO);
+      if (shared <= 0 || !this._screen(o.wx, o.wy, o.wz)) continue;
+      // where o is drawn: its centre across from n's, its anchor's height
+      this._numberSpot(o, this._sx, this._sy, true);
+      const ox = this._sx - x;
+      const oy = this._sy;
+      const bO = this._labelBox(o, 1, this._boxO);
+      const bOp = o.pop ? this._labelBox(o, 2, this._boxOp) : bO;
+      if (Math.abs(ox) >= bNp.w + bOp.w + gap) continue;
+      let lastLo = NaN;
+      let lastHi = NaN;
+      // (n's age t: below 0 it shows its first step; o's then from its own first step on)
+      for (let t = -Math.min(lag, ageO); t < shared; t = t < 0 ? Math.min(0, t + PHASE_STEP) : t + PHASE_STEP) {
+        const a0 = Math.max(0, ageO + t - PHASE_SLOP);
+        if (a0 >= SEEN_MS) break;
+        const a1 = Math.min(ageO + t + PHASE_SLOP, SEEN_MS - 1);
+        const nb = n.pop && t < HOP_MS ? bNp : bN;
+        const ob = o.pop && a0 < HOP_MS ? bOp : bO;
+        if (Math.abs(ox) >= nb.w + ob.w + gap) continue;
+        const lift = liftAt(t, n.pop) * px;
+        // o's lift over its phase window
+        const span = liftSpan(a0, a1, o.pop, this._span);
+        const lo = oy + span.lo * px - ob.u - gap - lift - nb.d;
+        const hi = oy + span.hi * px + ob.d + gap - lift + nb.u;
+        if (lo === lastLo && hi === lastHi) continue;
+        lastLo = lo;
+        lastHi = hi;
+        iv[m++] = lo;
+        iv[m++] = hi;
+      }
+    }
+    if (edges) {
+      // the box `_placeNumber` keeps out of the panels (its whole motion), and the screen
+      const k = this._keepBox(n);
+      if (this._panelOn) {
+        for (let i = 0; i < this._zoneN; i++) {
+          const z = this._zones[i];
+          if (x + k.w <= z.l || x - k.w >= z.r) continue;
+          iv[m++] = z.t - k.d;
+          iv[m++] = z.b + k.u;
+        }
+      }
+      iv[m++] = -Infinity;
+      iv[m++] = k.u;
+      iv[m++] = this._h - k.d;
+      iv[m++] = Infinity;
+    }
+    iv.length = m;
+    return m;
+  }
+
+  /**
+   * Whether `y` lies inside one of the first `m / 2` intervals of `_iv`.
+   * @param {number} y
+   * @param {number} m
+   */
+  _blocked(y, m) {
+    const iv = this._iv;
+    for (let i = 0; i < m; i += 2) if (iv[i] < y && y < iv[i + 1]) return true;
+    return false;
+  }
+
+  /**
+   * The height nearest `y0` outside every interval of `_iv` (the one up on a tie; `y0` when none
+   * is clear: a screen too full).
+   * @param {number} y0
+   * @param {number} m
+   */
+  _nearest(y0, m) {
+    const iv = this._iv;
+    let up = y0;
+    for (let moved = true; moved;) {
+      moved = false;
+      for (let i = 0; i < m; i += 2) {
+        if (iv[i] < up && up < iv[i + 1]) { up = iv[i]; moved = true; }
+      }
+    }
+    let dn = y0;
+    for (let moved = true; moved;) {
+      moved = false;
+      for (let i = 0; i < m; i += 2) {
+        if (iv[i] < dn && dn < iv[i + 1]) { dn = iv[i + 1]; moved = true; }
+      }
+    }
+    const okUp = up > -Infinity;
+    const okDn = dn < Infinity;
+    if (okUp && (!okDn || y0 - up <= dn - y0)) return up;
+    return okDn ? dn : y0;
   }
 
   /** Measure the live text again (a new scale, the fonts in). */
@@ -1201,24 +1497,47 @@ export class WorldLabels {
     const vis = this._screen(n.wx, n.wy, n.wz);
     this._setOut(n, !vis);
     if (!vis) return;
-    let x = this._sx + n.dx;
-    let y = this._sy + n.dy;
-    // the text's box at every step of its motion: its line box round the ink centre (twice the size
-    // in a pop's first frames), the outline, the start 2 art px low, the 10 art px rise
+    this._numberSpot(n, this._sx, this._sy, true);
+    this._move(n, this._sx, this._sy);
+  }
+
+  /**
+   * A number's box at every step of its motion, as the keep-out moves it (CSS px about its drawn
+   * anchor): its line box round the ink centre (twice the size in a pop's first frames), the
+   * outline, the start 2 art px low, the 10 art px rise. Shared object (`_keep`).
+   * @param {NumberRec} n
+   */
+  _keepBox(n) {
     const px = this._px;
     const k = n.pop ? 2 : 1;
-    const hw = (n.hw || 0) * k + px + 2;
-    // the whole word on screen (an enemy at the screen's edge)
-    if (x - hw < 0) x = hw;
-    else if (x + hw > this._w) x = this._w - hw;
-    if (this._panelOn) {
-      const up = Math.max(n.mid * k, n.mid + (NUMBER_RISE + 2) * px) + px + 2;
-      const down = Math.max(n.mb * k, n.mb + 2 * px) + 2 * px + 2;
-      this._clear(x, y, hw, up, down);
-      x = this._sx;
-      y = this._sy;
+    const b = this._keep;
+    b.w = (n.hw || 0) * k + px + 2;
+    b.u = Math.max(n.mid * k, n.mid + (NUMBER_RISE + 2) * px) + px + 2;
+    b.d = Math.max(n.mb * k, n.mb + 2 * px) + 2 * px + 2;
+    return b;
+  }
+
+  /**
+   * Where a number whose anchor is on screen at (sx, sy) is drawn, into `_sx`, `_sy`: its offset, the
+   * whole text on screen across (an enemy at the screen's edge) and, `zones`, moved out of the HUD
+   * panels' keep-out (`_clear`).
+   * @param {NumberRec} n
+   * @param {number} sx
+   * @param {number} sy
+   * @param {boolean} zones
+   */
+  _numberSpot(n, sx, sy, zones) {
+    let x = sx + n.dx;
+    const y = sy + n.dy;
+    const k = this._keepBox(n);
+    if (x - k.w < 0) x = k.w;
+    else if (x + k.w > this._w) x = this._w - k.w;
+    if (zones && this._panelOn) {
+      this._clear(x, y, k.w, k.u, k.d);
+      return;
     }
-    this._move(n, x, y);
+    this._sx = x;
+    this._sy = y;
   }
 
   _placeAlert(a) {

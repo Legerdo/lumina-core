@@ -18,15 +18,14 @@ import './title.css';
  * Japanese and Chinese the translated name drawn from the language's face (`textLogoFit`) with the
  * English name as a small wordmark under it —, the divider, the tagline, and under it one of:
  * - "Press any key" blinking in steps between two gems (no destinations);
- * - the level chooser: the prompt, a plate with ◀ ▶ (ArrowLeft / ArrowRight, the d-pad, the glyphs)
- *   and its key hint (`destinations`);
+ * - the level chooser: the prompt, a plate with ◀ ▶ (ArrowLeft / ArrowRight, the glyphs) and its
+ *   key hint (`destinations`);
  * - a vertical menu (`menu: true`): the selected entry on a plate fading at both ends with a
  *   nudging cursor gem, each entry's detail line under it, the key hints (↑ ↓ Choose · Space Start).
  * The footer runs in capitals along the bottom; with `onLanguage` a language row (EN · 日本語 · 中文
- * as small plates, the current one lit) sits in the bottom-right corner: L or a pad shoulder button
- * gives it the focus on the current language (pressed again, moves it on), ← → choose, Enter / pad A
- * switches (the caller saves the choice and reloads), Esc / pad B goes back; a click on a plate
- * switches at once.
+ * as small plates, the current one lit) sits in the bottom-right corner: L gives it the focus on the
+ * current language (pressed again, moves it on), ← → choose, Enter switches (the caller saves the
+ * choice and reloads), Esc goes back; a click on a plate switches at once.
  *
  * Everything is placed in art pixels of G's 640 × 360 frame (layout/layout.js `group`), drawn on
  * canvases (src/engine/ui/art/) or set in the type roles (layout/type.js), and laid out again when
@@ -34,9 +33,7 @@ import './title.css';
  * `ensure`; the CJK logo once `document.fonts.load` has its characters). On a screen narrower than
  * G's frame (1024 × 768: 512 art px) the logo and the tagline fit its room instead of the whole
  * title being scaled down; the centred groups are scaled only when the art itself does not fit
- * (`_fitGroups`). Dismissed by
- * any key, a click / tap or any gamepad button (gamepads are polled with requestAnimationFrame
- * while visible); a menu takes only its own keys.
+ * (`_fitGroups`). Dismissed by any key or a click / tap; a menu takes only its own keys.
  */
 
 /** Deterministic rising embers: CSS animations stepped in whole art pixels (compositor-only). */
@@ -64,16 +61,6 @@ const CONFIRM_KEYS = new Set(['Enter', 'NumpadEnter', 'Space']);
 const BACK_KEYS = new Set(['Escape', 'Backspace']);
 /** The key that moves the language row's focus. */
 const LANG_KEY = 'KeyL';
-/** Standard-mapping gamepad buttons. */
-const PAD_A = 0;
-const PAD_B = 1;
-const PAD_LB = 4;
-const PAD_RB = 5;
-const PAD_START = 9;
-const PAD_UP = 12;
-const PAD_DOWN = 13;
-const PAD_LEFT = 14;
-const PAD_RIGHT = 15;
 
 /** The language row's default entries (show()'s `languages`): the codes and their own names. */
 export const TITLE_LANGUAGES = Object.freeze([
@@ -204,7 +191,7 @@ export class TitleScreen {
     /** Seconds after show() before input is accepted (avoids accidental instant dismissal). */
     this.armDelay = 0.45;
     /**
-     * @type {((source: 'key'|'pointer'|'gamepad') => void) | null}
+     * @type {((source: 'key'|'pointer') => void) | null}
      * Called synchronously inside the dismissing event handler — the place to unlock WebAudio.
      */
     this.onDismiss = null;
@@ -213,10 +200,7 @@ export class TitleScreen {
     this._leaving = false;
     this._armedAt = 0;
     this._resolve = null;
-    this._raf = 0;
     this._hideTimer = 0;
-    this._padPrev = [];
-    this._padInit = false;
     this._promptText = '';
     /** show()'s texts. */
     this._o = { title: '', subtitle: '', credit: '', titleSource: '' };
@@ -327,13 +311,6 @@ export class TitleScreen {
       if (this._dests && !tg?.closest?.('.lu-title__dest-label')) this._resetDest();
       this._dismiss('pointer');
     };
-    this._poll = () => {
-      this._raf = 0;
-      if (!this._visible || this._leaving) return;
-      const b = this._pollGamepads();
-      if (b >= 0 && this._accepting() && this._padButton(b)) return;
-      this._raf = requestAnimationFrame(this._poll);
-    };
     // lay out again when the art scale's px changes (the half-size fonts' metrics follow it) or the
     // screen's width does (the logo and the tagline fit its room); a new height only refits
     this._offScale = onScale(parent, (s) => {
@@ -358,7 +335,7 @@ export class TitleScreen {
 
   /**
    * The language row's state (null without one): the current language, the one chosen in the row
-   * and whether the row has the keyboard / pad focus.
+   * and whether the row has the keyboard focus.
    * @returns {{ current: string, selected: string, focused: boolean } | null}
    */
   get language() {
@@ -370,37 +347,37 @@ export class TitleScreen {
    * Show the title screen.
    *
    * With `destinations` a `◂ label ▸` row under the prompt offers other levels: ArrowLeft /
-   * ArrowRight, d-pad left / right and clicks on the ◂ ▸ glyphs cycle it (A / D and the stick never
-   * do); while the selection differs from `current` the prompt reads "[Enter] / [A] Travel to
-   * <label>", and only a confirm (Enter, Space, pad A or a click on the label) resolves with it
-   * selected; any other key, button or click first resets the selection to `current` and
-   * dismisses as usual. Read the choice from `destination`. Without `destinations` nothing changes.
+   * ArrowRight and clicks on the ◂ ▸ glyphs cycle it (A / D never do); while the selection differs
+   * from `current` the prompt reads "[Enter] Travel to <label>", and only a confirm (Enter, Space
+   * or a click on the label) resolves with it selected; any other key or click first resets the
+   * selection to `current` and dismisses as usual. Read the choice from `destination`. Without
+   * `destinations` nothing changes.
    * `destinationHint` ('Choose a level') follows the arrow keycaps under the row; the prompt of a
    * changed selection is `destinationPrompt` ('Travel to {label}'), or the legacy
    * `destinationVerb` + the label.
    *
    * With `menu: true` the destinations are a vertical menu instead (mockup G's Continue / New
-   * Journey): ↑ ↓ (also ← →, W / S, the d-pad) move, a confirm key (Enter, Space, pad A or Start)
-   * or a click on an entry resolves with it selected; other keys do nothing. An entry's `detail`
+   * Journey): ↑ ↓ (also ← →, W / S) move, a confirm key (Enter, Space) or a click on an entry
+   * resolves with it selected; other keys do nothing. An entry's `detail`
    * is a line under it (the save line). No prompt shows.
    *
    * `titleSource`: the title in English when `title` is a translation (Japanese, Chinese): the
    * logo is drawn from the translated name and the English one is the small wordmark under it.
    *
    * With `onLanguage` the language row shows (`languages`, default `TITLE_LANGUAGES`; `lang` the
-   * current one, default the page's): L or a pad shoulder button focuses it on the current language
-   * (pressed again, moves on), ← → choose, Enter / Space / pad A switch — `onLanguage(code)` (the
-   * caller saves the choice and reloads) —, Esc / Backspace / pad B or any other key go back; a
-   * click on a plate switches at once. The row never dismisses the title.
+   * current one, default the page's): L focuses it on the current language (pressed again, moves
+   * on), ← → choose, Enter / Space switch — `onLanguage(code)` (the caller saves the choice and
+   * reloads) —, Esc / Backspace or any other key go back; a click on a plate switches at once. The
+   * row never dismisses the title.
    * @param {{ title?: string, subtitle?: string, prompt?: string, credit?: string,
    *           destinations?: { value: string, label: string, detail?: string }[], current?: string,
    *           destinationHint?: string, destinationVerb?: string, destinationPrompt?: string,
    *           menu?: boolean, titleSource?: string,
    *           languages?: { code: string, label: string }[], lang?: string,
    *           onLanguage?: ((code: string) => void) | null }} [opts]
-   * @returns {Promise<'key'|'pointer'|'gamepad'|undefined>} resolves as soon as the player presses
-   *   a key / clicks / presses a gamepad button (the screen then fades out over ~1.1 s), or with
-   *   undefined when hide() is called programmatically.
+   * @returns {Promise<'key'|'pointer'|undefined>} resolves as soon as the player presses a key /
+   *   clicks (the screen then fades out over ~1.1 s), or with undefined when hide() is called
+   *   programmatically.
    */
   show({ title = t('title.name'), subtitle = '', prompt = t('title.pressAnyKey'), credit = t('title.credit'),
     destinations, current, destinationHint, destinationVerb, destinationPrompt, menu = false, titleSource,
@@ -435,10 +412,8 @@ export class TitleScreen {
     if (fonts) fonts.ensure(texts).then(relayout, relayout);
     else document.fonts?.ready.then(relayout, relayout);
     this._armedAt = performance.now() + this.armDelay * 1000;
-    this._padInit = false;
     window.addEventListener('keydown', this._onKey, true);
     el.addEventListener('pointerdown', this._onPointer);
-    if (!this._raf) this._raf = requestAnimationFrame(this._poll);
     return new Promise((resolve) => { this._resolve = resolve; });
   }
 
@@ -461,7 +436,7 @@ export class TitleScreen {
 
   _accepting() { return this._visible && !this._leaving && performance.now() >= this._armedAt; }
 
-  /** @param {'key'|'pointer'|'gamepad'} source */
+  /** @param {'key'|'pointer'} source */
   _dismiss(source) {
     this._leave();
     if (this.onDismiss) this.onDismiss(source);
@@ -486,59 +461,12 @@ export class TitleScreen {
   _detach() {
     window.removeEventListener('keydown', this._onKey, true);
     this.element.removeEventListener('pointerdown', this._onPointer);
-    if (this._raf) cancelAnimationFrame(this._raf);
-    this._raf = 0;
   }
 
   _settle(value) {
     const r = this._resolve;
     this._resolve = null;
     if (r) r(value);
-  }
-
-  /**
-   * A newly pressed gamepad button while accepting input; true when it dismissed the title.
-   * @param {number} b
-   */
-  _padButton(b) {
-    // a shoulder button: the first press focuses the row (on the current language), the next ones move on
-    if (this._langs && (b === PAD_LB || b === PAD_RB)) { if (this._langFocus) this._stepLang(b === PAD_LB ? -1 : 1); else this._focusLang(); return false; }
-    if (this._langFocus) {
-      if (b === PAD_LEFT || b === PAD_RIGHT) this._stepLang(b === PAD_LEFT ? -1 : 1);
-      else if (b === PAD_A) this._applyLang(this._langSel);
-      else this._blurLang();
-      return false;
-    }
-    if (this._menu) {
-      if (b === PAD_UP || b === PAD_LEFT) this._cycle(-1);
-      else if (b === PAD_DOWN || b === PAD_RIGHT) this._cycle(1);
-      else if (b === PAD_A || b === PAD_START) { this._dismiss('gamepad'); return true; }
-      return false;
-    }
-    if (!this._dests) { this._dismiss('gamepad'); return true; }
-    if (b === PAD_LEFT || b === PAD_RIGHT) { this._cycle(b === PAD_LEFT ? -1 : 1); return false; }
-    if (b !== PAD_A) this._resetDest();
-    this._dismiss('gamepad');
-    return true;
-  }
-
-  /** @returns {number} the index of a gamepad button newly pressed since the previous poll, or -1. */
-  _pollGamepads() {
-    const pads = typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() : null;
-    if (!pads) return -1;
-    let pressed = -1;
-    let k = 0;
-    for (let p = 0; p < pads.length; p++) {
-      const pad = pads[p];
-      if (!pad) continue;
-      for (let b = 0; b < pad.buttons.length; b++, k++) {
-        const down = pad.buttons[b].pressed;
-        if (this._padInit && down && !this._padPrev[k] && pressed < 0) pressed = b;
-        this._padPrev[k] = down;
-      }
-    }
-    this._padInit = true;
-    return pressed;
   }
 
   /** Every text the title sets (FontLoader.ensure loads their slices before they are measured). */
@@ -840,7 +768,7 @@ export class TitleScreen {
 
   /**
    * The prompt line, its ink centred on cy: "Press any key" blinking in steps between two gems, or
-   * once another level is chosen, [Enter] / [A] and "Travel to <label>" in gold. Returns its extents.
+   * once another level is chosen, [Enter] and "Travel to <label>" in gold. Returns its extents.
    * @param {Element} g
    * @param {number} cy
    * @returns {{ half: number, top: number, bottom: number }}
@@ -852,14 +780,10 @@ export class TitleScreen {
     const d = this._dests?.[this._destIndex];
     if (d && this._destIndex !== this._curIndex) {
       const text = this._changedPrompt(d.label);
-      const sw = measure('/', 'line');
       const tw = measure(text, 'name');
-      const total = capW('Enter') + 3 + sw + 3 + capW('A') + 6 + tw;
+      const total = capW('Enter') + 6 + tw;
       let x = 320 - Math.floor(total / 2);
-      x += key(row, 'Enter', x, Math.round(cy - 5.5)) + 3;
-      txc(row, '/', x, cy, { font: 'line', color: k.tx2, ol: true });
-      x += sw + 3;
-      x += key(row, 'A', x, Math.round(cy - 5.5)) + 6;
+      x += key(row, 'Enter', x, Math.round(cy - 5.5)) + 6;
       txc(row, text, x, cy, { font: 'name', color: k.g4, ol: true, cls: 'lu-title__prompt-text' });
       ext.half = Math.ceil(total / 2) + 1;
       return ext;

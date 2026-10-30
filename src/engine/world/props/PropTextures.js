@@ -277,8 +277,34 @@ const PAINTERS = {
 };
 
 /**
+ * Add prop textures at run time (additive): `painters` maps a name to its painter (`(seed) =>
+ * { map, normal, units, alpha }`, made with `_propTextureKit`'s `finish`). The arid trees' textures
+ * (./AridPropTextures.js) are registered by the set-piece kit when it loads
+ * (src/engine/world/SetPieceKit.js): until then a PropTextureSet does not know them. A name already
+ * there throws, unless it is the same painter (registering again is harmless).
+ * @param {Readonly<Record<string, (seed: number) => ReturnType<typeof finish>>>} painters
+ */
+export function registerPropTextures(painters) {
+  const table = /** @type {Record<string, (seed: number) => ReturnType<typeof finish>>} */ (PAINTERS);
+  for (const [name, paint] of Object.entries(painters)) {
+    if (Object.hasOwn(table, name)) {
+      if (table[name] === paint) continue;
+      throw new Error(`PropTextureSet: the texture "${name}" is defined twice`);
+    }
+    table[name] = paint;
+  }
+}
+
+/**
+ * What a prop texture module registered at run time paints with (./AridPropTextures.js): `finish`
+ * (the canvas and its height field into the textures) and the outline colour. Internal to the props.
+ */
+export const _propTextureKit = Object.freeze({ finish, OUTLINE });
+
+/**
  * Names of the prop textures a PropTextureSet paints (keys of `PAINTERS`).
- * @typedef {'birch'|'produce'|'sail'|'leaf_litter'|'ash'|'boulder'|'boulder_moss'} PropTextureName
+ * @typedef {'birch'|'produce'|'sail'|'leaf_litter'|'ash'|'boulder'|'boulder_moss'|'juniper_bark'|'deadwood'
+ *   |'bark_charred'|'juniper'|'juniper_charred'|'cypress'|'cypress_leaves'|'palm_trunk'|'palm_fronds'} PropTextureName
  */
 
 /**
@@ -295,7 +321,9 @@ export class PropTextureSet {
   textures(name) {
     let t = this._tex.get(name);
     if (!t) {
-      t = PAINTERS[name](this.seed + (name === 'boulder_moss' ? 'boulder' : name).length * 7919);
+      const paint = Object.hasOwn(PAINTERS, name) ? PAINTERS[name] : null;
+      if (!paint) throw new Error(`PropTextureSet: unknown texture "${name}" (the arid trees' are the set-piece kit's: src/engine/world/SetPieceKit.js)`);
+      t = paint(this.seed + (name === 'boulder_moss' ? 'boulder' : name).length * 7919);
       this._tex.set(name, t);
     }
     return t;

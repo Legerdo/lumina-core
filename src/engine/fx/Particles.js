@@ -4,6 +4,10 @@ import { globalUniforms } from '../render/GlobalUniforms.js';
 import { RNG, hashString, clamp, bayer4, fbm2 } from '../utils/math.js';
 import { ownValue, ownColor } from '../utils/own.js';
 import { PixelCanvas, makePixelTexture } from '../pixel/PixelCanvas.js';
+// (the presets of Vanquish the Evil Dragon's packages, docs/contracts/DRAGON_CAMPAIGN.md §4, §8, are
+// added at run time by `registerPresets`: the combat packages' — ./presets/hero, party, dragon,
+// brutes, swarm — by the combat chunk, ./presets/combat.js; the siege's, ./presets/siege.js, by the
+// set-piece kit, src/engine/world/SetPieceKit.js)
 
 /**
  * Particles — GPU particle effects for the 2.5D pixel-art look.
@@ -45,9 +49,11 @@ import { PixelCanvas, makePixelTexture } from '../pixel/PixelCanvas.js';
  *  -k = dims by k at night), lit 0..1 (tinted by sun + ambient), pulse 0..1 (size grows & shrinks),
  *  bounds [x,y,z] default area size, spawnSize [x,y,z] for point/burst spawns,
  *  followCamera, burstSpeed [min,max], burstUp [min,max], ballistic (life ends when back at spawn height).
+ * These are the engine's own; `PARTICLE_PRESETS` adds the packages' (./presets/*.js: the siege's
+ * here, the combat packages' at run time through `registerPresets`).
  * @satisfies {Record<string, object>}
  */
-export const PARTICLE_PRESETS = {
+const BASE_PRESETS = {
   dust: {
     mode: 'area', motion: 'drift', texture: 'glow', blending: 'additive',
     count: 90, life: [5, 10], size: [0.06, 0.12], sizeEnd: 1,
@@ -211,6 +217,38 @@ export const PARTICLE_PRESETS = {
     color: '#fff0c8', hdr: 1.15, alpha: 1,
   },
 };
+
+/**
+ * Every preset (see the parameters above): the engine's, then whatever `registerPresets` adds at
+ * run time — the combat packages' of Vanquish the Evil Dragon (hero, party, dragon, brutes, swarm:
+ * ./presets/combat.js, registered by `CombatSystem.load`) and the siege's (./presets/siege.js:
+ * `smokeDark` …, registered by the set-piece kit) — so a level without combat or set pieces never
+ * holds their names.
+ * @satisfies {Record<string, object>}
+ */
+export const PARTICLE_PRESETS = {
+  ...BASE_PRESETS,
+};
+
+/**
+ * Add presets to `PARTICLE_PRESETS` at run time (additive: a package's presets come with the chunk
+ * that uses them — the combat packages' with the combat chunk, `CombatSystem.load`; the siege's with
+ * the set-piece kit). A name already there throws, unless it is the same preset object (registering
+ * a module again is harmless: every combat level registers them). Bursts and emitters look their
+ * preset up when they are made, so a package registers before its first burst or emitter (the
+ * combat warm-up primes them; the kit loads before the world is built).
+ * @param {Readonly<Record<string, object>>} presets
+ */
+export function registerPresets(presets) {
+  const table = /** @type {Record<string, object>} */ (PARTICLE_PRESETS);
+  for (const [k, v] of Object.entries(presets)) {
+    if (Object.hasOwn(table, k)) {
+      if (table[k] === v) continue;
+      throw new Error(`Particles: the preset "${k}" is defined twice`);
+    }
+    table[k] = v;
+  }
+}
 
 const DEFAULTS = {
   mode: 'point', motion: 'emit', texture: 'glow', blending: 'additive',

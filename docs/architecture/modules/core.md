@@ -1,7 +1,7 @@
 # Core module: Engine, Input, CameraRig, EventEmitter, constants, math
 
 > **Purpose.** This is the reference for the foundation of every Luminati front end: the render
-> loop with its ordered systems (`Engine`), keyboard, mouse and gamepad input with named actions
+> loop with its ordered systems (`Engine`), keyboard and mouse input with named actions
 > (`Input`), the diorama follow camera (`CameraRig`), the tiny event bus (`EventEmitter`),
 > the engine-wide constants and the seeded math, noise and randomness helpers. It covers every
 > public member, its defaults and its behaviour at the edges, and the order things run in each
@@ -21,8 +21,7 @@
 >
 > **Related:** [modules index](README.md) · [render.md](render.md) (`globalUniforms`, PostFX) ·
 > [audio.md](audio.md) · [OVERVIEW.md](../OVERVIEW.md) · [GAME.md](../GAME.md) (how the demo wires the loop) ·
-> [INPUT_AND_CONTROLS.md](../../specs/INPUT_AND_CONTROLS.md) (what each action does in game and editor) ·
-> [MODULE_NOTES.md](../../contracts/MODULE_NOTES.md) (builder/auditor notes)
+> [INPUT_AND_CONTROLS.md](../../specs/INPUT_AND_CONTROLS.md) (what each action does in game and editor)
 
 ---
 
@@ -31,8 +30,8 @@
 | Export | File | What it is |
 | --- | --- | --- |
 | `Engine`, `disposeObjectTree` | `core/Engine.js` | Owns `WebGLRenderer`, `Scene`, `PerspectiveCamera`, `Input` and the `setAnimationLoop` loop. Runs registered *systems* in a fixed order, resizes to its container and reports errors without stopping the loop. |
-| `Input`, `DEFAULT_BINDINGS`, `DEFAULT_PAD_BINDINGS`, `GAMEPAD_BUTTON_CODES` | `core/Input.js` | Keyboard (by `KeyboardEvent.code`), wheel, pointer and standard-mapping gamepad state, with named actions and per-frame press/release edges. |
-| `CameraRig` | `core/CameraRig.js` | The diorama camera: narrow FOV, high pitch, far away, smoothed follow with look-ahead, a limited Q/E orbit arc, zoom, shake and bounds. It writes `globalUniforms.uCameraYaw` / `uCameraPosition`. |
+| `Input`, `DEFAULT_BINDINGS` | `core/Input.js` | Keyboard (by `KeyboardEvent.code`), wheel and pointer state (and, opt-in, mouse buttons), with named actions and per-frame press/release edges. No gamepad (removed 2026-10-14). |
+| `CameraRig` | `core/CameraRig.js` | The diorama camera: narrow FOV, high pitch, far away, smoothed follow with look-ahead, a limited Q/E orbit arc, zoom, shake and bounds; and a director's framing (eased shots, an orbit) for cutscenes ([§4.5](#45-framing-a-directors-shot)). It writes `globalUniforms.uCameraYaw` / `uCameraPosition`. `FRAMING_LIMITS` is exported by the file only, not by the barrel. |
 | `EventEmitter` | `core/EventEmitter.js` | `on / off / once / emit` with copy-on-write listener lists. `emit` allocates nothing for up to 4 arguments. |
 | `PPU, TILE_SIZE, LEVEL_HEIGHT, DIRECTIONS, RENDER_ORDER` | `constants.js` | World units and conventions. |
 | `clamp … bayer4` (17 helpers) | `utils/math.js` | Scalar helpers, frame-rate independent damping, the seeded PRNG (`mulberry32`, `RNG`), a lattice hash, value noise, fBm and 4×4 Bayer dithering. |
@@ -42,7 +41,7 @@ All of them except `utils/own.js` are re-exported by [`src/engine/index.js`](../
 
 **Sandbox:** [`sandbox/core.html`](../../../sandbox/core.html) (+ `core.js`). It is a golden-hour
 flagstone diorama with a crystal marker you steer with WASD. It shows a live readout of keys,
-edges, actions, move vector, pointer, gamepad and camera, plus sfx, ambience and music controls
+edges, actions, move vector, pointer and camera, plus sfx, ambience and music controls
 with an oscilloscope. `window.__core` exposes `engine, rig, audio, input, marker, THREE, tests,
 runAllTests(), analyzeAudio(), exerciseAudio(), teardown(), state, resizeLog, dispatchKey()`; the
 page also sets `window.__engine`.
@@ -135,8 +134,7 @@ Every `setAnimationLoop` tick, or every `step()`, runs `_frame(realDt)` (with
 
 ```mermaid
 flowchart LR
-  A["input.update()<br/>(poll gamepad)"] --> B["systems.update(dt, t, engine)<br/>ascending order"]
-  B --> C["events 'update'(dt, t)"]
+  B["systems.update(dt, t, engine)<br/>ascending order"] --> C["events 'update'(dt, t)"]
   C --> D["systems.lateUpdate(dt, t, engine)"]
   D --> E["events 'lateUpdate'(dt, t)"]
   E --> F["globalUniforms.uTime = t"]
@@ -190,65 +188,56 @@ integers ≥ 1 and computes the pixel ratio. When something changed (or `force`)
 ### 3.1 Constructor and properties
 
 ```js
-new Input(target = window, { deadzone = 0.2, wheelIgnoreSelector } = {})
+new Input(target = window, { wheelIgnoreSelector } = {})
 ```
 
 | Member | Default | Description |
 | --- | --- | --- |
-| `target` | `window` | Receives `keydown`, `keyup`, `wheel` (passive), `pointermove/down/up/cancel`. `blur`, `gamepadconnected/disconnected` go on `window`, `visibilitychange` on `document`, and `pointerleave` on `document.documentElement`. |
+| `target` | `window` | Receives `keydown`, `keyup`, `wheel` (passive), `pointermove/down/up/cancel`. `blur` goes on `window`, `visibilitychange` on `document`, and `pointerleave` on `document.documentElement`. |
 | `enabled` | `true` | When `false` **every** query returns `false` or zero, including `wheelDelta` (wheel events are dropped while disabled). |
 | `bindings` | copy of `DEFAULT_BINDINGS` | `{ [action]: KeyboardEvent.code[] }`, editable at runtime. The set of bound codes is re-derived when it changes. |
-| `padBindings` | copy of `DEFAULT_PAD_BINDINGS` | `{ [action]: virtualGamepadCode[] }`, editable. |
-| `deadzone` | `0.2` | Radial stick deadzone. The magnitude is rescaled so it starts at 0 at the deadzone edge. |
-| `triggerThreshold` | `0.35` | Analog LT/RT value above which `GamepadLT` / `GamepadRT` count as held. |
 | `wheelIgnoreSelector` | `'.lil-gui, input, textarea, select, [contenteditable], [data-input-ignore]'` | Wheel events whose target is inside a match are ignored, so scrolling a GUI panel doesn't zoom the camera. |
 | `wheelDelta` | `0` | Accumulated wheel `deltaY` since the last `endFrame()`, normalised for `deltaMode` (lines ×16, pages ×400). |
 | `pointer` | `{ x, y, down, buttons, inside }` | Client CSS px. `inside` turns false when the pointer leaves the document. |
-| `gamepad` | `{ connected, index, id, leftStick:{x,y}, rightStick:{x,y}, leftTrigger, rightTrigger }` | The first connected pad. Sticks are deadzoned with **+y = up**. |
-| `lastDevice` | `'keyboard'` | The device of the latest **pressed edge**: `'keyboard'`, `'mouse'` (only after `enableMouseButtons`) or `'gamepad'`. Sticks and the wheel don't change it. Combat levels switch the HUD legend with it (§3.6). |
+| `lastDevice` | `'keyboard'` | The device of the latest **pressed edge**: `'keyboard'` or `'mouse'` (only after `enableMouseButtons`). The wheel doesn't change it. Combat reports it as `state().combat.device`. |
 
 ### 3.2 Queries
 
 | Method | Description |
 | --- | --- |
-| `isDown(code)` | Key (`'KeyW'`) or virtual pad code (`'GamepadA'`) currently held. |
+| `isDown(code)` | Key (`'KeyW'`) — or a mouse code (`'Mouse0'`) after `enableMouseButtons` — currently held. |
 | `wasPressed(code)` / `wasReleased(code)` | Edge since the previous frame. **Edges accumulate between frames** and are cleared in `endFrame()`, so a tap that starts and ends between two frames still reports `wasPressed` on the next frame. Auto-repeat keydowns don't create new press edges. |
-| `anyPressed()` | Any key or pad button pressed this frame. |
-| `action(name)` | Any bound key or pad button held. A virtual pad code placed in `bindings` works too. |
+| `anyPressed()` | Any key (or reported mouse button) pressed this frame. |
+| `action(name)` | Any bound key held. |
 | `actionPressed(name)` / `actionReleased(name)` | Edge versions. |
-| `consumeAction(name)` | Returns whether the action was pressed, and removes its press edges so later readers in the same frame don't see it. For example, a dialog swallowing `confirm` so the same press doesn't also start a new conversation. |
-| `getMoveVector(out?)` | `{x, y}`, with x>0 = right and **y>0 = up/forward (screen up)**. It combines WASD, arrows and the d-pad (through the `up/down/left/right` actions; diagonals are normalised) with the left stick, clamped to length ≤ 1. It returns a **reused** object. |
-| `getLookVector(out?)` | Right stick `{x, y}` (y>0 = up), reused object. `CameraRig` uses `.x` to orbit. |
+| `consumeAction(name)` | Returns whether the action was pressed, and removes the press edges of every code bound to it, so later readers in the same frame don't see it (nor another action sharing those codes: consuming `choose` also takes Enter and F from `confirm`). For example, a dialog swallowing `confirm` so the same press doesn't also start a new conversation. |
+| `getMoveVector(out?)` | `{x, y}`, with x>0 = right and **y>0 = up/forward (screen up)**, from WASD and the arrows (through the `up/down/left/right` actions; a diagonal is normalised to length 1). It returns a **reused** object. |
 
-Frame protocol (the Engine does this for you): `update()` polls gamepads at the start of a
-frame, and `endFrame()` clears edges and `wheelDelta` after rendering. `reset()` releases every
+Frame protocol (the Engine does this for you): queries during the frame, and `endFrame()` clears
+edges and `wheelDelta` after rendering. `reset()` releases every
 held key and button (firing release edges); it runs on window `blur` and when the tab becomes
 hidden. `dispose()` removes every listener.
 
 ### 3.3 Default bindings
 
-`DEFAULT_BINDINGS` is frozen and matches ARCHITECTURE §4.1. `DEFAULT_PAD_BINDINGS` is the
-standard-mapping gamepad table.
+`DEFAULT_BINDINGS` is frozen and matches ARCHITECTURE §4.1.
 
-| Action | Keyboard (`KeyboardEvent.code`) | Gamepad |
-| --- | --- | --- |
-| `up` / `down` / `left` / `right` | `KeyW`,`ArrowUp` / `KeyS`,`ArrowDown` / `KeyA`,`ArrowLeft` / `KeyD`,`ArrowRight` | d-pad (`GamepadDpadUp/Down/Left/Right`) + left stick via `getMoveVector` |
-| `run` | `ShiftLeft`, `ShiftRight` | `GamepadRT` (analog > 0.35) |
-| `confirm` | `Space`, `Enter`, `KeyF` | `GamepadA` |
-| `cancel` | `Escape`, `Backspace` | `GamepadB` |
-| `camLeft` / `camRight` | `KeyQ` / `KeyE` | `GamepadLB` / `GamepadRB` (+ right stick x) |
-| `zoomIn` / `zoomOut` | `KeyZ`,`Equal` / `KeyX`,`Minus` | `GamepadY` / `GamepadX` |
-| `debug` | `Backquote`, `F1` | none |
-| `time` | `KeyT` | none |
-| `photo` | `KeyP` | `GamepadRS` (right stick click) |
-| `help` | `KeyH` | `GamepadStart` |
-| `weather` | `KeyR` | none |
-| `music` | `KeyM` | none |
-| `map` | `KeyN`, `Tab` | `GamepadBack` (View) |
-
-`GAMEPAD_BUTTON_CODES` maps standard button indices 0–16 to
-`GamepadA, B, X, Y, LB, RB, LT, RT, Back, Start, LS, RS, DpadUp, DpadDown, DpadLeft, DpadRight, Home`.
-With a non-standard mapping, indices above 11 (the d-pad and Home) are ignored.
+| Action | Keys (`KeyboardEvent.code`) |
+| --- | --- |
+| `up` / `down` / `left` / `right` | `KeyW`,`ArrowUp` / `KeyS`,`ArrowDown` / `KeyA`,`ArrowLeft` / `KeyD`,`ArrowRight` |
+| `run` | `ShiftLeft`, `ShiftRight` |
+| `confirm` | `Space`, `Enter`, `KeyF` |
+| `choose` | `Enter`, `KeyF` (a dialog's answers; Space never picks one — [ui.md §3](ui.md)) |
+| `cancel` | `Escape`, `Backspace` |
+| `camLeft` / `camRight` | `KeyQ` / `KeyE` |
+| `zoomIn` / `zoomOut` | `KeyZ`,`Equal` / `KeyX`,`Minus` |
+| `debug` | `Backquote`, `F1` |
+| `time` | `KeyT` |
+| `photo` | `KeyP` |
+| `help` | `KeyH` |
+| `weather` | `KeyR` |
+| `music` | `KeyM` |
+| `map` | `KeyN`, `Tab` |
 
 What each action does in the game and in the editor is specified in
 [INPUT_AND_CONTROLS.md](../../specs/INPUT_AND_CONTROLS.md). The engine only defines the names.
@@ -265,13 +254,13 @@ What each action does in the game and in the editor is specified in
   or Enter (intended: `confirm` must not also click UI). The core sandbox blurs its buttons after
   a click; do the same for any HTML button on a page whose `Input` listens on `window`.
 
-### 3.5 Gamepad polling
+### 3.5 No gamepad
 
-Polling in `update()` starts only after a `gamepadconnected` event, which the browser fires on
-the first button press on the page, or while a pad is known to be connected. It uses the first
-connected pad in `navigator.getGamepads()`. Axes 0/1 are the left stick and 2/3 the right stick.
-Buttons 6/7 (LT/RT) are analog and compared with `triggerThreshold`. Pad presses and releases
-feed the same edge sets as keys.
+`Input` reads no gamepad (removed on 2026-10-14 with `DEFAULT_PAD_BINDINGS`,
+`GAMEPAD_BUTTON_CODES`, `padBindings`, `gamepad`, `deadzone`, `triggerThreshold`, `update()` and
+`getLookVector()`: the game is played with keyboard and mouse only — the pad's own peaceful and
+combat layouts had doubled the design and testing of every input change). A connected pad does
+nothing.
 
 ### 3.6 Runtime bindings and mouse buttons (combat levels, opt-in)
 
@@ -281,8 +270,8 @@ digits and mouse clicks stay unbound and not `preventDefault`ed.
 
 | Member | Description |
 | --- | --- |
-| `addBindings(keyboard = {}, pad = {})` | For every action key, replaces that action's code list with a copy of the given one (an empty list unbinds it, e.g. `zoomIn: []` for the pad). Other actions are untouched, and new action names such as `skillMod` or `photoPad` are allowed. The bound-code cache is invalidated, so newly bound keys are `preventDefault`ed from the next key event on (never with Ctrl, Alt or Meta). |
-| `saveBindings()` → `{ keyboard, pad }` / `restoreBindings(saved)` | A copy of every binding, and putting such a copy back (actions added since are removed; the bound-code cache is invalidated). `CombatSystem` saves before `addBindings` and restores on dispose, so a campaign that leaves a combat level has the peaceful bindings again (additive, 2026-10-07). |
+| `addBindings(keyboard = {})` | For every action key, replaces that action's code list with a copy of the given one (an empty list unbinds it). Other actions are untouched, and new action names such as `attack` or `lock` are allowed. The bound-code cache is invalidated, so newly bound keys are `preventDefault`ed from the next key event on (never with Ctrl, Alt or Meta). |
+| `saveBindings()` → `{ keyboard }` / `restoreBindings(saved)` | A copy of every binding, and putting such a copy back (actions added since are removed; the bound-code cache is invalidated). `CombatSystem` saves before `addBindings` and restores on dispose, so a campaign that leaves a combat level has the peaceful bindings again (additive, 2026-10-07). |
 | `disableMouseButtons()` | Stops reporting mouse buttons (removes `enableMouseButtons`' listeners, releases held mouse codes). Additive, 2026-10-07. |
 | `enableMouseButtons(target)` | Reports mouse buttons as the codes `'Mouse0'` (left), `'Mouse1'` (middle) and `'Mouse2'` (right) in the key sets, so they work with `isDown`, `wasPressed`, `wasReleased` and actions (`attack: ['KeyJ', 'Mouse0']`). **A press counts only when the pointer event's target is `target`** (the renderer canvas), so clicks on the dialog, choices, title screen, lil-gui or death screen never produce the codes. **A release counts anywhere** (window listeners, capture phase), and `reset()` on blur or a hidden tab releases every held button, so a button can't stick. A second button pressed while one is held (reported as `pointermove` with `button ≥ 0`) is handled the same way. The context menu and the middle-button autoscroll are suppressed on `target` only. Each press sets `lastDevice = 'mouse'`. Calling it again moves the listeners; `dispose()` removes them. |
 
@@ -324,7 +313,7 @@ already applies the initial pose.
 | `targetOffsetY` | `1.0` | The focus point sits this far above the target's feet. |
 | `freeYaw` | `false` | `true` removes the ±`yawLimit` clamp. |
 | `yawLimit` | `60` | Orbit half-arc around `yawCenter`. |
-| `rotateSpeed` | `70` (°/s) | Hold-to-orbit speed for Q/E, LB/RB and the right stick. |
+| `rotateSpeed` | `70` (°/s) | Hold-to-orbit speed for Q/E. |
 | `rotateLambda` / `pitchLambda` / `zoomLambda` | `7` / `6` / `6` | Smoothing of yaw, pitch and distance toward their targets. |
 | `zoomKeySpeed` | `14` (u/s) | Hold `zoomIn`/`zoomOut`. |
 | `wheelZoomScale` | `0.012` (u per wheel px) | Wheel down (positive `deltaY`) zooms **out**. |
@@ -345,8 +334,10 @@ error logs).
 | `bounds` | `null` or `{ minX, maxX, minZ, maxZ }`, clamping the focus point (and the look-ahead target). |
 | `target` | The followed `Object3D` (its world position is used), `Vector3` (read live) or `{x, y?, z?}`. |
 | `velocity`, `lookOffset` | Smoothed target XZ velocity and current look-ahead offset. |
-| `inputEnabled` | `true`. Set `false` to freeze orbit and zoom input during dialogs and cutscenes. The demo does this while talking or while the map is open. |
-| `stickZoom` | `0` (off). Zoom speed in u/s at full right-stick **Y** deflection; stick up zooms in. It reads `input.getLookVector().y`, deadzoned exactly like the X axis that orbits. Combat levels set 14, because they move the pad's zoom off X / Y (COMBAT.md §5.2). |
+| `inputEnabled` | `true`. Set `false` to freeze orbit and zoom input during dialogs and cutscenes. The demo does this while talking or while the map is open. A framing ignores the input whatever this says. |
+| `lift` | The look-at point raised above `focusPoint` (world units): a framing's `lift`, else 0. The camera and its look-at point rise together. |
+| `framingRate` | `1`. Framing moves and the orbit advance by `dt × framingRate` (a story's slow motion sets it to 1 / its time scale, so a shot keeps real time). |
+| `framed`, `orbitRate` | Getters: whether a framing owns the camera; the orbit's turn in degrees per second (0 without one). |
 
 | Method | Description |
 | --- | --- |
@@ -356,8 +347,9 @@ error logs).
 | `zoom(delta)`, `zoomIn(amount = 2)`, `zoomOut(amount = 2)` | Change `distanceTarget`, clamped. |
 | `setAngles(yawDeg, pitchDeg?)` | Set angle targets in degrees (smoothly approached). |
 | `shake(intensity, duration = 0.4)` | World-unit amplitude (0.1 subtle … 0.6 strong). A stronger shake overrides the remaining amplitude of a weaker one. It decays quadratically. |
-| `update(dt, input?)` | Reads input (if `inputEnabled` and `input.enabled`: `camLeft` / `camRight`, `zoomIn` / `zoomOut`, the wheel, right-stick X, and right-stick Y when `stickZoom` ≠ 0), follows the target with look-ahead, smooths the orbit and applies the pose. Also callable as an engine system: `update(dt, t, engine)` takes `engine.input`. Returns `this`. |
-| `focusDistance` | Getter: camera → `focusPoint` distance. |
+| `update(dt, input?)` | Reads input (if `inputEnabled` and `input.enabled` and no framing owns the camera: `camLeft` / `camRight`, `zoomIn` / `zoomOut` and the wheel), follows the target with look-ahead, smooths the orbit (while framed: steps the framing instead, §4.5) and applies the pose. Also callable as an engine system: `update(dt, t, engine)` takes `engine.input`. Returns `this`. |
+| `focusDistance` | Getter: camera → look-at point distance (`focusPoint` raised by `lift`; the DOF autofocus). |
+| `setFraming(framing, seconds = 0, ease = 'inOut')`, `orbit(degPerSec)`, `resetFraming(seconds = 0.8, ease)`, `endFraming()`, `completeFraming()` | The framing API (§4.5). |
 | `getMoveBasis(out?)` | `{ forward, right }` on XZ from the **smoothed** yaw. `forward = (−sin yaw, 0, −cos yaw)` (screen up), `right = (cos yaw, 0, −sin yaw)`. Reused object. |
 | `toWorldDirection(x, y, out = new Vector3())` | Converts a screen-space move vector (for example `input.getMoveVector()`) to world XZ: `(c·x − s·y, 0, −s·x − c·y)`. |
 | `fov` | get/set, updates the projection. |
@@ -404,6 +396,44 @@ engine.addSystem({
 engine.start();
 ```
 
+### 4.5 Framing (a director's shot)
+
+Added 2026-10-15 for the story's set-piece direction (`shot`, `slowmo`:
+[STORY_SCRIPT.md §5](../../specs/STORY_SCRIPT.md#5-commands),
+[DRAGON_CAMPAIGN.md](../../contracts/DRAGON_CAMPAIGN.md) §5.5, §6.10); the story runtime
+(`StoryRunner`) is the only caller that frames — the game reads `framed` (its play camera's pitch
+and edge yaw rules wait, and the player's x-ray silhouette is off). A **framing** takes the camera's yaw, pitch,
+distance, fov and `lift` from the rig's smoothing and moves them where it is told, with an ease; the
+focus still follows the target (and `bounds`), the shake still applies.
+
+```js
+rig.setFraming({ yaw: 30, pitch: 18, distance: 14, fov: 24, lift: 2 }, 2.5);   // a 2.5 s move
+rig.orbit(12);                    // and turn on and on, 12°/s
+await rig.resetFraming(0.8);      // ease back to the framing the camera had before; the framing ends
+```
+
+| Member | Description |
+| --- | --- |
+| `setFraming(framing = {}, seconds = 0, ease = 'inOut')` → `Promise<void>` | Moves to `{ yaw?, pitch?, distance?, fov?, lift? }` (yaw, pitch, fov in degrees — the rig's yaw: 0 from +Z looking −Z, 90 from +X —; distance and lift in world units) over `seconds` (0: a cut, this frame). What is left out keeps its value now; a yaw goes the shortest way round. The first framing **takes the camera**: what it had (its yaw, pitch and distance targets, fov, lift) is saved for `resetFraming`. A new framing starts from where the last one is now (its waiters let go); an orbit goes on through it. Resolves when the move is there, or when another framing, a reset or the end replaces it. `ease`: `'inOut'` (a half cosine), `'in'`, `'out'`, `'linear'`; anything else is `'inOut'`. |
+| `orbit(degPerSec)` → `this` | Turns the yaw on and on while framed (−360…360 °/s; 0 stops it). Takes the camera as `setFraming` does when no framing owns it. Called while `resetFraming` is easing back, it stops the ease where it is (its waiters let go) and frames the camera again there, turning. |
+| `resetFraming(seconds = 0.8, ease = 'inOut')` → `Promise<void>` | Eases back to the saved framing (the yaw the shortest way round), the orbit stopped; when it arrives the framing ends. No framing: resolves at once. |
+| `endFraming()` → `this` | Ends the framing at once (a cut): the camera has the saved yaw, pitch and distance (current and targets), fov and lift. No-op without one. |
+| `completeFraming()` → `this` | Finishes the move going on at once (a skipped cutscene): the camera is where the move goes, its waiters let go, the orbit goes on; a reset ends the framing. No-op without one. |
+| `FRAMING_LIMITS` (export) | `{ minPitch: 2, maxPitch: 85, minDistance: 4, maxDistance: 90, minFov: 12, maxFov: 70, minLift: -10, maxLift: 30 }`; the yaw is free. |
+
+- **The rig's own limits are never written.** While framed, the framing's values are clamped to
+  `FRAMING_LIMITS`, not to `minPitch` / `maxPitch` / `minDistance` / `maxDistance`, and the yaw is
+  free whatever `freeYaw` / `yawLimit` say — but a framing never changes those members. When it ends
+  they hold again as they are then: a limit someone else set meanwhile (the combat's boss zoom,
+  `Targeting`) stands, and the pitch and distance ease into it as always.
+- **One framing at a time.** `setFraming`, `orbit` and `resetFraming` all act on the framing going
+  on; each frame `update` writes its eased values as both the current values and the targets
+  (`_stepFraming`), so nothing else smooths them meanwhile.
+- **Time.** Moves and the orbit advance by `dt × framingRate`. `StoryRunner`'s `slowmo` sets
+  `framingRate = 1 / timeScale` (back to 1 at the end of the script), so a slowed scene keeps its
+  camera moves in real time.
+- `dispose()` lets a framing's waiters go.
+
 ---
 
 ## 5. EventEmitter
@@ -421,7 +451,9 @@ Listener lists are **copy-on-write**, so a listener may unsubscribe itself or ot
 For the type check, `emit` is declared `(event, ...args)` (an `@overload`; the body reads up to
 four arguments and forwards more through `arguments`); event names and payloads are untyped here —
 a subclass can type them by name, as `EditorState` does with `EditorEvents`
-([`src/editor/types.d.ts`](../../../src/editor/types.d.ts)).
+([`src/editor/types.d.ts`](../../../src/editor/types.d.ts)). The game holds one too since
+2026-10-22 (`Game.on` / `Game.emit`, a private `EventEmitter`): `'env'`, emitted with the new
+`game.envNow` whenever a level's states change it ([GAME.md §3.14](../GAME.md#314-the-frozen-year-the-seasons-and-the-bells)).
 
 ---
 
@@ -497,16 +529,16 @@ null-prototype objects (`Object.create(null)`: `Game.inventory`, `AudioSystem._l
 - **Systems:** any object with `update` / `lateUpdate` / `dispose` can join the loop, and the
   `order` value decides where it runs. Put camera-dependent work after the rig.
 - **Render step:** `setRenderFn` is how PostFX (or any custom pipeline) takes over rendering.
-- **Actions:** add new actions by adding entries to `input.bindings` / `input.padBindings`, and
+- **Actions:** add new actions by adding entries to `input.bindings` (or with `addBindings`), and
   query them with `action*()`. New defaults must be *additive* (contract rule). The query methods
-  take an `ActionName` (the keys of `DEFAULT_BINDINGS` / `DEFAULT_PAD_BINDINGS`, plus
-  `ExtraActions`): a module that adds actions at runtime declares them by augmenting `ExtraActions`
+  take an `ActionName` (the keys of `DEFAULT_BINDINGS`, plus `ExtraActions`): a module that adds actions at runtime declares them by augmenting `ExtraActions`
   of [`core/types.d.ts`](../../../src/engine/core/types.d.ts), as the combat code does.
 - **Types:** the members `Engine` and `Input` create lazily (`_dbs`, the mouse-button handlers)
   are declared by module augmentation in [`core/types.d.ts`](../../../src/engine/core/types.d.ts);
   `EngineSystem` (in `Engine.js`) types what `addSystem` accepts
   ([CONVENTIONS.md §3.1](../../development/CONVENTIONS.md#31-the-type-check)).
-- **Camera:** `CameraRig` options cover framing. The level editor ships its own
+- **Camera:** `CameraRig` options cover the play camera's composition; a cutscene's shot uses the
+  framing API (§4.5). The level editor ships its own
   `EditorCamera` ([`src/editor/viewport3d/EditorCamera.js`](../../../src/editor/viewport3d/EditorCamera.js)),
   which writes the same global uniforms.
 
@@ -523,52 +555,74 @@ null-prototype objects (`Object.create(null)`: `Game.inventory`, `AudioSystem._l
   `DebugStats` uses `performance.now()` for this reason.
 - **Input edges live until `endFrame()`.** Readers later in the same frame still see a press
   unless someone calls `consumeAction`.
-- **Gamepad needs a first press** on the page before polling starts (browser rule).
 - **The yaw limit is relative to the initial yaw** (`yawCenter`), not world 0.
-- `getMoveVector`, `getLookVector`, `getMoveBasis` and `drawingBufferSize` return **reused**
+- `getMoveVector`, `getMoveBasis` and `drawingBufferSize` return **reused**
   objects. Copy them before storing.
 - **Tab is a bound key** (`map`), so on the game page its focus-navigation default is prevented.
   The editor's engine `Input` listens to a dummy `EventTarget` and never sees page keys.
 - **WebGL context loss:** the Engine only logs and emits `contextlost` / `contextrestored`.
   Rebuilding GPU state is up to the front end; the editor's `Viewport3D` does it.
 
-## 10. Design notes
+## 10. History and decisions
 
-- **Core conventions.** The public interface follows ARCHITECTURE §4.1, with the additive
-  extensions described above. Deliberate deviations and interpretations:
+- **Phase 1 build** (workflow "luminati-build-modules": a core + audio builder, then an
+  independent auditor). Every ARCHITECTURE §4.1 member exists with the specified names and
+  defaults. The rest are additive extras. Deliberate deviations and interpretations:
   - `PCFShadowMap` instead of the contract's `PCFSoftShadowMap`. r186 removed PCFSoft and warns
     on every page. `LightingSystem` makes the same switch.
   - `CameraRig.name = 'CameraRig'` for readable error logs.
   - The ±60° yaw limit is measured around the *initial* yaw. Wheel down zooms out. `camLeft`
     decreases yaw. `lookAhead` is in world units, reached at 4 u/s.
-- **Audit fixes**:
+- **Audit fixes** (Phase 1):
   - The first `start()` forces a `'resize'` emit. Before, PostFX and UI registered after
     construction never received the initial size.
   - A throwing `'dispose'` listener no longer aborts `dispose()`.
   - A mid-frame dispose returns before rendering.
   - The wheel no longer accumulates while `Input.enabled` is false.
-- **Allocation budget:** removing `CameraRig`'s remaining small allocations was judged
+- **Phase 2 (Emberfall review):** removing `CameraRig`'s remaining small allocations was judged
   low priority and not done (the heap is stable and GC doesn't show in profiles).
-- **Editor resizing:** `Engine._resize` calls `setPixelRatio` only
+- **Phase 3 (level editor fix-and-verify workflow):** `Engine._resize` calls `setPixelRatio` only
   when the ratio changes (one buffer reallocation per resize instead of two), and
   `resizeThrottleMs` was added. The editor sets it to 100 ms while a splitter is dragged, with a
   final resize on release: 17 `setSize` calls per drag instead of 132, and no hitch over 51 ms
   (before: up to 296 ms).
-- **Map controls:** the `map` action was added (KeyN, Tab, GamepadBack), and gamepad
-  photo mode moved from Back to the right-stick click. This intentionally changed an existing
-  pad binding; the current defaults are in `DEFAULT_PAD_BINDINGS`. (The core section of
-  [MODULE_NOTES.md](../../contracts/MODULE_NOTES.md) still lists the old "Back = photo".)
-- **Combat ( [COMBAT.md §5.3](../../contracts/COMBAT.md)):** all additive
+- **Phase 4 (Starfall Vale):** the `map` action was added (KeyN, Tab, GamepadBack), and gamepad
+  photo mode moved from Back to the right-stick click. (Gamepad support was removed on
+  2026-10-14, below.)
+- **Combat (fx-audio-input package, [COMBAT.md §5.3](../../contracts/COMBAT.md)):** all additive
   and opt-in — `Input.addBindings`, `Input.enableMouseButtons` (the `Mouse0`–`Mouse2` codes),
-  `Input.lastDevice` and `CameraRig.stickZoom`. With their defaults nothing changes on peaceful
-  levels (no listeners, no bound codes, `stickZoom = 0`).
+  `Input.lastDevice` and `CameraRig.stickZoom` (the latter removed with the gamepad). With their
+  defaults nothing changes on peaceful levels (no listeners, no bound codes).
 - **Manual stepping (2026-09-28, KNOWN_ISSUES COMBAT-14):** `manualStep` (option, getter / setter,
   URL `?fixedstep`), `step(dt, { render })` and `redraw()`, all additive. The real-time play-through
   bot changed its path with frame pacing; stepping the engine at a fixed 1/60 s from the level's
   first frame (plus a virtual page clock in the bot) makes the run deterministic. Without the flag
   the engine behaves exactly as before (an Emberfall fingerprint with the new `Engine.js` equals
   one with the old). The URL flag counts only with `?autostart` or `?debug` (a review finding: a
-  stray `?fixedstep` froze any page). See [COMBAT.md §27.18](../../contracts/COMBAT.md#2718-fixed-step-bot-revision-5)
-  and [Fixed-step automation](../../specs/AUTOMATION_API.md).
-
-See the [architecture overview](../OVERVIEW.md) for the current module relationships.
+  stray `?fixedstep` froze any page). See [COMBAT.md §27.18](../../contracts/COMBAT.md#2718-fixed-step-bot-revision-5).
+- **The `choose` action (2026-10-14):** `choose` (Enter, F) joined `DEFAULT_BINDINGS` for a
+  dialog's answers (Space pages but never answers; [ui.md §3](ui.md)).
+- **Keyboard and mouse only (2026-10-14):** gamepad support removed —
+  `DEFAULT_PAD_BINDINGS`, `GAMEPAD_BUTTON_CODES`, `padBindings`, `gamepad`, `deadzone`,
+  `triggerThreshold`, `update()` (it only polled pads; the Engine no longer calls it),
+  `getLookVector()`, the pad half of `addBindings` / `saveBindings` / `restoreBindings`, and
+  `CameraRig.stickZoom` with the right-stick orbit. `lastDevice` is `'keyboard' | 'mouse'`;
+  `getMoveVector` returns the same values as before. No pad binding was ever saved, so no stored
+  data changed. The core sandbox's simulated-pad test became `tests.moveVector`.
+- **Framing (2026-10-15, *Vanquish the Evil Dragon*'s set-piece direction):** `setFraming`,
+  `orbit`, `resetFraming`, `endFraming`, `completeFraming`, `framed`, `orbitRate`, `lift`,
+  `framingRate` and the exported `FRAMING_LIMITS` (§4.5), all additive: without a framing the rig
+  behaves as before (`lift` 0, so `focusDistance` is the old distance to `focusPoint`). The director's
+  fix round (commit 70f2f61) made the two rules of today: a framing clamps to `FRAMING_LIMITS` and
+  never writes `minPitch` / `maxPitch` / `minDistance` / `maxDistance` / `freeYaw` (the first build
+  widened them and restored them at the end, which undid a boss zoom set meanwhile), and `orbit()`
+  during `resetFraming` frames the camera again where it is (the first build ignored it).
+- ***The Bells of Evermere* (2026-10-22, [EVERMERE_CAMPAIGN.md](../../contracts/EVERMERE_CAMPAIGN.md)):**
+  nothing in `src/engine/core/` changed. The campaign's cutscenes frame with the existing `shot`
+  (`setFraming`, clamped to `FRAMING_LIMITS`; the toll shot's crane is pitch 46 at distance 50,
+fov 40 — `tools/evermere/common.mjs` `crane`), its
+  only slow motion scales `engine.time.timeScale` through the story's `slowmo` (the crown breaking),
+  and its fronts and boss probes run on the engine's game time — on a saturated GPU game time runs
+  slower than real time, which stretches toll scenes (a harness note, not a logic failure).
+  `utils/math.js` gained no function: every new stream is `new RNG(hashString('<feature>:' + id))`
+  or the props' `f.rng(kind, x, z, seed)`.

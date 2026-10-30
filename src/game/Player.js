@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { Sprite3D, createCharacterSheet, CHARACTER_PRESETS, damp, clamp } from '../engine/index.js';
+import { loadCharacterKit, usesCharacterKit, levelUsesCharacterKit } from '../engine/pixel/CharacterSprites.js';
+import { festivalKit } from './siege/festival.js';
 import { CHARACTER_SPRITE_OPTS, IDLE_SPEED } from './config.js';
 
 /**
@@ -8,6 +10,7 @@ import { CHARACTER_SPRITE_OPTS, IDLE_SPEED } from './config.js';
  * @import { Particles } from '../engine/fx/Particles.js'
  * @import { TileMap } from '../engine/world/TileMap.js'
  * @import { Input } from '../engine/core/Input.js'
+ * @import { CampaignPlayer } from './campaign/CampaignFormat.js'
  */
 
 const WALK_SPEED = 3.2;
@@ -92,19 +95,61 @@ function silhouetteMesh(geometry, material, name) {
   return mesh;
 }
 
+/**
+ * The player's look (`Player`'s `look` option): a campaign's `player.preset` and `player.spec`
+ * (CampaignFormat.js `CampaignPlayer`), each optional.
+ * @typedef {{ preset?: string, spec?: Record<string, any> }} PlayerLook
+ */
+
+/**
+ * The player's sheet spec: the look's preset (a `CHARACTER_PRESETS` name; else the traveler) with
+ * its spec overrides merged over it (as a villager's `spec`), and on combat levels the kit's weapon —
+ * the sword, as the traveler and the swordmaster always had, the bellwarden's hammer
+ * (EVERMERE_CAMPAIGN.md §6.5) — a spec's `weapon` does not replace it there: the combat poses are
+ * the kit's. Without a look: exactly the traveler's spec of before.
+ * @param {PlayerLook|null} look
+ * @param {boolean} combat
+ * @param {CampaignPlayer['kit']} [kit] the player's combat kit (absent: the traveler's)
+ * @returns {Record<string, any>}
+ */
+export function playerSpec(look, combat, kit = 'traveler') {
+  const preset = typeof look?.preset === 'string' && Object.hasOwn(CHARACTER_PRESETS, look.preset) ? look.preset : 'traveler';
+  const spec = look?.spec && typeof look.spec === 'object' ? look.spec : {};
+  return { ...CHARACTER_PRESETS[preset], preset, ...spec, ...(combat ? { weapon: kit === 'bellwarden' ? 'hammer' : 'sword' } : {}) };
+}
+
+/**
+ * The Bells of Evermere's sprite parts (CharacterSprites `loadCharacterKit`: the hammer, the crown,
+ * the greathelm, a hood's fur rim, a shield's crests — a chunk of their own) for a level about to be
+ * built, where its villagers, the player's look on it or the party's members use them; null where
+ * nothing does (nothing is fetched). `Game._buildLevel` awaits it before it makes the characters.
+ * @param {{ level: { objects?: unknown }, look: PlayerLook|null, combat: boolean, kit?: CampaignPlayer['kit'], records?: readonly { spec?: unknown }[]|null }} o
+ * @returns {Promise<unknown>|null}
+ */
+export function characterKitFor({ level, look, combat, kit, records }) {
+  const used = levelUsesCharacterKit(level) || usesCharacterKit(playerSpec(look, combat, kit))
+    || (records ?? []).some((r) => usesCharacterKit(r?.spec));
+  return used ? loadCharacterKit() : null;
+}
+
 export class Player {
   /**
    * @param {{ tileMap: TileMap, rig: CameraRig, particles: Particles, audio: AudioSystem,
-   *           spawn: {x:number, z:number, facing?:string}, combat?: boolean }} ctx
+   *           spawn: {x:number, z:number, facing?:string}, combat?: boolean, look?: PlayerLook|null,
+   *           festival?: boolean, kit?: CampaignPlayer['kit'] }} ctx
+   *   look: the player's look (a campaign's `player`, docs/contracts/DRAGON_CAMPAIGN.md §5.1); null
+   *   or absent: the traveler, as before; kit: the player's combat kit (a campaign's `player.kit`),
+   *   which picks the weapon on combat levels (`playerSpec`)
    */
-  constructor({ tileMap, rig, particles, audio, spawn, combat = false }) {
+  constructor({ tileMap, rig, particles, audio, spawn, combat = false, look = null, festival = false, kit = 'traveler' }) {
     this.tileMap = tileMap;
     this.rig = rig;
     this.particles = particles;
     this.audio = audio;
-    this.sheet = combat
-      ? createCharacterSheet({ ...CHARACTER_PRESETS.traveler, preset: 'traveler', weapon: 'sword' }, { combat: true })
-      : createCharacterSheet({ ...CHARACTER_PRESETS.traveler, preset: 'traveler' });
+    // (a peaceful level whose story poses the player: the festival sheet — the plain one's pixels and
+    // the pose columns, FestivalPoses.js; combat levels keep the combat sheet's poses)
+    this.sheet = combat ? createCharacterSheet(playerSpec(look, combat, kit), { combat: true })
+      : festival ? festivalKit('the player posed by the story').createFestivalSheet(playerSpec(look, false)) : createCharacterSheet(playerSpec(look, false));
     // (a facing read from level data or a save: an unknown one faces down)
     const facing = typeof spawn.facing === 'string' && Object.hasOwn(DIR_VECTORS, spawn.facing) ? spawn.facing : 'down';
     this.sprite = new Sprite3D(this.sheet, combat
@@ -350,7 +395,7 @@ export class Player {
       const d = this._dir;
       if (world) d.set(mx, 0, my);
       else {
-        // screen-space stick → world XZ via the camera's move basis
+        // screen-space move vector → world XZ via the camera's move basis
         const { forward, right } = this.rig.getMoveBasis();
         d.set(0, 0, 0).addScaledVector(right, mx).addScaledVector(forward, my);
       }

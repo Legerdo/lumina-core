@@ -19,14 +19,14 @@ import type { createEnemySheet } from '../../engine/pixel/MonsterSprites.js';
 import type { Rect, LevelObjectOf } from '../../engine/level/types.js';
 import type { CombatSystem } from './CombatSystem.js';
 import type { EnemyKind, EnemyToken, EnemyDrops, EnemyDef, ScaledEnemyDef } from './defs.js';
-import type { COMBAT_BINDINGS, COMBAT_PAD_BINDINGS } from './bindings.js';
+import type { COMBAT_BINDINGS } from './bindings.js';
 import type { SfxName } from '../../engine/audio/AudioSystem.js';
 import type { LootRoll } from './Loot.js';
 import type { MemberCombat } from '../party/MemberCombat.js';
 
 declare module '../../engine/core/types.js' {
-  /** The combat actions CombatSystem binds (`input.addBindings(COMBAT_BINDINGS, COMBAT_PAD_BINDINGS)`). */
-  interface ExtraActions extends Record<keyof typeof COMBAT_BINDINGS | keyof typeof COMBAT_PAD_BINDINGS, true> {}
+  /** The combat actions CombatSystem binds (`input.addBindings(COMBAT_BINDINGS)`). */
+  interface ExtraActions extends Record<keyof typeof COMBAT_BINDINGS, true> {}
 }
 
 export type { EnemyKind, EnemyToken, EnemyDrops, EnemyDef, ScaledEnemyDef };
@@ -81,7 +81,9 @@ export type BlockedBy = null | 'terrain' | 'collider' | 'arena';
 
 /** Named effects of `CombatFx` (`FX_NAMES`, §11.5). */
 export type FxName =
-  'slash' | 'slashBig' | 'thrust' | 'spin' | 'impact' | 'crit' | 'dust' | 'stun' | 'pillar';
+  'slash' | 'slashBig' | 'thrust' | 'spin' | 'impact' | 'crit' | 'dust' | 'stun' | 'pillar'
+  /** An ember imp's diving burst, flat on the ground (the swarm package's frame; COMBAT.md §29 V9). */
+  | 'swarmBurst';
 
 /** Options of a named effect (`ctx.fx`, `CombatFx.play`, §11.5). */
 export interface FxOptions {
@@ -97,6 +99,75 @@ export interface FxOptions {
   follow?: { x: number; y: number; z: number };
   /** Seconds a looping effect lasts (`stun`, `pillar`); default the effect's own. */
   duration?: number;
+  // ---- an atlas frame played as an effect (`CombatFx.play` with a frame name instead of an
+  // FxName; COMBAT.md §29 V9): the look a named effect takes from its table. A named effect
+  // ignores these.
+  /** 'billboard' (upright, facing the camera; default), 'flat' (on the ground plane along dir) or 'screen'. */
+  mode?: 'billboard' | 'flat' | 'screen';
+  /** u above the given ground height [0]. */
+  lift?: number;
+  /** HDR colour [r, g, b] the grey frame is tinted with [1, 1, 1] (a max channel above ~1.4 blooms). */
+  color?: number[];
+  /** One-shot: plays of the frame strip [1]; the last frames dissolve. */
+  loops?: number;
+  /** Loop the strip until `duration` (default 1 s) ends. */
+  loop?: boolean;
+  /** In-plane turn (rad) [0]. */
+  rot?: number;
+  /** In-plane turn speed (rad/s) [0]. */
+  spin?: number;
+  /** Scale growth per second (scale × (1 + grow · t)) [0]. */
+  grow?: number;
+  /** u pushed away from the camera (the pillar's 0.5) [0]. */
+  back?: number;
+  /** Frame rate of the strip [the frame's own; 12 for a still frame]. */
+  fps?: number;
+}
+
+/**
+ * The look of a projectile that is none of the `ProjectileKind` looks (`ProjectileSpec.look`, COMBAT.md
+ * §29 V10): a packages's atlas frame (its FX module), drawn by the projectile pool. Kept by
+ * reference: pass a constant.
+ */
+export interface ProjectileLook {
+  /** Atlas frame (FxSprites `FX_FRAMES`). */
+  frame: string;
+  /** 'billboard' [default] or 'flat' (along the flight: +V of the frame forward). */
+  mode?: 'billboard' | 'flat';
+  /** HDR colour [r, g, b] [1, 1, 1]. */
+  color?: number[];
+  /** Scale [1]. */
+  scale?: number;
+  /** In-plane turn (rad) [0]; a flat frame drawn along +U takes π/2. */
+  rot?: number;
+  /** In-plane turn speed (rad/s) [0] (a tumbling rock, a spinning orb). */
+  spin?: number;
+  /** Strip rate [the frame's own; 8 for a still frame]. */
+  fps?: number;
+  /** A particle preset burst along the flight (a fire trail) [none]. */
+  trail?: string | null;
+  /** Seconds between two trail bursts [0.05]. */
+  trailEvery?: number;
+  /** Particles per trail burst [2]. */
+  trailCount?: number;
+  /** At impact (a target, a wall, an arc's landing): a particle burst … [none] */
+  hitBurst?: string | null;
+  /** … of this many particles [8], */
+  hitCount?: number;
+  /** a named effect or an atlas frame played at the impact (as `ctx.fx`) [none], */
+  hitFx?: string | null;
+  /** at this scale [1], */
+  hitFxScale?: number;
+  /** and a sound [none: the kind's] … */
+  hitSfx?: SfxName | null;
+  /** … at this volume [0.8] … */
+  hitVolume?: number;
+  /** … and pitch [1]. */
+  hitPitch?: number;
+  /** At the end of its range (no hit): a particle burst [none] … */
+  fadeBurst?: string | null;
+  /** … of this many particles [3]. */
+  fadeCount?: number;
 }
 
 /** Options of a positional combat sound (`ctx.sfx`, `CombatSystem.sfxAt`). */
@@ -118,12 +189,50 @@ export type BossSignal = 'bossIntro' | 'bossAwake' | 'bossPhase';
 export type HitShape = 'circle' | 'sector' | 'lane' | 'ring';
 
 /**
+ * Status effects a player-side hit puts on the enemies it hits (the player's and the companions'
+ * hitboxes and shots; COMBAT.md §29 V5). Enemy-side records may carry them too: they are ignored
+ * there (the party takes no status). Seconds; 0 / absent = none.
+ */
+export interface HitStatus {
+  /** Chill for this many seconds: the enemy's speed and animation × (1 − `slow`), a frost tint [0]. */
+  chill?: number;
+  /** The chill's slow, 0–0.9 [0.35 when `chill` > 0 and this is 0]. */
+  slow?: number;
+  /** Freeze for this many seconds: held like a stun, an ice tint (a boss: chilled instead) [0]. */
+  freeze?: number;
+  /** Stun for this many seconds: held, dizzy stars (not a boss) [0]. */
+  stun?: number;
+  /**
+   * Resonance marks put on the enemy it hurts (COMBAT.md §30.4: +n, up to `MARK_CAP` 3 — a boss
+   * too; each new mark renews the 6 s before they all fade); after `consume` [0].
+   */
+  mark?: number;
+  /**
+   * > 0: the hit first consumes the enemy's marks (`n`) and lands with its motion value
+   * × (1 + `consume` × n) — the Peal's +50 % a mark is 0.5 (COMBAT.md §30.4) [0].
+   */
+  consume?: number;
+}
+
+/**
+ * The feel of a big hit (a player-side HitSpec / ProjectileSpec, COMBAT.md §29 V6): hit-stop and a
+ * camera shake, once per hitbox per sub-step (a companion's spells: their hits have none otherwise).
+ */
+export interface HitFeel {
+  /** Hit-stop frames (capped at `HIT_STOP.cap`) [0]. */
+  stop?: number;
+  /** Camera shake [amplitude u (≤ 0.6), seconds (≤ 1.5)] [none]. */
+  shake?: number[];
+}
+
+/**
  * A hitbox, active for one combat sub-step (`ctx.hitbox`, `CombatSystem.addPlayerHit`). The queue
  * copies it (`HitQueue.add`), so callers reuse their record; a missing optional field takes the
  * default in brackets (`Hitboxes.js` DEFAULTS). `mv`, `kb` and `tag` stay required (the contract's
  * shape) although DEFAULTS has values for them too (1, 0, 0). Overlap rules: COMBAT.md §9.5.
+ * Player-side hits may carry status effects (`HitStatus`) and a `feel` (§29 V5, V6).
  */
-export interface HitSpec {
+export interface HitSpec extends HitStatus {
   /** Which overlap test applies. */
   shape: HitShape;
   /** Origin x (circle / ring centre, sector apex, lane start). */
@@ -166,6 +275,8 @@ export interface HitSpec {
   fromX?: number;
   /** Knockback origin z; NaN / undefined = the origin. */
   fromZ?: number;
+  /** Hit-stop and shake of a big player-side hit, once per hitbox per sub-step [null] (§29 V6). */
+  feel?: HitFeel | null;
 }
 
 /**
@@ -175,14 +286,17 @@ export interface HitSpec {
 export type HitShapeSpec = Pick<HitSpec, 'shape' | 'r' | 'halfAngle' | 'len' | 'width'>;
 
 /** Projectile kinds (`Projectiles.js` `PROJECTILE_KINDS`); an unknown kind flies as an arrow. */
-export type ProjectileKind = 'arrow' | 'emberBolt' | 'boulder';
+export type ProjectileKind = 'arrow' | 'emberBolt' | 'boulder'
+  /** The swarms' shots (Vanquish the Evil Dragon, COMBAT.md §29 V10): the imp's orb, the whelp's spit. */
+  | 'swarmOrb' | 'swarmSpit';
 
 /**
  * A projectile to launch (`ctx.projectile`, `CombatSystem.spawnProjectile`); copied by
  * `Projectiles.spawn`, which draws its hit tag itself. Defaults in brackets are the code's;
  * `dirX`, `dirZ`, `speed`, `range` and `radius` stay required (the contract's shape) all the same.
+ * A player-side shot may carry status effects and a `feel` (§29 V5, V6); any shot a `look` (§29 V10).
  */
-export interface ProjectileSpec {
+export interface ProjectileSpec extends HitStatus {
   /** Look, sound and flight rules. */
   kind: ProjectileKind;
   /** Release point x. */
@@ -215,13 +329,17 @@ export interface ProjectileSpec {
   splash?: Splash | null;
   /** Arc shot (boulder): no collision in flight, lands at (tx, groundAt, tz) after `time` s [null]. */
   arc?: ArcFlight | null;
+  /** Hit-stop and shake when a player-side shot hits [null]. */
+  feel?: HitFeel | null;
+  /** Its look instead of the kind's (a package's frame, trail and impact; kept by reference) [null]. */
+  look?: ProjectileLook | null;
 }
 
 /** Ground-marker shapes (`GroundMarkers`, §11.2). */
 export type MarkerShape = 'circle' | 'ring' | 'sector' | 'lane' | 'rect';
 
 /** Ground-marker styles (§11.2). */
-export type MarkerStyle = 'enemy' | 'player' | 'lock' | 'barrier' | 'magma';
+export type MarkerStyle = 'enemy' | 'player' | 'lock' | 'barrier' | 'magma' | 'frost' | 'crack' | 'gulletWarm';
 
 /**
  * A telegraph / decal on the draped ground (`GroundMarkers.set`, §9.5, §11.2). Core keeps a full
@@ -257,7 +375,10 @@ export interface MarkerSpec {
   d: number;
   /** Fill 0..1; 1 resolves (rim white for 5 f). */
   progress: number;
-  /** Colour scheme: enemy telegraph, player skill, lock-on, arena barrier, magma pool. */
+  /**
+   * Colour scheme: enemy telegraph, player skill, lock-on, arena barrier, magma pool; the ice
+   * telegraph (`frost`; a rect: the ice barrier) and the lane of cracking ice (`crack`; §30.6).
+   */
   style: MarkerStyle;
   /** Opacity multiplier (1). */
   alpha?: number;
@@ -404,10 +525,17 @@ export interface CombatContext {
   setMarker(h: number, spec: Partial<MarkerSpec>): void;
   /** Free a marker (−1, a stale or an already freed handle is ignored). */
   freeMarker(h: number): void;
-  /** A named effect at ground height `y` (§11.5). Code: core's returns false when its pool is full. */
-  fx(name: FxName, x: number, y: number, z: number, opts?: FxOptions): void;
-  /** A particle burst of a `PARTICLE_PRESETS` preset (count clamped to 0..24). */
-  burst(preset: string, x: number, y: number, z: number, count: number): void;
+  /**
+   * A named effect at ground height `y` (§11.5) — or any atlas frame, its look from `opts` (mode,
+   * lift, color, loops / loop, rot, spin, grow, back; §29 V9). Code: core's returns false when its
+   * pool is full.
+   */
+  fx(name: FxName | (string & {}), x: number, y: number, z: number, opts?: FxOptions): void;
+  /**
+   * A particle burst of a `PARTICLE_PRESETS` preset (count clamped to 0..24); `opts` overrides
+   * per-particle fields of the preset (colours, hdr, size, speeds — never its pool keys: §11.3).
+   */
+  burst(preset: string, x: number, y: number, z: number, count: number, opts?: object): void;
   /** A combat sound, panned and attenuated by the distance to the player. */
   sfx(name: SfxName, x: number, z: number, opts?: SfxOptions): void;
   /** Camera shake (amplitude, seconds). */
@@ -435,6 +563,47 @@ export interface CombatContext {
    * forwards a 4th argument `b` too (no brain passes one; `_onSignal` drops it).
    */
   emit(event: BossSignal, e: Enemy, phase?: number, b?: unknown): void;
+  /**
+   * True during combat's *ambient* step (§29 V2: a story scene holds the player on a set-piece
+   * level): only idle enemies, a boss's intro and the dying run — no aggro check, and the hitboxes,
+   * shots and markers of the step hurt nobody. A brain's idle (a besieger's swings) may read it to
+   * stay calm; absent (the enemies sandbox's mock) = false.
+   */
+  ambient?: boolean;
+  // ---- The Bells of Evermere (COMBAT.md §30): core's context has every one; the enemies sandbox's
+  // mock has none (optional only for it) ----
+  /**
+   * Release `e` (§30.7): its fight ends as a kill would end it — XP, loot, the `kill` event (a
+   * `cleared` trigger) and, for a boss, its victory — but it does not die: `e.released`, its body
+   * stays under its brain (`Brain.dead` returning true holds it; false lets it fade). Deferred to
+   * the end of the enemy updates of the sub-step (never inside the ambient step: it waits for the
+   * next active one). False: not alive or already asked.
+   */
+  release?(e: Enemy): boolean;
+  /** Take every resonance mark off `e` → how many it had (§30.4). */
+  consumeMarks?(e: Enemy): number;
+  /**
+   * Submerge `e` (§30.5): untargetable, out of every hit loop, guarded; its sprite fades to 0 over
+   * 12 f (core owns `sprite.opacity` meanwhile), then is not drawn. Idempotent.
+   */
+  submerge?(e: Enemy): void;
+  /** Bring `e` up again (§30.5), at (x, z) when given: drawn, fading in over 12 f, hittable at once. */
+  surface?(e: Enemy, x?: number, z?: number): void;
+  /**
+   * A hazard pulse over the party (§30.8): harms the player and every companion outside the safe
+   * zones (and within `radius`) only while the combat is engaged — never in the ambient step or a
+   * scene; its ring is drawn either way.
+   */
+  pulse?(spec: PulseSpec): PulseResult;
+  /** The level's bells there now (`world.bells`, EVERMERE_CAMPAIGN.md §7.2; read-only). */
+  readonly bells?: ReadonlyMap<string, { ring(power?: number): void; mouth: number[]; kind: string }>;
+  /** The warmth there now (§30.8): the lit braziers (`world.warmth`) and the combat's own sources (`addWarmth`). */
+  warmthZones?(): WarmthZone[];
+  /**
+   * Set a story variable (§30.9; `game.story.set`): a pack's brain or system changing presence (a
+   * brazier put out). A no-op without a story; allowed in the ambient step. → whether it was set.
+   */
+  setFlag?(name: string, value?: number | boolean): boolean;
 }
 
 // -------------------------------------------------------------------------------------------------
@@ -491,7 +660,12 @@ export interface EnemyInit {
 // -------------------------------------------------------------------------------------------------
 
 /** The boss's moves (§8.2; `boss.force(move)`). */
-export type BossMove = 'slam' | 'sweep' | 'toss' | 'rain' | 'charge';
+export type BossMove = 'slam' | 'sweep' | 'toss' | 'rain' | 'charge'
+  // the dragon's (ai/dragon.js)
+  | 'claw' | 'bite' | 'tail' | 'breath' | 'gust' | 'stomp' | 'flight' | 'rise'
+  // The Bells of Evermere's guardians (packs/evermere: rimehart.js, mawkin.js, gullet.js)
+  | 'leap' | 'bellow' | 'reap' | 'volley' | 'swap' | 'wind' | 'reaping' | 'spin'
+  | 'burst' | 'barrage' | 'surface';
 
 /**
  * An enemy brain (`ai/<kind>.js`, registry `ai/index.js` `BRAINS`): a plain object the Enemy calls
@@ -516,6 +690,13 @@ export interface Brain {
   onHit?(e: Enemy, info: HitInfo, ctx: CombatContext): void;
   /** `die`: the kind's death look. */
   die?(e: Enemy, ctx: CombatContext): void;
+  /**
+   * Every sub-step while dead and not faded yet (also in the ambient step: a death cutscene), before
+   * the default fade (§29 V8): the kind's death throes (poses, bursts, its own fade). Return true to
+   * keep the default fade off — the brain then fades `e.sprite.opacity` to 0 itself (core stops
+   * updating a dead enemy at opacity ≤ 0.001).
+   */
+  dead?(e: Enemy, h: number, ctx: CombatContext): boolean;
   /** Every sub-step: write `uGlow` [r, g, b, a] into `out`. */
   glow?(e: Enemy, out: number[]): void;
   /** Boss only: drives every state itself. */
@@ -523,7 +704,9 @@ export interface Brain {
   /** Golem test hook `boss.force(move)` (§27.13 R7): only `move` may be picked next; null: none. */
   force?(e: Enemy, move: BossMove | null): void;
   /** Golem test hook `boss.info()`: the move in progress, a pending approach, the charge skid. */
-  info?(e: Enemy): { move: BossMove | null; pending: BossMove | null; skid: boolean };
+  info?(e: Enemy): { move: BossMove | null; pending: BossMove | null; skid: boolean;
+    /** the dragon's flight stage, lift above the ground, lava cracks, adds alive (ai/dragon.js) */
+    stage?: 'up' | 'circle' | 'lane' | 'swoop' | null; lift?: number; lava?: number; adds?: number };
   /** Golem test hook `bossPhase(n)` / `Enemy.setPhase`: jump to phase n, signals `bossPhase`. */
   jumpPhase?(e: Enemy, n: number, ctx: CombatContext): void;
 }
@@ -694,6 +877,8 @@ export interface CombatState {
     lock: string | null;
     /** Checkpoint id ('spawn' or a waystone id). */
     checkpoint: string;
+    /** The player's kit (`campaign.player.kit`): 'traveler' or 'swordmaster' (§29). */
+    kit: string;
     /** Skill cooldowns (s) [s1, s2, s3]. */
     cooldowns: number[];
     /** Times the player fell. */
@@ -701,7 +886,11 @@ export interface CombatState {
     /** Perfect dodges so far (§6.5). */
     perfectDodges: number;
   };
-  /** In combat: an aggroed enemy within 16 u, or the boss fight (drives the music and HUD; §6.12). */
+  /**
+   * In combat: an aggroed enemy within 16 u, or the boss fight (drives the music and HUD; §6.12);
+   * it lingers `ENGAGE.linger` s of free play after the last one. The companions read the live
+   * `CombatSystem.fightOn()` instead (§28, PARTY.md §11 PC27).
+   */
   engaged: boolean;
   /** Combat clock (s). */
   time: number;
@@ -713,8 +902,8 @@ export interface CombatState {
   kills: number;
   /** The boss was defeated. */
   bossDefeated: boolean;
-  /** `input.lastDevice` ('keyboard' | 'mouse' | 'gamepad'). */
-  device: string;
+  /** `input.lastDevice` ('keyboard' | 'mouse'). */
+  device: 'keyboard' | 'mouse';
   /**
    * Hidden adds excluded, and the foes of the groups the story has taken away (counted in `absent`
    * only: STORY_SCRIPT.md §9.5).
@@ -742,6 +931,278 @@ export interface CombatState {
   shop: { purchased: string[] };
   /** The party's companions fighting here (§28; the key only once one was added). */
   allies?: AllyState[];
+  /** The level's sky dragons (DRAGON_CAMPAIGN.md §6.4–6.5; the key only on a level with one). */
+  sky?: SkyDragonState[];
+  /** The strongest ward over the party now (`ward(frac, s)`: damage × (1 − wardFrac)); 0: none (§29 V7). */
+  wardFrac: number;
+  /** A set-piece level (§29 V1): its world goes on in a story scene (the ambient step). */
+  setpiece: boolean;
+  /** The last frame ran the ambient step (§29 V2). */
+  ambient: boolean;
+}
+
+/** An enemy's status effects (the `statusOf(uid)` hook; §29 V5). */
+export interface EnemyStatusState {
+  /** The enemy's uid. */
+  uid: string;
+  /** Its `Enemy.state`. */
+  state: EnemyState;
+  /** Seconds of chill left (3 decimals) and its slow. */
+  chill: number;
+  slow: number;
+  /** Seconds of freeze left: held, its animation stopped. */
+  freeze: number;
+  /** Seconds of the hold (a stun or a freeze) left. */
+  stun: number;
+  /** Held by a status now (a stun or a freeze). */
+  held: boolean;
+  /** Its time scale now (1 − slow while chilled, 0 frozen, else 1). */
+  timeScale: number;
+  /** A boss's rest from the cold (s): no chill takes until it ends (§29 V5). */
+  chillRest: number;
+  /** The companion that taunted it (its id), while the taunt lasts; else null. */
+  taunt: string | null;
+  /** Seconds of the taunt left. */
+  tauntT: number;
+  /** Whom it fights: 'player' or a companion's id. */
+  target: string;
+  /** Aggroed. */
+  aggro: boolean;
+  /** Its group swarms. */
+  swarm: boolean;
+  /** Its group's besieged point, or null. */
+  besiege: { x: number; z: number; r: number } | null;
+  /** Its resonance marks (COMBAT.md §30.4). */
+  marks: number;
+  /** Submerged (§30.5). */
+  submerged: boolean;
+  /** Released, not killed (§30.7). */
+  released: boolean;
+}
+
+// -------------------------------------------------------------------------------------------------
+// Vanquish the Evil Dragon (docs/contracts/DRAGON_CAMPAIGN.md §6.4–6.5): additions, all optional
+// -------------------------------------------------------------------------------------------------
+
+/**
+ * A hero's look package on the combat (`CombatSystem.looks`): the ice mage's `IceStage`, the
+ * cleric's `HolyStage`, the greatshield's `EarthStage`, the swordmaster's `SwordStage` — each made
+ * by `CombatSystem.load` only where its hero can fight (docs/design/COMBAT_VFX.md §6.12).
+ * Visuals only: none of it touches a hit, a cooldown or an RNG of the fight.
+ */
+export interface LookStage {
+  /** At the combat's warm-up: one of everything it draws, far below the world (programs compile at load). */
+  warmup(far: { x: number; y: number; z: number }): void;
+  /** After the warm frames: free what `warmup` made. */
+  endWarmup(): void;
+  /**
+   * Once a frame, after the members' visuals and before the FX batch uploads: `dt` the combat
+   * seconds advanced (0 while it does not run or in a hit-stop), `active` the combat runs (else
+   * hushed: lights dark, a gust eased out — photo mode excepted), `frameDt` the frame's own
+   * seconds, `ambient` a story run holds the player on a set-piece level (the ambient step).
+   */
+  update(dt: number, active: boolean, frameDt?: number, ambient?: boolean): void;
+  /** An encounter's reset (a death, a rest): every VFX light it holds given back; spells still up go on unlit. */
+  dropLights(): void;
+  /** The combat goes (a travel included): meshes, lights, listeners, the gust. */
+  dispose(): void;
+  /** For tests (`heroInfo`, the sandboxes). */
+  info(): object;
+}
+
+/**
+ * A boss's pool of adds (CombatSystem `bossAdds`, from `EnemyDef.adds`): `count` foes of `kind` at
+ * `level` (6 at level 5), hidden until its brain calls `ctx.spawnAdd`. A boss def without `adds`
+ * has none.
+ */
+export interface BossAdds {
+  kind: EnemyKind;
+  count: number;
+  level: number;
+}
+
+/**
+ * `CombatSystem.strike(spec)`: one enemy-side area hit resolved at once against the player and
+ * every companion (a sky dragon's fireball). The shape fields are a `HitSpec`'s.
+ */
+export interface StrikeSpec {
+  /** The overlap test [circle]. */
+  shape?: HitShape;
+  x: number;
+  z: number;
+  /** Ground height of the hit [the ground at x, z]. */
+  y?: number;
+  /** Radius [1]. */
+  r?: number;
+  /** Ring inner radius [0]. */
+  rInner?: number;
+  /** Sector / lane axis [0, 1]. */
+  dirX?: number;
+  dirZ?: number;
+  /** Sector half angle (degrees) [60]. */
+  halfAngle?: number;
+  /** Lane length [1] and width [1]. */
+  len?: number;
+  width?: number;
+  /** Height tolerance [0.6]. */
+  dy?: number;
+  /** The attacker's ATK the motion value multiplies (as an enemy's `def.atk`) [0]. */
+  atk?: number;
+  /** Motion value (× `atk`; 0 with no `flat`: a push only) [0]. */
+  mv?: number;
+  /** > 0: flat damage (no ATK, no mitigation) [0]. */
+  flat?: number;
+  /** Knockback [0]. */
+  kb?: number;
+  /** Knocks down [false]. */
+  knockdown?: boolean;
+  /** Poise damage (unused against the party; kept for a HitSpec's shape) [0]. */
+  poise?: number;
+  /** Knockback origin [x, z]. */
+  fromX?: number;
+  fromZ?: number;
+  /** ≠ 0: each target is hit once while the tag lives (`tags.next()`) [0: no tag]. */
+  tag?: number;
+}
+
+// -------------------------------------------------------------------------------------------------
+// The Bells of Evermere (COMBAT.md §30): additions, all optional
+// -------------------------------------------------------------------------------------------------
+
+/** One entry of a boss's adds as a list (`EnemyDef.adds`, §30.3). */
+export interface BossAddSpec {
+  /** The add's kind (not a boss). */
+  kind: EnemyKind;
+  /** How many of it are pooled [6]; the pool of a boss holds at most 12 in all. */
+  count?: number;
+  /** Their level [5]. */
+  level?: number;
+}
+
+/** A boss arena's look (`EnemyDef.arena`, §30.2); every field absent: Cinderheart's. */
+export interface BossArenaLook {
+  /** The gate's wall: its quads' HDR colour [1.5, 0.75, 0.25] and atlas frame ['wallFlame']; null: no wall drawn. */
+  wall?: { color?: readonly number[]; frames?: string } | null;
+  /**
+   * The phase-2 emitter over the arena: a particle preset ['embers'], or one with per-emitter
+   * overrides (`{ preset, …DEFAULTS keys }`); null: none.
+   */
+  emitter?: string | ({ preset: string } & Record<string, unknown>) | null;
+  /** The ground outline's marker style ['barrier'; Evermere's 'frost']. */
+  outline?: MarkerStyle;
+}
+
+/** A boss's victory (`EnemyDef.victory`, §30.7); every field absent: Cinderwatch's. */
+export interface EnemyVictory {
+  /** The banner's title: a string key ['combat.victory.title']. */
+  title?: string;
+  /** The banner's line: a string key ['combat.victory.sub']; null: no banner. */
+  line?: string | null;
+  /** The upgrade it drops: 'core' (the Cinderheart Core), an upgrade pickup of that kind, null: none ['core']. */
+  drop?: 'core' | 'maxHp' | 'maxMp' | 'attack' | null;
+  /** false: no results card (a cutscene carries the defeat on) [true]. */
+  results?: boolean;
+}
+
+/** A safe or warm disc on the ground (§30.8). */
+export interface WarmthZone {
+  x: number;
+  z: number;
+  r: number;
+}
+
+/** `ctx.pulse(spec)` / `CombatSystem.pulse` (§30.8). */
+export interface PulseSpec {
+  /** Its centre: [x, z] or { x, z } [the player]. */
+  at?: readonly number[] | PointXZ;
+  /** Its reach (u) from `at`; absent / Infinity: the whole level. */
+  radius?: number;
+  /** Flat damage to everyone it catches (no ATK, no DEF; a ward still takes its share) [0]. */
+  power?: number;
+  /** Knockback away from `at`; > 0 knocks down too [0]. */
+  knock?: number;
+  /** Discs that spare whoever stands in one [none]. */
+  safe?: readonly WarmthZone[];
+  /**
+   * The ring drawn from `at` (a ground ring marker growing to `max` u — [radius, else 30] — at
+   * `speed` u/s [24], `width` u [0.7], `style` ['frost'], `alpha` [1]); null: none [the default ring].
+   */
+  look?: { style?: MarkerStyle; speed?: number; width?: number; max?: number; alpha?: number } | null;
+}
+
+/** What a pulse did. */
+export interface PulseResult {
+  /** It could harm (engaged, an active step, not a scene). */
+  harmful: boolean;
+  /** The player was caught. */
+  player: boolean;
+  /** Companions caught. */
+  allies: number;
+  /** The player and companions a safe zone spared. */
+  spared: number;
+}
+
+/** The resonance marks' look over a foe (`CombatSystem.marksLook`, §30.4); null: core draws none. */
+export interface MarksLook {
+  /** An atlas frame ['partyWardRing']. */
+  frame: string;
+  /** HDR colour (cut-out, below bloom) [1.25, 0.85, 0.3]. */
+  color: number[];
+  /** Quad scale [0.3]. */
+  scale: number;
+  /** Height above the body's top (u) [0.45]. */
+  lift: number;
+  /** Spacing of the marks in a row (u) [0.42]. */
+  spacing: number;
+}
+
+/**
+ * A pack's level system (`registerSystem`, src/game/combat/packs/index.js; §30.1): made by
+ * `CombatSystem.load` after the enemies when its factory returns one (the Hush Bell's toll where a
+ * black bell stands). Every member optional.
+ */
+export interface CombatPackSystem {
+  /** Every active sub-step after the enemies (enemy-scaled seconds), and every ambient sub-step (`ctx.ambient` true). */
+  update?(h: number, ctx: CombatContext): void;
+  /** Every frame after the enemies' visuals: real seconds, the combat running, a scene's ambient step. */
+  frame?(dt: number, active: boolean, ambient?: boolean): void;
+  /** At the combat's warm-up (one of everything it draws, far below the world). */
+  warmup?(far: { x: number; y: number; z: number }): void;
+  /** After the warm frames: free what `warmup` made. */
+  endWarmup?(): void;
+  /** An encounter's reset (a death, a rest, the reset hook). */
+  reset?(): void;
+  /** The combat goes. */
+  dispose?(): void;
+  /** For tests: read through `sys.systems` (`__game.combat.system.systems`; the king suites, COMBAT.md §30.19). */
+  info?(): object;
+}
+
+/** What `CombatSystem.strike` hit. */
+export interface StrikeResult {
+  /** The player was hit (not god mode, not in i-frames). */
+  player: boolean;
+  /** Companions hit. */
+  allies: number;
+}
+
+/** A sky dragon's row of `state().combat.sky` (`SkyDragon.state()`). */
+export interface SkyDragonState {
+  /** Its level object's id. */
+  id: string;
+  /** There as the story stands. */
+  present: boolean;
+  /** Its shadow's world position. */
+  x: number;
+  z: number;
+  /** Fireballs thrown so far. */
+  volleys: number;
+  /** Its heading (radians), its shadow's strength now (0–1), leaving, diving to a boss's landing, fireballs in flight. */
+  heading: number;
+  alpha: number;
+  leaving: boolean;
+  diving: boolean;
+  live: number;
 }
 
 /**
@@ -757,7 +1218,7 @@ export interface AllyState {
   id: string;
   /** Display name. */
   name: string;
-  /** Its class: 'warden' | 'ranger' | 'mystic'. */
+  /** Its class: 'warden' | 'ranger' | 'mystic' | 'cleric' | 'icemage' | 'greatshield'. */
   cls: string;
   /** The preset its rule matches, or 'custom'. */
   preset: string;
@@ -772,9 +1233,9 @@ export interface AllyState {
   /** ATK and DEF at the party's level (3 decimals). */
   atk: number;
   def: number;
-  /** HP 0: it lies down until the fight is over. */
+  /** HP 0: it lies down until `ALLY.calm` s after the fight. */
   down: boolean;
-  /** The combat drives it now (else the follow). */
+  /** The combat drives it now (else the follow): `AllyCombatView.active`. */
   active: boolean;
   /** What its AI does: 'idle' (the follow), 'hold', 'attack', 'retreat', 'heal', 'evade', 'wait' (a closed arena), 'down', 'stop' (the player fell). */
   mode: string;
@@ -985,6 +1446,32 @@ export interface CombatHooks {
   allyGod(on?: boolean): boolean;
   /** Every companion full and up (the story's `heal`) → how many. */
   healAllies(): number;
+  // ---- Vanquish the Evil Dragon (COMBAT.md §29) ----
+  /**
+   * The party's ward: with `frac` / `seconds` a new one first (`CombatSystem.ward`) → the strongest
+   * fraction now and every ward `{ frac, t }` (t: seconds left).
+   */
+  ward(frac?: number, seconds?: number): { frac: number; wards: { frac: number; t: number }[] };
+  /** An enemy's status effects, taunt and target; null: no such enemy. */
+  statusOf(uid: string): EnemyStatusState | null;
+  /**
+   * Put status effects on an enemy (uid or 'all') as a player-side hit would (`HitStatus`: chill,
+   * slow, freeze, stun) → false: no such enemy.
+   */
+  status(uid: string, st: HitStatus): boolean;
+  /** A companion's taunt (`CombatSystem.taunt`) at (x, z) → the foes it drew; null: no such companion. */
+  taunt(id: string, x: number, z: number, r: number, seconds: number): number | null;
+  /** `CombatSystem.strike(spec)` (an enemy-side area hit from no enemy). */
+  strike(spec: StrikeSpec): StrikeResult;
+  // ---- The Bells of Evermere (COMBAT.md §30) ----
+  /** An enemy's resonance marks; with `n` set first (0–3, the 6 s renewed) → its marks, null: no such enemy. */
+  marks(uid: string, n?: number): number | null;
+  /** Submerge (true) or surface (false, at x, z when given) an enemy → its `submerged`, null: no such enemy. */
+  submerge(uid: string, on: boolean, x?: number, z?: number): boolean | null;
+  /** `CombatSystem.pulse(spec)`. */
+  pulse(spec: PulseSpec): PulseResult;
+  /** Release an enemy at once (`CombatSystem.release`) → false: no such enemy, or not alive. */
+  release(uid: string): boolean;
 }
 
 // -------------------------------------------------------------------------------------------------
@@ -1035,7 +1522,13 @@ export interface QueuedHit {
 }
 
 /** A pooled projectile (`Projectiles.items`); the core's contact and landing code reads it. */
-export interface LiveProjectile {
+export interface LiveProjectile extends HitStatus {
+  /** Hit-stop and shake when a player-side shot hits (null: none). */
+  feel: HitFeel | null;
+  /** Its own look (null: the kind's). */
+  look: ProjectileLook | null;
+  /** Seconds to its next trail burst (a look with a `trail`). */
+  trailT: number;
   /** In flight (pooled records are reused). */
   alive: boolean;
   /** The shooter; 'fx': a showcase shot that touches nothing; a companion's shot: the companion; null: free. */
@@ -1104,9 +1597,14 @@ export interface LiveProjectile {
 
 /**
  * A projectile contact of the current sub-step (`CombatSystem._contacts`, pooled; filled by
- * `queueProjectileHit`, resolved in order by `_resolve`).
+ * `queueProjectileHit`, resolved in order by `_resolve`). The shot's status effects, feel and look
+ * are copied (the shot's record may be reused before the contact is resolved).
  */
-export interface ProjectileContact {
+export interface ProjectileContact extends HitStatus {
+  /** The shot's feel (null: none). */
+  feel: HitFeel | null;
+  /** The shot's look (null: the kind's). */
+  look: ProjectileLook | null;
   /** Code: never written (always null; the pool record's initial field). */
   p: LiveProjectile | null;
   /** What it touched: an enemy (player shots), 'player' or a party companion (enemy shots). */

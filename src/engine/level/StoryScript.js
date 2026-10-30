@@ -63,10 +63,52 @@ export const SCRIPT_LIMITS = Object.freeze({ lines: 4000, depth: 16, lineLength:
 export const SCRIPT_FACINGS = /** @type {const} */ (['up', 'down', 'left', 'right']);
 /** Emote bubbles (`emote <who> <icon>`) by name; the symbols themselves are accepted too. */
 export const EMOTES = Object.freeze({ '!': '!', '?': '?', '...': '…', '…': '…', note: '♪', '♪': '♪', heart: '♥', '♥': '♥', zzz: 'zzz', anger: '#', sweat: '💧', idea: '✦' });
-/** Weathers a `weather` command accepts. */
-export const SCRIPT_WEATHERS = /** @type {const} */ (['clear', 'rain', 'snow']);
+/** Weathers a `weather` command accepts (`frost`: a clear cold sky over settled snow — EVERMERE_CAMPAIGN.md §5.2). */
+export const SCRIPT_WEATHERS = /** @type {const} */ (['clear', 'rain', 'snow', 'frost']);
 /** Ways a `cycle` / `seq` / `pick` block chooses one of its `*` alternatives. */
 export const VARY_MODES = /** @type {const} */ (['cycle', 'seq', 'pick']);
+/**
+ * Poses a `pose <who> <pose>` plays (set-piece direction, docs/contracts/DRAGON_CAMPAIGN.md §5.5):
+ * `victory` a raised weapon, `ready` a combat stance, `none` back to normal.
+ */
+export const POSE_NAMES = /** @type {const} */ (['cheer', 'dance', 'cower', 'kneel', 'bow', 'victory', 'ready', 'cast', 'none']);
+/**
+ * Named visual effects an `effect <name> <where>` plays (DRAGON_CAMPAIGN.md §5.5; the runtime's
+ * registry: src/game/story/Effects.js): `fireball` falls from the sky and explodes, `roar` is a
+ * shockwave of dust and a shake. Nothing is hurt. The last six are The Bells of Evermere's
+ * (EVERMERE_CAMPAIGN.md §5.6, owned in ./Owners.js): `toll` a gold sound-ring, `thaw` steam and
+ * glints, `petals`, `leaves`, `memory` a white veil of motes, `crows` a burst of crows.
+ */
+export const EFFECT_NAMES = /** @type {const} */ (['explosion', 'fireball', 'flames', 'smoke', 'holy', 'frost', 'shockwave', 'dust', 'sparkle', 'fireworks', 'embers', 'roar',
+  'toll', 'thaw', 'petals', 'leaves', 'memory', 'crows']);
+/** Colours of a `flash` (G palette tones; the default first). */
+export const FLASH_COLORS = /** @type {const} */ (['white', 'gold', 'red']);
+/**
+ * The framing words of a `shot` (each followed by its number; `on` by a who, place or x z) and the
+ * range each number is clamped to while a story owns the camera (DRAGON_CAMPAIGN.md §5.5): `yaw`
+ * degrees (0 from the south looking north, 90 from the east; free), `pitch` degrees, `dist` world
+ * units, `fov` degrees, `lift` the look-at point raised (u), `orbit` the yaw turning (degrees per
+ * second).
+ */
+export const SHOT_LIMITS = Object.freeze({
+  yaw: Object.freeze([-36000, 36000]),
+  pitch: Object.freeze([2, 85]),
+  dist: Object.freeze([4, 90]),
+  fov: Object.freeze([12, 70]),
+  lift: Object.freeze([-10, 30]),
+  orbit: Object.freeze([-360, 360]),
+});
+/** Every word a `shot` takes (`on`, the framing words, `reset`). */
+export const SHOT_WORDS = /** @type {const} */ (['on', 'yaw', 'pitch', 'dist', 'fov', 'lift', 'orbit', 'reset']);
+/**
+ * The words of an `sfx` after its sound (each followed by its number, in any order, each at most
+ * once) and the range it is clamped to: `pitch` in semitones (a sound played higher or lower — a
+ * far Season Bell on its note of the motif), `pan` its side (−1 left … 1 right).
+ */
+export const SFX_LIMITS = Object.freeze({
+  pitch: Object.freeze([-24, 24]),
+  pan: Object.freeze([-1, 1]),
+});
 
 /**
  * One command of a parsed script. Every node carries the 1-based `line` it came from.
@@ -78,7 +120,7 @@ export const VARY_MODES = /** @type {const} */ (['cycle', 'seq', 'pick']);
  *   reported), so the others keep their places — and a save's turns their meaning.
  * - `cmd`: a command (`SCRIPT_COMMANDS`) and its arguments, e.g. `bark`: `{ who, text }`.
  * - `tk` / `tks`: the content keys of its texts — the line's `#line:` tag (`parseScript` sets them
- *   on a line that holds text; a banner's `tks`: the tag and `<tag>.2`). An untagged line has none.
+ *   on a line that holds text; a banner's or a title card's `tks`: the tag and `<tag>.2`). An untagged line has none.
  * @typedef {{ t: 'say', line: number, speaker: string|null, text: string, tk?: string }
  *   | { t: 'choice', line: number, text: string, options: ChoiceOption[], tk?: string }
  *   | { t: 'if', line: number, branches: { cond: Cond, src: string, body: ScriptNode[] }[], otherwise: ScriptNode[]|null }
@@ -112,7 +154,7 @@ export const SCRIPT_COMMANDS = {
   pick: { args: '<key>', help: 'one `*` alternative, picked at random — per journey: a reload plays the same one' },
   stop: { args: '', help: 'end the script' },
   call: { args: '<script>', help: 'run a named script of the campaign\'s story files, then go on' },
-  wait: { args: '<seconds> | <who>', help: 'pause, or wait until an actor ends a walk started with `nowait`' },
+  wait: { args: '<seconds> | <who> | thaw', help: 'pause, or wait until an actor ends a walk started with `nowait`, or (`wait thaw`) until the running thaw front has crossed the level' },
   // state
   set: { args: '<flag>', help: 'set a story flag (its value becomes 1)' },
   clear: { args: '<flag>', help: 'clear a story flag / variable (0)' },
@@ -122,8 +164,8 @@ export const SCRIPT_COMMANDS = {
   quest: { args: '<id> start [title] | stage <stage> [text] | done | fail', help: 'start, advance, finish or fail a quest (the journal, B)' },
   // world (objects come and go with flags: `set bridge-built` and the bridge's `when: bridge-built`)
   home: { args: '<who> [x z]', help: 'where a villager stays from now on (default: where they stand; remembered for the level)' },
-  time: { args: '<hour> | <hh:mm>', help: 'set the time of day' },
-  weather: { args: 'clear | rain | snow', help: 'change the weather' },
+  time: { args: '<hour> | <hh:mm> [seconds]', help: 'set the time of day; with seconds the shown hour glides there (on a level with a fixed hour too) and the script waits' },
+  weather: { args: 'clear | rain | snow | frost', help: 'change the weather (frost: a clear, cold sky over settled snow)' },
   travel: { args: '<level> [entrance]', help: 'campaigns: go to another level (the script goes on there)' },
   rest: { args: '', help: 'sleep until morning (the inn\'s fade; a new day)' },
   heal: { args: '', help: 'combat levels: restore the player\'s health and mana' },
@@ -139,16 +181,35 @@ export const SCRIPT_COMMANDS = {
   // the party (docs/specs/PARTY.md §7)
   party: {
     args: 'join <who> [as <class>] [<preset>] | leave <who> | rule <who> <preset> | set <who> <field> <value> | menu [<who>]',
-    help: 'the player\'s party: a villager here joins (`party join sela as warden guardian` — classes warden, ranger, mystic; presets balanced, aggressive, guardian, support, hunter, passive) or a member leaves; a member\'s combat rule becomes a preset, or one field changes (`party set sela heal often`); `menu` opens the tactics panel and waits until it closes. Conditions read `party` (how many members) and `party:sela`',
+    help: 'the player\'s party: a villager here joins (`party join sela as warden guardian` — classes warden, ranger, mystic, cleric, icemage, greatshield; presets balanced, aggressive, guardian, support, hunter, passive) or a member leaves; a member\'s combat rule becomes a preset, or one field changes (`party set sela heal often`); `menu` opens the tactics panel and waits until it closes. Conditions read `party` (how many members) and `party:sela`',
   },
   teleport: { args: '<who> <x> <z> | <who> <place> [facing]', help: 'put an actor somewhere at once' },
   camera: { args: '<who> [seconds] | <x> <z> [seconds] | reset [seconds]', help: 'look at an actor, an object or a point (until `camera reset` or the script ends)' },
   shake: { args: '[amount]', help: 'shake the camera' },
-  fade: { args: 'out | in [seconds]', help: 'fade the screen to black and back' },
+  fade: { args: 'out [seconds] [white] | in [seconds]', help: 'fade the screen to black (or to white) and back' },
+  // set-piece direction (built for Vanquish the Evil Dragon: docs/contracts/DRAGON_CAMPAIGN.md §5.5)
+  shot: {
+    args: '[on <who> | on <x> <z>] [yaw <deg>] [pitch <deg>] [dist <u>] [fov <deg>] [lift <u>] [orbit <deg/s>] [seconds] [nowait] | reset [seconds]',
+    help: 'frame the camera: the words in any order, each optional (what is left out stays); the last number is the move\'s length (0, the default: a cut) — a move waits until the camera is there unless `nowait`; yaw 0 looks north from the south, 90 from the east; orbit turns the yaw on and on; `shot reset` eases back to the game\'s framing (the end of the script does too)',
+  },
+  slowmo: { args: '<scale 0.1–1> [seconds]', help: 'the whole game\'s time slows (eased over the seconds); back to 1 at the end of the script' },
+  flash: { args: '[white | gold | red] [seconds] [hold]', help: 'a full-screen flash (default white, 0.35 s); `hold` keeps the colour up (coming in over the seconds) until the next flash fades it back — a memory over white' },
+  pose: { args: '<who> cheer | dance | cower | kneel | bow | victory | ready | cast | none [seconds]', help: 'an actor plays a pose (none: back to normal); does not wait' },
+  effect: {
+    args: '<name> <who> | <name> <x> <z> [scale]',
+    help: 'a visual effect there, with its sound — explosion, fireball, flames, smoke, holy, frost, shockwave, dust, sparkle, fireworks, embers, roar, toll, thaw, petals, leaves, memory, crows; does not wait, hurts nobody',
+  },
+  // the frozen year (built for The Bells of Evermere: docs/contracts/EVERMERE_CAMPAIGN.md §5.6)
+  thaw: {
+    args: '[<who> | <place> | <x> <z>] [seconds]',
+    help: 'the thaw front rolls out from there (default: the frost\'s "at") across the level in about the seconds (default by its size, 10–13); the level stays thawed if its frost\'s "until" holds. Does not wait (`wait thaw` does)',
+  },
+  toll: { args: '<belfry or chime id> [strength]', help: 'ring that bell: it swings and tolls on its own note — a belfry by its kind, a chime by its place among the level\'s chimes (strength 0.1–2, default 1); does not wait' },
   // feedback
   banner: { args: '<title> [| subtitle]', help: 'the big title banner' },
+  title: { args: '<text> [| subtitle]', help: 'a cinematic title card in the middle of the screen; waits until it is gone (about 4 s)' },
   toast: { args: '<text>', help: 'a short message at the top' },
-  sfx: { args: '<sound>', help: 'play a sound effect' },
+  sfx: { args: '<sound> [pitch <semitones>] [pan <-1–1>]', help: 'play a sound effect — higher or lower by semitones (−24–24), from a side (−1 left … 1 right)' },
   music: { args: '<track> | on | off', help: 'change, start or stop the music' },
 };
 
@@ -307,8 +368,9 @@ function commandArgs(op, rest) {
       return { script: name(w[0], what) };
     }
     case 'wait': {
-      if (w.length !== 1) throw new Error('wait <seconds> | <who>');
+      if (w.length !== 1) throw new Error('wait <seconds> | <who> | thaw');
       if (isNum(0)) return { seconds: seconds(w[0], 1) };
+      if (isWord(0, 'thaw')) return { thaw: true };
       return { who: who(0, 'actor') };
     }
     case 'set': case 'clear':
@@ -346,8 +408,10 @@ function commandArgs(op, rest) {
       // hh:mm — minutes 00–59 (`12:75` is no time)
       const hm = /^(\d{1,2}):([0-5]\d)$/.exec(w[0] ?? '');
       const h = hm ? Number(hm[1]) + Number(hm[2]) / 60 : num(w[0]);
-      if (w.length !== 1 || !(h >= 0 && h <= 24)) throw new Error('time <hour 0–24> | <hh:mm> (minutes 00–59)');
-      return { hour: h };
+      if (w.length < 1 || w.length > 2 || !(h >= 0 && h <= 24)) throw new Error('time <hour 0–24> | <hh:mm> (minutes 00–59) [seconds]');
+      if (w.length === 2 && !isNum(1)) throw new Error(`time <hour> [seconds]: "${w[1]}" is not a time in seconds`);
+      // (`seconds` only when given: a plain `time`'s arguments are what they always were)
+      return w.length === 2 ? { hour: h, seconds: seconds(w[1], 0) } : { hour: h };
     }
     case 'weather':
       if (w.length !== 1 || !SCRIPT_WEATHERS.includes(/** @type {any} */ (w[0]))) throw new Error(`weather ${SCRIPT_WEATHERS.join(' | ')}`);
@@ -406,25 +470,137 @@ function commandArgs(op, rest) {
       return { amount: a };
     }
     case 'fade': {
-      if ((w[0] !== 'out' && w[0] !== 'in') || w.length > 2) throw new Error('fade out | in [seconds]');
-      return { dir: w[0], seconds: seconds(w[1], w[0] === 'out' ? 0.5 : 0.6) };
+      const usage = 'fade out | in [seconds] — "fade out [seconds] white" fades to white';
+      if ((w[0] !== 'out' && w[0] !== 'in') || W[0].quoted) throw new Error(usage);
+      const dir = w[0];
+      let secs;
+      let white = false;
+      for (let k = 1; k < W.length; k++) {
+        if (isWord(k, 'white')) {
+          if (dir !== 'out') throw new Error('fade in [seconds] — "white" belongs to "fade out" (a fade in comes back from the colour the fade out went to)');
+          if (white) throw new Error(`${usage}: "white" is given twice`);
+          white = true;
+        } else if (isNum(k)) {
+          if (secs !== undefined) throw new Error(`${usage}: one time in seconds`);
+          secs = seconds(w[k], 0);
+        } else throw notOneOf(w[k], 'a word of fade', ['white'], { quoted: W[k].quoted, usage });
+      }
+      // (`white` only when given: a plain fade's arguments are what they always were)
+      return { dir, seconds: secs ?? (dir === 'out' ? 0.5 : 0.6), ...(white ? { white: true } : {}) };
     }
-    case 'banner': {
+    case 'banner': case 'title': {
       const t = rest.trim();
-      if (!t) throw new Error('banner <title> [| subtitle]');
+      if (!t) throw new Error(`${op} <${op === 'banner' ? 'title' : 'text'}> [| subtitle]`);
       // `\|` is a bar inside the title
       const parts = t.split(/(?<!\\)\|/);
       const clean = (s) => lineText(s.replace(/\\\|/g, '|').trim());
-      return { title: clean(parts[0]), subtitle: clean(parts.slice(1).join('|')) };
+      const title = clean(parts[0]);
+      if (op === 'title' && !title) throw new Error('title <text> [| subtitle]: the title card\'s text is missing before the "|"');
+      return { title, subtitle: clean(parts.slice(1).join('|')) };
+    }
+    case 'shot':
+      return shotArgs(W, who, isNum, isWord, seconds);
+    case 'slowmo': {
+      if (w.length < 1 || w.length > 2 || !isNum(0) || (w.length === 2 && !isNum(1))) throw new Error('slowmo <scale 0.1–1> [seconds] — e.g. "slowmo 0.3", "slowmo 1 0.5"');
+      return { scale: clampTo(num(w[0]), 0.1, 1), seconds: seconds(w[1], 0) };
+    }
+    case 'flash': {
+      const usage = `flash [${FLASH_COLORS.join(' | ')}] [seconds] [hold]`;
+      let color = '';
+      let secs;
+      let hold = false;
+      for (let k = 0; k < W.length; k++) {
+        if (isNum(k)) {
+          if (secs !== undefined) throw new Error(`${usage}: one time in seconds`);
+          secs = clampTo(seconds(w[k], 0.35), 0.05, 5);
+        } else if (isWord(k, ...FLASH_COLORS)) {
+          if (color) throw new Error(`${usage}: one colour`);
+          color = w[k];
+        } else if (isWord(k, 'hold')) {
+          if (hold) throw new Error(`${usage}: "hold" is given twice`);
+          hold = true;
+        } else throw notOneOf(w[k], 'a colour of flash or "hold"', [...FLASH_COLORS, 'hold'], { quoted: W[k].quoted, usage });
+      }
+      // (`hold`: the colour comes in over the seconds — at once without them — and stays until the
+      // next `flash`, which fades it back from there; the key only when given: a plain flash's
+      // arguments are what they always were)
+      if (hold) return { color: color || FLASH_COLORS[0], seconds: secs ?? 0, hold: true };
+      return { color: color || FLASH_COLORS[0], seconds: secs ?? 0.35 };
+    }
+    case 'pose': {
+      const usage = 'pose <who> <pose> [seconds]';
+      if (w.length < 2 || w.length > 3) throw new Error(`${usage} — poses: ${POSE_NAMES.join(', ')}`);
+      const actor = who(0, 'actor');
+      const p = W[1];
+      if (p.quoted || !POSE_NAMES.includes(/** @type {any} */ (p.text))) throw notOneOf(p.text, 'a pose', POSE_NAMES, { quoted: p.quoted, usage });
+      if (w.length === 3 && !isNum(2)) throw new Error(`${usage}: "${w[2]}" is not a time in seconds`);
+      return { who: actor, pose: p.text, seconds: seconds(w[2], 0) };
+    }
+    case 'effect': {
+      const usage = 'effect <name> <who> [scale] | effect <name> <x> <z> [scale]';
+      const e = W[0];
+      if (!e) throw new Error(`${usage} — effects: ${EFFECT_NAMES.join(', ')}`);
+      if (e.quoted || !EFFECT_NAMES.includes(/** @type {any} */ (e.text))) throw notOneOf(e.text, 'an effect', EFFECT_NAMES, { quoted: e.quoted, usage });
+      if (!W[1]) throw new Error(`${usage}: where is missing`);
+      /** @param {number} k */
+      const scale = (k) => {
+        if (W[k] === undefined) return 1;
+        if (!isNum(k)) throw new Error(`${usage}: "${w[k]}" is not a scale (a number, 0.1–5)`);
+        return clampTo(num(w[k]), 0.1, 5);
+      };
+      if (isNum(1)) {
+        if (!isNum(2)) throw new Error(`${usage}: a point is two numbers, x and z`);
+        if (W.length > 4) throw new Error(`${usage} — nothing after the scale`);
+        return { name: e.text, x: num(w[1]), z: num(w[2]), scale: scale(3) };
+      }
+      if (W.length > 3) throw new Error(`${usage} — nothing after the scale`);
+      return { name: e.text, who: who(1, 'actor or place'), scale: scale(2) };
+    }
+    case 'thaw': {
+      const usage = 'thaw [<who> | <place> | <x> <z>] [seconds]';
+      // (numbers only: one is the seconds, two a point, three a point and the seconds)
+      const nums = W.filter((x, k) => isNum(k)).length;
+      if (W.length > 3 || (W.length && !isNum(0) && nums !== W.length - 1)) throw new Error(usage);
+      if (!W.length) return {};
+      if (!isNum(0)) {
+        if (W.length > 2) throw new Error(`${usage}: nothing after the seconds`);
+        return { who: who(0, 'actor or place'), ...(W.length === 2 ? { seconds: seconds(w[1], 0) } : {}) };
+      }
+      if (nums !== W.length) throw new Error(usage);
+      if (W.length === 1) return { seconds: seconds(w[0], 0) };
+      return { x: num(w[0]), z: num(w[1]), ...(W.length === 3 ? { seconds: seconds(w[2], 0) } : {}) };
+    }
+    case 'toll': {
+      if (w.length < 1 || w.length > 2) throw new Error('toll <belfry or chime id> [strength]');
+      if (w.length === 2 && !isNum(1)) throw new Error(`toll <id> [strength]: "${w[1]}" is not a strength (a number, 0.1–2)`);
+      return { id: name(w[0], 'belfry or chime id'), strength: w.length === 2 ? clampTo(num(w[1]), 0.1, 2) : 1 };
     }
     case 'toast': {
       const t = rest.trim();
       if (!t) throw new Error('toast <text>');
       return { text: lineText(t) };
     }
-    case 'sfx':
-      if (w.length !== 1) throw new Error('sfx <sound>');
-      return { name: name(w[0], 'sound name') };
+    case 'sfx': {
+      const usage = 'sfx <sound> [pitch <semitones>] [pan <-1–1>]';
+      if (!w.length) throw new Error(usage);
+      /** @type {{ name: string, pitch?: number, pan?: number }} */
+      const out = { name: name(w[0], 'sound name') };
+      // (`pitch` and `pan` only when given: a plain sound's arguments are what they always were)
+      for (let k = 1; k < W.length; k++) {
+        const x = W[k];
+        if (x.quoted || !isOwnKey(SFX_LIMITS, x.text)) {
+          const hint = x.quoted ? '' : closestName(x.text, Object.keys(SFX_LIMITS));
+          throw new Error(`"${x.text}" is not a word of sfx (pitch, pan)${hint ? ` — did you mean "${hint}"?` : ''} — ${usage}`);
+        }
+        const word = /** @type {keyof typeof SFX_LIMITS} */ (x.text);
+        if (out[word] !== undefined) throw new Error(`${usage}: "${word}" is given twice`);
+        if (!isNum(k + 1)) throw new Error(`${usage}: "${word}" takes a number${W[k + 1] ? ` — "${W[k + 1].text}" is none` : ''}`);
+        const [lo, hi] = SFX_LIMITS[word];
+        out[word] = clampTo(num(w[k + 1]), lo, hi);
+        k++;
+      }
+      return out;
+    }
     case 'music':
       if (w.length !== 1) throw new Error('music <track> | on | off');
       return { track: name(w[0], 'track') };
@@ -433,6 +609,79 @@ function commandArgs(op, rest) {
     default:
       throw new Error(`"${op}" is not a command`);
   }
+}
+
+/** `v` clamped into [lo, hi]. @param {number} v @param {number} lo @param {number} hi */
+const clampTo = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+/** Words a writer may mean by a `shot` word — only for the hint, they are not accepted. */
+const SHOT_SYNONYMS = Object.freeze({ distance: 'dist', zoom: 'dist', at: 'on', look: 'on', target: 'on', tilt: 'pitch', angle: 'yaw', turn: 'orbit', rotate: 'orbit', height: 'lift', raise: 'lift' });
+
+/**
+ * The arguments of `shot …` (DRAGON_CAMPAIGN.md §5.5) → `{ reset: true, seconds }` for
+ * `shot reset [seconds]` (default 0.8 s, as `camera reset`), else `{ reset: false, seconds, who?,
+ * x?, z?, yaw?, pitch?, dist?, fov?, lift?, orbit? }`: the words in any order, each at most once,
+ * each followed by its number (clamped to `SHOT_LIMITS`); `on` by a who / place (`who`) or two
+ * numbers (`x`, `z`); a number that follows no word is the move's length (0, the default: a cut).
+ * A word left out is absent (the camera keeps what it has). At least one word.
+ * @param {{ text: string, quoted: boolean }[]} W the words after `shot`
+ * @param {(k: number, what: string) => string} who
+ * @param {(k: number) => boolean} isNum
+ * @param {(k: number, ...words: string[]) => boolean} isWord
+ * @param {(v: string|undefined, def: number) => number} seconds
+ * @returns {Record<string, any>}
+ */
+function shotArgs(W, who, isNum, isWord, seconds) {
+  const usage = 'shot [on <who> | on <x> <z>] [yaw <deg>] [pitch <deg>] [dist <u>] [fov <deg>] [lift <u>] [orbit <deg/s>] [seconds] [nowait] | shot reset [seconds]';
+  if (!W.length) throw new Error(`${usage} — at least one of on, yaw, pitch, dist, fov, lift, orbit`);
+  if (isWord(0, 'reset')) {
+    if (W.length > 2 || (W.length === 2 && !isNum(1))) throw new Error('shot reset [seconds] — nothing else after "reset"');
+    return { reset: true, seconds: seconds(W[1]?.text, 0.8) };
+  }
+  /** @type {Record<string, any>} */
+  const out = { reset: false };
+  let secs;
+  let framed = false;
+  for (let k = 0; k < W.length; k++) {
+    const x = W[k];
+    // (a move waits until the camera is there — `nowait` goes on at once)
+    if (isWord(k, 'nowait')) { if (out.wait === false) throw new Error(`${usage}: "nowait" is given twice`); out.wait = false; continue; }
+    if (isNum(k)) {
+      if (secs !== undefined) throw new Error(`${usage}: "${x.text}" — the move's length is given twice (a number after no word is the length)`);
+      secs = seconds(x.text, 0);
+      continue;
+    }
+    if (x.quoted || !SHOT_WORDS.includes(/** @type {any} */ (x.text)) || x.text === 'reset') {
+      if (isWord(k, 'reset')) throw new Error('shot reset [seconds] — "reset" comes alone, first');
+      const low = x.text.toLowerCase();
+      const syn = isOwnKey(SHOT_SYNONYMS, low) ? SHOT_SYNONYMS[low] : '';
+      const hint = x.quoted ? '' : syn || closestName(x.text, SHOT_WORDS.filter((s) => s !== 'reset'));
+      throw new Error(`"${x.text}" is not a word of shot (on, yaw, pitch, dist, fov, lift, orbit; or "shot reset")${hint ? ` — did you mean "${hint}"?` : ''}`);
+    }
+    const word = x.text;
+    if (word === 'on' ? out.who !== undefined || out.x !== undefined : out[word] !== undefined) throw new Error(`${usage}: "${word}" is given twice`);
+    framed = true;
+    if (word === 'on') {
+      if (!W[k + 1]) throw new Error(`${usage}: who or where is missing after "on"`);
+      if (isNum(k + 1)) {
+        if (!isNum(k + 2)) throw new Error(`${usage}: "on" a point takes two numbers, x and z`);
+        out.x = plainNumber(W[k + 1].text);
+        out.z = plainNumber(W[k + 2].text);
+        k += 2;
+      } else {
+        out.who = who(k + 1, 'actor or place');
+        k++;
+      }
+      continue;
+    }
+    if (!isNum(k + 1)) throw new Error(`${usage}: "${word}" takes a number${W[k + 1] ? ` — "${W[k + 1].text}" is none` : ''}`);
+    const [lo, hi] = SHOT_LIMITS[/** @type {keyof typeof SHOT_LIMITS} */ (word)];
+    out[word] = clampTo(plainNumber(W[k + 1].text), lo, hi);
+    k++;
+  }
+  if (!framed) throw new Error(`${usage} — a length alone frames nothing: at least one of on, yaw, pitch, dist, fov, lift, orbit`);
+  out.seconds = secs ?? 0;
+  return out;
 }
 
 /** The forms of `party` (its verbs, in the order the help lists them). */
@@ -668,8 +917,8 @@ const tagLeft = (text) => text.indexOf(LINE_TAG);
  * its 1-based line number. A line's trailing `#line:<GUID>` tag (ContentKeys.js `splitLineTag`)
  * is cut off before the line is read — no text, label, speaker or key ever holds it — and becomes
  * the content key of the line's text when the line holds text (`holdsText`): `tk` on a `say`, a
- * `choice`'s question, an option, a `bark`, `toast`, `quest … stage` and `ending`; a `banner`'s
- * `tks`: the tag and `<tag>.2`. A line whose text still holds `#line:` (a malformed tag, two tags)
+ * `choice`'s question, an option, a `bark`, `toast`, `quest … stage` and `ending`; a `banner`'s and a
+ * `title` card's `tks`: the tag and `<tag>.2`. A line whose text still holds `#line:` (a malformed tag, two tags)
  * is an error: it is never shown.
  * @param {unknown} source a script field value (string[] or text)
  * @returns {ParsedScript}
@@ -960,7 +1209,7 @@ export function parseScript(source) {
       used.add(line);
       const n = /** @type {{ tk?: string, tks?: [string, string] }} */ (s.node);
       if (s.option) s.option.tk = g;
-      else if (s.node.t === 'cmd' && s.node.op === 'banner') n.tks = [g, subtitleKey(g)];
+      else if (s.node.t === 'cmd' && (s.node.op === 'banner' || s.node.op === 'title')) n.tks = [g, subtitleKey(g)];
       else n.tk = g;
     }
     for (const l of tags.keys()) if (!used.has(l) && !parked.has(l)) stray.push(l);
@@ -985,9 +1234,9 @@ export function parseScript(source) {
  * @property {Set<string>} scripts  named scripts called
  * @property {Set<string>} builtins hand-written conversations played
  * @property {Set<string>} actors   actors named by staging commands (`player` left out): walk,
- *   teleport, face, emote, bark, home, wait
+ *   teleport, face, emote, bark, home, wait, pose
  * @property {Set<string>} speakers names lines of dialogue are spoken by
- * @property {Set<string>} targets  places named by walk / teleport / face / camera (actors, objects,
+ * @property {Set<string>} targets  places named by walk / teleport / face / camera / shot / effect (actors, objects,
  *   entrances, markers)
  * @property {Set<string>} levels   levels travelled to / read (`visited:`)
  * @property {Set<string>} visited  levels read by `visited:`
@@ -1093,7 +1342,11 @@ function cmdRefs(n, out) {
     case 'face': actor(a.who); place(a.to); break;
     case 'emote': case 'bark': case 'home': actor(a.who); break;
     case 'wait': actor(a.who); break;
-    case 'camera': place(a.who); break;
+    case 'camera': case 'shot': place(a.who); break;
+    case 'pose': actor(a.who); break;
+    case 'effect': place(a.who); break;
+    case 'thaw': place(a.who); break;
+    case 'toll': place(a.id); break;
     case 'sfx': out.sounds.add(a.name); break;
     case 'music': if (a.track !== 'on' && a.track !== 'off') out.tracks.add(a.track); break;
     case 'party':
@@ -1235,7 +1488,10 @@ export function varyIndex(mode, n, count, key, day, seed = 0) {
  * and move no one (the region banner, the music and the weather change while the player walks
  * anyway; a shake jolts the camera without taking it, as a hit in combat does). `party` is in for
  * `join`, `leave`, `rule` and `set` (a villager joins or leaves, a rule changes — no input);
- * `party menu` is not (`backgroundIssue`: the tactics panel needs the player).
+ * `party menu` is not (`backgroundIssue`: the tactics panel needs the player). The set-piece
+ * commands (DRAGON_CAMPAIGN.md §5.5): `pose` (a villager's or a member's, never the player's) and
+ * `effect` are in; `shot`, `slowmo`, `flash` and `title` are not (they take the camera, the game's
+ * time or the screen).
  * @type {ReadonlySet<string>}
  */
 export const BACKGROUND_OPS = new Set([
@@ -1245,6 +1501,9 @@ export const BACKGROUND_OPS = new Set([
   'call', 'stop', 'break',
   // (`party join` / `leave` / `rule` / `set` — not `party menu`, which needs the player)
   'party',
+  // set-piece direction (DRAGON_CAMPAIGN.md §5.5): a villager's or a member's pose — never the
+  // player's —, an effect somewhere (nobody hurt, nothing waited for)
+  'pose', 'effect',
 ]);
 
 /** Why a command outside `BACKGROUND_OPS` cannot run in the background. */
@@ -1258,11 +1517,17 @@ const BACKGROUND_REASONS = Object.freeze({
   builtin: 'a conversation needs the player',
   ending: 'the ending holds the player',
   time: 'a clock jump re-lights the scene and runs the time events at once',
+  shot: 'the camera stays with the player',
+  slowmo: 'slow motion takes the whole game\'s time from the player',
+  flash: 'a flash takes the screen from the player',
+  title: 'a title card takes the screen from the player',
+  thaw: 'the thaw front changes the whole level under the player',
+  toll: 'a toll is a beat of a scene: it rings while the story holds the player',
 });
 
 /**
  * Why one node may not run in a background run ('' when it may): dialogue and `choice` never;
- * a command only from `BACKGROUND_OPS`, `walk` / `face` / `teleport` never on the player, `party`
+ * a command only from `BACKGROUND_OPS`, `walk` / `face` / `teleport` / `pose` never on the player, `party`
  * never as `party menu`.
  * Blocks (`if`, `loop`, `once`, `cycle` / `seq` / `pick`) may — their nodes are asked one by one
  * (`backgroundIssues` walks a tree; the runtime asks before each node it runs, so a script reached
@@ -1278,7 +1543,7 @@ export function backgroundIssue(node) {
     case 'cmd': {
       const op = node.op;
       if (!BACKGROUND_OPS.has(op)) return isOwnKey(BACKGROUND_REASONS, op) ? BACKGROUND_REASONS[op] : `"${op}" needs the player`;
-      if ((op === 'walk' || op === 'face' || op === 'teleport') && isPlayerName(node.args?.who)) return `"${op} player": the player is the player's in the background`;
+      if ((op === 'walk' || op === 'face' || op === 'teleport' || op === 'pose') && isPlayerName(node.args?.who)) return `"${op} player": the player is the player's in the background`;
       if (op === 'party' && node.args?.verb === 'menu') return 'the tactics panel needs the player';
       return '';
     }
@@ -1314,7 +1579,7 @@ export function walkNodes(nodes, fn) {
 /**
  * One text slot of a script (docs/specs/I18N.md §4.2): a text the player reads, numbered `n` in
  * the script's own order. `part`: what of its node it is (a choice's `question` and each `option`,
- * a banner's `title` and `subtitle`; else `text`); `kind`: what it is shown as; `held`: whether it
+ * a banner's or a title card's `title` and `subtitle`; else `text`); `kind`: what it is shown as; `held`: whether it
  * holds a text (`holdsText`) — a line holds text when one of its slots does.
  * @typedef {{ n: number, node: ScriptNode, option: ChoiceOption|null, part: 'text'|'question'|'option'|'title'|'subtitle',
  *   kind: 'line'|'choice'|'title', text: string, held: boolean }} TextSlot
@@ -1336,7 +1601,7 @@ export function holdsText(text) {
  * The text slots of a parsed script, numbered in `walkNodes` order (a choice's question and its
  * options at the choice, before the options' blocks): a `say` 1 (its text; the speaker is a name,
  * translated as a term), a `choice` 1 for the question and 1 per option, a `bark` / `toast` 1, a
- * `banner` 2 (title, subtitle), a `quest … stage` 1 (a `quest … start` title is a name: none), an
+ * `banner` and a `title` card 2 each (title, subtitle), a `quest … stage` 1 (a `quest … start` title is a name: none), an
  * `ending` 1. A slot is numbered even when its text is blank (`held` false: the extractor skips
  * it; a blank banner subtitle does not move the keys after it). The extractor (ContentStrings.js)
  * lists them by their line's tag.
@@ -1362,7 +1627,7 @@ export function scriptTextSlots(nodes) {
     } else if (n.t === 'cmd') {
       const a = n.args ?? {};
       if (n.op === 'bark' || n.op === 'toast') slot(n, null, 'text', 'line', a.text);
-      else if (n.op === 'banner') { slot(n, null, 'title', 'title', a.title); slot(n, null, 'subtitle', 'title', a.subtitle); }
+      else if (n.op === 'banner' || n.op === 'title') { slot(n, null, 'title', 'title', a.title); slot(n, null, 'subtitle', 'title', a.subtitle); }
       else if (n.op === 'quest' && a.verb === 'stage') slot(n, null, 'text', 'line', a.text);
       else if (n.op === 'ending') slot(n, null, 'title', 'title', a.title);
     }

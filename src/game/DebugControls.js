@@ -69,7 +69,8 @@ export function buildDebugControls(game) {
   gr.add(S.grade, 'vignetteSoftness', 0.05, 1.5, 0.01);
   if ('vignetteRoundness' in S.grade) gr.add(S.grade, 'vignetteRoundness', 0, 1, 0.01);
   gr.add(S.grade, 'grain', 0, 0.2, 0.001);
-  gr.add(S.grade, 'grainSize', 1, 4, 1).name('grain size (px)');
+  // (the cinematic stage's film grain takes fractional sizes; the pixel grain whole pixels)
+  gr.add(S.grade, 'grainSize', 1, 4, S.cinematic.enabled ? 0.1 : 1).name('grain size (px)');
   gr.add(S.grade, 'chromaticAberration', 0, 0.01, 0.0001);
   gr.add(S.grade, 'sharpen', 0, 1, 0.01);
   gr.add(S.grade, 'dither', 0, 2, 0.01);
@@ -86,6 +87,18 @@ export function buildDebugControls(game) {
   if (S.grade.vignetteColor) rgbSliders(S.grade.vignetteColor, 'vignette', 0, 0.3);
   tone.close();
   gr.close();
+  // PostFX's cinematic stage (on with `?look=cinematic`, CinematicLook.js; switched on here, its
+  // programs compile at its first frame)
+  const ci = pf.addFolder('Cinematic');
+  ci.add(S.cinematic, 'enabled').name('cinematic stage');
+  ci.add(S.cinematic, 'streaks', 0, 4, 0.01);
+  ci.add(S.cinematic, 'streakThreshold', 0, 4, 0.01).name('streak threshold');
+  ci.add(S.cinematic, 'streakTintMix', 0, 1, 0.01).name('streak tint');
+  ci.add(S.cinematic, 'bokehSquash', 1, 3, 0.01).name('oval bokeh');
+  ci.add(S.cinematic, 'tealOrange', 0, 1, 0.01).name('orange & teal');
+  ci.add(S.cinematic, 'filmCurve', 0, 1, 0.01).name('print curve');
+  ci.add(S.cinematic, 'grainChroma', 0, 1, 0.01).name('grain colour');
+  ci.close();
   pf.close();
 
   // ---- Lighting ---------------------------------------------------------------------------------

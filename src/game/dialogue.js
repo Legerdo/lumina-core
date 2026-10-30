@@ -25,7 +25,7 @@
  * a villager sells as a term (`term`), the UI's default for none (`t('game.default.item')`); the
  * combat shop's wares by the labels `combat.shopOffers()` gives (UI strings). Sentences with values
  * are whole English templates with `${name}` slots, translated first and filled second
- * (`contentFormat`); lines that name keys are whole sentences per device. What `say` and `toast` get
+ * (`contentFormat`); lines that name keys are whole sentences (`drillLines`). What `say` and `toast` get
  * is translated: the callers (Game, StoryRunner) show it as it is and translate only the speaker.
  * Names that are looked up stay English: the item a villager sells (`combat.buy` / `priceOf`,
  * `story.giveNamed`, the inventory — 'Crisp Apple' for none), the wares of the combat shop.
@@ -63,31 +63,20 @@ import { t } from '../engine/i18n/I18n.js';
  */
 
 /**
- * The drillmaster's lines that name keys, as whole sentences per device — keyboard and mouse, or
- * a gamepad — so a translation never has a key phrase dropped into the middle of it (COMBAT.md
- * §6.12). Read when spoken (the table of the language in force).
- * @param {boolean} pad the last device used was a gamepad
+ * The drillmaster's lines that name keys, as whole sentences — so a translation never has a key
+ * phrase dropped into the middle of it (COMBAT.md §6.12). Read when spoken (the table of the
+ * language in force).
  */
-function drillLines(pad) {
-  return pad
-    ? {
-      reward: loc('dlg.drillmaster.reward.pad', 'Take these {Healing Draughts}. Drink one with {Y} when the world starts to spin. Bram sells more at the stall.'),
-      strike: loc('dlg.drillmaster.strike.pad', 'Strike with {X} — press it again as the blade comes back and you chain three cuts, the last one a thrust that knocks foes flat.'),
-      roll: loc('dlg.drillmaster.roll.pad', 'Roll with {B} while you move: for a heartbeat nothing can touch you. Roll just as a blow lands and the world slows for you.'),
-      skills: loc('dlg.drillmaster.skills.pad', 'Your skills are on {LT with X, Y or B}, your draughts on {Y}, and {a click of the right stick} fixes your eyes on one foe.'),
-      waitBoth: loc('dlg.drillmaster.wait-both.pad', 'Still waiting on a full three-cut combo on a dummy ({X} three times) and one roll ({B}). The dummies are patient. I am less so.'),
-      waitCombo: loc('dlg.drillmaster.wait-combo.pad', 'Still waiting on a full three-cut combo on a dummy ({X} three times). The dummies are patient. I am less so.'),
-      waitRoll: loc('dlg.drillmaster.wait-roll.pad', 'Still waiting on one roll ({B}). The dummies are patient. I am less so.'),
-    }
-    : {
-      reward: loc('dlg.drillmaster.reward.keys', 'Take these {Healing Draughts}. Drink one with {C} when the world starts to spin. Bram sells more at the stall.'),
-      strike: loc('dlg.drillmaster.strike.keys', 'Strike with {J (or the left mouse button)} — press it again as the blade comes back and you chain three cuts, the last one a thrust that knocks foes flat.'),
-      roll: loc('dlg.drillmaster.roll.keys', 'Roll with {K (or the right mouse button)} while you move: for a heartbeat nothing can touch you. Roll just as a blow lands and the world slows for you.'),
-      skills: loc('dlg.drillmaster.skills.keys', 'Your skills are on {U, I and O (or 1–3)}, your draughts on {C}, and {L} fixes your eyes on one foe.'),
-      waitBoth: loc('dlg.drillmaster.wait-both.keys', 'Still waiting on a full three-cut combo on a dummy ({J (or the left mouse button)} three times) and one roll ({K (or the right mouse button)}). The dummies are patient. I am less so.'),
-      waitCombo: loc('dlg.drillmaster.wait-combo.keys', 'Still waiting on a full three-cut combo on a dummy ({J (or the left mouse button)} three times). The dummies are patient. I am less so.'),
-      waitRoll: loc('dlg.drillmaster.wait-roll.keys', 'Still waiting on one roll ({K (or the right mouse button)}). The dummies are patient. I am less so.'),
-    };
+function drillLines() {
+  return {
+    reward: loc('dlg.drillmaster.reward.keys', 'Take these {Healing Draughts}. Drink one with {C} when the world starts to spin. Bram sells more at the stall.'),
+    strike: loc('dlg.drillmaster.strike.keys', 'Strike with {J (or the left mouse button)} — press it again as the blade comes back and you chain three cuts, the last one a thrust that knocks foes flat.'),
+    roll: loc('dlg.drillmaster.roll.keys', 'Roll with {K (or the right mouse button)} while you move: for a heartbeat nothing can touch you. Roll just as a blow lands and the world slows for you.'),
+    skills: loc('dlg.drillmaster.skills.keys', 'Your skills are on {U, I and O (or 1–3)}, your draughts on {C}, and {L} fixes your eyes on one foe.'),
+    waitBoth: loc('dlg.drillmaster.wait-both.keys', 'Still waiting on a full three-cut combo on a dummy ({J (or the left mouse button)} three times) and one roll ({K (or the right mouse button)}). The dummies are patient. I am less so.'),
+    waitCombo: loc('dlg.drillmaster.wait-combo.keys', 'Still waiting on a full three-cut combo on a dummy ({J (or the left mouse button)} three times). The dummies are patient. I am less so.'),
+    waitRoll: loc('dlg.drillmaster.wait-roll.keys', 'Still waiting on one roll ({K (or the right mouse button)}). The dummies are patient. I am less so.'),
+  };
 }
 
 /**
@@ -249,8 +238,8 @@ export const CONVERSATIONS = {
   },
 
   /**
-   * The combat drillmaster (COMBAT.md §6.12): explains the controls (keyboard or pad keys by the
-   * last device used), asks for a full 3-hit combo on a dummy and one dodge, rewards 2 draughts
+   * The combat drillmaster (COMBAT.md §6.12): explains the controls (the keys and mouse
+   * buttons), asks for a full 3-hit combo on a dummy and one dodge, rewards 2 draughts
    * once both are done, and speaks two post-victory pages once the boss has fallen. On a peaceful
    * level the NPC's own dialogue pages play instead.
    */
@@ -268,7 +257,7 @@ export const CONVERSATIONS = {
       ]);
       return;
     }
-    const L = drillLines(game.engine?.input?.lastDevice === 'gamepad');
+    const L = drillLines();
     const tut = combat.tutorial;
     if (tut.combo && tut.dodge && !tut.rewarded) {
       const given = combat.rewardTutorial();

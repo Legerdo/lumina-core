@@ -19,7 +19,8 @@ import { toThreeColor } from '../../pixel/PixelCanvas.js';
 // yellow (a yellow band > 1 tone-maps to pale cream), only the white-hot core goes HDR (→ bloom).
 const FIRE_GAINS = [0.55, 0.62, 0.75, 0.9, 1.0, 2.4];
 
-function fireColors() {
+/** The fire ramp in HDR (PALETTE.fire × FIRE_GAINS), linear: the flame shader's `uFire`. */
+export function fireColors() {
   return PALETTE.fire.map((c, i) => toThreeColor(c).multiplyScalar(FIRE_GAINS[i]));
 }
 
@@ -43,7 +44,8 @@ void main() {
 }
 `;
 
-const NOISE = /* glsl */ `
+/** The flames' value noise (`fh21`, `fnoise`). */
+export const NOISE = /* glsl */ `
 float fh21( vec2 p ) {
   p = fract( p * vec2( 123.34, 456.21 ) );
   p += dot( p, p + 45.32 );
@@ -58,7 +60,12 @@ float fnoise( vec2 p ) {
 }
 `;
 
-const FLAME_FRAG = /* glsl */ `
+/**
+ * The flame's per-material inputs (FLAME_FRAG's head). The instanced flames of FlameBatch.js read
+ * the same names from per-instance varyings instead (their head `#define`s them), so the body below
+ * is the one source of the flame's look.
+ */
+const FLAME_HEAD = /* glsl */ `
 uniform float uTime;
 uniform float uSeed;
 uniform float uIntensity;
@@ -66,7 +73,10 @@ uniform float uSpeed;
 uniform vec2 uPx;
 uniform vec3 uFire[ 6 ];
 varying vec2 vUv;
-#include <common>
+`;
+
+/** The flame's fragment body: noise-driven tongues on the world pixel grid, the fire ramp in bands. */
+export const FLAME_BODY = /* glsl */ `#include <common>
 #include <fog_pars_fragment>
 ${NOISE}
 void main() {
@@ -112,7 +122,10 @@ void main() {
 }
 `;
 
-const GLOW_FRAG = /* glsl */ `
+const FLAME_FRAG = FLAME_HEAD + FLAME_BODY;
+
+/** The glow's per-material inputs (GLOW_FRAG's head; see FLAME_HEAD). */
+const GLOW_HEAD = /* glsl */ `
 uniform float uTime;
 uniform float uSeed;
 uniform float uIntensity;
@@ -121,7 +134,10 @@ uniform float uDay;
 uniform float uBaseV;
 uniform vec3 uColor;
 varying vec2 vUv;
-#include <common>
+`;
+
+/** The glow card's fragment body: a soft radial falloff that flickers, faded below the flame base. */
+export const GLOW_BODY = /* glsl */ `#include <common>
 #include <fog_pars_fragment>
 ${NOISE}
 void main() {
@@ -147,6 +163,8 @@ void main() {
   #endif
 }
 `;
+
+const GLOW_FRAG = GLOW_HEAD + GLOW_BODY;
 
 /**
  * Create the flame ShaderMaterial.

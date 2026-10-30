@@ -6,7 +6,7 @@
  * story conditions on objects (src/engine/level/Travel.js), campaign.json
  * (src/game/campaign/CampaignFormat.js) and the campaign check's story and link rules
  * (tools/lib/campaigncheck.mjs), on small in-memory fixtures — no files, no browser; and the format ids
- * the files are written with (ADR-053).
+ * the files are written with (`luminati-*`: no other id is read).
  *
  *   node tools/test-story.mjs [--verbose]
  *     --verbose   list every section with its count
@@ -21,7 +21,9 @@ import {
   isPlayerName,
   cachedScriptCondition, plainNumber, parseRef, isBareName, emptyRefs, addConditionRefs,
   BACKGROUND_OPS, backgroundIssue, backgroundIssues, walkNodes, PARTY_VERBS, closestName,
+  POSE_NAMES, EFFECT_NAMES, FLASH_COLORS, SHOT_LIMITS, scriptTextSlots, SCRIPT_WEATHERS,
 } from '../src/engine/level/StoryScript.js';
+import { slotKey, scriptStrings } from '../src/engine/i18n/ContentStrings.js';
 import { PRESET_NAMES, CLASS_NAMES, RULE_KEYS, RULE_FIELDS, MAX_PARTY } from '../src/engine/level/PartyRules.js';
 import { valueRange } from '../src/engine/level/StoryStates.js';
 import * as StoryCondition from '../src/engine/level/StoryCondition.js';
@@ -30,8 +32,9 @@ import {
   storyIssues, levelStoryRefs, formatStoryIssue, scriptSpeakers, levelNames, readCondition, conditionError, refIssues, conditionFields, partyTests,
   stagedActors, backgroundErrors,
 } from '../src/engine/level/StoryChecks.js';
-import { OBJECT_TYPES } from '../src/engine/level/ObjectCatalog.js';
-import { CampaignState } from '../src/game/campaign/CampaignState.js';
+import { OBJECT_TYPES, ENEMY_KINDS, ENEMY_INFO, TREE_KINDS, CRAG_STONES, ROCK_STONES, isSetpieceType } from '../src/engine/level/ObjectCatalog.js';
+import { OWNED, ownerOf, ownedElsewhere, ownedBy } from '../src/engine/level/Owners.js';
+import { CampaignState, startProgress } from '../src/game/campaign/CampaignState.js';
 import {
   storyExclusive, applyStory, storyAllows, findEntrance, entranceName, storyFlags, conditionTester, LIVE_STORY_TYPES,
 } from '../src/engine/level/Travel.js';
@@ -41,7 +44,7 @@ import {
 } from '../src/game/campaign/StoryFormat.js';
 import {
   normalizeCampaign, serializeCampaign, parseCampaign, activeChapter, chapterLevelId, levelVariants, acrossSeam, isLevelId,
-  CAMPAIGN_FORMAT,
+  CAMPAIGN_FORMAT, CAMPAIGN_LOOKS, PLAYER_KITS,
 } from '../src/game/campaign/CampaignFormat.js';
 import {
   createEmptyLevel, addObject, normalizeLevel, serializeLevel, parseLevel, LEVEL_FORMAT,
@@ -317,6 +320,14 @@ ok('fade: out or in', error(['fade sideways']).includes('fade out | in'));
 eq('banner with a subtitle', args('banner Chapter Two | Lanterns Home'), { title: 'Chapter Two', subtitle: 'Lanterns Home' });
 eq('banner \\| is a bar', args('banner A \\| B'), { title: 'A | B', subtitle: '' });
 eq('sfx / music', [args('sfx chime'), args('music on')], [{ name: 'chime' }, { track: 'on' }]);
+// (a sound's pitch in semitones and its side — the Frost Gate's far bells, KNOWN_ISSUES EVM-09)
+eq('sfx … pitch / pan: in any order, only when given, clamped (±24 semitones, −1…1)', [args('sfx bellTollFar pitch 7 pan -0.8'), args('sfx chime pan 0.5'), args('sfx chime pan 1 pitch -3'), args('sfx chime pitch 40 pan -2')], [
+  { name: 'bellTollFar', pitch: 7, pan: -0.8 }, { name: 'chime', pan: 0.5 }, { name: 'chime', pan: 1, pitch: -3 }, { name: 'chime', pitch: 24, pan: -1 },
+]);
+ok('sfx: a sound is needed; pitch and pan take a number, once; a typo — did you mean', error(['sfx']).includes('sfx <sound>') && error(['sfx chime loud']).includes('"loud" is not a word of sfx (pitch, pan)')
+  && error(['sfx chime pich 3']).includes('did you mean "pitch"') && error(['sfx chime pitch']).includes('"pitch" takes a number') && error(['sfx chime pan left']).includes('"left" is none')
+  && error(['sfx chime pan 1 pan 0']).includes('"pan" is given twice') && error(['sfx chime "pitch" 3']).includes('is not a word of sfx'), [error(['sfx chime pich 3']), error(['sfx chime pan left'])]);
+ok('sfx: the help names pitch and pan', SCRIPT_COMMANDS.sfx.args.includes('pitch') && SCRIPT_COMMANDS.sfx.args.includes('pan'));
 ok('a removed command is no command', !Object.hasOwn(SCRIPT_COMMANDS, 'constructor') && error(['constructor x']).includes('is not a command'));
 
 // =================================================================================================
@@ -1066,13 +1077,13 @@ begin('L: bark');
   ]);
   const msgs = storyIssues(L, { actors: new Map([['wren', 'Wren']]) }).map((i) => `${i.severity} ${formatStoryIssue(i, L)}`);
   ok('bark: an unknown villager — the warning of emote', hasMsg(msgs, 'warning', '"ghost" is no villager, actor or "player" of this level') && !hasMsg(msgs, '"hollis" is') && !hasMsg(msgs, '"HOLLIS" is') && !hasMsg(msgs, '"player" is'), msgs);
-  ok('bark: an actor of the story files no villager here is — bark does nothing', hasMsg(msgs, 'warning', '"wren" is an actor of the story files', 'emote, bark and wait do nothing'), msgs);
+  ok('bark: an actor of the story files no villager here is — bark does nothing', hasMsg(msgs, 'warning', '"wren" is an actor of the story files', 'emote, bark, pose and wait do nothing'), msgs);
 }
 
 // =================================================================================================
 begin('M: background runs');
 {
-  eq('BACKGROUND_OPS', [...BACKGROUND_OPS].sort(), ['banner', 'bark', 'break', 'call', 'clear', 'emote', 'face', 'give', 'heal', 'home', 'music', 'party', 'quest', 'set', 'sfx', 'shake', 'stop', 'take', 'teleport', 'toast', 'var', 'wait', 'walk', 'weather']);
+  eq('BACKGROUND_OPS', [...BACKGROUND_OPS].sort(), ['banner', 'bark', 'break', 'call', 'clear', 'effect', 'emote', 'face', 'give', 'heal', 'home', 'music', 'party', 'pose', 'quest', 'set', 'sfx', 'shake', 'stop', 'take', 'teleport', 'toast', 'var', 'wait', 'walk', 'weather']);
   ok('BACKGROUND_OPS: commands of the language, none a block', [...BACKGROUND_OPS].every((op) => Object.hasOwn(SCRIPT_COMMANDS, op)) && !['if', 'elif', 'else', 'choice', 'loop', 'once', 'cycle', 'seq', 'pick'].some((op) => BACKGROUND_OPS.has(op)));
   const one = (line) => backgroundIssue(node([line]));
   eq('backgroundIssue: dialogue, the narrator, "- text"', [one('Hollis: Hi.'), one(': The river roars.'), one('- Hm.')], ['dialogue needs the player', 'dialogue needs the player', 'dialogue needs the player']);
@@ -1379,8 +1390,8 @@ begin('P: the party (docs/specs/PARTY.md §7)');
   ok('the villager is missing', e('party join') === 'party join <who> [as <class>] [<preset>]: the villager is missing' && e('party rule').includes('the villager is missing') && e('party leave').includes('the villager is missing'), e('party join'));
   ok('the player leads the party', e('party join player').includes('the player leads the party') && e('party rule Player guardian').includes('the player leads the party') && e('party menu PLAYER').includes('the player leads the party'), e('party join player'));
   ok('a bad name', e('party join h!x').includes('is not a villager') && e('party join "  "').includes('1–60'), e('party join h!x'));
-  ok('join: "as" without a class', e('party join sela as') === 'party join <who> [as <class>] [<preset>]: the class is missing after "as" (warden, ranger, mystic)', e('party join sela as'));
-  ok('join: an unknown class', e('party join sela as wizard') === '"wizard" is not a class (warden, ranger, mystic)' && e('party join sela as wardne').endsWith('did you mean "warden"?'), [e('party join sela as wizard'), e('party join sela as wardne')]);
+  ok('join: "as" without a class', e('party join sela as') === 'party join <who> [as <class>] [<preset>]: the class is missing after "as" (warden, ranger, mystic, cleric, icemage, greatshield)', e('party join sela as'));
+  ok('join: an unknown class', e('party join sela as wizard') === '"wizard" is not a class (warden, ranger, mystic, cleric, icemage, greatshield)' && e('party join sela as wardne').endsWith('did you mean "warden"?'), [e('party join sela as wizard'), e('party join sela as wardne')]);
   ok('join: a class without "as"', e('party join sela warden') === '"warden" is a class — write "as warden" (party join <who> [as <class>] [<preset>])', e('party join sela warden'));
   ok('join: an unknown preset, with the closest', e('party join sela gaurdian') === '"gaurdian" is not a preset (balanced, aggressive, guardian, support, hunter, passive) — did you mean "guardian"?', e('party join sela gaurdian'));
   ok('join: a preset in another case is not one (said so)', e('party join sela Guardian').endsWith('did you mean "guardian"?'), e('party join sela Guardian'));
@@ -1408,7 +1419,7 @@ begin('P: the party (docs/specs/PARTY.md §7)');
   ok('a quoted class / preset / value: write it without quotes (not "did you mean" itself)', e('party join sela as "warden"') === '"warden" is quoted — a class is written without quotes: warden (party join <who> [as <class>] [<preset>])'
     && e('party rule sela "Guardian"').startsWith('"Guardian" is quoted — a preset is written without quotes: guardian') && e('party set sela heal "often"').startsWith('"often" is quoted — a value of heal is written without quotes: often'),
   [e('party join sela as "warden"'), e('party rule sela "Guardian"'), e('party set sela heal "often"')]);
-  ok('join: a preset after "as" is said to be one', e('party join sela as balanced') === '"balanced" is a preset, not a class (warden, ranger, mystic) — a preset is written without "as": party join sela balanced'
+  ok('join: a preset after "as" is said to be one', e('party join sela as balanced') === '"balanced" is a preset, not a class (warden, ranger, mystic, cleric, icemage, greatshield) — a preset is written without "as": party join sela balanced'
     && e('party join "Old Sela" as Support').endsWith('party join "Old Sela" support'), [e('party join sela as balanced'), e('party join "Old Sela" as Support')]);
   ok('rule: a class is said to be one', e('party rule sela warden') === '"warden" is a class, not a preset (balanced, aggressive, guardian, support, hunter, passive) — a member\'s class is chosen when it joins: party join sela as warden', e('party rule sela warden'));
   ok('set: a word that means a value suggests it (near → close, no → off …), never an opposite', e('party set sela distance near').endsWith('did you mean "close"?') && e('party set sela evade no').endsWith('did you mean "off"?')
@@ -1559,13 +1570,241 @@ begin('P: the party (docs/specs/PARTY.md §7)');
 }
 
 // =================================================================================================
-begin('Q: the format ids (ADR-053)');
+begin('Q: the format ids (luminati-*, the only ones read)');
 {
   eq('the ids', [LEVEL_FORMAT, CAMPAIGN_FORMAT, STORY_FORMAT], ['luminati-level', 'luminati-campaign', 'luminati-story']);
   const level = normalizeLevel({ format: LEVEL_FORMAT, version: 1, name: 'Vale', width: 8, depth: 8, tiles: Array(8).fill('gggggggg'), heights: Array(8).fill('22222222') }).level;
   ok('each file is written with its id', serializeLevel(level).startsWith('{\n  "format": "luminati-level",\n')
     && serializeCampaign(normalizeCampaign({ format: CAMPAIGN_FORMAT, levels: ['a'] }).campaign).startsWith('{\n  "format": "luminati-campaign",')
     && serializeStory({ items: { jar: { name: 'Clay Jar' } } }).startsWith('{\n  "format": "luminati-story",'));
+}
+
+// =================================================================================================
+begin('R: set-piece direction (DRAGON_CAMPAIGN.md §5.5)');
+{
+  // ---- the names ----
+  eq('POSE_NAMES', [...POSE_NAMES], ['cheer', 'dance', 'cower', 'kneel', 'bow', 'victory', 'ready', 'cast', 'none']);
+  eq('EFFECT_NAMES', [...EFFECT_NAMES], ['explosion', 'fireball', 'flames', 'smoke', 'holy', 'frost', 'shockwave', 'dust', 'sparkle', 'fireworks', 'embers', 'roar',
+    'toll', 'thaw', 'petals', 'leaves', 'memory', 'crows']);
+  eq('FLASH_COLORS', [...FLASH_COLORS], ['white', 'gold', 'red']);
+  ok('every new command has its help', ['shot', 'slowmo', 'flash', 'title', 'pose', 'effect'].every((op) => Object.hasOwn(SCRIPT_COMMANDS, op) && SCRIPT_COMMANDS[op].help && SCRIPT_COMMANDS[op].args));
+
+  // ---- shot ----
+  eq('shot: every word, any order, a cut by default', args('shot on player yaw 0 pitch 9 dist 9 fov 32 lift 1.2'), { reset: false, who: 'player', yaw: 0, pitch: 9, dist: 9, fov: 32, lift: 1.2, seconds: 0 });
+  eq('shot: the words in another order, the trailing length', args('shot dist 20 6 pitch 24'), { reset: false, dist: 20, pitch: 24, seconds: 6 });
+  eq('shot: on a point, an orbit', [args('shot on 10.5 20 1'), args('shot orbit 6')], [{ reset: false, x: 10.5, z: 20, seconds: 1 }, { reset: false, orbit: 6, seconds: 0 }]);
+  eq('shot: on a quoted name', args('shot on "Elder Hesk" 2'), { reset: false, who: 'Elder Hesk', seconds: 2 });
+  eq('shot reset: 0.8 s by default, or its seconds', [args('shot reset'), args('shot reset 2')], [{ reset: true, seconds: 0.8 }, { reset: true, seconds: 2 }]);
+  eq('shot: the numbers clamped to SHOT_LIMITS', args('shot pitch 200 dist 1 fov 5 lift 99 orbit -9999 yaw 720'), { reset: false, pitch: 85, dist: 4, fov: 12, lift: 30, orbit: -360, yaw: 720, seconds: 0 });
+  eq('SHOT_LIMITS', { ...SHOT_LIMITS }, { yaw: [-36000, 36000], pitch: [2, 85], dist: [4, 90], fov: [12, 70], lift: [-10, 30], orbit: [-360, 360] });
+  ok('shot: nothing to frame is an error', error(['shot']).includes('at least one of') && error(['shot 2']).includes('a length alone frames nothing'));
+  ok('shot: a misspelt word — did you mean', error(['shot pich 3']).includes('"pich" is not a word of shot') && error(['shot pich 3']).includes('did you mean "pitch"'), error(['shot pich 3']));
+  ok('shot: a synonym — did you mean', error(['shot distance 9']).includes('did you mean "dist"'), error(['shot distance 9']));
+  ok('shot: a word without its number', error(['shot yaw']).includes('"yaw" takes a number') && error(['shot pitch steep']).includes('"steep" is none'), error(['shot pitch steep']));
+  ok('shot: a word twice, two lengths', error(['shot yaw 1 yaw 2']).includes('"yaw" is given twice') && error(['shot yaw 1 2 3']).includes('length is given twice'), error(['shot yaw 1 2 3']));
+  ok('shot: on — who or two numbers', error(['shot on']).includes('who or where is missing') && error(['shot on 3 pitch 4']).includes('two numbers'), error(['shot on 3 pitch 4']));
+  ok('shot reset: nothing else', error(['shot reset pitch 3']).includes('nothing else after "reset"') && error(['shot pitch 3 reset']).includes('"reset" comes alone'), error(['shot pitch 3 reset']));
+
+  // ---- slowmo, flash, fade … white ----
+  eq('slowmo: the scale clamped to 0.1–1, eased over seconds', [args('slowmo 0.3'), args('slowmo 1 0.5'), args('slowmo 0'), args('slowmo 3')], [{ scale: 0.3, seconds: 0 }, { scale: 1, seconds: 0.5 }, { scale: 0.1, seconds: 0 }, { scale: 1, seconds: 0 }]);
+  ok('slowmo: a scale is needed', error(['slowmo']).includes('slowmo <scale') && error(['slowmo fast']).includes('slowmo <scale') && error(['slowmo 0.5 1 2']).includes('slowmo <scale'));
+  eq('flash: white 0.35 s by default; a colour and seconds in any order', [args('flash'), args('flash gold'), args('flash red 1'), args('flash 0.5 gold'), args('flash 99')], [
+    { color: 'white', seconds: 0.35 }, { color: 'gold', seconds: 0.35 }, { color: 'red', seconds: 1 }, { color: 'gold', seconds: 0.5 }, { color: 'white', seconds: 5 },
+  ]);
+  ok('flash: an unknown colour — did you mean', error(['flash wite']).includes('"wite" is not a colour of flash') && error(['flash wite']).includes('did you mean "white"') && error(['flash blue']).includes('(white, gold, red, hold)'), error(['flash wite']));
+  ok('flash: one colour, one time', error(['flash red gold']).includes('one colour') && error(['flash 1 2']).includes('one time'));
+  // (a held flash: The Bells of Evermere's memories over white, KNOWN_ISSUES EVM-07)
+  eq('flash … hold: in over the seconds (0: at once), in any order; the key only when given', [args('flash white 1.2 hold'), args('flash hold'), args('flash hold 2 gold'), args('flash red 0.5')], [
+    { color: 'white', seconds: 1.2, hold: true }, { color: 'white', seconds: 0, hold: true }, { color: 'gold', seconds: 2, hold: true }, { color: 'red', seconds: 0.5 },
+  ]);
+  ok('flash … hold: once; a typo — did you mean', error(['flash hold hold']).includes('"hold" is given twice') && error(['flash hodl']).includes('did you mean "hold"') && error(['flash "hold"']).includes('is quoted'), [error(['flash hodl']), error(['flash "hold"'])]);
+  ok('flash: the help names hold', SCRIPT_COMMANDS.flash.args.includes('[hold]') && SCRIPT_COMMANDS.flash.help.includes('hold'));
+  eq('fade out … white (the key only when given)', [args('fade out 2.5 white'), args('fade out white'), args('fade out 1'), args('fade in 0.4')], [
+    { dir: 'out', seconds: 2.5, white: true }, { dir: 'out', seconds: 0.5, white: true }, { dir: 'out', seconds: 1 }, { dir: 'in', seconds: 0.4 },
+  ]);
+  ok('fade in white is an error', error(['fade in white']).includes('belongs to "fade out"'));
+  ok('fade: a misspelt white — did you mean', error(['fade out wite']).includes('did you mean "white"'), error(['fade out wite']));
+
+  // ---- title ----
+  eq('title: a text and a subtitle (as banner)', [args('title Vanquish the Evil Dragon'), args('title Vorthrax | The Ashen Tyrant'), args('title A \\| B')], [
+    { title: 'Vanquish the Evil Dragon', subtitle: '' }, { title: 'Vorthrax', subtitle: 'The Ashen Tyrant' }, { title: 'A | B', subtitle: '' },
+  ]);
+  ok('title: the text is needed', error(['title']).includes('title <text>') && error(['title | only a subtitle']).includes('text is missing'));
+
+  // ---- pose ----
+  eq('pose: who, pose, seconds (0: held)', [args('pose player victory'), args('pose mira cheer 2'), args('pose "Elder Hesk" bow')], [
+    { who: 'player', pose: 'victory', seconds: 0 }, { who: 'mira', pose: 'cheer', seconds: 2 }, { who: 'Elder Hesk', pose: 'bow', seconds: 0 },
+  ]);
+  ok('pose: an unknown pose — did you mean', error(['pose mira dence']).includes('"dence" is not a pose') && error(['pose mira dence']).includes('did you mean "dance"'), error(['pose mira dence']));
+  ok('pose: who and pose are needed; a time is a number', error(['pose mira']).includes('pose <who> <pose>') && error(['pose mira cheer x']).includes('"x" is not a time'));
+  ok('pose: a quoted pose is written without quotes', error(['pose mira "cheer"']).includes('written without quotes'), error(['pose mira "cheer"']));
+
+  // ---- effect ----
+  eq('effect: at a who, a place or a point; a scale', [args('effect explosion player'), args('effect fireball house_3 2'), args('effect fireworks 10 20'), args('effect fireworks 10 20 1.5'), args('effect smoke well 99')], [
+    { name: 'explosion', who: 'player', scale: 1 }, { name: 'fireball', who: 'house_3', scale: 2 }, { name: 'fireworks', x: 10, z: 20, scale: 1 },
+    { name: 'fireworks', x: 10, z: 20, scale: 1.5 }, { name: 'smoke', who: 'well', scale: 5 },
+  ]);
+  ok('effect: an unknown effect — did you mean', error(['effect explosoin well']).includes('"explosoin" is not an effect') && error(['effect explosoin well']).includes('did you mean "explosion"'), error(['effect explosoin well']));
+  ok('effect: where is needed; a point is two numbers; a scale is a number', error(['effect smoke']).includes('where is missing') && error(['effect smoke 10']).includes('two numbers')
+    && error(['effect smoke well big']).includes('"big" is not a scale') && error(['effect smoke 1 2 3 4']).includes('nothing after the scale'));
+
+  // ---- the new words do not turn dialogue into commands ----
+  ok('"Title: text" and "pose: text" stay dialogue (a capital, a colon)', node(['Title: The End']).t === 'say' && node(['pose: hi']).t === 'say');
+
+  // ---- references ----
+  const r = scriptRefs(nodes(['shot on well 2', 'shot on 3 4', 'shot reset', 'pose mira cheer', 'pose player victory', 'effect explosion house_3', 'effect smoke 4 5', 'effect holy player']));
+  eq('refs: shot on and effect name places; pose names an actor (the player left out)', [[...r.targets].sort(), [...r.actors].sort()], [['house_3', 'well'], ['mira']]);
+  eq('stagedActors: pose directs its actor', [...stagedActors(nodes(['pose mira cheer', 'pose player bow', 'effect smoke mira']))], ['mira']);
+  const L = makeLevel('poses', [
+    ['npc', 4, 4, { id: 'mira', name: 'Mira', talk: ['pose mira cheer', 'pose ghost cower', 'effect fireworks nowhere', 'shot on nothing-here', 'effect smoke mira', 'pose wren bow'] }],
+  ]);
+  const msgs = storyIssues(L, { actors: new Map([['wren', 'Wren']]) }).map((i) => `${i.severity} ${formatStoryIssue(i, L)}`);
+  ok('checks: an unknown pose actor — the warning of emote', hasMsg(msgs, 'warning', '"ghost" is no villager, actor or "player" of this level') && !hasMsg(msgs, '"mira" is'), msgs);
+  ok('checks: an unknown effect place or shot target', hasMsg(msgs, 'warning', '"nowhere" names no object') && hasMsg(msgs, 'warning', '"nothing-here" names no object'), msgs);
+  ok('checks: an actor of the story files no villager here is — pose does nothing', hasMsg(msgs, 'warning', '"wren" is an actor of the story files', 'emote, bark, pose and wait do nothing'), msgs);
+  // the player poses on its combat sheet, on a level without enemies on the festival sheet: no
+  // `ready` / `cast` frames there (the director's runtime)
+  const posing = ['pose player victory', 'pose player cheer', 'pose player kneel', 'pose player cast', 'pose player ready 2', 'pose player none', 'pose mira cheer'];
+  const peaceful = makeLevel('posing', [['event', 1, 1, { id: 'ev', on: 'use', minX: 0, maxX: 2, minZ: 0, maxZ: 2, run: posing }], ['npc', 4, 4, { id: 'mira', name: 'Mira' }]]);
+  const pmsgs = storyIssues(peaceful).map((i) => `${i.severity} ${formatStoryIssue(i, peaceful)}`);
+  const noFrames = pmsgs.filter((m) => m.includes('frames on a level without enemies'));
+  ok('checks: pose player ready / cast on a level without enemies — a warning each (none for the poses of the festival sheet, "none" or a villager)', noFrames.length === 2 && hasMsg(pmsgs, 'warning', '"pose player cast": the player has no "cast" frames on a level without enemies') && hasMsg(pmsgs, 'warning', '"pose player ready": the player has no "ready" frames'), pmsgs);
+  const fighting = makeLevel('posing2', [['event', 1, 1, { id: 'ev', on: 'use', minX: 0, maxX: 2, minZ: 0, maxZ: 2, run: posing }], ['npc', 4, 4, { id: 'mira', name: 'Mira' }], ['enemy', 9, 9, { id: 'pack', kind: 'goblin', count: 2 }]]);
+  ok('… none on a level with enemies', !storyIssues(fighting).some((i) => i.msg.includes('frames on a level without enemies')), storyIssues(fighting));
+
+  // ---- background runs ----
+  const one = (line) => backgroundIssue(node([line]));
+  eq('background: pose (a villager\'s) and effect are allowed', ['pose mira dance', 'pose mira none 1', 'effect fireworks well', 'effect fireball 3 4 2'].map(one), ['', '', '', '']);
+  eq('background: never the player\'s pose', one('pose player cheer'), '"pose player": the player is the player\'s in the background');
+  eq('background: shot, slowmo, flash and title are not', ['shot on mira', 'shot reset', 'slowmo 0.5', 'flash', 'title A'].map(one), [
+    'the camera stays with the player', 'the camera stays with the player', 'slow motion takes the whole game\'s time from the player',
+    'a flash takes the screen from the player', 'a title card takes the screen from the player',
+  ]);
+  eq('background: fade out … white is a fade', one('fade out 1 white'), 'a fade takes the screen from the player');
+
+  // ---- text: a title card's two slots and keys, as a banner's ----
+  const G1 = '9F2A1B3C4D5E6F708192A3B4C5D6E7F8';
+  const G2 = '0123456789ABCDEF0123456789ABCDEF';
+  const tsrc = [`title Vorthrax | The Ashen Tyrant #line:${G1}`, `title Golden hour #line:${G2}`, 'title Untagged | Sub'];
+  const tp = parseScript(tsrc);
+  eq('title: the tag keys the title, <tag>.2 the subtitle (tks)', tp.nodes.map((n) => /** @type {any} */ (n).tks ?? null), [[G1, `${G1}.2`], [G2, `${G2}.2`], null]);
+  eq('title: no stray tag, no error', [tp.stray, tp.errors], [[], []]);
+  const slots = scriptTextSlots(tp.nodes);
+  eq('title: two slots per card (a blank subtitle not held)', slots.map((s) => [s.part, s.kind, s.text, s.held]), [
+    ['title', 'title', 'Vorthrax', true], ['subtitle', 'title', 'The Ashen Tyrant', true], ['title', 'title', 'Golden hour', true], ['subtitle', 'title', '', false],
+    ['title', 'title', 'Untagged', true], ['subtitle', 'title', 'Sub', true],
+  ]);
+  eq('title: slotKey reads tks (an untagged line: none)', slots.map((s) => slotKey(s)), [G1, `${G1}.2`, G2, `${G2}.2`, '', '']);
+  const units = scriptStrings(tsrc, { where: 'test' }).strings.filter((u) => u.key);
+  eq('title: the extractor lists both texts by their keys', units.map((u) => [u.key, u.text]), [[G1, 'Vorthrax'], [`${G1}.2`, 'The Ashen Tyrant'], [G2, 'Golden hour']]);
+
+  // ---- campaign.json: look, player, progress, controls (§5.1) ----
+  const base = { format: 'luminati-campaign', version: 1, name: 'Dragon', levels: ['a'] };
+  const spec = JSON.parse('{ "hair": "hairBlack", "outfit": { "top": "#39445e" }, "__proto__": { "polluted": true } }');
+  const full = normalizeCampaign({
+    ...base, look: 'cinematic', controls: { time: false, weather: false }, progress: { level: 10, potions: 4 },
+    player: { kit: 'swordmaster', spec, preset: 'swordsman', name: ' Aldric ' },
+  });
+  eq('fields read', [full.campaign.look, full.campaign.player, full.campaign.progress, full.campaign.controls, full.warnings], [
+    'cinematic', { name: 'Aldric', preset: 'swordsman', spec: { hair: 'hairBlack', outfit: { top: '#39445e' } }, kit: 'swordmaster' }, { level: 10, potions: 4 }, { time: false, weather: false }, [],
+  ]);
+  ok('a spec never carries a prototype', !Object.hasOwn(full.campaign.player?.spec ?? {}, '__proto__') && !('polluted' in (full.campaign.player?.spec ?? {})));
+  const ftext = serializeCampaign(full.campaign);
+  ok('serialized in a fixed order after the title, before start', ftext.indexOf('"look"') < ftext.indexOf('"player"') && ftext.indexOf('"player"') < ftext.indexOf('"progress"')
+    && ftext.indexOf('"progress"') < ftext.indexOf('"controls"') && ftext.indexOf('"controls"') < ftext.indexOf('"start"') && ftext.indexOf('"name": "Aldric"') < ftext.indexOf('"kit"'), ftext);
+  eq('serialize → parse → serialize is stable', serializeCampaign(parseCampaign(ftext).campaign), ftext);
+  const none = serializeCampaign(normalizeCampaign(base).campaign);
+  ok('absent: nothing written', !/"look"|"player"|"progress"|"controls"/.test(none), none);
+  const bad = normalizeCampaign({ ...base, look: 'sepia', player: { name: '', preset: 'dragon', kit: 'ninja', spec: 3, hat: 1 }, progress: { level: 15.6, potions: 'many', xp: 3 }, controls: { time: 0, music: false, weather: true } });
+  eq('bad values dropped (true is the default: dropped)', [bad.campaign.look, bad.campaign.player, bad.campaign.progress, bad.campaign.controls], [undefined, undefined, { level: 10 }, undefined]);
+  ok('… each with a warning', ['"look" must be', 'player.name', 'player.preset', 'player.kit', 'player.spec', '"hat" is not a field', 'progress.level 15.6 is read as 10', 'progress.potions must be a number', '"xp" is not a field', 'controls.time must be false', '"music" is not a key']
+    .every((w) => hasMsg(bad.warnings, w)), bad.warnings);
+  ok('… and no error', bad.errors.length === 0, bad.errors);
+  eq('CAMPAIGN_LOOKS / PLAYER_KITS', [[...CAMPAIGN_LOOKS], [...PLAYER_KITS]], [['cinematic', 'diorama'], ['traveler', 'swordmaster', 'bellwarden']]);
+  // a new journey's combat progress (CampaignState): the campaign's level and draughts, nothing else
+  eq('startProgress: none without progress', [startProgress(normalizeCampaign(base).campaign), new CampaignState(normalizeCampaign(base).campaign, 'x').combat], [null, null]);
+  const seeded = new CampaignState(full.campaign, 'x').combat;
+  eq('startProgress: a new journey starts with it', seeded, { level: 10, xp: 0, gold: 0, potions: 4, upgrades: { maxHp: 0, maxMp: 0, attack: 0, def: 0 }, wares: [] });
+  eq('startProgress: draughts default to the fresh 3', startProgress(normalizeCampaign({ ...base, progress: { level: 5 } }).campaign)?.potions, 3);
+  const back = CampaignState.fromJSON(full.campaign, 'x', { version: 2, story: {}, combat: { level: 7, xp: 50, gold: 9, potions: 1, upgrades: {}, wares: [] } });
+  eq('a saved game keeps its own progress', [back.combat?.level, back.combat?.potions], [7, 1]);
+}
+
+// =================================================================================================
+begin('S: the frozen year (EVERMERE_CAMPAIGN.md §5.2, §5.6, §5.8)');
+{
+  // ---- the owners ----
+  eq('OWNED.evermere', JSON.parse(JSON.stringify(OWNED.evermere)), {
+    types: ['belfry', 'ship', 'monument', 'smithy'],
+    kinds: ['hushguard', 'frostwolf', 'rimecrow', 'cantor', 'rimehart', 'mawkin', 'gullet', 'hushedking'],
+    effects: ['toll', 'thaw', 'petals', 'leaves', 'memory', 'crows'], weathers: ['frost'], stones: ['ice', 'snow'],
+    treeKinds: ['blossom', 'maple', 'goldbirch', 'snowpine', 'bare'],
+    behaviours: ['still'],
+  });
+  eq('ownerOf / ownedElsewhere / ownedBy', [ownerOf('types', 'belfry'), ownerOf('types', 'house'), ownerOf('kinds', 'dragon'), ownerOf('effects', 'thaw'), ownedElsewhere('stones', 'ice'), ownedElsewhere('stones', 'ice', 'evermere'), ownedBy('evermere', 'weathers'), ownedBy('nobody', 'types')],
+    ['evermere', null, null, 'evermere', true, false, ['frost'], []]);
+  ok('every owned name is in its catalog list', OWNED.evermere.types.every((t) => Object.hasOwn(OBJECT_TYPES, t) && /** @type {any} */ (OBJECT_TYPES)[t].owner === 'evermere')
+    && OWNED.evermere.kinds.every((k) => ENEMY_KINDS.includes(k) && ENEMY_INFO[k].owner === 'evermere' && ENEMY_INFO[k].setpiece === true)
+    && OWNED.evermere.effects.every((e) => EFFECT_NAMES.includes(/** @type {any} */ (e))) && OWNED.evermere.weathers.every((w) => SCRIPT_WEATHERS.includes(/** @type {any} */ (w)))
+    && OWNED.evermere.treeKinds.every((k) => TREE_KINDS.includes(k)) && CRAG_STONES.includes('ice') && ROCK_STONES.includes('snow') && !CRAG_STONES.includes('snow'));
+  ok('… and every catalog entry with an owner is owned (one source of truth)', Object.keys(OBJECT_TYPES).every((t) => (/** @type {any} */ (OBJECT_TYPES)[t].owner ?? null) === ownerOf('types', t))
+    && ENEMY_KINDS.every((k) => (ENEMY_INFO[k].owner ?? null) === ownerOf('kinds', k)));
+  ok('the owned types are no set-piece types (they never load the set-piece kit); the smithy is interior furniture',
+    OWNED.evermere.types.every((t) => !isSetpieceType(t) && LIVE_STORY_TYPES.has(t)) && OBJECT_TYPES.smithy.interior === true);
+  eq('the four bosses', OWNED.evermere.kinds.filter((k) => ENEMY_INFO[k].boss), ['rimehart', 'mawkin', 'gullet', 'hushedking']);
+
+  // ---- thaw ----
+  eq('thaw: nothing, seconds, a place, a place and seconds, a point, a point and seconds', [args('thaw'), args('thaw 12'), args('thaw belfry'), args('thaw belfry 9'), args('thaw 10 20'), args('thaw 10 20 13'), args('thaw "Old Bell" 4')], [
+    {}, { seconds: 12 }, { who: 'belfry' }, { who: 'belfry', seconds: 9 }, { x: 10, z: 20 }, { x: 10, z: 20, seconds: 13 }, { who: 'Old Bell', seconds: 4 },
+  ]);
+  ok('thaw: a bad form is an error', ['thaw belfry x', 'thaw 1 belfry', 'thaw a b c', 'thaw 1 2 3 4', 'thaw belfry 1 2', 'thaw 900'].every((l) => error([l]) !== ''), ['thaw belfry x', 'thaw 900'].map((l) => error([l])));
+  // ---- toll ----
+  eq('toll: an id, a strength clamped to 0.1–2', [args('toll belfry'), args('toll chime_2 0.5'), args('toll belfry 9'), args('toll belfry 0')], [
+    { id: 'belfry', strength: 1 }, { id: 'chime_2', strength: 0.5 }, { id: 'belfry', strength: 2 }, { id: 'belfry', strength: 0.1 },
+  ]);
+  ok('toll: the id is needed; a strength is a number', error(['toll']).includes('toll <belfry or chime id>') && error(['toll belfry loud']).includes('"loud" is not a strength') && error(['toll a b c']).includes('toll <'));
+  // ---- time … <seconds>, wait thaw, weather frost ----
+  eq('time: seconds only when given (a plain time as before)', [args('time 6.7 8'), args('time 22:30 0'), args('time 20')], [{ hour: 6.7, seconds: 8 }, { hour: 22.5, seconds: 0 }, { hour: 20 }]);
+  ok('time: the seconds are a time', error(['time 6 slow']).includes('"slow" is not a time') && error(['time 6 1 2']).includes('time <hour') && error(['time 6 9999']) !== '');
+  eq('wait thaw; wait <who> and <seconds> as before', [args('wait thaw'), args('wait corin'), args('wait 2')], [{ thaw: true }, { who: 'corin' }, { seconds: 2 }]);
+  eq('weather frost', [args('weather frost'), [...SCRIPT_WEATHERS]], [{ weather: 'frost' }, ['clear', 'rain', 'snow', 'frost']]);
+  // ---- the new effects ----
+  eq('effect: the six new names parse', ['toll', 'thaw', 'petals', 'leaves', 'memory', 'crows'].map((e) => args(`effect ${e} belfry`)?.name), ['toll', 'thaw', 'petals', 'leaves', 'memory', 'crows']);
+  ok('every new command has its help', ['thaw', 'toll'].every((op) => Object.hasOwn(SCRIPT_COMMANDS, op) && SCRIPT_COMMANDS[op].help && SCRIPT_COMMANDS[op].args)
+    && SCRIPT_COMMANDS.time.args.includes('[seconds]') && SCRIPT_COMMANDS.wait.args.includes('thaw') && SCRIPT_COMMANDS.weather.args.includes('frost'));
+  // ---- references and the background ----
+  const r = scriptRefs(nodes(['thaw belfry 9', 'thaw 3 4', 'toll chime_1', 'wait thaw', 'effect thaw player']));
+  eq('refs: thaw and toll name places; wait thaw names nobody', [[...r.targets].sort(), [...r.actors]], [['belfry', 'chime_1'], []]);
+  const one = (l) => backgroundIssue(node([l]));
+  eq('background: thaw and toll hold the scene, wait thaw may wait', [one('thaw'), one('toll belfry') !== '', one('wait thaw'), one('time 6 3') !== ''], ['the thaw front changes the whole level under the player', true, '', true]);
+  ok('"Thaw: text" and "toll: text" stay dialogue', node(['Thaw: it melts']).t === 'say' && node(['toll: hi']).t === 'say');
+
+  // ---- the environment fields (absent by default, validated, never written when absent) ----
+  const lv = (environment) => normalizeLevel({ format: LEVEL_FORMAT, width: 8, depth: 8, tiles: Array(8).fill('gggggggg'), heights: Array(8).fill('22222222'), environment });
+  const plain = lv({});
+  ok('absent: nothing written', !/season|frost|states|aurora|streakThreshold|cropAreas/.test(serializeLevel(plain.level)) && plain.warnings.length === 0, plain.warnings);
+  const good = {
+    season: 'spring', aurora: 0.6, weather: 'frost',
+    frost: { until: 'bell-waking', cover: 0.8, at: [4, 1], ice: true, falls: true, patches: [{ when: 'bw-chime-1', at: [2, 2], r: 6 }] },
+    states: [{ when: 'bell-waking', time: 9, weather: 'clear', soundtrack: { explore: 'waking' }, aurora: 0, streaks: 1 }],
+    cinematic: { streaks: 2, streakThreshold: 2.2 }, foliage: { cropAreas: [{ x: 1, z: 1, w: 3, h: 2, kind: 'wheat' }] },
+  };
+  const g = lv(good);
+  eq('good values kept, no warning', [g.warnings, ['season', 'aurora', 'frost', 'states', 'cinematic', 'foliage'].map((k) => /** @type {any} */ (g.level.environment)[k])],
+    [[], [good.season, good.aurora, good.frost, good.states, good.cinematic, good.foliage]]);
+  const text = serializeLevel(g.level);
+  eq('round trip: serialize → parse → serialize', serializeLevel(parseLevel(text).level), text);
+  const bad = lv({
+    season: 'monsoon', aurora: 2, frost: { until: 'x', cover: 0, at: [1], ice: 'yes', patches: [{ when: 'a', at: [1, 1], r: 3 }, { at: [1, 1], r: 3 }, ...Array(3).fill({ when: 'b', at: [2, 2], r: 4 })] },
+    states: [{ when: 'a', time: 30, weather: 'hail', streaks: 1 }, { time: 3 }, 'no'], cinematic: { streakThreshold: 9 }, foliage: { cropAreas: [{ x: 1, z: 1, w: 2, h: 2, kind: 'rice' }, { x: 0, z: 0, w: 1, h: 1, kind: 'stubble' }] },
+  });
+  const e = /** @type {any} */ (bad.level.environment);
+  eq('bad values dropped: the whole field, or its bad keys and entries', [e.season, e.aurora, e.frost, e.states, e.cinematic, e.foliage.cropAreas], [
+    undefined, undefined, { until: 'x', patches: [{ when: 'a', at: [1, 1], r: 3 }, { when: 'b', at: [2, 2], r: 4 }, { when: 'b', at: [2, 2], r: 4 }] }, [{ when: 'a', streaks: 1 }], {}, [{ x: 0, z: 0, w: 1, h: 1, kind: 'stubble' }],
+  ]);
+  ok('… each with a warning', ['environment.season', 'environment.aurora', 'environment.frost.cover', 'environment.frost.at', 'environment.frost.ice', 'environment.frost.patches[1]', 'environment.frost.patches[4]', 'environment.states[0].time', 'environment.states[0].weather',
+    'environment.states[1]', 'environment.states[2]', 'environment.cinematic.streakThreshold', 'environment.foliage.cropAreas[0]'].every((w) => hasMsg(bad.warnings, w)), bad.warnings);
+  ok('a frost without until is dropped whole', lv({ frost: { cover: 1 } }).level.environment.frost === undefined);
 }
 
 // =================================================================================================

@@ -3,7 +3,9 @@
 > **Status.** **Binding contract** for the party system: villagers who join the player, follow
 > them, and fight beside them by a combat rule the player and the story set. Like the other
 > contracts it may only be changed additively ([contracts/README.md](../contracts/README.md));
-> document any necessary deviation alongside the code change and update §11 with its reason.
+> a package that finds the text impossible to implement as written records the deviation in its
+> report and the lead amends this file. Sections are owned by one package each (§10): a package
+> edits only its own sections and appends its deviations to §11.
 >
 > **Relation to the other contracts.** [COMBAT.md](../contracts/COMBAT.md) (the combat rules, the
 > enemies' `CombatContext`), [STORY_SCRIPT.md](STORY_SCRIPT.md) (the script language),
@@ -23,6 +25,8 @@
 9. [The demo: the companions of Cinderwatch Pass](#9-the-demo-the-companions-of-cinderwatch-pass)
 10. [Must not change, packages, verification](#10-must-not-change-packages-verification)
 11. [Deviations](#11-deviations)
+12. [The heroes of Vanquish the Evil Dragon (party package)](#12-the-heroes-of-vanquish-the-evil-dragon-party-package)
+13. [The companions of The Bells of Evermere](#13-the-companions-of-the-bells-of-evermere)
 
 ---
 
@@ -46,13 +50,13 @@ fight back: an enemy can turn on a companion that hits it.
 | P5 | Combat targeting by enemies | Per enemy: core sets `ctx.player` to the view of the enemy's **target** (the player's view, or a companion's) before that enemy's update — the brains are unchanged. With no companion every enemy reads the player's view exactly as before. | Brains made multi-target (every `ai/*.js` rewritten; the boss framing). |
 | P6 | Rules as names | The vocabulary (fields, values, presets, classes) is import-free data in `src/engine/level/PartyRules.js` (the story's checks read it in Node); what the names mean in numbers is the game's (`src/game/party/rules.js`). | Numbers in scripts (`party set sela leash 6.5`: unreadable, untestable). |
 | P7 | Levels nobody joins on | Nothing changes: no party chunk, CSS, binding, DOM node, program or per-frame work until the first join (`game.party === null`). | — |
-| P8 | Programs | A member's sprite uses the player's material kind of the level (lit; `combatFx` on combat levels); its effects reuse the combat's FX batch, markers and bursts. No new program, no light. | A member material of its own (a program compiled mid-game at the first join). |
+| P8 | Programs | A member's sprite uses the player's material kind of the level (lit; `combatFx` on combat levels); its effects reuse the combat's FX batch, markers and bursts. No new program, no light. *(Vanquish's heroes are the exception: their look packages add programs and take the combat VFX lights, made and compiled at load only on a level where their class can fight — §12.5, [COMBAT.md §28 A13–A16](../contracts/COMBAT.md#28-party-allies).)* | A member material of its own (a program compiled mid-game at the first join). |
 
 ---
 
 ## 2. Records and saves
 
-*(Implementation: party core; the story system implements `StoryState`'s side.)*
+*(owner: party core; the story package owns `StoryState`'s side.)*
 
 A member is remembered as a `PartyRecord` (`src/game/party/types.d.ts`): `id` (the villager's
 id, the key everywhere), `name`, `actor` (its story actor or ''), `preset` / `spec` / `color` (its
@@ -88,7 +92,7 @@ look and name-plate colour, from its level object), `cls` (a class, §3), `rule`
 
 ## 3. Rules, presets, classes
 
-*(Implementation: shared rules; the combat values are in
+*(owner: lead; the vocabulary is frozen for this change. The combat package owns the numbers in
 `src/game/party/rules.js`.)*
 
 The vocabulary is [`src/engine/level/PartyRules.js`](../../src/engine/level/PartyRules.js):
@@ -109,9 +113,15 @@ The vocabulary is [`src/engine/level/PartyRules.js`](../../src/engine/level/Part
 *Custom* (`presetOf`, `ruleLabel`).
 
 **Classes** (`PARTY_CLASSES`): `warden` (spear, melee), `ranger` (bow, ranged), `mystic` (staff,
-caster). A villager joins as the class the story names (`party join sela as warden`), else by the
-weapon it carries (`classForWeapon`: bow → ranger, staff → mystic, else warden). On a combat level
-its sheet is the combat sheet with the class weapon (`memberSpec`); elsewhere its own look.
+caster), and the heroes' `cleric` (holy staff, caster), `icemage` (ice staff, caster) and
+`greatshield` (tower shield and mace, melee; §12). A villager joins as the class the story names
+(`party join sela as warden`), else by the weapon it carries (`classForWeapon`: bow → ranger, staff →
+mystic, holy staff → cleric, ice staff → ice mage, tower shield → greatshield, else warden). On a
+combat level its sheet is the combat sheet with the class weapon (`memberSpec`); elsewhere its own
+look — on a peaceful level whose story poses it (`Game.posed`: its id, actor or name) its
+**festival sheet** (`PartyMember.festivalSheet`, FestivalPoses.js: the plain sheet's pixels and
+cheer / dance / cower / kneel / bow; `cast` plays `cheer0`, `wind` — `ready`, `victory` — `dance2`),
+made once per look and freed with the member.
 
 `normalizeRule(rule, base)` makes any input a full valid rule (unknown keys dropped, bad values from
 `base`); every writer of a rule goes through it.
@@ -120,7 +130,7 @@ its sheet is the combat sheet with the class weapon (`memberSpec`); elsewhere it
 
 ## 4. The party in the game (party core)
 
-*(Implementation: party core — `src/game/party/Party.js`, `PartyMember.js`, `src/game/Game.js`,
+*(owner: party core — `src/game/party/Party.js`, `PartyMember.js`, `src/game/Game.js`,
 `src/game/Npc.js`, `src/game/types.d.ts`.)*
 
 ### 4.1 Lifecycle
@@ -334,7 +344,11 @@ panel (`Game.togglePartyMenu(true, id, { force: true })`) once the window has cl
 `Game.talkTo(id)` falls back to the member with that id when the villager is hidden: the member
 steps up to the player (`Party.standBeside`: 1.15 u in front, else beside, else behind, standable
 and reachable) — the player is not moved. `talkTo` refuses (false) while the tactics panel is open:
-the panel holds play and the story (StoryRunner waits while `partyMenuOpen`).
+the panel holds play and the story (StoryRunner waits while `partyMenuOpen`). "While it fights" is
+`member.combat.active` (§5.5): a fight on — not the combat's 3 s linger after its last foe — so a
+companion is talked to at once when a fight ends (`talkTo` on the next frame; Space once the follow
+has it standing), unless an action of its is still running, it is down, or a Mend of its is due
+(§11 PC27, KNOWN_ISSUES PARTY-17).
 
 ### 4.4 Input, HUD, maps
 
@@ -361,12 +375,10 @@ travels with you.* Opening hides the prompt and calls `combat.onMapOpen()`. `Gam
 it there (the `party` press is consumed). The map, the journal and photo mode do not open over it.
 The legend line comes from `Game._controls()` / `_legendExtra()` while `party.count > 0`; a change
 re-sets the peaceful legend, or on a combat level `combat.legendExtra` and `combat.refreshLegend()`.
-The binding is G only (`Game._bindParty`): **no pad button** — every one is taken on a combat level
-(A talk, B dodge, X attack, Y draught, LB / RB the camera, LT the skills, RT run, Back the map,
-Start help, LS photo, RS lock-on, the d-pad moves; LT and LS are free only on peaceful levels, and a
-button that does one thing on one level and another on the next is worse than none); a pad player
-opens the panel through a member's talk (A, *Tactics…*). The line is marked `pad: false`
-(`PARTY_CONTROL`): the combat legend's pad variant should leave it out (§11 C14). `_bindParty` runs
+The binding is G (`Game._bindParty`); a member's talk (*Tactics…*) opens the panel too. The line
+is `PARTY_CONTROL` (`{ keys: 'G', label: 'Party', id: 'party' }`). *(Since 2026-10-14 the game is
+keyboard and mouse only: the pad notes that stood here and the
+line's `pad: false` mark went with the gamepad; §11 C14 is moot.)* `_bindParty` runs
 again in every `_buildLevel` while a party exists: a combat level's CombatSystem puts back, when
 it goes, the bindings it saved at its load — from before a party made on that level, which lost G
 on the next level. The HUD frames are fed every frame while
@@ -404,7 +416,7 @@ the party's conversation.
 
 ## 5. Companions in combat (party combat)
 
-*(Implementation: party combat — `src/game/party/MemberCombat.js`, `src/game/party/rules.js`,
+*(owner: party combat — `src/game/party/MemberCombat.js` (new), `src/game/party/rules.js`,
 `src/game/combat/CombatSystem.js`, `Enemy.js`, `Projectiles.js`, `Hitboxes.js`, `hooks.js`,
 `src/game/combat/types.d.ts`, the COMBAT.md section it adds.)*
 
@@ -417,7 +429,9 @@ the party's conversation.
   the player): HP, MP, ATK, DEF. Kills by a member give the player XP and loot as the player's
   kills do; the combat's kill count counts them.
 - **When it fights** (`active`): while the combat is `engaged`, or a foe has it as its target, or
-  it is down. Otherwise the follow drives it (§4.2; it catches up). A member that has been out of
+  it is down. Otherwise the follow drives it (§4.2; it catches up). *(As built, §11 PC1 and PC27:
+  while a fight is on — `combat.fightOn()`: the boss fight, a foe still aggroed, a hit-stop or slow
+  motion —, not in the combat's linger after its last foe, where only a Mend due keeps it.)* A member that has been out of
   a fight for 2 s regains HP and MP quickly (≈ 10 % / s) and a downed member gets up with 30 %.
 - **Frame order.** Each combat sub-step: the player's kit, then the allies (`MemberCombat.step`),
   then the enemies (with `ctx.player` per target, §5.3), projectiles, `_resolve`. `afterPlayer`
@@ -431,6 +445,9 @@ the party's conversation.
 | warden | spear thrust combo (2 hits, sector ≈ 1.7 u) | *Sweep*: a spin around it (r ≈ 2.2 u), knockback | *Mend*: heals the lowest ally below the threshold |
 | ranger | arrow (a player-side projectile, range ≈ 12 u) | *Volley*: three arrows fanned | *Mend* |
 | mystic | ember bolt (the player's bolt projectile, smaller splash) | *Flare*: a delayed burst on its target's spot | *Mend* (stronger) |
+
+The heroes' kits — cleric, ice mage, greatshield, each with a second skill (and the cleric's raise) —
+are [§12.2](#122-the-kits-kit-frames-at-60-hz-every-hero-also-rolls-as-55).
 
 Poses from the combat sheet (`sheet.poses`: `wind`, `slash`, `follow`, `thrust`, `spin`, `cast`,
 `aim`, `hurt`, `tuck`, `roll`, `down`) with `sprite.setFrame`; locomotion with `play`. Effects
@@ -471,19 +488,33 @@ not dummies; not the boss's arena from outside), approach (melee: to reach; rang
 spot beside the player (≈ 1.8 u, the side away from the nearest foe). Seeded (no `Math.random`);
 deterministic with `&fixedstep=1`.
 
+A boss may steer them in its own fight: its brain state's `allyHints` (`MemberCombat._hints`,
+read while it is the fight's boss and alive) names ground to keep off (`unsafe`: every spot a member
+chooses — to strike, shoot, step aside, hold, fall back or roll to — goes through `_enterable`), telegraph
+styles to roll out of as out of the `enemy` one (`evade`), and where it comes up next (`focus`: a
+member with nothing to strike waits there, `_focusStep`). Only Old Gullet gives hints (§13); every other
+fight is unchanged.
+
 ### 5.5 As built (party combat)
 
 The code: [`src/game/party/MemberCombat.js`](../../src/game/party/MemberCombat.js) (a member's
 fight), [`src/game/party/rules.js`](../../src/game/party/rules.js) (`DISTANCE`, `HEAL_AT`,
 `RETREAT_AT`, `CLASS_STATS`, `ALLY`, `KIT`), the combat side in
 [`CombatSystem.js`](../../src/game/combat/CombatSystem.js); the combat contract's view of it is
-[COMBAT.md §28](../contracts/COMBAT.md#28-party-allies). Deviations from §5.1–5.4: §11 rows PC1–PC26
-(PC15–PC26: the fixes and the balance pass after the play-test review).
+[COMBAT.md §28](../contracts/COMBAT.md#28-party-allies). Deviations from §5.1–5.4: §11 rows PC1–PC27
+(PC15–PC26: the fixes and the balance pass after the play-test review; PC27: talk after a fight).
 
 - **API.** `combat.addAlly(member)` → the `MemberCombat` (null before the combat's `load`; again
   for the same member: the one it has); `combat.removeAlly(member)`; `combat.allies`;
   **`combat.healAllies()`** → every companion full HP / MP and up again (the story's `heal` calls
   it, falling back to each `member.combat.refill()`; also the `healAllies` hook) — the count.
+  **`combat.fightOn()`** (PC27) → is a fight on for the companions: `engaged`, and the boss fight
+  runs, the combat clock is held or slowed (hit-stop, slow motion), or an awake foe is still aggroed
+  anywhere — false the moment the last foe of the fight dies, walks home or is taken away, where
+  `engaged` lingers `ENGAGE.linger` (3 s) of free play for the music, the look and the HUD; read
+  live (a hook's kill or the story taking a foe away between frames counts at once; a teleport
+  does not end it: a foe still aggroed anywhere holds the companions until it gives up or the
+  linger ends — the `far` case of `talkAfterFight`); only `MemberCombat` reads it.
   `MemberCombat` implements `AllyCombatView` (`active`, `down`, `hp`, `hpMax`, `mp`, `mpMax`,
   `refill()`, `onTeleport()`) and adds `info()` (the state row of §8), `id`, `cls`, `kills`,
   `target`, `mode`, `action`, `counts`.
@@ -495,8 +526,17 @@ fight), [`src/game/party/rules.js`](../../src/game/party/rules.js) (`DISTANCE`, 
   members up too; any change of the player's level keeps their HP / MP fractions (PC20). *(Before the balance pass,
   PC25: warden 115 / 36 / 15 / 7, ranger 91 / 36 / 13.4 / 4.4, mystic 84 / 72 / 12 / 4.4, no
   party factor.)*
-- **Regeneration.** In a fight 0.8 MP / s; out of one (`engaged` off and no foe after it) for 2 s:
-  10 % of max HP and MP per second, and a downed member gets up (24 f, pose `tuck`) with 30 %.
+- **Regeneration.** In a fight 0.8 MP / s; out of one (no fight on — `fightOn()` off, PC27 — and
+  no foe after it) for 2 s: 10 % of max HP and MP per second, and a downed member gets up (24 f,
+  pose `tuck`) with 30 %.
+- **When it fights** (PC1, PC27). `active`: not while a script directs it or it talks; then down,
+  an action running, a foe after it, the player fallen, or a boss arena closed; else while a fight
+  is on (`fightOn()`) and it is within 18 u of the player. In the combat's linger after the last
+  foe (`engaged` for 3 s more: the music, the look, the HUD, the rest and shop refusals) a member
+  is the follow's again — and can be talked to — unless a Mend of its is due (`_mendDue()`: its
+  rule heals, off cooldown, the MP, someone up below the threshold): a healer stays for that one
+  Mend, or comes back from the follow for it when its cooldown or MP comes round before the linger
+  ends — one Mend at most (heal cooldowns are longer than the linger).
 - **The kit** (`KIT`; frames at 60 Hz; each class also has the dodge `roll`: 20 f, i-frames f1–13,
   3 u, cooldown 1.1 s):
 
@@ -534,7 +574,7 @@ fight), [`src/game/party/rules.js`](../../src/game/party/rules.js) (`DISTANCE`, 
 
 ## 6. The party UI
 
-*(Implementation: party UI — `src/engine/ui/PartyPanel.js`, `PartyFrames.js`, `party.css`,
+*(owner: party UI — `src/engine/ui/PartyPanel.js`, `PartyFrames.js`, `party.css` (new),
 `src/engine/ui/UI.js`, `Minimap.js`, `src/engine/ui/types.d.ts`, `src/game/party/partyUI.js`,
 the ui module page.)*
 
@@ -545,9 +585,9 @@ member (name in its colour, class); the six presets as cards (label, help; the c
 *Custom* when none); below, the seven fields as rows with ◀ value ▶ (label, the value's hint).
 Input as the Journal's (it binds no key, UI-01): `update(dt, input)` — called by `UI.update`
 while it is open — reads the game's actions with `input.consumeAction?.(name) ??
-actionPressed(name)`: `up` / `down` (W S, ↑ ↓, d-pad) between rows, `left` / `right` change a value
-or move between preset cards, `confirm` (Space / Enter / F, pad A) picks, `camLeft` / `camRight`
-(Q / E, LB / RB) switch member, `cancel` (Esc, pad B) closes — `update` then returns true and
+actionPressed(name)`: `up` / `down` (W S, ↑ ↓) between rows, `left` / `right` change a value
+or move between preset cards, `confirm` (Space / Enter / F) picks, `camLeft` / `camRight`
+(Q / E) switch member, `cancel` (Esc) closes — `update` then returns true and
 `onClose` runs. The game opens and closes it with its `party` action (G); while it is open the
 game pauses play like the journal, so the consumed actions reach nothing else. Mouse: click
 anything; a click outside closes (reported by the next `update`). Every change calls
@@ -699,7 +739,7 @@ windows 1366 × 640, 1280 × 600 and 1024 × 600:
 
 ## 7. The story's party commands
 
-*(Implementation: story — `StoryScript.js`, `StoryCondition.js`, `StoryChecks.js`, `StoryStates.js`,
+*(owner: story — `StoryScript.js`, `StoryCondition.js`, `StoryChecks.js`, `StoryStates.js`,
 `StoryRunner.js`, `StoryState.js`, `tools/test-story*.mjs`, `tools/lib/campaigncheck.mjs`, the
 editor's `src/editor/story.js`, STORY_SCRIPT.md.)*
 
@@ -711,7 +751,7 @@ lists it). `<who>` is a villager's id, story actor or name, in any case, quoted 
 
 | Command | Does |
 | --- | --- |
-| `party join <who> [as <class>] [<preset>]` | a villager of this level joins (`Party.join(npc, { cls, preset })`) — as a class (§3: `warden`, `ranger`, `mystic`; else by its weapon) and with a preset rule (else `balanced`); `as <class>` and the preset in either order. Only this form makes the party (`Game.ensureParty`) — and only a join that happens: what refuses it is checked first, so a refused join makes none. Refused — a warning, the run goes on — when it is a member already (of the party, or of the story's records before the party is made), no villager here, not there as the story stands (`when` / `unless`), or the party is full (`MAX_PARTY`). A walk the villager was on ends where it stands, a bubble over it goes |
+| `party join <who> [as <class>] [<preset>]` | a villager of this level joins (`Party.join(npc, { cls, preset })`) — as a class (§3: `warden`, `ranger`, `mystic`, `cleric`, `icemage`, `greatshield`; else by its weapon) and with a preset rule (else `balanced`); `as <class>` and the preset in either order. Only this form makes the party (`Game.ensureParty`) — and only a join that happens: what refuses it is checked first, so a refused join makes none. Refused — a warning, the run goes on — when it is a member already (of the party, or of the story's records before the party is made), no villager here, not there as the story stands (`when` / `unless`), or the party is full (`MAX_PARTY`). A walk the villager was on ends where it stands, a bubble over it goes |
 | `party leave <who>` | a member leaves (`Party.leave`); its walk ends where it stands, a bubble over it goes |
 | `party rule <who> <preset>` | its rule becomes the preset's (`Party.setRule(id, preset, { source: 'story', quiet })` — the party toasts `<name>: <rule label>`) |
 | `party set <who> <field> <value>` | one field of its rule (`Party.setField(id, field, value, { source: 'story', quiet })`): `party set sela heal often` |
@@ -828,7 +868,7 @@ Harness scripts (one per package, named in its brief): `sandbox/party.follow.jso
 
 ## 9. The demo: the companions of Cinderwatch Pass
 
-*(Implementation: demo — `tools/make-cinderwatch-pass.mjs`, `public/levels/cinderwatch-pass.json`,
+*(owner: demo — `tools/make-cinderwatch-pass.mjs`, `public/levels/cinderwatch-pass.json`,
 `docs/design/levels/cinderwatch-pass.md`, the harness script.)*
 
 Three villagers of Cinderwatch Pass join the party when asked, and together they fill it
@@ -845,8 +885,7 @@ story (`levelHasStory`): the journal key B appears. `validate()` keeps every rul
 reachable, seen past the roofs); the combat bot recruits all three, and its digest is recorded
 with them (§10, must-not-change 2).
 
-**Balanced for the party of four**
-([Party balance](PARTY.md#9-the-demo-the-companions-of-cinderwatch-pass)).
+**Balanced for the party of four.**
 The enemies are set for the player with all three companions: the Mossy Glade for three (Ilse and
 Rook join at the camp), the rest of the pass for four (Sela joins at the crossroads). The balance
 is in the level's own data — the enemy table's counts and levels (55 hostile foes, was 50; the
@@ -1085,7 +1124,9 @@ Ilse and Rook joined the demo and the enemies were balanced for four).*
   the terrace goblins after `party rule sela guardian` (never past the Guard Me leash + reach of the
   player). The fights run with `allyGod(true)` (timeouts 30 / 120 s): alone against a pack balanced
   for four a companion can go down, and a downed Sela left the god-mode player, who never attacks,
-  in a fight that never ended — they check her fighting, not her survival. s15–s18 Ilse and s19–s22
+  in a fight that never ended — they check her fighting, not her survival; each ends with her
+  talkable within 0.5 s of the last foe's death (or on the frame her thrust ends; PC27), and no
+  talk to a member may wait for the combat's linger alone. s15–s18 Ilse and s19–s22
   Rook, each with Sela in the party: the first talk at the post (preset, name plate and title, the
   pages, the question), *Not yet* (no join, one visit), the short second talk and the join (class
   and preset, the toast, an ally of the combat, the villager hidden), *Tactics…* (the panel on the
@@ -1114,27 +1155,30 @@ Ilse and Rook joined the demo and the enemies were balanced for four).*
    `state()` has no `party` key.
 2. Combat with no ally: every enemy update reads the player's view as before; the bot's digest
    (`combat.play.fast.json`) is unchanged by the code (a level change may change it: documented).
-   With [Party balance](PARTY.md#9-the-demo-the-companions-of-cinderwatch-pass)
+   Since the pass was balanced for a party of four (2026-10-11)
    the bot plays Cinderwatch Pass with the party: it recruits Rook and Ilse at the camp and Sela at
-   the crossroads by their talks (§9, §11 D6), and its digest is `cf165213` (`combat.play.json` =
-   `combat.play.fast.json`; was `1d81f069` alone; the human model's `combat.play.human.json`
-   `8c4ef71b`). `start({ party: false })` plays alone, with no ally.
-3. ≤ 12 point lights fixed after the first frame; no program compiled after warm-up by a join, a
+   the crossroads by their talks (§9, §11 D6), and its digest is `978c16d7` since the mash-proof
+   answers of 2026-10-14 (§11 D7; `combat.play.json` = `combat.play.fast.json`; `30e63b5f` after
+   PC27, `cf165213` before it, `1d81f069` alone on the old table; the human model's
+   `combat.play.human.json` `fe4f3190`, was `8295fcc7`, before that `8c4ef71b`).
+   `start({ party: false })` plays alone, with no ally: `d8d773df` since D7 (`cc3395ac` before
+   and after PC27).
+3. ≤ 12 lamp lights + the 4 combat VFX lights, fixed from the first frame; no program compiled after warm-up by a join, a
    fight with allies, a member's skill or heal (`combat.programs.json` stays equal).
 4. Determinism: no `Math.random()`; the follow and the AI are seeded / deterministic.
 5. Contracts additive: no export, hook, event or state key renamed.
 
-**Implementation map**
+**Packages** (file ownership; a package reports what it needs from another instead of editing it)
 
-| Area | Files |
+| Package | Owns |
 | --- | --- |
 | party core | `src/game/party/Party.js`, `PartyMember.js`, `src/game/Game.js`, `src/game/Npc.js`, `src/game/types.d.ts`, `sandbox/party.follow.json` (+ helpers `sandbox/party_follow.js`), PARTY.md §2 / §4, AUTOMATION_API.md (`__game.party`) |
 | party combat | `src/game/party/MemberCombat.js`, `src/game/party/rules.js`, `src/game/combat/*` (`CombatSystem`, `Enemy`, `Projectiles`, `Hitboxes`, `hooks`, `types.d.ts`), `sandbox/party.combat.json` (+ `sandbox/party_combat.js`), PARTY.md §5, COMBAT.md (a new section) |
 | story | `src/engine/level/StoryScript.js`, `StoryCondition.js`, `StoryChecks.js`, `src/game/story/*`, `tools/test-story.mjs`, `tools/test-story-runtime.mjs`, the editor's story reference if it needs a change, PARTY.md §7, STORY_SCRIPT.md |
 | party UI | `src/engine/ui/PartyPanel.js`, `PartyFrames.js`, `party.css`, `UI.js`, `Minimap.js`, `src/engine/ui/types.d.ts`, `src/game/party/partyUI.js`, `sandbox/party_ui.{html,js,json}`, PARTY.md §6, the ui module page |
-| demo content | §9's files |
+| demo (after the four merge) | §9's files |
 
-**Verification** (before submitting a change): `npm run typecheck` (0 / 0), its own harness
+**Verification** (each package before it reports): `npm run typecheck` (0 / 0), its own harness
 script(s) and Node tests, the shipped levels' fingerprints unchanged (TASK_PLAYBOOKS §16) where its
 files can touch rendering, `npm run build`, `npm run docs:check`.
 
@@ -1142,8 +1186,7 @@ files can touch rendering, `npm run build`, `npm run docs:check`.
 
 ## 11. Deviations
 
-These notes document implementation choices and their reasons. Keep them consistent with the
-current API sections above.
+*(Each package appends its rows; the lead resolves them at integration.)*
 
 | # | Package | Text | Code | Why |
 | --- | --- | --- | --- | --- |
@@ -1161,7 +1204,7 @@ current API sections above.
 | S12 | story | §7.1 parse errors "offers the closest" | `closestName` is stricter (one edit for a word of up to 4 letters; two neighbours swapped count as one); `RULE_SYNONYMS` (StoryScript, not exported) maps words to a field's values for the hint only; a quoted name of the list, a preset after `as` and a class given to `rule` have messages of their own | `distance near` suggested `far`, `as "warden"` suggested `warden` back |
 | S13 | story | §7.2 the story-state checks | `party` and `party:<who>` are one reference group (`partyPatterns`): names in lower case, no more members than the count, at most `MAX_PARTY` (StoryStates keeps a local 3, checked equal by `story:test`); two names of one member (`party:sela`, `party:sela-actor`) count as two | `level:check` printed a false overlap for `when: party:sela` beside `unless: party > 0` |
 | S14 | story | §6.5 / §7.1 `party menu` | `StoryRunner._idle` / `_bgPaused` read `game.partyMenuOpen`: no queued run starts and background runs wait while the panel is open (G or a member's *Tactics…*, not only the story's `party menu`) | A queued event ran under the panel (its window behind it, Space taken by the panel); background barks, walks and joins went on |
-| UI-1 | party UI | §6.1 "`confirm` … picks" | On a preset card `confirm` picks it; on a field row it takes the next value (wrapping), like `right`. | A field row has nothing to pick; a pad player can change a value with A alone. |
+| UI-1 | party UI | §6.1 "`confirm` … picks" | On a preset card `confirm` picks it; on a field row it takes the next value (wrapping), like `right`. | A field row has nothing to pick; a value changes with `confirm` alone (the pad's A, which this was for, is gone since 2026-10-14). |
 | UI-2 | party UI | §6.1 "`up` / `down` … between rows" | The 3 × 2 preset grid counts as two rows (the column is kept); `left` / `right` there move through all six cards in order. Values and cards wrap at both ends. | A grid that `up` / `down` skipped half of read as broken; wrapping answers every press. |
 | UI-3 | party UI | §6.1 "*Custom* when none" | *Custom* is a label (the Presets heading's end, the tab's *class · tactic*), not a card: no card is marked then. | A Custom card could not be picked to any effect. |
 | UI-4 | party UI | `PartyPanelLike.onClose` "(any way)" vs the Journal | `close()` called by the game runs `onClose` too (the Journal's runs it only when it closes itself). | The contract's words; the story's `party menu` can wait for one callback whoever closes it. |
@@ -1181,10 +1224,10 @@ current API sections above.
 | C11 | party core (review) | §4.2 "No collider"; C1 "a member may pass through the player" | A member ahead of the walking player's step makes way (`_makeWay`: a step aside to `WAY_CLEAR` u from the player's line — up the screen when that step runs up / down it — until the player passed; resting there if the player stops); with no room the player still walks through it (no collider) | The reaction delay and the easing kept members standing in the player's way for longer; walking into the party covered the player (C1 stays for a member with no room) |
 | C12 | party core (review) | §4.2 teleports: "members are placed behind the player on standable spots" | Screen-clear spots first (facing up the screen "behind" is in front of the player on the screen: they stand beside it), then any; then a wider, finer search (0.8 – 4 u, 16 ways); no spot anywhere (a pocket too small for three): the member on the player's own spot, in catch-up (`stats.unplaced`); the wide search also takes a spot round one corner (straight from a standable spot the player reaches straight) — never the old unchecked fallback (`P − facing · SPACING`: 114 / 12 132 placements off the map or inside walls on Emberfall, 33 inside the inn's counter) | The review's sweep (three members, every standable spot, four facings: Emberfall ≈ 4 000 placements, its five rooms ≈ 5 500): none on a spot a member cannot stand on or reach (before: 114 on Emberfall, 33 in the inn, 28 in the barn); 20 round a corner (the wide search, C12); 72 on the player's own spot, all in the 1-tile pockets at Emberfall's north edge (no reachable room for three) |
 | C13 | party core (review) | §4.2 catch-up "else along the level's walk grid" | With no path on the grid (closed where the player squeezed through — the lamppost beside Emberfall's brick house — or apart parts) back along the trail (`_trailStart` / `_trailWay`, `follow.crumb`); with no way at all the snap at once (it ran into the inn's wall for 2 s first) | The review |
-| C14 | party core (review) | §4.4 *G — Party* in "the combat legend too" | G has no pad button: every pad button is taken on a combat level (LT and LS are free only on peaceful ones); a pad opens the panel through a member's talk (A, *Tactics…*). The legend line is `{ keys: 'G', label: 'Party', pad: false }`. **For the combat package**: the pad variant of the combat legend should leave out `legendExtra` lines with `pad === false` (`CombatSystem` legend: `...this.legendExtra.filter((c) => dev !== 'gamepad' \|\| c.pad !== false)`, `legendExtra`'s type gains `pad?: boolean`) — the journal's *B* line has no pad button either | The pad legend promised a G the pad does not have |
+| C14 | party core (review) | §4.4 *G — Party* in "the combat legend too" | G has no pad button: every pad button is taken on a combat level (LT and LS are free only on peaceful ones); a pad opens the panel through a member's talk (A, *Tactics…*). The legend line is `{ keys: 'G', label: 'Party', pad: false }`. **For the combat package**: the pad variant of the combat legend should leave out `legendExtra` lines with `pad === false` (`CombatSystem` legend: `...this.legendExtra.filter((c) => dev !== 'gamepad' \|\| c.pad !== false)`, `legendExtra`'s type gains `pad?: boolean`) — the journal's *B* line has no pad button either | The pad legend promised a G the pad does not have. *(Moot since 2026-10-14: no gamepad, no pad legend; `PARTY_CONTROL` lost `pad` and `legendExtra` rows are `{ keys, label }`.)* |
 | C15 | party core (review) | — (additive) | The player's x-ray silhouette fades out while a member nearer the camera covers more than `COVER` of the player's body on screen (`Party.coversPlayer`, `Player.fadeSilhouette(hidden, dt)`: opacity over 0.15 s, no colour / depth write when out — material values, no program; called only once a party exists) | The silhouette's 1.3 u pull is about one member's spacing along the view ray (pitch 32°): it painted a pale ghost of the player over a member in front of it (and one at 2.2 u) |
 | C16 | party core (review) | §4.1 `leave`: "its villager appears where the member stood" | …and that spot is its home (`npc.setHome`; with a story `levelMemory(story.levelId).homes[id]`, as the script command `home`: read back at the level's attach, saved with a campaign). Answers D2 (the demo's `home sela` after `party leave sela` is now redundant, harmless) | A `post` / `wander` villager left away from home walked straight home through the player and into a cliff |
-| C17 | party core (review) | §4.3 / §4.4 | `Game.talkTo` refuses while the tactics panel is open (the story fixer makes StoryRunner wait while `partyMenuOpen`); a party change while the panel is open reopens it on the member it showed (`panel.memberId`, UI-6; typed by augmentation of `PartyPanelLike` in `src/game/types.d.ts`); G is bound again by every level built while a party exists (`Game._bindParty`: a combat level's CombatSystem put back its saved bindings — from before a party made there — when it went) | The review: a talk started under the panel; the panel jumped to the first member; G was dead after leaving the combat level the party was made on |
+| C17 | party core (review) | §4.3 / §4.4 | `Game.talkTo` refuses while the tactics panel is open (the story package's fix makes StoryRunner wait while `partyMenuOpen`); a party change while the panel is open reopens it on the member it showed (`panel.memberId`, UI-6; typed by augmentation of `PartyPanelLike` in `src/game/types.d.ts`); G is bound again by every level built while a party exists (`Game._bindParty`: a combat level's CombatSystem put back its saved bindings — from before a party made there — when it went) | The review: a talk started under the panel; the panel jumped to the first member; G was dead after leaving the combat level the party was made on |
 | C18 | party core (review) | — (additive) | `Game.findVillager(who)`, `Game.canJoin(who)` (the join hook asks it first: a refused join makes no party; offered to the story's `party join`), `Game._bindParty`; `Party.canTake`, `coversPlayer`, `stats.unplaced`; `trail()` members gain `goal`, `gap`, `v`, `lat`, `side`, `hang`, `spacing` and the result `covers`; `follow` gains `v`, `lat`, `need`, `side`, `hang`, `jit`, `phase`, `gx` / `gz`, `walking`, `way`, `wayHold`, `crumb`; `PartyMember.stand(dt, face, turnAfter, dir)` shows the player's own sprite direction once turned; a member that a fight (or a script, a talk) takes over while 'placed' follows the trail from then on, and the rest spots are worked out again when one is let go; names coerced to text (`npcDef`: a number or boolean name is its text; the party's lookups); `Party.js` `findVillager(g, who)` delegates to `g.findVillager`; the first join builds the party's walk grid ahead (`_prepareNav`). Tests: `PF.coverage`, `PF.stopStart`, `PF.sweep`, `sandbox/party.follow.review.json`; `PF.checkDrive` checks the gap to the member's own goal (`maxGap`), jumps, halts and the player's coverage instead of the distance from the trail point at `SPACING · (k + 1)`; `PF.checkRest` waits 2.2 s and checks the coverage | Tests and the other packages' wiring; nothing renamed |
 | PC1 | party combat | §5.1 `active`: engaged, targeted or down | Also while one of its actions runs (it finishes), while the player is down (it stands still, `mode` `stop`) and while a boss arena is closed (held inside, or waiting at the gate); and *not* while it is more than 18 u from the player with no foe after it (left behind by a teleport or a fall: the follow catches it up or puts it behind the player) | A half-done thrust cut by the follow; a member walking to a dead player; a member stuck far away in "combat" that the follow would have fetched |
 | PC2 | party combat | §3 `attack: free`: any foe in range | Foes already in the fight (aggroed) first; a foe not yet in it only while an aggroed foe is within 16 u of the player — never in the 3 s linger after a fight | A free hand pulled the next pack (the quarry's elite boar after Cinderheart fell) and so started a new fight every time one ended |
@@ -1192,5 +1235,364 @@ current API sections above.
 | PC4 | party combat | — | A member's hits have no hit-stop and no camera shake, a smaller hit star (scale 0.55) and quieter sounds; its damage rolls and crits come from its own RNG (`ally:<id>` ^ the combat seed), so the player's rolls keep their sequence | Hit-stop is combat-wide: three companions' hits froze the whole fight several times a second |
 | PC5 | party combat | §5.1 stats at the player's level | Also: the player's level-up fills the members' HP and MP | The player's own level-up refills the player |
 | PC6 | party combat | §5.4 approach to `standoff` | A ranged / caster member that stands in line with the player on screen (< 0.9 u apart across the screen and < 2.4 u along it) steps aside before it shoots: 1.8 u from the player across the screen (the side it leans to, the other, then each a little toward the camera), unless the step is blocked. Without a line of sight (or out of range) it goes to a spot at the standoff (≥ 2 u) that sees its target — 8 directions round the target from its own way first, standable, within the leash, chosen on the plan's beat — else to the standoff point on the line to it | Behind or before the player on the camera axis one sprite hid the other; walking straight at a foe behind a bank's lip left a ranger stuck there |
-| PC7 | party combat | §5.4 evade: a marker with fill in [Party balance](PARTY.md#9-the-demo-the-companions-of-cinderwatch-pass)). An offer to a full party would end in a refused join (a warning, §7.1); with Ilse in the party the healer is there already, so Sela keeps her rule |
+| PC7 | party combat | §5.4 evade: a marker with fill in [0.3, 1) | Also a magma pool (always: it has no fill); ring waves (fill 1) are not rolled out of. The roll's landing must be standable within a step, outside the marker and by the arena rules (±30°, ±60° tried) | Magma is the one telegraph that stays |
+| PC8 | party combat | §5.3 one hit per tag per target | Enemy hitboxes and shots hit a member that is up and attached; down or with i-frames they pass through (a shot is marked for it, as for a rolling player); `allyGod` (test hook) makes every member untouchable | — |
+| PC9 | party combat | §8 `allyTarget(enemyUid)` | `allyTarget(uid, who?)`: returns the member id the enemy fights or `'player'` (null: no such enemy); `who` sets it first. Added: `allySet(id, { hp, mp })`, `allyGod(on)`, `healAllies()`. `state().combat.allies` only once a member was added (as `state().party`) | Tests force a shaman onto a member; a level without a party keeps its state shape |
+| PC10 | party combat | §5.3 boss arena placement | Members within 12 u — down ones too — are placed 0.3–1.4 u behind the player (fanned, clamped 0.8 u inside the rect, on standable ground); the others wait 1.6 u outside the gate's middle (`mode` `wait`) and are kept out of the closed rect | — |
+| PC11 | party combat | §5.4 movement | `MemberCombat` moves the member with `member.moveBy` (x / z; the party keeps it on the ground, fights included), cutting a move to the closed arena it stands in, refusing one into a closed arena from outside, and keeping the facing for slides and pushes (moveBy turns it); it uses `member.placeAt` for the arena and writes `member.facing` (x / z) to aim | The arena rules on every displacement; a knockback must not turn the member round |
+| PC12 | party combat | §5.4 skills "when a cluster / target suits it" | Sweep: ≥ 2 foes within 2.5 u (or an elite / the boss in reach); Volley: ≥ 2 foes within 3 u of the target; Flare: ≥ 2 within 2.3 u — or an elite / the boss | — |
+| PC13 | party combat | §5.4 heal | Mend can heal the member itself; a hit without knockback does not interrupt it (nor Flare); a downed member is not raised by it (it gets up after the fight) | — |
+| PC14 | party combat | §5.1 sprite speeds | Written only while the combat drives the member (0 in hit-stop, the player's time scale), set back to 1 when the follow takes over; separation only for a member the combat drives (a follower has no collider, P4) | The follow plays its own animations and speeds |
+| PC15 | party combat | §5.4 heal: the lowest below the threshold | Mends are reserved: a member leaves a target that the Mends other members are casting at it (begun, heal frame not reached) lift to its threshold or above. At the heal frame the target is checked again: no longer below the threshold → the lowest other one below it within the Mend's range + 1 u, else the target still if it lacks at least half the Mend, else the cast fizzles (MP back, the next Mend after 1 s) | Three Support healers all began a Mend on the same player in the same frame, 5 times of 5 (53 + 3 + 0 HP for 32 MP) |
+| PC16 | party combat | §5.4 approach (melee): to reach | A melee member goes to a spot round its target — 0.7 × its reach from it, its own side first, then ±45° steps — standable at the foe's height (± 0.6 u), within the leash + 0.5 u, by the arena rules, in a clear line to the foe and not in front of the player on screen (< 0.8 u across, −0.1 … 2.2 u toward the camera: its sprite over the player's body) while another spot is free; chosen on the plan's beat, moving with the foe. In reach but in front of the player it steps to a free spot (≤ 2.2 u away, at most every 1.5 s, facing the foe) before its next thrusts | The warden stepped between the camera and the player and covered more than a quarter of the player's body in 19–35 % of a fight's frames |
+| PC17 | party combat | §5.4 hold a spot beside the player | The spot is planned anew only when the player moved 1 u from where it was planned or the nearest foe came within 60° of the spot's side (and on the plan's beat while none was found); a member sets off only beyond 1 u, then walks to within 0.35 u — facing its foe on a short step. Standing, it faces one foe (kept while that one is at most 2 u farther from the player than the nearest) and turns only when the foe is more than 35° off its facing | Hold Back members shuffled walk ↔ idle 34–42 times in 10 s with the player still, half of it undone within 0.3 s, and flipped their facing |
+| PC18 | party combat | §3 `distance` (leash), §5.4 standoff | A ranged or caster member farther than its leash + 0.75 u from the player — or off screen (beyond ± 0.95 NDC) while a spot on screen sees its target — goes to its shot spot before it shoots or casts a skill; shot spots on screen (± 0.85) first, then any; a kept spot that the player left outside the leash is chosen anew | Guard Me (leash 4) rangers attacked from a median 5.4–5.7 u (up to 9.9 u); Hunt Casters shot from off screen a quarter of the fight |
+| PC19 | party combat | §5.2 shots | Arrows and bolts lead a moving target: its velocity (smoothed over 0.1 s while the member aims) × the time of flight, at most 3 u | Half the arrows missed moving foes (13 of 26) |
+| PC20 | party combat | §5.1 stats at the player's level | Every change of the player's level — a level-up, `importProgress` on a campaign's arrival (the members were added at the fresh combat's level 1), the `setPlayer` hook — keeps a member's HP and MP fractions of the new maxima (`MemberCombat.syncLevel`; a level-up then fills it, PC5) | Members arrived at a campaign's combat level with their level-1 HP and MP (70 / 105) |
+| PC21 | party combat | §3 `target`; PC2 | A foe in the fight (aggroed, or the player's lock-on) always comes before one that is not — above every rule's bonus (boss 1e6, elite 1e5) —, and a foe not in the fight is a target only within 6 u of the player, never an elite or the boss | `target: strongest` took the quarry's sleeping elite boar (not aggroed, 12.7 u away) over the archers fighting the party and woke it |
+| PC22 | party combat | §5.4 approach (melee) | A melee member at its spot, or across from its target, but out of its reach in height (> 0.6 u) for 1 s gives that foe up for 3 s | A warden stood under an archer on a 1 u ledge for the whole fight |
+| PC23 | party combat | §5.4 movement | A member turns aside round the player when the player stands in its way (ahead within 1.6 u and nearer than the goal, less than both radii + 0.15 u across); being stuck is judged by the net progress of its last move after the frame's separation, not by the move alone | A member right behind the player on the line to its foe ran on the spot for good (the separation gives way to the player) |
+| PC24 | party combat | §5.3 switching | A foe a member hits turns on it when the member is nearer to it than 1.25 × the player's distance (was: nearer than the player); an archer or a shaman also when the member's shot came from within 10 u (its own reach). A member falling back behind the player (`retreat`) is let go at the next check (0.5 s) as soon as the player is the nearer, its hold or not | Ranged members took no damage in most fights; foes turned on a member only 2–6 times a fight. (With more threat a member that fell back stayed hunted until it went down: the fall-back hands its foes to the player.) |
+| PC25 | party combat | §5.1 stats; §5.5 numbers | The balance pass (measured with the fixed-step bot of `sandbox/combat_play.js` playing as a careful human beside the companions, the same seeded fights before and after): lower `CLASS_STATS` (ATK −41 % for the warden, −20 % for the others at L 3; less HP and DEF — §5.5 *Stats*), the warden's pause after its combo 0.75 s (was 0.55), a party factor on ATK (`ALLY.partyAtk`: × 0.85 with two members, × 0.72 with three), and a member that heals `often` (Support) twice as long between basic attacks and skills (`ALLY.healerPace`). Measured over 8 fights per companion (glade, Ruins, quarry, the quarry at Lv 2; 2 seeds of the bot): kills by one companion on Balanced 28–48 % (were 35–65 %; damage 31–40 %, were 40–57 %), on Support 14 % (mystic) / 35 % (warden) (were 32 % / 60 %), by three on Balanced 65 % (81 %); All-Out wardens went down 10 times (2), the full party twice (0); a lone mystic took 233 damage (29) | One companion on Balanced took up to 65 % of the kills, three 81 %; Support no fewer than Balanced; the ranged ones hardly took damage; none went down on Balanced |
+| PC26 | party combat | §3 `attack: assist` "aggroed on one of them" | A foe that fights the player or the party *now*: the lock-on, one the player hit in the last 4 s, one whose target is a member, or an aggroed one within 3 u of the player (`ALLY.assistNear`) — not every aggroed foe | Every foe of a fight is aggroed, so `assist` was `free`: Guard Me and Support chased foes like Balanced |
+| PC27 | party combat (2026-10-14, KNOWN_ISSUES PARTY-17) | §5.1 `active`: "while the combat is `engaged`"; §5.5 regeneration "`engaged` off" | A member fights while a fight is on — `combat.fightOn()`: `engaged` and the boss fight, a hit-stop or slow motion, or an awake foe still aggroed anywhere — not in the combat's linger after its last foe, where only a Mend due keeps it (`_mendDue`); the regeneration and the get-up count from the end of the fight too (a downed member is up 2 s after it, not 5 s). `engaged` itself and all its readers are unchanged (the solo bot keeps its digest) | `engaged` lingers 3 s of free play after the last foe within 16 u (paused by a dialog, kept by a teleport): a member was held in combat mode `hold` for those seconds, so `talkTo` refused it and Space skipped it — a companion recruited right after a fight, or talked to again at once, answered only after ≈ 3 s of play |
+| D1 | demo *(resolved by S11: a choice after a block shows its options on the held line; her questions stay)* | §9 "a choice to take her along"; STORY_SCRIPT.md §4 "a `choice` after lines shows its options on the last line" | Both of Sela's choices ask a question of their own (*Shall my spear walk with you?*, *How do you want this spear?*). | A `choice` that follows an `if` / `else` or a `cycle` block opens a page of its own with an empty text: `StoryRunner._say` puts the options on the lines just before it in the same block only. For the story package: carry the last line shown across the block, or say so in STORY_SCRIPT.md §4. |
+| D2 | demo *(resolved by C16: a villager who leaves keeps the spot as its home; her `home sela` stays, harmless)* | §9 *Part ways* (`party leave sela` with a line) | `party leave sela` is followed by `home sela`: the spot she left from becomes her post. | A `post` (or `wander`) villager put back away from home walks straight home (`Npc._updatePost` → `_walkTowards(home)`: no path, the player not yielded to) — from the caldera stair through the player and into the first cliff, walking on the spot there. For the party core: `Party.leave` (also *Part ways* of the party conversation and `__game.party.leave`) could make the leave spot the villager's home, walk it home on the walk grid, or put it home out of view. |
+| D3 | demo | §9 one background event (the quarry lip, Guard Me) | Additive: a second one, `ev_sela_caldera` on the caldera stair, sets *Support* before Cinderheart. `coverage()` asks for the join and a background `party rule` (COMBAT.md §15.6); the generator refuses to write on a story error. | Shows the story changing a rule twice; keeps the demo from being dropped silently. |
+| D4 | demo | — (the fixed-step bot) | `sandbox/combat_play.js` (`_visits`) reads a villager's visits from the story's state on a level with a story (`story.state.visitsOf(story.visitKey(npc))`), else `game.visits` as before. Its digest is unchanged (`1d81f069`). | With a story the game counts conversations in the story (`Game._interact`), so `game.visits` stayed 0: the bot talked to Maren again and again for 240 s and failed four goals. Outside the demo's files: the smallest fix that keeps the bot's route. |
+| D5 | demo | §9 one companion, Sela, and her two events (`ev_sela_caldera`: `if: party:sela`) | Additive: Sister Ilse (`party join ilse as mystic support`, the party's healer) and Rook (`party join rook as ranger balanced`) join at the Waystone Camp, with talk scripts of Sela's shape; the three fill the party. Every offer is guarded by `if party >= 3` (a full party hears a line and no offer; on this level only a villager joined otherwise — the harness's Pip, by the hook — can fill the party without the one talking); Sela's join line reads `if party = 1` "Then it's the two of us. …" `else` "Then the watch marches with you. …"; `ev_sela_caldera` runs only `if: party:sela and not party:ilse`; two events more, `ev_rook_ruins` (*Hunt Casters* in the Bramble Ruins) and `ev_ilse_caldera` (her bark on the caldera stair); `coverage()` asks for a join as each class, rule 16 checks the banners' levels against the enemy table | The level is balanced for the party of four (a static table: nothing scales with the party's size; alone the pass is hard by design). An offer to a full party would end in a refused join (a warning, §7.1); with Ilse in the party the healer is there already, so Sela keeps her rule |
 | D6 | demo | — (the fixed-step bot; D4) | `sandbox/combat_play.js` plays with the party: a `join` task (talk to the villager — every page, its offer's *Walk with me* — and fail unless it is a member then) recruits Rook and Ilse at the camp after the drill reward and Sela at the Crossroads after the rest (`party: true` tasks; `start({ party: false })` plays alone, the hard way); `verify()` wants the party of three; `summary().line` adds `party 3 kills <n> downs <n>`, `report()` a `party` entry (`members`, `kills`, `dmg`, `hurt`, `downs`, `healed`, `playerDmg`, `playerKills`) and per zone `allyKills` / `allyDowns`. The planned fall beside Old Ironhide: the members hold back (`__game.party.rule(id, 'passive')`, the test hook — a player would pick *Hold Back*) while the player falls, and the respawn gives them their rules back; with no Old Ironhide left (a fight woke and killed him first — the expert alone does) the fall and its respawn check are skipped (a note, not a failure). Fixed step: a chunk the game loads mid-run (the party's at the first join: `Game.ensureParty` → `_partyLoad`) is awaited between two frames (`chunkLoads`). Digest `cf165213` (`combat.play.json` = `.fast`; human `8c4ef71b`) | The level is balanced for four: the bot plays it as meant. Beside the party the companions killed Old Ironhide before the planned fall. The chunk arrived in real time, so the run depended on how fast frames went: `combat.play.json` and `.fast` gave two digests (`f0646668`, `60e442e4`) |
+| D7 | demo (2026-10-14) | — (the fixed-step bot; D6) | A dialog's answers take F / Enter only once armed and Space never answers (INPUT_AND_CONTROLS.md §4): the bot presses no confirm key while answers show, waits for `ui.dialog.isChoiceReady` and taps F — after ArrowDown to *Walk with me* when its `join` task needs another answer (an ArrowDown arms the list at once). Its planned fall holds the party back **and** heals no one: `__game.party.rule(id, 'passive')` plus `__game.party.set(id, 'heal', 'never')` (a player would pick *Hold Back* and *Heal: Never*); the respawn gives the rules back. Digests (with the review's fixes) `978c16d7` (`combat.play.json` = `.fast`; 301.117 s, Cinderheart 61.300 s, companions 12 kills), human `fe4f3190` (338.583 s, Cinderheart 88.200 s, companions 17 kills, none down) and alone `d8d773df` (607.550 s) | With the answers' new timing Sister Ilse, held back on *Hold Back* (which still mends at half HP), kept the human model standing beside Old Ironhide until its planned fall timed out (120 s) |
+
+---
+
+## 12. The heroes of Vanquish the Evil Dragon (party package)
+
+*(owner: the party package of [DRAGON_CAMPAIGN.md](../contracts/DRAGON_CAMPAIGN.md) §4 —
+`src/game/party/MemberCombat.js`, `rules.js`, `strings.js`, `types.d.ts`, the weapons' drawing in
+`src/engine/pixel/CharacterSprites.js`, `src/engine/pixel/fx/partyFx.js`,
+`src/engine/fx/presets/party.js`, `src/engine/ui/art/icons/party.js`, the three classes' labels and
+help in `PartyRules.js`, `sandbox/party.vq.*.json`, `sandbox/party_vq.js`. The campaign's contract
+§5.4 / §6.8 is binding; this section is what was built.)*
+
+Three classes join §3's (`PARTY_CLASSES`): **`cleric`** (*Cleric*, weapon `holystaff`, caster —
+Sister Seraphine), **`icemage`** (*Ice Mage*, `icestaff`, caster — Lyra), **`greatshield`**
+(*Greatshield*, `greatshield`, melee — Brannoc). A villager joins as one with `party join <who> as
+<class> [<preset>]` (or `__game.party.join(id, { cls })`); one whose sprite carries the weapon joins
+as its class without `as` (`classForWeapon`). The warden, the ranger and the mystic are untouched:
+their code paths never read the heroes' state (`MemberCombat.vq` false), and the fixed-step bot keeps
+its digest (`combat.play.fast.json` `978c16d7`).
+
+### 12.1 Stats (`CLASS_STATS`; the player's level is the party's — the campaign starts at 10)
+
+| Class | Level 1 (HP / MP / ATK / DEF) | Per level | Level 10 | Speed (walk / run) |
+| --- | --- | --- | --- | --- |
+| cleric | 64 / 72 / 6 / 2.6 | 7 / 7 / 1.5 / 0.6 | 127 / 135 / 19.5 / 8 | 3.2 / 5.8 |
+| icemage | 56 / 74 / 7 / 2 | 6.2 / 7.5 / 1.9 / 0.5 | 112 / 142 / 24.1 / 6.5 | 3.2 / 5.8 |
+| greatshield | 108 / 32 / 6 / 6 | 12 / 3 / 1.4 / 1.2 | 216 / 59 / 18.6 / 16.8 | 3.0 / 5.6 |
+
+ATK is × `ALLY.partyAtk` by the members fighting (three: × 0.72) as for every class. The player at
+level 10: 208 HP, ATK 39, DEF 13.
+
+### 12.2 The kits (`KIT`; frames at 60 Hz; every hero also rolls as §5.5)
+
+| Class | Basic | Skill | Second skill | Heal |
+| --- | --- | --- | --- | --- |
+| cleric | *Holy Bolt* 26 f (release f14): an orb of light, 11 u/s, homing 5 rad/s, range 11, mv 1.15, splash r 1.0 / mv 0.45; 0.7 s | *Judgement* (18 MP, 12 s): 40 f; at f18 a sun glyph (r 3.5) on the foes' spot; 0.45 s later six pillars of light come down round it (a ring of 2.3 u, 0.06 s apart; each a circle r 1.3, mv 0.95, kb 0.5), 0.16 s after the last the great pillar (circle r 3.5, mv 1.5, kb 1.6, hit-stop 4 frames) | *Sanctuary* (26 MP, 24 s) — a heal, ruled by `heal`: 48 f; at f26 a great circle (r 4) for 4 s on the middle of the hurt; 8 ticks heal the player and the members up inside 40 % of max HP + 16 in all; `sys.ward(0.3, 6)` | *Mend* (14 MP, 4 s, 45 % + 16, 10 u); the raise (§12.3) |
+| icemage | *Frost Lance* 24 f (release f12): a spear of ice, 17 u/s straight with the shot's lead, range 12, mv 1.25, chill 2.5 s (slow 0.3; never a boss, not again on a foe still chilled > 0.5 s); 0.65 s | *Blizzard* (20 MP, 12 s): 40 f; at f20 a storm (r 4) for 4 s on the foes' spot: 5 ticks every 0.8 s (circle r 4, mv 0.55, kb 0.15, chill 1.2 s, slow 0.5) | *Glacial Tomb* (24 MP, 16 s): 44 f; at f22 a frost glyph grows for 0.5 s, then ice spikes erupt in two rings and the middle (circle r 3.5, mv 2.4, kb 0.3, freeze 2.5 s — a boss is only chilled: the core's `Enemy.freeze` —, hit-stop 4 frames); they shatter 0.9 s later | — (`mend: null`) |
+| greatshield | *Shield bash* 22 f (sector r 1.6 / 50°, mv 0.9, kb 1.4, stun 0.5 s), then at once while in reach the *mace* 28 f (sector r 1.8 / 65°, mv 1.5, kb 1.1); 0.6 s pause; reach 1.4 u | *Bulwark* (16 MP, 16 s): 40 f; at f16 a war cry — `sys.taunt(self, x, z, 6, 5)` — and a ward dome over the party — `sys.ward(0.25, 6)`; armour to f40 | *Earthshatter* (18 MP, 12 s): 46 f; at f22 the mace slammed down 0.9 u ahead: a shockwave (circle r 3.5, mv 2.0, kb 2.6, knockdown, hit-stop 5 frames), 0.14 s later a ring of stone spikes (ring 1.0–3.8, mv 0.9, kb 1.4); armour to f46 | — (`mend: null`) |
+
+The action a hero runs keeps §5's kinds for the combat core and the enemies (`AllyAction`): its
+missile is `bolt`, its combo `a1` / `a2`, a caster's skill `flare`, Sanctuary and the raise `mend`,
+the greatshield's skills `sweep`; `MemberCombat.move` names the hero's move (`holyBolt`,
+`judgement`, `sanctuary`, `mend`, `revive`, `frostLance`, `blizzard`, `glacialTomb`, `bash`,
+`mace`, `bulwark`, `earthshatter`; null between moves and for the other classes). A hero's missiles
+and spells on the ground are its own (`_missiles`, `_fields`), stepped on the combat clock with its
+sub-steps (they hold through a hit-stop and in a cutscene) and hitting through `addAllyHit` — the
+missiles as `projectile` hits (a shot's threat rules), the spells as `skill` hits. A missile ends on
+the first foe it touches (the hurt radius and the body band, as the combat's shots), on the ground,
+in a wall or at its range.
+
+**Getting hit.** The greatshield has **super armour**: a blow without a knockdown (and kb < 2.5)
+never staggers it — it rings off the shield (sparks, `guard`) — and a push does not move it; a
+knockdown fells it except through its skills' armour frames. A caster's cast (a skill, Sanctuary,
+Mend, the raise) is not broken by a hit without knockback (as the mystic's Mend and Flare).
+
+### 12.3 Healing: Mend, Sanctuary, the raise
+
+The cleric heals by her rule's `heal` like every healer (§3): first a **raise**, then
+**Sanctuary**, then **Mend** (the lowest below the threshold, §5.5's reservations).
+
+- **Sanctuary** is due when two of the party (the player and the members up, within its range + its
+  radius) are below the heal threshold + 0.2 (at most 0.9), or one is and four foes in the fight
+  press the player (within 5 u); it lands on the middle of the hurt (she walks to within 9 u). It is
+  a heal, not a skill: `skills` does not hold it back, and *Support*'s pace does not lengthen its
+  cooldown; each tick emits `allyHeal` (her id, `player` or the member's id, the HP) per
+  one it healed.
+- **The raise** (24 MP, 10 s; `KIT.cleric.revive`): a fallen member within 9 u of the player (in a
+  closed arena: anywhere in it) with no foe of the fight within 2.5 u of it (1.25 u once it has been
+  down `brave` 6 s). She walks to it and kneels (pose `tuck`, 35 f), lifts her staff
+  (`cast`), and at f50 it rises with 40 % of its max HP and 1.5 s of i-frames
+  (`MemberCombat.revive(frac, iframes)`; events `allyRevive` (her id, its id) and `allyUp`) under a
+  pillar of light. A blow with knockback breaks the cast (the MP and the cooldown are spent); a member
+  who left meanwhile, or rose by itself, gives half the MP back. A fallen member still gets up by
+  itself 2 s after the fight (§5.5); a fallen **hero** also mid-fight, after `VQ_AI.rally` (25 s, combat
+  time) down — with `ALLY.getUp` of its HP — so a long fight never keeps one down for good (the
+  cleric herself included).
+- **Her MP economy** (a long fight; rv-play #5): `KIT.cleric.mpRegen` 2.5 MP/s in a fight (the others
+  keep `ALLY.mpRegen` 0.8); Mend and Sanctuary always leave the raise's 24 MP — unless the player is
+  below `critical` (25 %) of its HP, when a Mend on the player may spend it —; Judgement (cooldown
+  12 s) leaves the raise's and a Mend's MP or `skill.keep` (35 %) of her max, the more. Measured on
+  Vorthrax (`sandbox/fix_party.boss.json`, a careless player kept alive, the companions not): her MP
+  in phases 2–3 stays at 24 or more but for the player's emergencies (it ran at 0–18 before), the
+  raises happen, and no member stays down longer than the rally (≈ 31 s; 74 s before).
+
+### 12.4 The AI (`_thinkHero`; `VQ_AI` in rules.js)
+
+In order: a closed arena from outside → wait at its gate; evade (as §5.4); the cleric's raise,
+Sanctuary, Mend; retreat; fight — the target as §5.4, its skills by `_heroSkill` —; hold.
+
+- A hero's skills count only **foes in the fight** (alive, awake, aggroed, or the player's lock-on;
+  no dummy, none walking home): a pack asleep nearby is never pulled in by an area spell.
+- A caster's spell lands on its target's spot pulled halfway to the middle of the fighters within
+  2.5 u of it; it needs a line of sight to the target and the spell's range.
+- **Cleric**: Judgement on 2 fighters within 3.2 u of the spot, or an elite or the boss (her MP
+  reserve, §12.3).
+- **Ice mage**: Glacial Tomb on 4 fighters within 3.2 u (or a tough target); else Blizzard on 3 within
+  3.6 u — never with a boss as its target (it would keep the boss chilled: Blizzard is for the adds);
+  else the Tomb on 3. Her Frost Lance chills no boss and does not chill again a foe still chilled
+  more than `refresh` 0.5 s (rv-play #4: the lances kept Vorthrax at half speed for good).
+- **A caster hero and a boss**: it shoots from at least its standoff's 1.6 u plus the boss's radius
+  plus `VQ_AI.bossBerth` 2 u from the boss's centre, and steps back when nearer — out of its claws
+  and stomp.
+- **Greatshield**: Bulwark when 2 fighters within 6 u are after someone else (the player, a member),
+  or 4 are within 6 u at all, or the player is below half with a foe on it; else Earthshatter on 2
+  fighters within 3.2 u at its height, or a tough target in reach.
+- After one of its skills a hero waits 1.6 s before the other (`VQ_AI.skillGap`): two big spells of
+  one hero never land together. `skills: save` keeps a Mend's MP (the cleric's; the others have none
+  to keep); a class without Mend has no *Support* pace.
+
+### 12.5 The look
+
+- **Weapons** (CharacterSprites, combat and plain sheets): `holystaff` — a gilded staff with a gold
+  sun, its core glowing (glow texels: emissive under the combat's `combatFx`) and rays; `icestaff` — a
+  silver staff with a long glowing ice crystal in a claw; `greatshield` — a tower shield (7 × 11 px:
+  a steel rim, the field in `gear.shield`, default `#2c4f86`, a gold wyvern crest) on the left arm —
+  its back in the back view, edge-on in the side views —, a flanged mace in the right hand. Combat
+  poses: the staves take the mystic's `STAFF_ACTS`; the greatshield's `SHIELD_ACTS` thrust the
+  shield at the foe (`thrust`, the bash), raise the mace behind the head (`backhand`, the wind-up of
+  the mace and of Earthshatter) and both arms in the war cry (`cast`). New label materials `GILT`,
+  `HOLY`, `ICE`, `SHIELD` (ids 40–43, used by no other sheet): every existing sheet is
+  pixel-identical (`sandbox/party.vq.hashes.json`: every preset's plain sheet and its combat sheet
+  with each older weapon; `sprite_art.combat.json`).
+- **Effects**: quads of the combat's FX batch (`SpellFx`, one per hero; ≈ 20 at a hero's busiest)
+  with the atlas frames of `partyFx.js`: the ground glyphs `partyGlyphHoly`, `partyGlyphFrost`,
+  `partyGlyphWard`, `partyWardRing` (under each warded member for the ward's 6 s), `partyCrack`, the
+  shockwave `partyRing`, the vortex `partySwirl`; upright `partyPillar`, `partySunburst`,
+  `partyHolyOrb`, `partyRockSpike`, `partyDome`. Ground glyphs lie flat 0.3 u above the ground (over
+  the short grass; a field of tall grass still hides them) — allies' spells show glyphs, never an
+  enemy-style marker. Bursts: `partyFrostShards`, `partyFrostGlint`, `partyFrostTrail`,
+  `partySnowfall`, `partyIceChunks`, `partySnowStreak`, `partyIcePuff`, `partyDust`, `partyRubble`
+  (and the cleric's `holy*` / `life*`, the greatshield's `earth*` in `presets/holy.js`, `earth.js`) —
+  each copies the pool-key fields of a warmed combat burst (the streaks of `hitSpark`, the stars of
+  `healGlow`, the smoke of `deathPoof`, the bits of `splash`): for the cleric and the greatshield
+  **no material, burst pool, program or light is added** (the program count after every spell
+  equals the count after load). Shakes at the big moments (Judgement's last pillar 0.16, the Tomb
+  0.18, the slam 0.32, the war cry 0.14). *(2026-10-21: each hero's effects are now its look
+  package's — the ice mage's, the cleric's and the greatshield's below —, every one with a `SpellFx`
+  of its own; no burst pool is added, but the packages add programs (compiled at load) and take the
+  combat VFX lights. `partyRockSpike` and `partyDome` are no longer drawn: the greatshield's spikes
+  and dome are 3D.)*
+- **The ice mage's look** *(2026-10-19; [COMBAT.md §28 A13](../contracts/COMBAT.md#28-party-allies))*
+  is [`src/game/party/IceSpellFx.js`](../../src/game/party/IceSpellFx.js), on a level where an ice
+  mage can fight: two-layer ice quads (`partyIceLance` / `…Lit`, `partyIceShard` / `…Lit`,
+  `partyIceShell` / `…Lit`, a body under the halo's threshold and its lit facets above it), flakes,
+  bokeh, `soft` mist and a glow disc, the bright ones (lit layers, flakes, bursts, stars) with the
+  FX batch's halo, all dimmed after dark; the
+  Tomb's 3D crystals (`IceCrystals`) rising ring by ring to the hit, cracks racing from her staff
+  with a star and a spell light riding them, frost and frozen tufts on the ground (`GroundFrost`),
+  ice shells on the foes it froze (`Enemy.iceShell`), the shatter into bouncing shards; the
+  Blizzard's far streaks, circling flakes, hail, mist banks, frost and a gust (`Weather.gust`);
+  spell lights from the game's 4 combat VFX lights (`World.acquireSpellLight`, `VfxLights.js`: point
+  lights beside the lamps, made on every level before the first frame, never a lamp; one field
+  light at a time per ice mage, a lance's spark only from a free one; by day they and the frost's and crystals' glow are dimmer); her staff crystal's glow
+  (`setGlow` on her `combatFx` sprite) building through each wind-up, flashing at the release. Its
+  programs (the crystals, their shadow, the frost, the halo) compile at load; the moves themselves —
+  timing, hits, statuses, hit-stop, shake and their own sounds — are unchanged (the look adds one
+  sound: the crystals breaking the ground, `iceSpike`). Her old spikes, frost floor and
+  blended frost mist are gone.
+- **The cleric's look** *(2026-10-21, review fixes 2026-10-22; [COMBAT.md §28 A15](../contracts/COMBAT.md#28-party-allies))*
+  is [`src/game/party/HolySpellFx.js`](../../src/game/party/HolySpellFx.js), on a level where a
+  cleric can fight (`classMayFight('cleric', …)`): a pale champagne gold for her light — bodies under
+  the halo's threshold, cores, stars and bursts above it with the halo — and a deep life green for
+  the heals, × (1 − 0.35 uNight). The Holy Bolt's orb and haloed core riding a small light, its
+  burst behind the foe and a splash ring; Judgement staged — the staff's sun charging, the glyph over
+  a filling disc, sigils, each pillar a bright core then its body (lower on the camera's side, at
+  half alpha where it would hide a foe or a hero), the inhale, the great pillar just beyond the
+  centre, burn marks, the glyph burning out —; Sanctuary's one continuous green ward ring over a
+  faint glyph, a pulse per heal tick, the ward rings and a shimmer on the warded; Mend's three stars
+  arriving with the heal; the raise's glyph, warming sprite and pillar. Her lights: one `field`
+  (Judgement, the raise) and one `minor` (the bolt, Mend, Sanctuary's fill) of the combat VFX
+  lights, ≥ 2 u up, dimmer by day, flashes on the frame's own time (Judgement's payoff flashes after
+  its hit-stop). Her staff sun's glow texels (`setGlow`). The heroes' highlights (`setHighlight` on
+  the player and the members: the ward shimmer, the heal pulses, the raised one's) are written by
+  her stage alone (`HolyStage.highlight` / `forget` / `clearHighlights`) and cleared in a scene, a
+  rest, a death and a travel; a ward's look ends when its member leaves. Her presets are
+  `presets/holy.js` (`holySpark`, `holyMotes`, `holyTrail`, `holyAscend`, `lifeRise`, `lifeMotes`,
+  `lifeAscend`).
+- **The greatshield's look** *(2026-10-21, review fixes 2026-10-22; [COMBAT.md §28 A16](../contracts/COMBAT.md#28-party-allies))*
+  is [`src/game/party/EarthSpellFx.js`](../../src/game/party/EarthSpellFx.js), on a level where a
+  greatshield can fight: matte stone and dust, a brief warm clang off the shield, the azure ward,
+  amber cues under the bloom. Earthshatter's grit and low charge light, the slam's crack flashing
+  gold and dark within ≈ 0.45 s, a matte shock ring and a low dust ring, then 3D stone spikes
+  (`RockSpikes`: lit by the sun, casting shadows) bursting up in a sweep at the ring hit's own
+  angles and radii — never inside a character's clearance, lower on the camera's side —, cracking
+  and sinking; Bulwark's ward glyph, the cry's clang at the shield's crest, an amber roar ring and a
+  warm flash sliding into the ward's azure light, the 3D hex-lattice dome (`WardDome`, cut-out, open
+  in the middle) rising over the party and dissolving into motes, glints on the warded, an amber
+  snap ring at each foe drawn, the ward rings pulsing for 6 s (a member's ring goes when it leaves);
+  the bash's clang, the mace's steel smear, a block's glint. His lights: one field light
+  re-targeted from skill to skill, at most one spark from a free light; peaks ≈ 6 at night. His
+  crest's glow texels (`gear.crestGlow`, `setGlow`). His presets are `presets/earth.js`
+  (`earthDustRing`, `earthGrit`, `earthChips`, `earthChipPuff`, `earthShieldSpark`,
+  `earthCrySpark`, `earthWardMote`).
+- **The scene settle** *(2026-10-22)*: on a set-piece level a story scene that starts while the
+  heroes' spells are up (a kill may start one) fades every hero's look — the three companions' and
+  the player's — out over 0.25 s of frames: the lights dark at once, the one-shot effects gone, the
+  3D pieces sinking or dissolving; what still stands (a ward and its rings, Sanctuary, the ice
+  shells, the Fang wave) comes back over 0.25 s when the fight runs again. A talk or the map only
+  holds the looks, their lights dark. A cleric or a greatshield joined by the `__game.party.join` /
+  `story.run` hooks on a level `classMayFight` did not foresee (the in-page fixtures
+  `combat_vq.js`, `brutes.js`, `dragon.js`) has no look, only a `console.info` — as the ice mage.
+- **Sounds** (`VQ_SFX_NAMES`): `holyBolt`, `holyPillar`, `sanctuary`, `iceShard`, `blizzard`,
+  `iceSpike`, `freeze`, `shieldBash`, `taunt`, `earthshatter`, `ward`; with the combat's `boltHit`,
+  `guard`, `crash`.
+- **Class icons** (`CLASS_ICONS`, the tactics panel): `holystaff`, `icestaff`, `towershield`.
+
+**Quieter on the ground** (rv-play #7: glyphs, ice spikes and Sanctuary's circle buried the small
+foes of a wave): `SpellFx` takes an opacity cap (`alpha`, through the batch's dither, so the foes
+standing on an effect show through it) — ground glyphs 0.5, floors 0.35, rings 0.6, Sanctuary's
+circle 0.42 (one glyph, no inner one), the ward rings 0.5, the dome 0.55, spikes 0.85; the ground
+colours stay under the bloom (no white glare), the pillars and spikes less white; the Tomb's spikes
+were made smaller (×0.7; since 2026-10-19 they are IceSpellFx's crystals, lower where they stand
+before a foe — the look above) and stand 0.9 s, the stone spikes ×0.75 for 0.7 s, the crack 1.4 s;
+the Blizzard was kept to one swirl, 2 u up, over the small foes' heads (now IceSpellFx's flakes and
+mist); fewer particles everywhere, the presets' colours
+softer (pool keys unchanged). *(Since 2026-10-21 the dome and the stone spikes are the
+greatshield's 3D `WardDome` and `RockSpikes` — the dome cut-out and open in the middle, the spikes
+kept out of the characters' clearance — and the cleric's and the greatshield's ground marks keep
+the same caps, `GLYPH_A` 0.5 and `RING_A` 0.6.)*
+
+### 12.6 The combat core's side
+
+The heroes' hits carry the statuses and the feel of DRAGON_CAMPAIGN.md §6.4 on their `HitSpec`
+(the core's `HitStatus` / `HitFeel`, COMBAT.md §29): Frost Lance `chill` / `slow`, Blizzard's ticks `chill` / `slow`,
+Glacial Tomb `freeze` (a boss: chilled, by the core) and `feel.stop`, the bash `stun`, Judgement's
+great pillar and Earthshatter's slam `feel.stop`; unset on every other hit. The core applies them
+(`Enemy.chill` / `freeze` / `stun`, its hit-stop; `feel.stop` in frames). Bulwark calls `sys.taunt(ally, x, z, r, seconds)` and
+`sys.ward(frac, seconds)`, Sanctuary `sys.ward`.
+
+### 12.7 State and tests
+
+`info()` of a hero adds `hero` (`HeroState`: its move, the second skill's, the raise's and the gap's
+cooldowns, what it cast, its missiles, spells and quads, whom it goes to raise; the ice mage's look,
+`ice`: `IceLookState` — its effects, the staff's glow, lances, fields, crystals, frost patches,
+shells, the gust, the VFX lights `acquired`, `refused` and `held` now); `heroInfo()` alone. The ice mage's look in the
+campaign: `sandbox/party.ice.json` / `party.ice.lair.json` (helpers `sandbox/party_ice.js`;
+[TESTING_AND_VERIFICATION.md §8.2.1](../development/TESTING_AND_VERIFICATION.md#821-vanquish-the-evil-dragon)).
+*(2026-10-21)* The cleric's look adds **`holy`** — `effects`, `glow` (the staff sun's), `star`,
+`bolts`, `fields` (the kinds of her spells up as they look), `motes`, `wards`, `tether` (Mend's
+stars in flight), `raise` (its phase or null), `pulses`, `settling`, `show` (the share shown: < 1
+while a scene settles it or it comes back), `oneShots`, `lights` { `acquired`, `refused`, `field`,
+`fieldRefused`, `minor`, `minorRefused`, `held`, `lit`, `lowest` (the lowest height a light of hers
+stood at over the ground, or null) } —, the greatshield's **`earth`** — `effects`, `quakes`,
+`spikes`, `bulwark`, `dome`, `wardRings`, `taunts` (the amber snap rings up), `glow` (the crest's),
+`crest` (his sheet has the crest's glow texels), `settling`, `settled`, `back` (the ward rings'
+share shown: it falls in a scene and comes back after it), `lights` { `acquired`, `refused`, `held`, `field`, `spark` } —; `quads` counts
+the look's quads too. Both are typed `object` in `types.d.ts` for now (the ice mage's is
+`IceLookState`). Their stages report `combat.system.holy.info()` (`directors`, `lights`,
+`halo`, `highlights`) and `combat.system.earth.info()` (`directors`, `spikes`, `dome`, `halo`). The
+checks: `sandbox/party.holy.json`, `party.holy.lair.json`, `party.holy.none.json` (helpers
+`sandbox/party_holy.js`), `sandbox/party.earth.json`, `party.earth.lair.json`,
+`party.earth.none.json` (helpers `sandbox/party_earth.js`); the four heroes casting together,
+`sandbox/vq_vfx.stack.json` / `vq_vfx.stack.lair.json` (helpers `sandbox/vq_vfx_stack.js`) —
+queries in [COMBAT.md §28 A14–A16](../contracts/COMBAT.md#28-party-allies) and
+TESTING_AND_VERIFICATION.md.
+Tests — the fixture of `sandbox/party_vq.js` (a proving ground with the three as villagers and packs of
+goblins, slimes, drakeborn, boars and archers; slot `party-vq`):
+
+```bash
+npm run check -- --page=sandbox/index.html --query= --out=party_vq --wait=500 --fps=0 --script=sandbox/party.vq.fight.json    # joins, a fight per pack with the AI's choices, the raise, ward / taunt, statuses, determinism, perf, programs
+npm run check -- --page=sandbox/index.html --query= --out=party_vq_spells --wait=500 --fps=0 --script=sandbox/party.vq.spells.json   # a screenshot of every move
+npm run check -- --page=sandbox/index.html --query= --out=party_vq_sheets --wait=500 --fps=0 --width=1920 --height=2000 --script=sandbox/party.vq.sheets.json   # the 218 sheet hashes, the heroes' sheets
+npm run check -- --page=sandbox/party_ui.html --query=combat=1 --out=party_vq_ui --fps=0 --script=sandbox/party.vq.ui.json   # the tactics panel with the three (also --lang=ja|zh, three sizes)
+```
+
+The campaign's fights, played in fixed steps by a careless player (no roll, no draught; `waveProbe`,
+`bossProbe`, `carry` in `sandbox/party_vq.js`, with `sandbox/vanquish_story.js`):
+
+```bash
+npm run check -- "--query=campaign=vanquish-the-evil-dragon&autostart=1&new=1&story=wyrmspine" --wait=0 --fps=0 --script=sandbox/fix_party.waves.json --out=<name>   # each wave: seconds, the player's worst HP, the companions' downs, who killed what
+npm run check -- "--query=campaign=vanquish-the-evil-dragon&autostart=1&new=1&story=lair" --wait=0 --fps=0 --script=sandbox/fix_party.boss.json --out=<name>        # Vorthrax: the cleric's MP per phase, the boss chilled %, downs, raises, who hurt whom
+npm run check -- "--query=campaign=vanquish-the-evil-dragon&autostart=1&new=1&story=wyrmspine" --wait=0 --fps=0 --script=sandbox/fix_party.look.json --out=<name>    # waves 2 and 4 held mid-fight for screenshots (the effects over the foes)
+```
+
+### 12.8 The heroes' looks (proposed villager specs; the author places them)
+
+`sandbox/party_vq.js` `HEROES`: **Sister Seraphine** — preset `cleric`, white veil (`hat: 'hood'`,
+`hatColor: '#fbf8f0'`), a cream habit (`robe`, top / bottom `#eadcb8`, accent and sash `#c8942a`),
+a short gold mantle (`cape: { color: '#d4a23a', style: 'short', lining: '#8a5a1a' }`), `weapon:
+'holystaff'`, gold eyes; rule *Support*. **Lyra** — preset `scholar` with silver hair (`#c9d3e2`,
+long), a circlet, deep-blue robes (`#2a4486` / `#1d2d62`, accent `#9ad8ff`) and cloak (`#1f3066`,
+lining `#78b4e6`), `weapon: 'icestaff'`, no glasses or book; rule *All-Out* proposed — the
+campaign has her join *Balanced* (dodging on; on All-Out she took most of the dragon's barrage and
+claws, 2026-10-15). **Brannoc** — preset
+`guard`, stout, full beard, helmet, a crimson tabard (`#7c1f24`) over mail (`shirt: 'metal'`),
+pauldrons, bracers, gloves, `weapon: 'greatshield'`, `gear.shield: '#7c1f24'`; rule *Balanced*.
+
+### 12.9 Deviations
+
+| # | Text | Code | Why |
+| --- | --- | --- | --- |
+| V1 | DRAGON_CAMPAIGN.md §6.8 the cleric's "strong single heal" | It is her Mend (`KIT.cleric.mend`, 45 % + 16); the raise is a fourth move of hers | The kit keeps §5's three slots (basic, skill, heal) and adds the second skill and the raise |
+| V2 | — | The heroes' missiles are their own (`MemberCombat._missiles`), not the combat's projectiles | The combat's projectile kinds are core's (`Projectiles.js` LOOKS); the heroes' bolts home or chill and draw their own frames |
+| V3 | §5.2 "Allies' attacks show **no** ground markers" | The heroes' spells show **ground glyphs** — FX quads, never the enemies' GroundMarkers telegraphs | DRAGON_CAMPAIGN.md §6.8 asks for them |
+
+## 13. The companions of The Bells of Evermere
+
+*(owner: the campaign's authors — `tools/evermere/common.mjs` `COMPANIONS`, the joins in
+`story/blossomwood.story`, `saltcombe.story`, `amberfield.story`, the rallies in `story/shared.story`
+and `story/main.json`; the build contract is
+[EVERMERE_CAMPAIGN.md](../contracts/EVERMERE_CAMPAIGN.md) §1, §2.4, §2.6. Nothing of the party
+changed for them: they use §3's classes and §12's greatshield — only Old Gullet steers them in its fight
+through §5.4's boss hints.)*
+
+The fourth demo grows the party **one companion a chapter**, not a party from the first frame; the
+level's foes are tuned for the party each region offers (nothing scales with the party), the King for all four.
+
+| Companion | Class (`party join … as`) | Joins | The villager's look (`spec`) |
+| --- | --- | --- | --- |
+| **Corin Ashby**, poacher and guide | `ranger` (his bow) | the Blossomwood, in `bw-snare` (Linnet steps into his snare): `corin-joined` | preset `hunter`, a moss hood with a pale fur rim (`hat: 'hood'`, `hoodTrim`), a short cape, a quiver |
+| **Captain Morwenna "Wenna" Gale**, harbour master | `greatshield` (the harbour office's door: §12's kit and look) | Saltcombe, in `sc-wenna`: `wenna-joined` | preset `guard`, stout, white hair in a bun, a navy cap, `weapon: 'greatshield'` with `gear.crest: 'anchor'` |
+| **Tin**, the door knight — a silent Hushguard | `warden` (a spear: the belfry halberd) | Amberfield, in `af-toll` after the third bell: `tin-joined`; **leaves** in the Bell Court's `bc-crown` (`party leave tin`, at the crown's breaking: the empty armour, villager `tin_empty`, behaviour `still`, stands where it fell) | preset `guard`, `hat: 'greathelm'` (the Hushguard's helm, the eyes `#7fe0ff` through its slit), iron tabard and pauldrons; it never speaks (`bark tin ♪`) |
+
+Each joins with the default rule (*Balanced*); the story changes no rule. The joins are plain
+`party join <who> as <class>` lines in those scenes; three campaign events (`rally-corin`,
+`rally-wenna`, `rally-tin`: `on: arrive`, `if: <who>-joined and not party:<who>` — Tin's also
+`not crown-broken`) join a companion whose flag is set but who is not in the party, so a debug
+start preset (`&story=`) or a level reached another way finds its party. A member's villager is
+hidden on every level while it is in the party (§4.1). Because the campaign's story files join Wenna `as
+greatshield` (`sc-wenna`, `rally-wenna`) and `classMayFight` reads every story file's scripts, the
+greatshield's look (§12.5, `EarthSpellFx.js`) is loaded on every combat level of the campaign, the
+Blossomwood's before she joins too; the cleric's and the ice mage's never are. Tests: the campaign's
+suites (`sandbox/evermere.{blossomwood,saltcombe,amberfield,finale}.json`: the joins, Tin's
+departure) and the King's balance probes with the party of four (`sandbox/king.probe.json`).
+
+At Old Gullet (Saltcombe) Corin and Wenna follow the boss's hints (§5.4; `ALLY_HINTS` in
+`src/game/combat/packs/evermere/gullet.js`): no spot of theirs in a hole that hurts, a roll out of its
+warm (`gulletWarm`) and crack telegraphs, and a wait at the gold-glinting hole so they are at the head
+when it comes up. Before them Wenna spent its punish windows stepping aside — into a hole, pushed out,
+again — and dealt as little as 27 of its 2000 HP in a flawless fight; with them the companions deal
+24–35 % of the head's damage (11–29 % before, on the bay fixture), are hurt a third as much and no longer
+fall in the careless runs, and its HP went from 2000 to 2200 to keep the fight at ≈ 80 s (EVM-06;
+`sandbox/gullet.probe*.json`, `gullet.trace.json`, `gullet.arena.json`).

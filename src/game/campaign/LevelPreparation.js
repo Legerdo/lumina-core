@@ -18,6 +18,9 @@ const FINISH_SLICE_MS = 12;
  *   built with
  * @property {(level: Level, present: (o: LevelObject) => boolean) => World} world
  *   a World built ahead (Game.prepareWorld: `defer`)
+ * @property {(level: Level) => void} music
+ *   the level's music rendered ahead too (Game.primeLevelMusic, kept as the 'next' level's: only
+ *   Vanquish's score tracks render anything)
  */
 
 /**
@@ -25,7 +28,8 @@ const FINISH_SLICE_MS = 12;
  * CMP-01). CampaignRuntime makes one when the player comes near an exit (the preload rule) and
  * calls `step(budget)` every frame: the level file is parsed, the story applied and the level's
  * World built (`World.buildSteps({ paced: true })`) in slices of a few milliseconds while the
- * player still plays the level before it. The world stays outside the running game — no scene
+ * player still plays the level before it; its music is asked for at the parse (`host.music`: the
+ * renders run off the main thread). The world stays outside the running game — no scene
  * object, light, emissive registration, emitter or collider of the level being played — until
  * the travel hands it to `Game.swapLevel`, which runs the steps not done yet (`finish`) and
  * attaches it where a build would have run.
@@ -119,6 +123,7 @@ export class LevelPreparation {
     const { level, presence, present } = this.host.apply(raw);
     this.level = level;
     this.presence = presence;
+    this.host.music(level);
     this.world = this.host.world(level, present);
     this._steps = this.world.buildSteps({ paced: true });
     this.state = 'building';

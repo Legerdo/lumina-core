@@ -90,6 +90,10 @@ const table = {
     'weapon.spear': 'Spear',
     'weapon.bow': 'Bow',
     'weapon.staff': 'Staff',
+    // the heroes of Vanquish the Evil Dragon (docs/contracts/DRAGON_CAMPAIGN.md §5.4)
+    'weapon.holystaff': 'Holy Staff',
+    'weapon.icestaff': 'Ice Staff',
+    'weapon.greatshield': 'Tower Shield',
     ...rulesEnglish(),
   },
   ja: {
@@ -132,6 +136,9 @@ const table = {
     'weapon.spear': '槍',
     'weapon.bow': '弓',
     'weapon.staff': '杖',
+    'weapon.holystaff': '聖杖',
+    'weapon.icestaff': '氷の杖',
+    'weapon.greatshield': '大盾',
     'rule.target.label': '標的',
     'rule.target.help': 'どの敵を狙うか。',
     'rule.target.leader.label': 'リーダーと同じ',
@@ -210,6 +217,12 @@ const table = {
     'class.ranger.help': '遠くから矢を射る。一斉射撃と「ヒール」も使う。',
     'class.mystic.label': '秘術士',
     'class.mystic.help': '火炎弾を放ち、敵の上で閃光をはじけさせる。「ヒール」も強力。',
+    'class.cleric.label': '僧侶',
+    'class.cleric.help': '聖なる光弾を放ち、「審判」の光の柱と「聖域」の癒しの輪を生む。強力な回復で倒れた仲間も立たせる。',
+    'class.icemage.label': '氷術士',
+    'class.icemage.help': '氷の槍で敵を鈍らせ、「ブリザード」で群れの足を止め、「氷葬」の氷の輪で凍りつかせる。',
+    'class.greatshield.label': '大盾使い',
+    'class.greatshield.help': '盾で打ち、鎚矛を振るい、打たれても怯まない。「鉄壁」で敵を引きつけて仲間を守り、「大地砕き」で叩き伏せる。',
   },
   zh: {
     'panel.party': '队伍',
@@ -251,6 +264,9 @@ const table = {
     'weapon.spear': '长枪',
     'weapon.bow': '弓',
     'weapon.staff': '法杖',
+    'weapon.holystaff': '圣杖',
+    'weapon.icestaff': '冰杖',
+    'weapon.greatshield': '巨盾',
     'rule.target.label': '目标',
     'rule.target.help': '攻击哪个敌人。',
     'rule.target.leader.label': '跟随你',
@@ -329,6 +345,12 @@ const table = {
     'class.ranger.help': '远程射箭，箭雨齐射，还会用“治愈术”疗伤。',
     'class.mystic.label': '秘术师',
     'class.mystic.help': '发射烬火弹，在敌群中炸开闪焰，“治愈术”效果更强。',
+    'class.cleric.label': '牧师',
+    'class.cleric.help': '发射圣光弹，降下“审判”光柱，展开“圣域”治愈法阵；治疗强力，还能扶起倒下的同伴。',
+    'class.icemage.label': '冰术师',
+    'class.icemage.help': '冰枪令敌人迟缓，“暴风雪”拖住敌群，“冰葬”以冰环冻结敌人。',
+    'class.greatshield.label': '巨盾手',
+    'class.greatshield.help': '盾击与钉锤近身猛攻，受击不退；“铁壁”嘲讽敌人并守护全队，“裂地”重击震倒敌人。',
   },
 };
 export default table;
@@ -362,7 +384,7 @@ export const classLabel = (id) => pt(`class.${id}.label`, Object.hasOwn(PARTY_CL
 export const classHelp = (id) => pt(`class.${id}.help`, Object.hasOwn(PARTY_CLASSES, id) ? PARTY_CLASSES[id].help : '');
 /** A role's word (melee / ranged / caster). @param {string} id */
 export const roleLabel = (id) => pt(`role.${id}`, id);
-/** A weapon's word (spear / bow / staff). @param {string} id */
+/** A weapon's word (spear / bow / staff / holystaff / icestaff / greatshield). @param {string} id */
 export const weaponLabel = (id) => pt(`weapon.${id}`, id);
 /** A preset's label in the page's language; 'custom' is the panel's Custom. @param {string} id */
 export const presetLabel = (id) => (id === 'custom' ? pt('panel.custom', 'Custom') : pt(`preset.${id}.label`, Object.hasOwn(PARTY_PRESETS, id) ? PARTY_PRESETS[id].label : id));

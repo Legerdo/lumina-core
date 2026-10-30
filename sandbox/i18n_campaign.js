@@ -35,6 +35,48 @@
  *    caldera stair; Sela joining a party that has members already (her other join line); and a
  *    full party (Pip added by the hook to fill it) turning each of the three away — Ilse, Rook and
  *    Sela each part ways (*Part ways* → *Yes*) and each says the full party's line.
+ * 4. `?campaign=vanquish-the-evil-dragon&new=1` — *Vanquish the Evil Dragon* from its title screen to
+ *    its end card, the real path (no preset): the opening (its title card, Mira's plea in the dialog
+ *    window, her farewell bark), the pass road's locked pages, Sunhallow under siege toured (the
+ *    companions' talk as members, the panicking villagers, the houses, the regions), six packs
+ *    routed by the hook (their toasts and barks), the journal; the last pack → the victory cutscene,
+ *    the travel to the Wyrmspine and its arrival cutscene; back to Sunhallow after the siege (the calm
+ *    villagers, Mira's and the elder's other lines; its tour) and up again; the six waves crossed
+ *    (wave 1's and 6's cutscenes, the others' barks — Lyra's left up for a screenshot; each wave's
+ *    foes killed by the hook), Garrick, the Wyrmspine's tour (its throne region left to the lair);
+ *    the lair cutscene to the title card *Vorthrax*, the dragon slain by the hook, the death, the
+ *    travel to the festival, its title card, its last words and credits to the end card; then the
+ *    title again (Continue). The foes are frozen and the player and the companions unhurt while
+ *    the tours run (`god`, `allyGod`, `freezeAI`; the boss moves for its descent). Besides the
+ *    misses, it checks the names and barks shown (`names`): every speaker's name plate is its term
+ *    (the party's — Aldric, Sister Seraphine, Lyra, Brannoc — and the villagers'), and in Japanese
+ *    or Chinese no name plate, party frame, bark, title card or end card shows a Latin word.
+ * 5. `?campaign=bells-of-evermere&new=1` — *The Bells of Evermere* from its title screen to its end
+ *    card, the real path (no preset; its parts live in sandbox/i18n_evermere.js, spread into `CT`):
+ *    the cold open and the forge's title card, Linnet's hummed song, Dilly, the forge toured and its
+ *    clues; Evermere at the blue hour toured in the prologue (the knights, Tin at the door, the day
+ *    board, the four roads' locked pages, the gate's, the shove's and the grave's lines), the
+ *    square's bell, the raid killed by the hook, the set-out (Linnet's rule left up for a
+ *    screenshot), the lines after it, the journal; the Blossomwood (the snare and Corin's join, the
+ *    chimes out of order and in order, the tale, the title cards *Rimehart* and *The Bell of
+ *    Waking*, the memory, its tour); Saltcombe (Wenna's lamps, the boarding, Old Gullet, the
+ *    receipt, *The Bell of Tides*, Jory, its tour); Amberfield (Brother Fallow, Old Mabry, the
+ *    mills, the Harvest Mawkin, the wish, the toll's choice both ways, *The Bell of Harvest*, the
+ *    scarecrow, its tour); the hub between the chapters three times (the lanterns, Dilly's
+ *    souvenirs, the ice shove, the knight gone, the Frost Gate breaking, the bell blank in the
+ *    forge, the forge with the whole party, each time toured); Rimeholt (the confession, the
+ *    barracks, the seven braziers' barks, the Long Stair, the last waystone, its tour); the Bell
+ *    Court (*The Hushed King*, a fire snuffed and relit, Tin's step, the King beaten by the hook, the
+ *    crown to *The Bell of Rest*); Evermere in spring (*Day One*, its tour, the journal, the court at
+ *    dawn, home through the real exits by Rimeholt, the three regions there and back — the levels'
+ *    banners —, the grave, the fifth toll, Dilly's song) to the end card *The Year Turns*; then the
+ *    title again with its Continue line, and Continue itself (the journal after the ending); last,
+ *    a page of its own for the branches the real path never takes
+ *    (`?campaign=bells-of-evermere&new=1&autostart=1&story=waking`: the chimes struck before Corin
+ *    joins, the song scene in its two other stagings, the ice shove broken without Wenna). The foes are frozen and the party unhurt throughout; besides the
+ *    misses — gathered past the page's list of 500, so every text shown is counted (`evCheck`) — it
+ *    checks the names and barks shown as part 4 does (`evNames`: Linnet, Osmund, Corin, Wenna,
+ *    Dilly, Agathe, Old Nettle … and the three companions on the party frames).
  *
  * Installed by an `eval` step: `await import('/sandbox/i18n_campaign.js')` → `window.CT` (and
  * `window.IT`). A part runs in the page (`CT.go(name)`); `CT.wait()` steps poll it (each under the
@@ -44,9 +86,34 @@
  * `shot` step; the next part pages on (`resume`) or waits the bark out (`settle`).
  */
 import { IT, press, until, sleep } from './i18n_tour.js';
+import { term, quietly } from '../src/engine/i18n/ContentText.js';
+import { EVERMERE } from './i18n_evermere.js';
 
 const G = () => window.__game;
 const game = () => window.__game.game;
+
+/** Vanquish the Evil Dragon: Sunhallow's seven packs (the generator's group ids), in the order routed. */
+const VQ_PACKS = ['pack_herder', 'pack_baker', 'pack_granary', 'pack_smithy', 'pack_inn', 'pack_temple', 'pack_vintner'];
+/** The Wyrmspine's waves: [n, x, z south of its trigger, x, z on it, its groups] (sandbox/vanquish_story.js). */
+const VQ_WAVES = /** @type {[number, number, number, number, number, string[]][]} */ ([
+  [1, 48, 115.5, 48, 113, ['wave1_kobolds_w', 'wave1_kobolds_e']],
+  [2, 48, 88.6, 48, 86.4, ['wave2_whelps', 'wave2_kobolds', 'wave2_imps']],
+  [3, 24, 77.4, 24, 75, ['wave3_kobolds', 'wave3_whelps']],
+  [4, 48, 51.4, 48, 49.2, ['wave4_kobolds', 'wave4_imps', 'wave4_whelps']],
+  [5, 48, 41, 48, 38.8, ['wave5_west', 'wave5_east', 'wave5_behind']],
+  [6, 48, 35.2, 48, 33, ['wave6_imps', 'wave6_whelps', 'wave6_kobolds']],
+]);
+/** The speakers whose name plates the Vanquish run must show (English identities: each shown as its term). */
+const VQ_SPEAKERS = ['Aldric', 'Sister Seraphine', 'Lyra', 'Brannoc', 'Mira', 'Elder Hesk', 'Garrick', 'Tobin', 'Old Marta', 'Pell', 'Sefa', 'Old Joss', 'Rina', 'Corwin', 'Villager'];
+/** Words that may stay Latin on a translated screen (the engine's name, its credit, stats, key names: the end card's `Space` keycap). */
+const LATIN_OK = new Set(['Luminati', 'three', 'HP', 'MP', 'SP', 'XP', 'Lv', 'ATK', 'DEF', 'Space', 'Enter', 'Esc', 'Shift', 'Tab', 'WASD', 'Ctrl', 'Alt']);
+/** The Latin words of `s` that are not allowed on a translated screen. @param {string} s */
+const latinWords = (s) => [...s.matchAll(/[A-Za-z][A-Za-z'’-]{2,}/g)].map((m) => m[0].replace(/[-'’]+$/, '')).filter((w) => w.length >= 3 && !LATIN_OK.has(w));
+/** Is the element shown (not display none, hidden or transparent)? @param {Element} el */
+const shown = (el) => {
+  const cs = getComputedStyle(el);
+  return cs.display !== 'none' && cs.visibility !== 'hidden' && Number(cs.opacity) > 0;
+};
 
 /** The rooms of Emberfall — Open Doors, in the order the tour walks: [exit used, level reached]. */
 const ROOMS_ROUTE = [
@@ -71,8 +138,23 @@ const CT = {
   results: {},
   /** What each part did, step by step (for the report). @type {unknown[]} */
   trail: [],
+  /** Where the part running or last run began in `trail` (its notes, the Evermere part's waits). */
+  from: 0,
   /** Rook's rule before the Bramble Ruins' event (`rule`). @type {string|null} */
   ruleBefore: null,
+  /**
+   * What the Vanquish run showed of names and barks (`watch`): the dialog's name plates, the party
+   * frames' names, the barks, the title cards and the end card — each text once.
+   */
+  seen: {
+    /** @type {Set<string>} */ plates: new Set(),
+    /** @type {Set<string>} */ frames: new Set(),
+    /** @type {Set<string>} */ barks: new Set(),
+    /** @type {Set<string>} */ cards: new Set(),
+    /** @type {Set<string>} */ endCard: new Set(),
+  },
+  /** The sampler of `watch` (an interval id), 0 when off. */
+  watching: 0,
 
   /** @param {unknown} ok @param {string} label */
   expect(ok, label) { return IT.expect(ok, label); },
@@ -80,7 +162,12 @@ const CT = {
   /**
    * Start a part in the page (the harness polls it with `wait`).
    * @param {'ferryTitle'|'millbrook'|'cellar'|'millRoad'|'quarry'|'dusk'|'ending'|'titleAgain'|'rooms'|'party'
-   *   |'camp'|'campTalks'|'ruins'|'caldera'|'selaJoins'|'fullIlse'|'fullOthers'} name
+   *   |'camp'|'campTalks'|'ruins'|'caldera'|'selaJoins'|'fullIlse'|'fullOthers'
+   *   |'vqTitle'|'vqOpening'|'vqMira'|'vqBark'|'vqSiege'|'vqVictory'|'vqCalm'|'vqWave'|'vqClimb'|'vqLair'
+   *   |'vqBoss'|'vqFestival'|'vqTitleAgain'
+   *   |'evTitle'|'evOpening'|'evForge'|'evHub'|'evBell'|'evSetOut'|'evWood'|'evWaking'|'evWoodTour'|'evHubTides'
+   *   |'evTides'|'evSaltTour'|'evHubHarvest'|'evHarvest'|'evHarvestToll'|'evAmberTour'|'evHubRest'|'evClimb'
+   *   |'evCourt'|'evSpring'|'evSpringTour'|'evEnding'|'evTitleAgain'|'evContinue'|'evPaths'} name
    */
   go(name) {
     if (!CT.done) return `busy with ${CT.name}`;
@@ -88,6 +175,7 @@ const CT = {
     CT.done = false;
     CT.error = null;
     CT.step = '';
+    CT.from = CT.trail.length;
     CT[name]().then((r) => { CT.results[name] = r; }, (err) => {
       CT.error = String(err?.stack ?? err);
       CT.expect(false, `${name} ran without an error: ${CT.error}`);
@@ -95,11 +183,13 @@ const CT = {
     return `started ${name}`;
   },
 
-  /** Wait for the part (at most `ms`). @param {number} [ms] */
+  /** Wait for the part (at most `ms`); `s`: the page's seconds since it loaded. @param {number} [ms] */
   async wait(ms = 170000) {
     const t0 = performance.now();
     while (!CT.done && performance.now() - t0 < ms) await sleep(250);
-    return JSON.stringify({ part: CT.name, done: CT.done, step: CT.step, phase: IT.phase, error: CT.error, result: CT.done ? CT.results[CT.name] : undefined, ...IT.counts() });
+    // (the fifth part's waits list its notes)
+    const notes = CT.done && CT.name.startsWith('ev') ? CT.trail.slice(CT.from).filter((x) => typeof x === 'string') : undefined;
+    return JSON.stringify({ part: CT.name, done: CT.done, step: CT.step, phase: IT.phase, error: CT.error, result: CT.done ? CT.results[CT.name] : undefined, ...IT.counts(), s: Math.round(performance.now() / 1000), notes });
   },
 
   /** @param {string} s */
@@ -226,6 +316,8 @@ const CT = {
         const n = d._choiceEls?.length ?? 0;
         const want = Math.min(n - 1, Math.max(0, left.shift() ?? 0));
         for (let k = 0; k < 2 * n && d._choiceIndex !== want; k++) await press(d._choiceIndex < want ? 'ArrowDown' : 'ArrowUp');
+        // (the answers arm after a quiet moment, or at an arrow: only then does Enter pick)
+        await until(() => d.isChoiceReady || !d.isChoosing, 3000);
         choices++;
         await press('Enter');
         // (the pick taken before anything else: a slow frame keeps the options up a while)
@@ -707,6 +799,359 @@ const CT = {
     CT.expect(!CT.member('sela') && CT.members().length === 3, `the party full: Sela made no offer (${CT.members()})`);
     return { members: CT.members(), ...CT.check('the party on Cinderwatch Pass: Ilse, Rook and a full party') };
   },
+
+  // -----------------------------------------------------------------------------------------------
+  // 4. Vanquish the Evil Dragon
+  // -----------------------------------------------------------------------------------------------
+
+  /** Sample what the screen shows of names and barks (every 150 ms) into `seen`, until the page goes. */
+  watch() {
+    if (CT.watching) return;
+    const sample = () => {
+      const g = window.__game?.game;
+      if (!g) return;
+      const d = g.ui.dialog;
+      if (d.isOpen) {
+        const plate = (d._speakerEl?.textContent ?? '').trim();
+        if (plate) CT.seen.plates.add(plate);
+      }
+      for (const el of document.querySelectorAll('.lu-pframe__name')) {
+        const s = (el.textContent ?? '').trim();
+        if (s && shown(el)) CT.seen.frames.add(s);
+      }
+      for (const el of document.querySelectorAll('.lu-emote--bark')) {
+        const s = (/** @type {HTMLElement} */ (el).innerText ?? '').trim();
+        if (s && shown(el)) CT.seen.barks.add(s);
+      }
+      const card = document.querySelector('.lu-titlecard.is-held');
+      if (card) {
+        const s = (/** @type {HTMLElement} */ (card).innerText ?? '').trim();
+        if (s) CT.seen.cards.add(s.replace(/\s+/g, ' '));
+      }
+      const end = document.querySelector('.lu-endcard');
+      if (end && IT.ending()) {
+        const s = (/** @type {HTMLElement} */ (end).innerText ?? '').trim();
+        if (s) CT.seen.endCard.add(s.replace(/\s+/g, ' '));
+      }
+    };
+    CT.watching = window.setInterval(sample, 150);
+  },
+
+  /**
+   * The names and barks the Vanquish run showed: every speaker of `VQ_SPEAKERS` on a name plate as
+   * its term (translated, in Japanese and Chinese), a bark, the party frames; in Japanese and
+   * Chinese no Latin word on any of them, nor on a title card or the end card.
+   * @param {string} label
+   */
+  names(label) {
+    const lang = IT.log.lang;
+    const plates = [...CT.seen.plates];
+    const missing = [];
+    const untranslated = [];
+    for (const name of VQ_SPEAKERS) {
+      const shownAs = quietly(() => term(name));
+      if (!plates.includes(shownAs)) missing.push(`${name} → ${shownAs}`);
+      if (lang !== 'en' && shownAs === name) untranslated.push(name);
+    }
+    CT.expect(missing.length === 0, `${label}: every speaker's name plate was shown as its term — not ${JSON.stringify(missing)} (plates: ${JSON.stringify(plates)})`);
+    CT.expect(untranslated.length === 0, `${label}: every speaker's name is translated — not ${JSON.stringify(untranslated)}`);
+    CT.expect(CT.seen.barks.size > 0, `${label}: barks were shown`);
+    CT.expect(CT.seen.frames.size >= 3, `${label}: the party frames showed the three companions (${JSON.stringify([...CT.seen.frames])})`);
+    CT.expect(CT.seen.cards.size > 0, `${label}: title cards were shown`);
+    /** @type {Record<string, string[]>} */
+    const latin = {};
+    if (lang !== 'en') {
+      for (const [k, set] of Object.entries(CT.seen)) {
+        const bad = [...set].filter((s) => latinWords(s).length);
+        if (bad.length) latin[k] = bad;
+      }
+    }
+    CT.expect(Object.keys(latin).length === 0, `${label}: no Latin word in the names, barks and cards shown (${lang}): ${JSON.stringify(latin)}`);
+    return { plates, frames: [...CT.seen.frames], barks: CT.seen.barks.size, cards: [...CT.seen.cards], endCard: [...CT.seen.endCard], latin };
+  },
+
+  /** The foes held still, the player and the companions unhurt (a combat level of Vanquish). */
+  calm() {
+    const c = G().combat;
+    if (!c) return false;
+    c.god(true);
+    c.allyGod(true);
+    c.freezeAI(true);
+    return true;
+  },
+
+  /** Is a story title card up and held (its text in, not fading out)? */
+  cardHeld() {
+    const el = document.querySelector('.lu-titlecard');
+    return !!el && el.classList.contains('is-held') && !el.classList.contains('is-out');
+  },
+
+  /** Is the run going on now `id` (an event's run: `event:<level>.<id>`)? @param {string} id */
+  running(id) { return String(G().story.info().running ?? '').includes(id); },
+
+  /**
+   * Page through what the story shows (confirm presses while a dialog window is open, nothing
+   * pressed otherwise: a title card is never cut short) until `stop()` holds; the screen is then
+   * left as it is for the script's `shot` step.
+   * @param {() => boolean} stop @param {string} what @param {number} [ms]
+   */
+  async pageTo(stop, what, ms = 90000) {
+    const g = game();
+    const d = g.ui.dialog;
+    const t0 = performance.now();
+    while (performance.now() - t0 < ms) {
+      if (stop()) {
+        IT.scan();
+        CT.note(`held at ${what}`);
+        return true;
+      }
+      if (IT.ending()) break;
+      if (d.isOpen) {
+        IT.scan();
+        await press('Enter');
+        await sleep(d.isTyping ? 60 : 150);
+        continue;
+      }
+      await sleep(100);
+    }
+    CT.expect(false, `${what} shows (${CT.name}; ${JSON.stringify(G().story.info().running)})`);
+    return false;
+  },
+
+  /** Is the dialog showing a line of `name` (its term on the plate), typed out? @param {string} name */
+  saying(name) {
+    const d = game().ui.dialog;
+    return d.isOpen && !d.isTyping && (d._speakerEl?.textContent ?? '').trim() === quietly(() => term(name));
+  },
+
+  /**
+   * Kill the foes of the groups by the hook (the normal path: their `cleared` events run).
+   * @param {string[]} groups
+   */
+  killGroups(groups) {
+    const c = G().combat;
+    const sys = /** @type {any} */ (c?.system);
+    const foes = (sys?.enemies ?? []).filter((e) => groups.includes(e.groupId) && e.alive && !e.isAdd);
+    for (const e of foes) c.kill(e.uid);
+    return foes.length;
+  },
+
+  /** Rout a pack of Sunhallow: its foes killed, `routed` counted, its toast and bark shown. @param {string} group */
+  async rout(group) {
+    const before = G().story.get('routed');
+    const n = CT.killGroups([group]);
+    const ok = await until(() => G().story.get('routed') > before, 8000);
+    CT.expect(n > 0 && ok, `${group}: ${n} foe(s) killed, routed ${before} → ${G().story.get('routed')}`);
+    await sleep(1200);
+    IT.scan();
+    await until(() => !G().story.info().background.length, 10000);
+    CT.note(`routed ${group}`);
+    return ok;
+  },
+
+  /** The title screen of a new journey. */
+  async vqTitle() {
+    IT.suite = CT.suite;
+    CT.watch();
+    const r = /** @type {any} */ (await IT.ready());
+    CT.expect(r.mode === 'title', `the campaign opens on its title screen (${r.mode})`);
+    return { title: IT.log.title, lang: IT.log.lang };
+  },
+
+  /** A confirm key into play: the opening runs to its title card, held for the shot. */
+  async vqOpening() {
+    const g = game();
+    for (let k = 0; k < 6 && g.mode === 'title'; k++) {
+      await press('Enter');
+      await until(() => g.mode === 'play', 3000);
+    }
+    CT.expect(g.mode === 'play', 'a confirm key on the title starts the journey');
+    CT.calm();
+    CT.expect(await until(() => CT.running('ev_opening'), 10000), 'the opening runs');
+    return CT.pageTo(() => CT.cardHeld(), 'the title card Vanquish the Evil Dragon', 60000);
+  },
+
+  /** The opening paged on to Mira's plea (the dialog window held for the shot). */
+  async vqMira() {
+    return CT.pageTo(() => CT.saying('Mira'), 'Mira\'s first line', 60000);
+  },
+
+  /** Paged on past Aldric's orders to Mira's farewell bark (left up for the shot). */
+  async vqBark() {
+    const d = game().ui.dialog;
+    const said = () => G().story.trace().some((l) => l.includes('‹mira: Go'));
+    const ok = await CT.pageTo(() => !d.isOpen && said() && CT.barkUp(), 'Mira\'s farewell bark', 60000);
+    await sleep(300);
+    return ok;
+  },
+
+  /**
+   * The opening to its end; the pass road's locked pages; Sunhallow under siege toured; six packs
+   * routed; the journal (left open for the shot).
+   */
+  async vqSiege() {
+    const g = game();
+    await IT.drain('first', 60000);
+    await CT.idle(60000);
+    const q = G().story.info().quests.defend;
+    CT.expect(q?.state === 'active' && q.stage === 'routing', `the opening ran to its end: the quest defend at routing (${JSON.stringify(q)})`);
+    CT.expect(CT.members().length === 3, `the companions walk with Aldric (${CT.members()})`);
+    CT.calm();
+    // the pass road before the victory: its locked pages (a walk exit: stepped into)
+    await CT.put(44, 5);
+    await CT.put(44, 0.8);
+    const locked = await IT.drain('first', 20000);
+    CT.expect(locked.pages > 0 && G().state().campaign.level === 'sunhallow', `the pass road is closed: its pages, no travel (${locked.pages})`);
+    await CT.put(44, 6);
+    const tour = await CT.tour('sunhallow (the siege)');
+    for (const id of VQ_PACKS.slice(0, 6)) await CT.rout(id);
+    const journal = await CT.journal();
+    // the journal again, held open on its quest for the shot
+    g.toggleJournal(true);
+    await sleep(900);
+    IT.scan();
+    return { tour, journal, routed: G().story.get('routed'), ...CT.check('Vanquish: the opening and the siege') };
+  },
+
+  /** The last pack: the victory cutscene, the travel to the Wyrmspine, its arrival cutscene. */
+  async vqVictory() {
+    const g = game();
+    g.toggleJournal(false);
+    await until(() => !g.journalOpen, 3000);
+    await CT.rout(VQ_PACKS[6]);
+    CT.expect(await until(() => CT.running('ev_victory'), 8000) || CT.eventDone('ev_victory'), 'the victory cutscene starts');
+    await IT.drain('first', 120000);
+    await CT.at('wyrmspine');
+    const s = G().state().campaign;
+    const slay = G().story.info().quests.slay;
+    CT.expect(s.chapter === 'ascent' && slay?.stage === 'climb', `the Wyrmspine at chapter ascent, slay at climb (${s.chapter}, ${JSON.stringify(slay)})`);
+    return { chapter: s.chapter, slay };
+  },
+
+  /** Back down to Sunhallow after the siege (its calm villagers, its tour), and up again. */
+  async vqCalm() {
+    const g = game();
+    await CT.idle();
+    CT.note('travel to sunhallow');
+    CT.expect(await G().campaign.travel('sunhallow', ''), 'the travel back to Sunhallow');
+    await CT.at('sunhallow');
+    CT.calm();
+    CT.expect(CT.flag('sunhallow-calm') && /\/levels\/sunhallow\.json$/.test(g.source), `Sunhallow after the siege (${g.source})`);
+    const tour = await CT.tour('sunhallow (after the siege)');
+    CT.note('travel to wyrmspine');
+    CT.expect(await G().campaign.travel('wyrmspine', 'trailhead'), 'the travel back to the Wyrmspine');
+    await CT.at('wyrmspine');
+    return { tour };
+  },
+
+  /**
+   * Wave 1 (its cutscene), its foes killed; then wave 2's trigger: Lyra's bark left up for the shot.
+   */
+  async vqWave() {
+    CT.calm();
+    const [, x0, z0, x1, z1, groups] = VQ_WAVES[0];
+    await CT.idle();
+    await CT.put(x0, z0);
+    await CT.put(x1, z1);
+    CT.expect(await until(() => CT.flag('wave-1'), 8000), 'wave 1: its trigger set wave-1');
+    await IT.drain('first', 30000);
+    await CT.idle();
+    await sleep(800);
+    CT.note(`wave 1: ${CT.killGroups(groups)} foe(s) killed`);
+    const [, ax, az, bx, bz] = VQ_WAVES[1];
+    await CT.idle();
+    await CT.put(ax, az);
+    return CT.enterBark('ev_wave_2', bx, bz);
+  },
+
+  /**
+   * Waves 2–6 to their ends (barks, wave 6's cutscene), each wave's foes killed; Garrick before the
+   * dragon lands; the Wyrmspine's tour without the throne's region (its box runs the lair).
+   */
+  async vqClimb() {
+    const g = game();
+    await CT.settle('ev_wave_2');
+    await sleep(800);
+    CT.killGroups(VQ_WAVES[1][5]);
+    for (const [n, x0, z0, x1, z1, groups] of VQ_WAVES.slice(2)) {
+      await CT.idle();
+      await CT.put(x0, z0);
+      await CT.put(x1, z1);
+      CT.expect(await until(() => CT.flag(`wave-${n}`), 8000), `wave ${n}: its trigger set wave-${n}`);
+      await sleep(1500);
+      IT.scan();
+      // (wave 6: a cutscene)
+      await IT.drain('first', 30000);
+      await until(() => !G().story.info().background.length, 15000);
+      await sleep(600);
+      CT.note(`wave ${n}: ${CT.killGroups(groups)} foe(s) killed`);
+    }
+    CT.expect(G().story.get('waves') === 6, `six waves weathered (${G().story.get('waves')})`);
+    // (the fight over before the tour: a member in combat cannot be talked to)
+    await until(() => !G().combat?.system?.engaged, 10000);
+    await CT.talk('garrick');
+    const regions = g.regions;
+    g.regions = regions.filter((r) => r.id !== 'region_throne');
+    let tour;
+    try {
+      tour = await CT.tour('wyrmspine');
+    } finally {
+      g.regions = regions;
+    }
+    CT.expect(!CT.eventDone('ev_lair') && !CT.flag('dragon-descends'), 'the lair is still ahead after the tour');
+    return { tour, ...CT.check('Vanquish: the victory, Sunhallow after the siege and the climb') };
+  },
+
+  /** The lair: the foes move again (the dragon's descent), the cutscene to the title card *Vorthrax*. */
+  async vqLair() {
+    await CT.idle();
+    G().combat.freezeAI(false);
+    await CT.put(48, 28.6);
+    await CT.put(48, 23.4);
+    CT.expect(await until(() => CT.running('ev_lair'), 8000), 'the lair cutscene starts');
+    return CT.pageTo(() => CT.cardHeld() && CT.flag('dragon-descends'), 'the title card Vorthrax', 60000);
+  },
+
+  /**
+   * The party's lines to the fight; Vorthrax slain by the hook: the death, the travel to the
+   * festival, its cutscene to the title card *The Bonfire* (held for the shot).
+   */
+  async vqBoss() {
+    const g = game();
+    await IT.drain('first', 60000);
+    await CT.idle(30000);
+    CT.expect(G().story.info().quests.slay?.stage === 'throne', `the fight: slay at throne (${JSON.stringify(G().story.info().quests.slay)})`);
+    await sleep(1500);
+    const n = CT.killGroups(['vorthrax']);
+    CT.expect(n === 1, `Vorthrax is there to slay (${n})`);
+    CT.expect(await until(() => CT.running('ev_slain'), 8000), 'the death cutscene starts');
+    const home = await until(() => G().state().campaign?.level === 'sunhallow' && g.mode === 'play' && !G().state().campaign?.traveling, 90000);
+    CT.expect(home && /\/levels\/sunhallow-festival\.json$/.test(g.source), `the travel to the festival (${g.source})`);
+    return CT.pageTo(() => CT.cardHeld(), 'the title card The Bonfire', 60000);
+  },
+
+  /** The festival's fireworks, last words and credits paged through to the end card (left up). */
+  async vqFestival() {
+    const r = await IT.drain('first', 150000);
+    CT.expect(r.ended, `the festival ran to its end card (${JSON.stringify(r)})`);
+    await sleep(1200);
+    return { ...r, ending: G().story.info().ending, names: CT.names('Vanquish the Evil Dragon'), ...CT.check('Vanquish the Evil Dragon, to its end card') };
+  },
+
+  /** After the end card: the title with Continue. */
+  async vqTitleAgain() {
+    IT.suite = CT.suite;
+    const r = /** @type {any} */ (await IT.ready());
+    CT.expect(r.mode === 'title', `the ending returned to the title screen (${r.mode})`);
+    for (const code of ['ArrowDown', 'ArrowUp']) { await press(code); await sleep(400); IT.scan(); }
+    return { title: IT.log.title, ...CT.check('Vanquish the Evil Dragon\'s title after the ending') };
+  },
+
+  // -----------------------------------------------------------------------------------------------
+  // 5. The Bells of Evermere (sandbox/i18n_evermere.js)
+  // -----------------------------------------------------------------------------------------------
+
+  ...EVERMERE,
 };
 
 /** @type {any} */ (window).CT = CT;

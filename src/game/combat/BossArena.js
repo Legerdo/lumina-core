@@ -10,10 +10,14 @@
  * with the barrier outline, hazed the whole closed arena orange through bloom.) `deathBursts(boss)`
  * is the kill's particle burst, kept off the player (COMBAT-16). `present` is false while the story
  * has taken its boss's group away (an arena that closes nothing).
+ *
+ * The look is its boss def's (`def.arena`, COMBAT.md §30.2): the wall's colour and frames (`null`:
+ * no wall), the outline's marker style — every field absent: Cinderheart's ember wall and orange
+ * barrier, as above (The Bells of Evermere's ice gate: its own cut-out frames, a frost outline).
  */
 
 /**
- * @import { EnemyArena } from './types.js'
+ * @import { EnemyArena, EnemyDef, MarkerStyle } from './types.js'
  * @import { LevelObjectOf } from '../../engine/level/types.js'
  * @import { CombatSystem } from './CombatSystem.js'
  */
@@ -28,9 +32,19 @@ export class BossArena {
    *   object (x, z, arena, gate)
    * @param {CombatSystem} sys the CombatSystem (groundAt, quads,
    *   markers, sfx)
+   * @param {EnemyDef['arena']|null} [look] its boss def's `arena` (§30.2, types.d.ts `BossArenaLook`;
+   *   absent: Cinderheart's)
    */
-  constructor(group, sys) {
+  constructor(group, sys, look = null) {
     this.sys = sys;
+    const wall = look?.wall === undefined ? {} : look.wall;
+    const color = Array.isArray(wall?.color) && wall.color.length >= 3 && wall.color.every(Number.isFinite) ? wall.color : FLAME_COLOR;
+    /** The gate wall's quads: frame and HDR colour; null: no wall (§30.2). */
+    this.wall = wall === null ? null : { frame: typeof wall.frames === 'string' && wall.frames ? wall.frames : 'wallFlame', color };
+    /** The outline's marker style (§30.2; a def's string — GroundMarkers hides an unknown one). */
+    this.outline = /** @type {MarkerStyle} */ (look?.outline ?? 'barrier');
+    /** The phase-2 emitter over the arena (core makes it): a preset, one with overrides, null: none (§30.2). */
+    this.emitter = look?.emitter === undefined ? 'embers' : look.emitter;
     this.groupId = group.id ?? '';
     const x = Number(group.x) || 0;
     const z = Number(group.z) || 0;
@@ -59,13 +73,13 @@ export class BossArena {
      */
     this.present = true;
     /**
-     * The gate's flame quads: handle, position, flicker phase, colour.
-     * @type {{ h: number, x: number, z: number, phase: number, r: number, g: number, b: number }[]}
+     * The gate's flame quads: handle, place in the row, position, flicker phase, colour.
+     * @type {{ h: number, i: number, x: number, z: number, phase: number, r: number, g: number, b: number }[]}
      */
     this._flames = [];
     this._barrier = -1;
     this._t = 0;
-    this._p = { x: 0, y: 0, z: 0, frame: 'wallFlame', index: 0, scale: 1, rot: 0, mode: 'billboard', dirX: 0, dirZ: 1, r: FLAME_COLOR[0], g: FLAME_COLOR[1], b: FLAME_COLOR[2], a: 1 };
+    this._p = { x: 0, y: 0, z: 0, frame: this.wall?.frame ?? 'wallFlame', index: 0, scale: 1, rot: 0, mode: 'billboard', dirX: 0, dirZ: 1, r: color[0], g: color[1], b: color[2], a: 1 };
   }
 
   /**
@@ -99,7 +113,8 @@ export class BossArena {
     const sys = this.sys;
     const [x0, z0, x1, z1] = this.gate;
     const len = Math.hypot(x1 - x0, z1 - z0);
-    const n = Math.max(1, Math.round(len / FLAME_SPACING) + 1);
+    const n = this.wall ? Math.max(1, Math.round(len / FLAME_SPACING) + 1) : 0;
+    const C = this.wall?.color ?? FLAME_COLOR;
     for (let i = 0; i < n; i++) {
       const h = sys.quads.alloc();
       if (h < 0) break;
@@ -108,8 +123,8 @@ export class BossArena {
       const k = (i * 0.618034) % 1;
       const j = (i * 0.381966 + 0.5) % 1;
       this._flames.push({
-        h, x: x0 + (x1 - x0) * u, z: z0 + (z1 - z0) * u, phase: i * 0.37,
-        r: FLAME_COLOR[0] * (0.88 + 0.24 * k), g: FLAME_COLOR[1] * (0.8 + 0.34 * j), b: FLAME_COLOR[2],
+        h, i, x: x0 + (x1 - x0) * u, z: z0 + (z1 - z0) * u, phase: i * 0.37,
+        r: C[0] * (0.88 + 0.24 * k), g: C[1] * (0.8 + 0.34 * j), b: C[2],
       });
     }
     this._barrier = sys.markerAllocCore();
@@ -172,7 +187,7 @@ export class BossArena {
     s.dirX = 0;
     s.dirZ = 1;
     s.progress = 1;
-    s.style = 'barrier';
+    s.style = this.outline;
     s.alpha = 1;
     this.sys.markerSetCore(this._barrier, s);
   }
@@ -186,15 +201,19 @@ export class BossArena {
     this._t += dt;
     const sys = this.sys;
     const p = this._p;
-    const fr = sys.atlasFrames?.wallFlame;
+    const fr = sys.atlasFrames?.[p.frame];
     const n = fr?.n ?? 1;
     const fps = fr?.fps || 10;
+    // (flames flicker and breathe; another wall — the ice gate, §30.2 — stands still, each quad one
+    // of its frame's variants by its place in the row; every wall's foot on the ground)
+    const flame = p.frame === 'wallFlame';
+    const lift = !flame && fr ? fr.h / 32 - 0.03 : 0.72;
     for (const f of this._flames) {
       p.x = f.x;
       p.z = f.z;
-      p.y = sys.groundAt(f.x, f.z) + 0.72;
-      p.index = Math.floor((this._t + f.phase) * fps) % n;
-      p.scale = 1 + 0.08 * Math.sin((this._t + f.phase) * 7);
+      p.y = sys.groundAt(f.x, f.z) + lift;
+      p.index = flame ? Math.floor((this._t + f.phase) * fps) % n : f.i % n;
+      p.scale = flame ? 1 + 0.08 * Math.sin((this._t + f.phase) * 7) : 1;
       p.r = f.r;
       p.g = f.g;
       p.b = f.b;

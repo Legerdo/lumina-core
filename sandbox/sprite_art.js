@@ -15,12 +15,26 @@
 import * as THREE from 'three';
 import { createCharacterSheet, createCreatureSheet, CHARACTER_PRESETS, COMBAT_POSE_NAMES } from '../src/engine/pixel/CharacterSprites.js';
 import { createPropSprite, PROP_SPRITE_KINDS } from '../src/engine/pixel/PropSprites.js';
-import { createEnemySheet, ENEMY_SHEET_KINDS } from '../src/engine/pixel/MonsterSprites.js';
+import { createEnemySheet } from '../src/engine/pixel/MonsterSprites.js';
 import { createFxAtlas, FX_FRAMES } from '../src/engine/pixel/FxSprites.js';
 import { TextureLibrary } from '../src/engine/pixel/Textures.js';
 import { Sprite3D } from '../src/engine/sprite/Sprite3D.js';
 import { PostFX } from '../src/engine/render/PostFX.js';
 import { DIRECTIONS } from '../src/engine/constants.js';
+
+/**
+ * The enemy kinds of COMBAT.md §10 this page checks (budget, margins, glow, shapes). The kinds of
+ * Vanquish the Evil Dragon (MonsterSprites ENEMY_SHEET_KINDS beyond these) are checked by their
+ * packages' own sandboxes (docs/contracts/DRAGON_CAMPAIGN.md §9).
+ */
+const COMBAT_KINDS = /** @type {const} */ (['slime', 'goblin', 'archer', 'shaman', 'bat', 'boar', 'dummy', 'golem']);
+
+/**
+ * FNV-1a of the base region of the FX atlas — its top-left 512 × 512, where the frames of
+ * COMBAT.md §10.4 lie exactly as in the 512 × 512 atlas before the atlas grew (2026-10-15,
+ * DRAGON_CAMPAIGN.md §8): taken on that atlas (HEAD 41b64b5), the same hash as its whole canvas.
+ */
+const FX_ATLAS_BASE_HASH = '58faf4d5';
 
 /** @typedef {[number, number, number, number]} Rgba */
 
@@ -71,7 +85,7 @@ function drawPreviews(t) {
       const s = p.atlas;
       const f = s.frames > 1 ? Math.floor(t * s.fps) % s.frames : 0;
       const [u0, , , v1] = s.atlasRects[f];
-      ctx.drawImage(s.canvas, Math.round(u0 * 512), Math.round((1 - v1) * 512), s.width, s.height, 0, 0, s.width * zoom, s.height * zoom);
+      ctx.drawImage(s.canvas, Math.round(u0 * s.canvas.width), Math.round((1 - v1) * s.canvas.height), s.width, s.height, 0, 0, s.width * zoom, s.height * zoom);
     } else if (p.strip) {
       const s = p.strip;
       const n = s.frames || 1;
@@ -139,6 +153,20 @@ function pixelsOf(canvas) {
   let d = _pixelCache.get(canvas);
   if (!d) { d = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data; _pixelCache.set(canvas, d); }
   return d;
+}
+
+/**
+ * FNV-1a (32 bit) over a region's size and RGBA pixels → 8 hex digits (the whole canvas: the same as
+ * `canvasHash`).
+ * @param {HTMLCanvasElement} canvas @param {number} x0 @param {number} y0 @param {number} w @param {number} h
+ */
+function regionHash(canvas, x0, y0, w, h) {
+  const d = pixelsOf(canvas); // (one readback per canvas: Chrome warns on repeated getImageData)
+  let x = 0x811c9dc5;
+  const step = (b) => { x ^= b; x = Math.imul(x, 0x01000193); };
+  for (const v of [w, h]) { step(v & 255); step(v >>> 8); }
+  for (let y = y0; y < y0 + h; y++) for (let i = (y * canvas.width + x0) * 4, e = i + w * 4; i < e; i++) step(d[i]);
+  return (x >>> 0).toString(16).padStart(8, '0');
 }
 
 /** FNV-1a (32 bit) over a canvas's size and RGBA pixels → 8 hex digits. */
@@ -576,7 +604,7 @@ async function buildCombatView() {
   // --- paint every combat sheet (timed: budget 8 enemy sheets + player ≤ 120 ms) ---
   const t0 = performance.now();
   const enemy = {};
-  for (const k of ENEMY_SHEET_KINDS) enemy[k] = createEnemySheet(k);
+  for (const k of COMBAT_KINDS) enemy[k] = createEnemySheet(k);
   const playerSpec = { ...CHARACTER_PRESETS.traveler, preset: 'traveler', weapon: 'sword' };
   const player = createCharacterSheet(playerSpec, { combat: true });
   out.paintMs = performance.now() - t0;
@@ -584,7 +612,7 @@ async function buildCombatView() {
   // stall the cold one), both are reported
   {
     const t2 = performance.now();
-    for (const k of ENEMY_SHEET_KINDS) createEnemySheet(k).dispose();
+    for (const k of COMBAT_KINDS) createEnemySheet(k).dispose();
     createCharacterSheet(playerSpec, { combat: true }).dispose();
     out.paintMsWarm = performance.now() - t2;
   }
@@ -612,7 +640,7 @@ async function buildCombatView() {
   }
   // margins: combat columns of the humanoid sheets, every frame of the monster sheets
   out.margins.player = marginViolations(player, 6);
-  for (const k of ENEMY_SHEET_KINDS) out.margins[k] = marginViolations(enemy[k], enemy[k].frameWidth === 32 && enemy[k].frameHeight === 32 ? 6 : 0);
+  for (const k of COMBAT_KINDS) out.margins[k] = marginViolations(enemy[k], enemy[k].frameWidth === 32 && enemy[k].frameHeight === 32 ? 6 : 0);
 
   // --- value contrast against the grass tops (COMBAT.md §10.3) ---
   const grass = grassAverage();
@@ -637,7 +665,7 @@ async function buildCombatView() {
   if (focus) {
     const s = focus === 'player' ? player : enemy[focus];
     if (focus === 'atlas') {
-      const cv = el('canvas', { width: 512 * (Z || 2), height: 512 * (Z || 2), style: 'background:#1a1620' });
+      const cv = el('canvas', { width: atlas.canvas.width * (Z || 2), height: atlas.canvas.height * (Z || 2), style: 'background:#1a1620' });
       const ctx = cv.getContext('2d');
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(atlas.canvas, 0, 0, cv.width, cv.height);
@@ -687,7 +715,7 @@ async function buildCombatView() {
   app.append(el('div', { class: 'card' }, labelledSheet(player, 2, columnNames(player))));
 
   app.append(el('h2', {}, 'Enemy sheets'));
-  for (const k of ENEMY_SHEET_KINDS) {
+  for (const k of COMBAT_KINDS) {
     const s = enemy[k];
     const card = el('div', { class: 'card', style: 'margin-bottom:10px' });
     card.append(el('div', { class: 'label' }, k, ' ', el('small', {}, `${s.canvas.width}×${s.canvas.height} · ${s.frameWidth}×${s.frameHeight} · ${JSON.stringify(s.spriteOptions)}`)));
@@ -699,9 +727,9 @@ async function buildCombatView() {
     app.append(card);
   }
 
-  app.append(el('h2', {}, 'FX atlas (512 × 512)'));
+  app.append(el('h2', {}, `FX atlas (${atlas.canvas.width} × ${atlas.canvas.height})`));
   const fxRow = el('div', { class: 'row', style: 'align-items:flex-start;gap:14px' });
-  const cv = el('canvas', { width: 1024, height: 1024, style: 'background:#1a1620;width:512px;height:512px' });
+  const cv = el('canvas', { width: 1024, height: 1024, style: 'background:#1a1620;width:768px;height:768px' });
   const ctx = cv.getContext('2d');
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(atlas.canvas, 0, 0, 1024, 1024);
@@ -767,7 +795,7 @@ function verifyCombat(out, { enemy, player, atlas }) {
   need(enemy.bat.animations.idle_down.fps === 10 && enemy.bat.animations.idle_down.frames.map((f) => f.col).join() === [2, 3, 4, 5].join(), 'bat: idle uses move0–3 at 10 fps');
   let unknownThrows = false;
   // @ts-expect-error an unknown kind on purpose: it must throw
-  try { createEnemySheet('dragon'); } catch (e) { unknownThrows = true; }
+  try { createEnemySheet('wyvern'); } catch (e) { unknownThrows = true; }
   need(unknownThrows, 'createEnemySheet: unknown kind does not throw');
   // player combat sheet (§10.2)
   need(player.columns === 18 && player.canvas.width === 576 && player.canvas.height === 128, `player: ${player.canvas.width}×${player.canvas.height}`);
@@ -780,18 +808,20 @@ function verifyCombat(out, { enemy, player, atlas }) {
     need(['golem', 'bat', 'shaman'].includes(k) ? c.glow > 0 : c.glow === 0, `${k}: glow texels ${c.glow}`);
   }
   // FX atlas (§10.4)
-  need(atlas.canvas.width <= 512 && atlas.canvas.height <= 512, 'atlas larger than 512²');
+  const AW = atlas.canvas.width, AH = atlas.canvas.height;
+  need(AW === 1024 && AH === 1024, `atlas ${AW} × ${AH}, not 1024²`);
+  need(regionHash(atlas.canvas, 0, 0, 512, 512) === FX_ATLAS_BASE_HASH, 'the atlas base region (the frames of COMBAT.md §10.4) changed');
   need(out.atlasCensus.other === 0 && out.atlasCensus.glow === 0, 'atlas alpha not binary');
   const t = atlas.texture;
   need(t.magFilter === THREE.NearestFilter && t.minFilter === THREE.NearestFilter && t.colorSpace === THREE.SRGBColorSpace && t.wrapS === THREE.ClampToEdgeWrapping, 'atlas texture settings');
   const A = pixelsOf(atlas.canvas);
-  const alphaAt = (x, y) => (x < 0 || y < 0 || x >= 512 || y >= 512 ? 0 : A[(y * 512 + x) * 4 + 3]);
+  const alphaAt = (x, y) => (x < 0 || y < 0 || x >= AW || y >= AH ? 0 : A[(y * AW + x) * 4 + 3]);
   for (const [name, spec] of Object.entries(FX_FRAMES)) {
     const f = atlas.frames[name];
     need(f && f.w === spec.w && f.h === spec.h && f.n === spec.n && f.rects.length === spec.n, `atlas frame ${name}`);
     if (!f) continue;
     f.rects.forEach(([u0, v0, u1, v1], i) => {
-      const x0 = Math.round(u0 * 512), y0 = Math.round((1 - v1) * 512), w = Math.round((u1 - u0) * 512), h = Math.round((v1 - v0) * 512);
+      const x0 = Math.round(u0 * AW), y0 = Math.round((1 - v1) * AH), w = Math.round((u1 - u0) * AW), h = Math.round((v1 - v0) * AH);
       need(w === spec.w && h === spec.h, `atlas ${name}[${i}] rect ${w}×${h}`);
       let painted = 0, gutter = 0;
       for (let y = y0 - 1; y <= y0 + h; y++) {

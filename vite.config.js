@@ -9,9 +9,21 @@ import launcher from './tools/vite-launcher.js';
  * out even though the engine barrel re-exports them — peaceful levels and the editor fetch them
  * only through the combat chunk that imports them from their files (KNOWN_ISSUES COMBAT-17).
  * The pixel UI's combat art (ui/art/combat.js: the boss bar, the reticle's brackets; ui/art/icons/
- * combat.js: the skill and loot icons) is combat-only too (docs/specs/PIXEL_UI.md §1.6).
+ * combat.js: the skill and loot icons) is combat-only too (docs/specs/PIXEL_UI.md §1.6), and so are
+ * the per-kind monster painters and the packages' FX frames that MonsterSprites / FxSprites import
+ * (pixel/monsters/*.js, pixel/fx/*.js: docs/contracts/DRAGON_CAMPAIGN.md §8), and so are the combat
+ * packages' particle presets (fx/presets/combat.js and the seven it registers: hero, party, dragon,
+ * brutes, swarm, holy, earth — CombatSystem.load adds them to PARTICLE_PRESETS), and the heroes' 3D
+ * effect modules (the ice mage's spikes and ground frost, fx/IceCrystals.js and fx/GroundFrost.js;
+ * the swordmaster's blades, fx/SpectralBlades.js; the greatshield's rocks and ward, fx/RockSpikes.js
+ * and fx/WardDome.js: each made only by its hero's look package, a chunk CombatSystem.load imports
+ * where that hero can fight). The Bells of Evermere's (docs/contracts/EVERMERE_CAMPAIGN.md §6.4–§6.7):
+ * the bellwarden's bells (fx/SpectralBells.js), its packages' presets (fx/presets/evFoes, evGuard,
+ * evGullet, evKing.js) and, under src/game/combat/, the lazy enemy packs (packs/**: the registry,
+ * the APIs, every pack's modules) and the kits' own modules (kits/**) — each reached only through a
+ * chunk that needs it.
  */
-const COMBAT_PURE = /[\\/]src[\\/]engine[\\/](?:fx[\\/](?:FxQuads|GroundMarkers)|pixel[\\/](?:MonsterSprites|FxSprites)|ui[\\/](?:CombatHUD|BossBar|WorldLabels|Announcer|DeathScreen|art[\\/](?:combat|icons[\\/]combat)))\.js$/;
+const COMBAT_PURE = /[\\/]src[\\/](?:engine[\\/](?:fx[\\/](?:FxQuads|GroundMarkers|IceCrystals|GroundFrost|SpectralBlades|SpectralBells|RockSpikes|WardDome|presets[\\/](?:combat|hero|party|dragon|brutes|swarm|holy|earth|evFoes|evGuard|evGullet|evKing))|pixel[\\/](?:MonsterSprites|FxSprites|(?:monsters|fx)[\\/][^\\/]+)|ui[\\/](?:CombatHUD|BossBar|WorldLabels|Announcer|DeathScreen|art[\\/](?:combat|icons[\\/]combat)))|game[\\/]combat[\\/](?:packs|kits)[\\/].+)\.js$/;
 
 /**
  * Story-only modules: the UI (the journal, emote bubbles, end card; they import story.css) and the
@@ -22,7 +34,7 @@ const COMBAT_PURE = /[\\/]src[\\/]engine[\\/](?:fx[\\/](?:FxQuads|GroundMarkers)
  * (`cachedCondition`, `isFlagName` …) gets StoryCondition.js alone — the parser stays in the chunk
  * of the story runtime, not in what game.html preloads.
  */
-const STORY_PURE = /[\\/]src[\\/]engine[\\/](?:ui[\\/](?:Journal|Emotes|EndCard)|level[\\/]StoryScript)\.js$/;
+const STORY_PURE = /[\\/]src[\\/]engine[\\/](?:ui[\\/](?:Journal|Emotes|EndCard|TitleCard|ScreenFlash)|level[\\/]StoryScript)\.js$/;
 
 /**
  * Party-only UI modules (docs/specs/PARTY.md §6): the tactics panel and the HUD frames (they import

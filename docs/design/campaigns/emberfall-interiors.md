@@ -163,7 +163,7 @@ flowchart LR
 
 ## Measurements
 
-On the reference desktop GPU (`campaign.open-doors.json`, harness, 1600 × 900), from the fade-out to the
+On the GTX 1060 (`campaign.open-doors.json`, harness, 1600 × 900), from the fade-out to the
 fade-in (the fade-out is 0.35 s of it):
 
 | Travel | Time |

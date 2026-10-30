@@ -115,8 +115,75 @@ const M = {
   // combat materials (COMBAT.md §10.3): gel (slime; potion liquid on characters), bone, glow
   // (alpha 204 → emissive with Sprite3D combatFx), stone, wing membrane
   GEL: 35, BONE: 36, GLOW: 37, STONE: 38, WING: 39,
+  // the party classes' weapons (DRAGON_CAMPAIGN.md §5.4): the holy staff's gilded shaft and its sun
+  // (glow), the ice staff's crystal (glow), the tower shield's field (`gear.shield`)
+  GILT: 40, HOLY: 41, ICE: 42, SHIELD: 43,
+  // the drawn sword's blade and the tower shield's crest: the metal's and the gold's ramps, painted
+  // as glow texels only with `gear.bladeGlow` / `gear.crestGlow` (the heroes' looks light them)
+  BLADE: 44, CREST: 45,
+  // The Bells of Evermere (EVERMERE_CAMPAIGN.md §6.5): the bell-founder's hammer's bronze collar
+  // (glow texels with `gear.hammerGlow`) and a hood's fur rim (`hoodTrim`) — drawn only for them
+  HCOLLAR: 46, TRIM: 47,
+  // … and the Hushguard's greathelm's eye slit (`hat: 'greathelm'`: the eyes' colour, glow texels)
+  SLIT: 48,
 };
-const MAT_COUNT = 40;
+const MAT_COUNT = 49;
+
+/**
+ * The Bells of Evermere's sprite parts (EVERMERE_CAMPAIGN.md §5.3, §6.5): the bell-founder's hammer,
+ * the frost crown, the Hushguard's greathelm, a hood's fur rim (`hoodTrim`), the tower shield's
+ * other crests (`gear.crest`) — CharacterKit.js, a chunk of its own, installed here at run time by
+ * `loadCharacterKit` (the game before it builds a level whose villagers, player or party use them;
+ * the editor at start), so the chunk every level downloads holds only their names and seams. A spec
+ * using them while the kit is not loaded throws (`usesCharacterKit`); every other spec draws as it
+ * always did.
+ * @type {CharacterKitParts|null}
+ */
+let KIT = null;
+/** @type {Promise<CharacterKitParts>|null} */
+let kitJob = null;
+/** @typedef {ReturnType<typeof import('./CharacterKit.js').createCharacterKit>} CharacterKitParts */
+
+/**
+ * Does a spec use a part of The Bells of Evermere's sprite kit — the hat `crown` or `greathelm`, the
+ * weapon `hammer`, a hood's `hoodTrim`, a shield's `gear.crest`? Specs are untrusted data: any shape.
+ * @param {unknown} spec
+ * @returns {boolean}
+ */
+export function usesCharacterKit(spec) {
+  if (!spec || typeof spec !== 'object') return false;
+  const s = /** @type {Record<string, any>} */ (spec);
+  const gear = s.gear && typeof s.gear === 'object' ? s.gear : null;
+  return s.hat === 'crown' || s.hat === 'greathelm' || s.weapon === 'hammer' || !!s.hoodTrim || (!!gear && (gear.crest === 'anchor' || gear.crest === 'plain'));
+}
+
+/**
+ * Do a level's villagers (`npc` objects' `spec`) use the sprite kit? Level data is untrusted.
+ * @param {{ objects?: unknown }|null|undefined} level
+ * @returns {boolean}
+ */
+export function levelUsesCharacterKit(level) {
+  const objects = level && Array.isArray(level.objects) ? level.objects : [];
+  return objects.some((o) => !!o && o.type === 'npc' && usesCharacterKit(o.spec));
+}
+
+/**
+ * Load the sprite kit (once; later calls share the import) and install it.
+ * @returns {Promise<CharacterKitParts>}
+ */
+export function loadCharacterKit() {
+  if (KIT) return Promise.resolve(KIT);
+  kitJob ??= import('./CharacterKit.js').then((m) => {
+    const kit = m.createCharacterKit(_painterKit);
+    Object.assign(HATS, kit.HATS);
+    KIT = kit;
+    return kit;
+  }, (err) => {
+    kitJob = null;
+    throw err;
+  });
+  return kitJob;
+}
 
 /**
  * Pixel painter over a (material, shade) label buffer. Parts are drawn in z-order between
@@ -1046,6 +1113,9 @@ function resolveSpec(spec = {}) {
   else if (!cape || cape === 'none') cape = null;
   else cape = { ...(base.cape || {}), ...cape };
   c.cape = cape;
+  // (a spec using the sprite kit's parts before it is loaded: Game._buildLevel loads it for the
+  // characters it makes — Player.js `characterKitFor` —, the editor at start)
+  if (!KIT && usesCharacterKit(c)) throw new Error(`createCharacterSheet: "${c.preset}" needs CharacterKit.js (loadCharacterKit)`);
   c.hat = typeof c.hat === 'string' && Object.hasOwn(HATS, c.hat) ? c.hat : 'none';
   c.weapon = c.weapon || 'none';
   let beard = c.beard;
@@ -1093,7 +1163,7 @@ function buildRamps(c) {
   set(M.SHIRT, c.outfit.shirt || 'cream');
   set(M.CAPE, col(c.cape?.color, 'brown'));
   ramps[M.CAPEIN] = c.cape?.lining ? rampForKind(c.cape.lining) : ramps[M.CAPE].map((col) => shadeColor(col, -0.25));
-  set(M.HAT, c.hatColor || (c.hat === 'hood' ? (c.cape?.color || 'green') : 'brown'));
+  set(M.HAT, c.hatColor || (c.hat === 'hood' ? (c.cape?.color || 'green') : (KIT && KIT.HAT_COLORS[c.hat]) || 'brown'));
   set(M.HATBAND, c.hatBand || c.outfit.accent || 'red');
   set(M.BOOT, col(c.gear.boots, 'brown'));
   set(M.METAL, 'metal');
@@ -1113,6 +1183,14 @@ function buildRamps(c) {
   set(M.BONE, col(c.gear.beads, '#d8ccae'));
   set(M.GEL, '#4fbf5f');
   if (c.gear.gemGlow) ramps[M.GEM] = ramps[M.GEM].map(glowTexel); // staff gem → glow texels (alpha 204)
+  // the drawn sword's blade and the shield's crest: the metal and the gold, as glow texels on request
+  ramps[M.BLADE] = c.gear.bladeGlow ? ramps[M.METAL].map(glowTexel) : ramps[M.METAL];
+  ramps[M.CREST] = c.gear.crestGlow ? ramps[M.GOLD].map(glowTexel) : ramps[M.GOLD];
+  // the party classes' weapons (drawn only for them): the sun and the crystal glow (alpha 204)
+  ramps[M.GILT] = materialRamp(['#3e2a14', '#6e4c20', '#a87a34', '#d6aa56', '#f6d98a']);
+  ramps[M.HOLY] = materialRamp(['#b07a1c', '#e8b23a', '#ffd968', '#fff0b0', '#fffbe8']).map(glowTexel);
+  ramps[M.ICE] = materialRamp(['#2c5c96', '#4f94d2', '#86c8f2', '#c4ecff', '#f4fdff']).map(glowTexel);
+  set(M.SHIELD, col(c.gear.shield, '#2c4f86'));
   ramps[M.LINE] = [OUTLINE, OUTLINE, OUTLINE, OUTLINE, OUTLINE];
   if (c.jitter) {
     const jr = new RNG(c.seed ^ 0x5bd1e995);
@@ -1130,6 +1208,8 @@ function buildRamps(c) {
   const eyeHex = normColor(ownValue(EYE_COLORS, c.eyes) || c.eyes || rng.pick(Object.values(EYE_COLORS)), EYE_COLORS.brown);
   const eyeDark = mixColor(OUTLINE, eyeHex, 0.25);
   ramps[M.EYE] = [OUTLINE, eyeDark, [...parseColor(eyeHex)], shadeColor(eyeHex, 0.3), [255, 255, 255, 255]];
+  // The Bells of Evermere's parts' ramps: the hammer's collar, a hood's fur rim, the greathelm's slit
+  if (KIT) KIT.ramps(c, ramps, eyeDark, eyeHex);
   for (let i = 0; i < MAT_COUNT; i++) if (!ramps[i]) ramps[i] = ramps[M.TOP];
   return ramps;
 }
@@ -1603,7 +1683,59 @@ function capeBackView(p, c, pose) {
 // Gear (front/back views)
 // ---------------------------------------------------------------------------
 
+/**
+ * The pole weapons: held upright in the plain poses, at the grip in the combat poses (the party
+ * classes' holy staff and ice staff are staves with their own heads, DRAGON_CAMPAIGN.md §5.4).
+ */
+const POLE_KINDS = Object.freeze(['staff', 'spear', 'cane', 'holystaff', 'icestaff']);
+/** A staff (the ornament end up, leaning a little in the side view): the mystic's, the cleric's, the ice mage's. */
+const isStaff = (kind) => kind === 'staff' || kind === 'holystaff' || kind === 'icestaff';
+/** The shaft material of a pole weapon: the holy staff's gilded wood, the ice staff's silver, else wood. */
+const poleMat = (kind) => (kind === 'holystaff' ? M.GILT : kind === 'icestaff' ? M.METAL : M.WOOD);
+
+/**
+ * The holy staff's head: a gold sun disc round a glowing core — `(x, y)` the shaft's top pixel.
+ * `big` (the plain poses, held upright) adds a ray either side.
+ */
+function sunDisc(p, x, y, big = true) {
+  // the gold ring (lit from the upper left)
+  const ringPx = [[-1, -4, 4], [0, -4, 4], [1, -4, 3], [-2, -3, 4], [2, -3, 2], [-2, -2, 3], [2, -2, 1], [-2, -1, 3], [2, -1, 1], [-1, 0, 2], [0, 0, 2], [1, 0, 1]];
+  for (const [dx, dy, s] of ringPx) p.set(x + dx, y + dy, M.GOLD, s);
+  // the glowing core
+  p.set(x - 1, y - 3, M.HOLY, 4); p.set(x, y - 3, M.HOLY, 4); p.set(x + 1, y - 3, M.HOLY, 3);
+  p.set(x - 1, y - 2, M.HOLY, 3); p.set(x, y - 2, M.HOLY, 4); p.set(x + 1, y - 2, M.HOLY, 2);
+  p.set(x - 1, y - 1, M.HOLY, 2); p.set(x, y - 1, M.HOLY, 3); p.set(x + 1, y - 1, M.HOLY, 2);
+  // the rays either side (the ring's top stays a row inside the frame: its outline needs one)
+  if (big) { p.set(x - 3, y - 2, M.GOLD, 3); p.set(x + 3, y - 2, M.GOLD, 1); }
+  p.set(x, y + 1, M.GOLD, 2);
+}
+
+/**
+ * The ice staff's head: a long crystal in a silver claw — `(x, y)` the shaft's top pixel.
+ */
+function iceCrystal(p, x, y) {
+  // (its tip a row inside the frame: the outline needs one)
+  p.set(x, y - 4, M.ICE, 4);
+  p.set(x - 1, y - 3, M.ICE, 4); p.set(x, y - 3, M.ICE, 4); p.set(x + 1, y - 3, M.ICE, 2);
+  p.set(x - 1, y - 2, M.ICE, 3); p.set(x, y - 2, M.ICE, 4); p.set(x + 1, y - 2, M.ICE, 1);
+  p.set(x - 1, y - 1, M.ICE, 3); p.set(x, y - 1, M.ICE, 3); p.set(x + 1, y - 1, M.ICE, 1);
+  p.set(x, y, M.ICE, 2);
+  // the silver claw round its foot
+  p.set(x - 1, y, M.METAL, 3); p.set(x + 1, y, M.METAL, 1);
+  p.set(x - 1, y + 1, M.METAL, 2); p.set(x, y + 1, M.METAL, 3); p.set(x + 1, y + 1, M.METAL, 1);
+  // a shard flying beside it
+  p.set(x + 2, y - 3, M.ICE, 3);
+}
+
 function staffTop(p, c, x, y, kind) {
+  if (kind === 'holystaff') {
+    sunDisc(p, x, y);
+    return;
+  }
+  if (kind === 'icestaff') {
+    iceCrystal(p, x, y);
+    return;
+  }
   if (kind === 'spear') {
     p.set(x, y - 3, M.METAL, 4);
     p.set(x - 1, y - 2, M.METAL, 3); p.set(x, y - 2, M.METAL, 4); p.set(x + 1, y - 2, M.METAL, 2);
@@ -1625,7 +1757,7 @@ function staffTop(p, c, x, y, kind) {
  * spear tip / staff ornament stays readable next to the head instead of vanishing behind the hair.
  */
 function poleTopY(kind, hy) {
-  return kind === 'spear' || kind === 'staff' ? hy - 16 : hy - 3;
+  return kind === 'spear' || isStaff(kind) ? hy - 16 : hy - 3;
 }
 
 /** Side-view staff lean (px forward per px up) so the ornament clears the face profile. */
@@ -1636,10 +1768,130 @@ function drawPole(p, c, hx, hy, kind) {
   const r = c.rig;
   const top = poleTopY(kind, hy);
   const bottom = r.ground;
+  const mat = poleMat(kind);
   p.begin(null);
-  for (let y = top; y <= bottom; y++) p.set(hx, y, M.WOOD, y < hy ? 3 : 2);
+  for (let y = top; y <= bottom; y++) p.set(hx, y, mat, y < hy ? 3 : 2);
   staffTop(p, c, hx, top, kind);
   p.end();
+}
+
+// ---- the greatshield's tower shield and flanged mace (DRAGON_CAMPAIGN.md §5.4) ----
+
+/** The crest a spec asks for (`gear.crest`: CharacterKit.js's `CRESTS`), or null: the wyvern. @param {any} c */
+const crestOf = (c) => (c?.gear?.crest === 'anchor' || c?.gear?.crest === 'plain' ? c.gear.crest : null);
+
+/**
+ * The tower shield's face, 7 × 11 px with its top-left at (x0, y0): a steel rim lit from the upper
+ * left, the field (`gear.shield`) with a sheen down its left, a gold boss, and a dragon crest — a
+ * wyvern, wings raised — in gold (`M.CREST`: glow texels with `gear.crestGlow`); another crest with
+ * `crest` (CharacterKit.js's `CRESTS`).
+ * @param {Painter} p @param {number} x0 @param {number} y0 @param {'anchor'|'plain'|null} [crest]
+ */
+function shieldFace(p, x0, y0, crest = null) {
+  const rows = crest ? KIT.CRESTS[crest] : [
+    '.rRRRr.',
+    'rLFFFFr',
+    'rLgFgFr',
+    'rFGGGFr',
+    'rLFGFFr',
+    'rLGgGFr',
+    'rFFbFFr',
+    'rLFGFFr',
+    'rFFFFFd',
+    '.rFFFd.',
+    '..rdd..',
+  ];
+  const lg = {
+    R: [M.METAL, 4], r: [M.METAL, 3], d: [M.METAL, 1], L: [M.SHIELD, 3], F: [M.SHIELD, 2],
+    G: [M.CREST, 3], g: [M.CREST, 4], b: [M.GOLD, 2],
+  };
+  p.tpl(T(rows, lg), x0, y0);
+  // the field darkens toward its right edge
+  for (let y = 1; y <= 8; y++) if (p.get(x0 + 5, y0 + y) === M.SHIELD) p.set(x0 + 5, y0 + y, M.SHIELD, 1);
+}
+
+/** The tower shield seen from behind (the back view): its planks, two straps and the steel rim. */
+function shieldBack(p, x0, y0) {
+  const rows = [
+    '.rRRRr.',
+    'rWWwWWr',
+    'rWsSsWr',
+    'rWWwWWr',
+    'rWWwWWr',
+    'rWsSsWr',
+    'rWWwWWr',
+    'rWWwWWr',
+    'rWWwWWd',
+    '.rWwWd.',
+    '..rdd..',
+  ];
+  const lg = { R: [M.METAL, 3], r: [M.METAL, 2], d: [M.METAL, 1], W: [M.WOOD, 2], w: [M.WOOD, 1], S: [M.LEATHER, 2], s: [M.LEATHER, 1] };
+  p.tpl(T(rows, lg), x0, y0);
+}
+
+/**
+ * The tower shield edge-on (the side views): the rim, a sliver of the field and its crest, 3 × 11 px
+ * with its top-left at (x0, y0); the field toward the facing (left). A plain crest (`crest`) shows
+ * the field there.
+ * @param {Painter} p @param {number} x0 @param {number} y0 @param {'anchor'|'plain'|null} [crest]
+ */
+function shieldEdge(p, x0, y0, crest = null) {
+  const rows = crest === 'plain' ? KIT.CREST_EDGE_PLAIN : ['rR.', 'LrR', 'GrR', 'GrR', 'LrR', 'FrR', 'brR', 'FrR', 'FrR', 'Frd', '.d.'];
+  const lg = { R: [M.METAL, 3], r: [M.METAL, 2], d: [M.METAL, 1], L: [M.SHIELD, 3], F: [M.SHIELD, 2], G: [M.CREST, 3], b: [M.GOLD, 2] };
+  p.tpl(T(rows, lg), x0, y0);
+}
+
+/**
+ * The flanged mace hanging from the hand at (hx, hy) (the plain poses): the grip in the fist, the haft
+ * down, the flanged head by the knee.
+ */
+function maceHanging(p, hx, hy, near = true) {
+  const s = near ? 1 : 0;
+  p.set(hx, hy + 1, M.LEATHER, 1 + s);
+  p.set(hx, hy + 2, M.WOOD, 1 + s);
+  p.set(hx, hy + 3, M.WOOD, 1 + s);
+  p.set(hx, hy + 4, M.METAL, 3 + s);
+  p.set(hx - 1, hy + 5, M.METAL, 3 + s); p.set(hx, hy + 5, M.METAL, 2 + s); p.set(hx + 1, hy + 5, M.METAL, 1 + s);
+  p.set(hx, hy + 6, M.METAL, 1 + s);
+  p.set(hx, hy, M.METAL, 3); // the pommel above the fist
+}
+
+/**
+ * The greatshield's gear in the plain poses (front / back views): the tower shield on the left arm
+ * (screen-right in front, its back on screen-left behind), the mace in the right hand.
+ */
+function drawGreatshieldFront(p, c, pose, back, handY) {
+  const r = c.rig;
+  const wx = back ? r.cx + r.half : r.cx - r.half - 2; // the weapon (right) hand's column
+  const ox = back ? r.cx - r.half - 2 : r.cx + r.half; // the off (left) hand's column
+  p.begin('all', 0);
+  maceHanging(p, wx, handY(back ? 1 : 0));
+  p.end();
+  p.begin('all', 0);
+  const sy = r.armTop + pose.bob + pose.br - 1;
+  if (back) shieldBack(p, ox - 4, sy);
+  else shieldFace(p, ox - 1, sy, crestOf(c));
+  p.end();
+}
+
+/** The greatshield's gear in the plain side poses: the shield before the body facing left (behind it mirrored), the mace in the right hand. */
+function drawGreatshieldSide(p, c, pose, far, hand, layer) {
+  const r = c.rig;
+  const sy = r.armTop + pose.bob + pose.br - 1;
+  if (layer === 'shield' && !far) {
+    // the near (left) arm carries it before the body
+    p.begin('all', 0);
+    shieldEdge(p, r.cx - 6, sy, crestOf(c));
+    p.end();
+  } else if (layer === 'shield' && far) {
+    p.begin(null);
+    shieldEdge(p, r.cx + 1, sy, crestOf(c));
+    p.end();
+  } else if (layer === 'mace' && hand) {
+    p.begin('all', 0);
+    maceHanging(p, hand[0], hand[1], far);
+    p.end();
+  }
 }
 
 function drawSwordFront(p, c, pose, x, y) {
@@ -1877,12 +2129,13 @@ function drawHeadFront(p, c, pose, back) {
     p.tpl(BEARDS[c.beard].down, hx, hy);
     p.end();
   }
-  if (c.ears === 'pointed' && hat !== 'hood' && hat !== 'helmet') pointedEarsFront(p, hx, hy, back);
+  if (c.ears === 'pointed' && hat !== 'hood' && hat !== 'helmet' && hat !== 'greathelm') pointedEarsFront(p, hx, hy, back);
   if (hat !== 'none' && HATS[hat]) {
     p.begin(hat === 'wide' || hat === 'cap' ? 'below' : hat === 'circlet' ? null : 'below', 1);
     p.tpl(HATS[hat][view], hx, hy, hatLegend(c, HATS[hat][view]));
     p.end();
   }
+  if (hat === 'hood' && c.hoodTrim) KIT.hoodTrim(p, hx, hy, view);
   if (hat === 'hood' && c.feather) hoodFeathers(p, hx, hy, view);
 }
 
@@ -1943,7 +2196,7 @@ function drawFront(p, c, pose, back) {
     }
   }
   // pole weapon held in the far hand in the back view → drawn before the body
-  const poleKind = ['staff', 'spear', 'cane'].includes(c.weapon) ? c.weapon : null;
+  const poleKind = POLE_KINDS.includes(c.weapon) ? c.weapon : null;
   const swing = armSwingFront(pose);
   const handY = (k) => r.armTop + up + r.armLen + (back ? -swing[k] : swing[k]);
   if (poleKind && back && !act) drawPole(p, c, r.cx + r.half + 2, handY(1), poleKind);
@@ -1961,6 +2214,8 @@ function drawFront(p, c, pose, back) {
   if (c.weapon === 'sword' && back) drawSwordFront(p, c, pose, r.cx - r.half - 2, r.waist + up + 1);
   if (act) combatArms(p, c, act, 'under');
   else armsFront(p, c, pose, back);
+  if (c.weapon === 'greatshield' && !act) drawGreatshieldFront(p, c, pose, back, handY);
+  if (c.weapon === 'hammer' && !act) KIT.hammerFront(p, c, back, handY);
   if (c.gear.book && !back && !act) {
     p.begin('all', 1);
     const bx = r.cx - r.half - 3, by = handY(0) - 2;
@@ -1973,12 +2228,12 @@ function drawFront(p, c, pose, back) {
   if (c.gear.scarf && !back) scarfFront(p, c, pose, false);
   if (c.cape && !back) capeFrontMantle(p, c, pose);
   drawHeadFront(p, c, pose, back);
-  if (poleKind === 'staff' && !act) {
+  if (isStaff(poleKind) && !act) {
     // keep the staff ornament readable over long hair / hoods beside the head
     const k = back ? 1 : 0;
     const sx = back ? r.cx + r.half + 2 : r.cx - r.half - 3;
     p.begin(null);
-    staffTop(p, c, sx, poleTopY('staff', handY(k)), 'staff');
+    staffTop(p, c, sx, poleTopY(poleKind, handY(k)), poleKind);
     p.end();
   }
   if (back) {
@@ -2172,7 +2427,7 @@ function drawSide(p, c, pose, far) {
   if (pose.walk === 1 || pose.walk === 3) armSwing = 0;
   const hx = r.cx - 6;
   const hy = r.headY + up;
-  const poleKind = ['staff', 'spear', 'cane'].includes(c.weapon) ? c.weapon : null;
+  const poleKind = POLE_KINDS.includes(c.weapon) ? c.weapon : null;
   // combat poses: arm / weapon layout (weapon hand = far hand facing left, near hand when mirrored)
   const act = pose.act ? combatLayout(c, pose, far ? 'right' : 'left') : null;
   if (act) leanOn(p, act);
@@ -2188,6 +2443,10 @@ function drawSide(p, c, pose, far) {
     const farHand = sideArm(p, c, pose, false, poleKind && !far ? poleSwing(-armSwing) : -armSwing);
     // pole held in the right hand: far hand when facing left (unless mirrored → near)
     if (poleKind && !far) poleTip = drawPoleSide(p, c, farHand[0] - 1, farHand[1], poleKind);
+    // the greatshield: the mace in the far (right) hand facing left, the shield behind the body mirrored
+    if (c.weapon === 'greatshield') drawGreatshieldSide(p, c, pose, far, far ? null : farHand, far ? 'shield' : 'mace');
+    // the hammer in the far (right) hand facing left (mirrored: the near hand, below)
+    if (c.weapon === 'hammer' && !far) KIT.hammerHanging(p, farHand[0], farHand[1], true, false);
   }
   if (act) leanOff(p);
   drawSideLeg(p, c, pose, legs[1], true);
@@ -2229,6 +2488,9 @@ function drawSide(p, c, pose, far) {
     p.end();
   }
   if (poleKind && far && !act) poleTip = drawPoleSide(p, c, nearHand[0] - 1, nearHand[1], poleKind, true);
+  // the greatshield: its shield before the body facing left, the mace in the near hand mirrored
+  if (c.weapon === 'greatshield' && !act) drawGreatshieldSide(p, c, pose, far, far ? nearHand : null, far ? 'mace' : 'shield');
+  if (c.weapon === 'hammer' && far && !act) KIT.hammerHanging(p, nearHand[0], nearHand[1], true, true);
   if (c.gear.book && !act) {
     p.begin('all', 1);
     p.tpl(T(['233', '343', '343', '221'], { 1: [M.BOOK, 0], 2: [M.BOOK, 1], 3: [M.BOOK, 2], 4: [M.WHITE, 3] }), nearHand[0] - 2, nearHand[1] - 3);
@@ -2268,17 +2530,18 @@ function drawSide(p, c, pose, far) {
     p.tpl(BEARDS[c.beard].side, hx, hy);
     p.end();
   }
-  if (c.ears === 'pointed' && c.hat !== 'hood' && c.hat !== 'helmet') pointedEarSide(p, hx, hy);
+  if (c.ears === 'pointed' && c.hat !== 'hood' && c.hat !== 'helmet' && c.hat !== 'greathelm') pointedEarSide(p, hx, hy);
   if (c.hat !== 'none' && HATS[c.hat]) {
     p.begin(c.hat === 'circlet' ? null : 'below', 1);
     p.tpl(HATS[c.hat].side, hx, hy, hatLegend(c, HATS[c.hat].side));
     p.end();
   }
+  if (c.hat === 'hood' && c.hoodTrim) KIT.hoodTrim(p, hx, hy, 'side');
   if (c.hat === 'hood' && c.feather) hoodFeathers(p, hx, hy, 'side');
   // the staff ornament reads in front of the hair (it is held forward of the face)
-  if (poleTip && poleKind === 'staff') {
+  if (poleTip && isStaff(poleKind)) {
     p.begin(null);
-    staffTop(p, c, poleTip.x, poleTip.y, 'staff');
+    staffTop(p, c, poleTip.x, poleTip.y, poleKind);
     p.end();
   }
   if (c.weapon === 'lute') {
@@ -2300,10 +2563,11 @@ function drawSide(p, c, pose, far) {
 function drawPoleSide(p, c, x, hy, kind, nearHand = false) {
   const r = c.rig;
   const top = poleTopY(kind, hy);
-  const lean = kind === 'staff' ? STAFF_LEAN : 0;
+  const lean = isStaff(kind) ? STAFF_LEAN : 0;
   const px = (y) => x - Math.round((hy - y) * lean);
+  const mat = poleMat(kind);
   p.begin(null);
-  for (let y = top; y <= r.ground; y++) p.set(px(y), y, M.WOOD, nearHand ? 3 : 2);
+  for (let y = top; y <= r.ground; y++) p.set(px(y), y, mat, nearHand ? 3 : 2);
   if (kind === 'cane') {
     p.set(x, top, M.WOOD, 3); p.set(x - 1, top - 1, M.WOOD, 3); p.set(x - 2, top - 1, M.WOOD, 2); p.set(x - 3, top, M.WOOD, 1);
   } else staffTop(p, c, px(top), top, kind);
@@ -2655,6 +2919,55 @@ const STAFF_ACTS = {
   },
 };
 
+/**
+ * The greatshield's overrides (DRAGON_CAMPAIGN.md §5.4): the tower shield on the left hand `o`,
+ * braced before the body (thrust at the foe in the shield bash, raised in the war cry), the flanged
+ * mace in the right hand `w` (raised high behind the head in `backhand`, the slam's wind-up). No
+ * flask in the shield hand. Acts without an entry keep ACTS' arms with the shield at the off hand.
+ */
+const SHIELD_ACTS = {
+  wind: {
+    side: { o: { h: [-4, 2], l: 'under' } },
+    down: { o: { h: [0, 3] } },
+    up: { o: { h: [0, 3] } },
+  },
+  thrust: {
+    side: { lean: [-2, 0], w: { h: [4, 2], l: 'behind', d: [0.9, -0.6] }, o: { h: [-7, 2], l: 'under' } },
+    down: { w: { h: [-2, 0], d: [-0.6, -1] }, o: { h: [-4, 3] } },
+    up: { w: { h: [2, 0], d: [0.6, -1] }, o: { h: [4, 3] } },
+  },
+  slash: {
+    side: { o: { h: [-2, 3], l: 'under' } },
+    down: { o: { h: [1, 4] } },
+    up: { o: { h: [-1, 4] } },
+  },
+  follow: {
+    side: { o: { h: [-2, 3], l: 'under' } },
+    down: { o: { h: [1, 3] } },
+    up: { o: { h: [-1, 3] } },
+  },
+  backhand: {
+    side: { w: { h: [3, -5], l: 'behind', d: [0.5, -1] }, o: { h: [-4, 2], l: 'under' } },
+    down: { w: { h: [-2, -5], d: [-0.4, -1] }, o: { h: [0, 3] } },
+    up: { w: { h: [2, -5], d: [0.4, -1] }, o: { h: [0, 3] } },
+  },
+  cast: {
+    side: { w: { h: [3, -4], l: 'behind', d: [0.3, -1] }, o: { h: [-5, -2], l: 'under' } },
+    down: { w: { h: [-3, -4], d: [-0.3, -1] }, o: { h: [3, -3] } },
+    up: { w: { h: [3, -4], d: [0.3, -1] }, o: { h: [-3, -3] } },
+  },
+  spin: {
+    side: { o: { h: [-5, 1], l: 'under' } },
+    down: { o: { h: [3, 1] } },
+    up: { o: { h: [-3, 1] } },
+  },
+  aim: {
+    side: { o: { h: [-4, 2], l: 'under' } },
+    down: { o: { h: [1, 3] } },
+    up: { o: { h: [-1, 3] } },
+  },
+};
+
 /** Side-view leg stances: [near, far] leg joints (see sideLegs). */
 function combatSideLegs(pose, L) {
   const stance = pose.act === 'roll' ? 'crouch' : (ACTS[pose.act]?.side.legs ?? 'idle');
@@ -2690,8 +3003,11 @@ function combatLayout(c, pose, view) {
   const key = side ? 'side' : view;
   const base = ACTS[pose.act] ?? ACTS.down;
   const bowT = c.weapon === 'bow' ? BOW_ACTS[pose.act]?.[key] : null;
-  const staffT = c.weapon === 'staff' ? STAFF_ACTS[pose.act]?.[key] : null;
-  const t = { ...base[key], ...(staffT || {}), ...(bowT || {}) };
+  const staffT = isStaff(c.weapon) ? STAFF_ACTS[pose.act]?.[key] : null;
+  const shield = c.weapon === 'greatshield';
+  const shieldT = shield ? SHIELD_ACTS[pose.act]?.[key] : null;
+  const hammerT = c.weapon === 'hammer' ? KIT.HAMMER_ACTS[pose.act]?.[key] : null;
+  const t = { ...base[key], ...(staffT || {}), ...(shieldT || {}), ...(hammerT || {}), ...(bowT || {}) };
   // the child build (goblins) has short arms under a wide head: less vertical reach, more sideways
   const kx = r.child ? 0.75 : 1, ky = r.child ? 0.6 : 1;
   const up = pose.bob + pose.br;
@@ -2715,7 +3031,9 @@ function combatLayout(c, pose, view) {
     const isFar = side ? (which === 'w') !== far : false;
     let layer = a.l ?? 'under';
     if (side && !isFar && layer === 'behind') layer = 'under';
-    arms.push({ which, sx, sy: sy0, hx, hy, near: side ? !isFar : true, layer, d: a.d ?? null, item: a.item ?? null, view });
+    // (the tower shield on the far arm — the mirrored row — stays behind the body)
+    if (shield && side && which === 'o' && isFar) layer = 'behind';
+    arms.push({ which, sx, sy: sy0, hx, hy, near: side ? !isFar : true, layer, d: a.d ?? null, item: shield && which === 'o' ? null : a.item ?? null, view });
   }
   const bow = c.weapon === 'bow' ? { b: t.b ?? (side ? [-1, 0] : view === 'down' ? [-0.5, 1] : [0.5, -1]), drawn: !!t.drawn } : null;
   return { lean: t.lean ?? [0, 0], arms, bow, key, view, child: r.child };
@@ -2740,7 +3058,8 @@ function combatArms(p, c, act, slot) {
       const right = act.arms.find((b) => b.which === 'w');
       if (act.bow.drawn && right) drawBowString(p, c, act, right); // string pulled to the right hand, arrow nocked
     }
-    if (a.item === 'flask' && c.weapon !== 'bow' && c.weapon !== 'staff') drawFlask(p, a.hx, a.hy, act.view);
+    if (a.which === 'o' && c.weapon === 'greatshield') drawShieldHeld(p, act, a, crestOf(c));
+    if (a.item === 'flask' && c.weapon !== 'bow' && !isStaff(c.weapon)) drawFlask(p, a.hx, a.hy, act.view);
   }
   return hand;
 }
@@ -2796,15 +3115,53 @@ function drawWeaponDrawn(p, c, act, a) {
   const gx = a.hx + 0.5, gy = a.hy + (act.child ? 0 : 0.5);
   // ≤ 8 px pommel to tip (COMBAT.md §10.2): blade 5 (child 4) + guard, grip and pommel
   if (c.weapon === 'sword') drawSwordDrawn(p, gx, gy, d, act.child ? 4 : 5, a.near);
-  else if (c.weapon === 'staff' || c.weapon === 'spear' || c.weapon === 'cane') {
+  else if (c.weapon === 'hammer') KIT.hammerDrawn(p, gx, gy, d, a.near);
+  else if (POLE_KINDS.includes(c.weapon)) {
     drawStaffDrawn(p, c, gx, gy, d, 6, 2, c.weapon, a.near); // 8 px: 6 ahead of the grip, 2 behind
-  }
+  } else if (c.weapon === 'greatshield') drawMaceDrawn(p, gx, gy, d, a.near);
+}
+
+/**
+ * The greatshield's flanged mace held at the grip (≤ 8 px): a pommel behind the fist, a leather grip,
+ * the haft, and the head — a steel knob with its four flanges — lit on the near side.
+ */
+function drawMaceDrawn(p, gx, gy, d, near) {
+  const [ux, uy] = d;
+  const px = -uy, py = ux;
+  p.begin('all', 0);
+  const at = (t, o = 0) => [Math.round(gx + ux * t + px * o - 0.5), Math.round(gy + uy * t + py * o - 0.5)];
+  const put = (xy, m, sh) => { if (inFrame(xy[0], xy[1])) p.set(xy[0], xy[1], m, sh); };
+  put(at(-1.2), M.METAL, 2);
+  put(at(0.6), M.LEATHER, 2);
+  put(at(1.8), M.WOOD, near ? 3 : 2);
+  put(at(2.9), M.WOOD, near ? 2 : 1);
+  // the head: a knob with flanges either side and a cap
+  put(at(4.2), M.METAL, near ? 4 : 3);
+  put(at(5.2), M.METAL, near ? 3 : 2);
+  put(at(4.4, -1.1), M.METAL, 3);
+  put(at(4.4, 1.1), M.METAL, 1);
+  put(at(5.6, -0.9), M.METAL, 2);
+  put(at(5.6, 0.9), M.METAL, 1);
+  put(at(6.3), M.METAL, near ? 4 : 3);
+  p.end();
+}
+
+/**
+ * The tower shield on the off hand: its face toward the camera (front view; thrust at the foe in the
+ * bash: before the body), its back (back view), edge-on before or behind the body (side views).
+ */
+function drawShieldHeld(p, act, a, crest = null) {
+  p.begin('all', 0);
+  if (act.key === 'side') shieldEdge(p, a.hx - 2, a.hy - 6, crest);
+  else if (act.key === 'up') shieldBack(p, a.hx - 4, a.hy - 6);
+  else shieldFace(p, a.hx - (a.hx - a.sx < -1 ? 3 : 1), a.hy - 6, crest);
+  p.end();
 }
 
 /**
  * Drawn sword: pommel behind the fist, cross-guard across the blade, a bright 1 px blade with a
- * darker spine on the shadow side and a pale tip. Blade length `len` (the whole sword stays ≤ 8 px:
- * big arcs are FX).
+ * darker spine on the shadow side and a pale tip (`M.BLADE`: glow texels with `gear.bladeGlow`).
+ * Blade length `len` (the whole sword stays ≤ 8 px: big arcs are FX).
  */
 function drawSwordDrawn(p, gx, gy, d, len, near) {
   const [ux, uy] = d;
@@ -2817,9 +3174,9 @@ function drawSwordDrawn(p, gx, gy, d, len, near) {
   for (let i = 0; i < len; i++) {
     const t = 2.2 + i;
     const tip = i === len - 1;
-    put(at(t), M.METAL, tip ? 3 : 4);
+    put(at(t), M.BLADE, tip ? 3 : 4);
     // spine: thickens the blade on its shadow side for the first two thirds
-    if (!tip && i < len - 2 && (Math.abs(ux) > 0.35 && Math.abs(uy) > 0.35)) put(at(t + 0.5, uy > 0 === ux > 0 ? 0.6 : -0.6), M.METAL, near ? 2 : 1);
+    if (!tip && i < len - 2 && (Math.abs(ux) > 0.35 && Math.abs(uy) > 0.35)) put(at(t + 0.5, uy > 0 === ux > 0 ? 0.6 : -0.6), M.BLADE, near ? 2 : 1);
   }
   p.end();
 }
@@ -2827,20 +3184,42 @@ function drawSwordDrawn(p, gx, gy, d, len, near) {
 /** Staff (or spear / cane) held at the grip: the ornament end points along `d`. */
 function drawStaffDrawn(p, c, gx, gy, d, ahead, behind, kind, near) {
   const [ux, uy] = d;
+  const mat = poleMat(kind);
   p.begin(null);
   let tip = null;
   for (let t = -behind; t <= ahead; t += 0.5) {
     const x = Math.round(gx + ux * t - 0.5), y = Math.round(gy + uy * t - 0.5);
     if (!inFrame(x, y)) continue;
-    p.set(x, y, M.WOOD, near ? 3 : 2);
+    p.set(x, y, mat, near ? 3 : 2);
     tip = [x, y];
   }
   p.end();
   if (tip && kind !== 'cane') {
     p.begin('all', 1);
     const [tx, ty] = tip;
+    const put = (x, y, m, s) => { if (inFrame(x, y)) p.set(x, y, m, s); };
     if (kind === 'spear') staffTop(p, c, tx, ty + (uy < 0 ? 0 : 0), 'spear');
-    else {
+    else if (kind === 'holystaff') {
+      // the sun at the staff's head: a glowing core in a gold ring, a ray beyond it
+      const cx = Math.round(tx + ux * 1.4), cy = Math.round(ty + uy * 1.4);
+      for (const [ox, oy, s] of [[-1, -2, 4], [0, -2, 4], [1, -2, 3], [-2, -1, 4], [2, -1, 2], [-2, 0, 3], [2, 0, 1], [-2, 1, 3], [2, 1, 1], [-1, 2, 2], [0, 2, 2], [1, 2, 1]]) put(cx + ox, cy + oy, M.GOLD, s);
+      for (const [ox, oy, s] of [[-1, -1, 4], [0, -1, 4], [1, -1, 3], [-1, 0, 3], [0, 0, 4], [1, 0, 2], [-1, 1, 2], [0, 1, 3], [1, 1, 2]]) put(cx + ox, cy + oy, M.HOLY, s);
+      put(Math.round(cx + ux * 3), Math.round(cy + uy * 3), M.HOLY, 4);
+      // its rays on the diagonals
+      for (const [ox, oy, s] of [[-3, -3, 4], [3, -3, 3], [-3, 3, 3], [3, 3, 2]]) put(cx + ox, cy + oy, M.GOLD, s);
+    } else if (kind === 'icestaff') {
+      // the crystal along the staff, in its silver claw
+      put(tx - (ux > 0.5 ? 0 : 1), ty, M.METAL, 3);
+      put(tx + (ux < -0.5 ? 0 : 1), ty, M.METAL, 1);
+      // (a long faceted crystal: three wide through its middle, lit on one face)
+      const px = -uy, py = ux;
+      for (let k = 1; k <= 4; k++) put(Math.round(tx + ux * k), Math.round(ty + uy * k), M.ICE, k === 2 || k === 3 ? 4 : 3);
+      for (const k of [1.6, 2.6]) {
+        put(Math.round(tx + ux * k + px), Math.round(ty + uy * k + py), M.ICE, 3);
+        put(Math.round(tx + ux * k - px), Math.round(ty + uy * k - py), M.ICE, 1);
+      }
+      put(Math.round(tx + ux * 5.2), Math.round(ty + uy * 5.2), M.ICE, 4);
+    } else {
       // gem ornament: a gold claw around the gem at the staff's head (the gem may glow, alpha 204)
       p.set(tx, ty, M.GEM, 4);
       p.set(tx + (ux > 0.5 ? -1 : 1), ty, M.GEM, 2);
@@ -2929,7 +3308,7 @@ function drawRoll(p, c, dir) {
   const cloak = !!c.cape && c.cape.style !== 'short';
   const back = cloak ? M.CAPE : M.TOP;
   const chest = cloak ? M.TOP : M.BOTTOM;
-  const headM = c.hat === 'hood' ? M.HAT : M.HAIR;
+  const headM = c.hat === 'hood' || c.hat === 'greathelm' ? M.HAT : M.HAIR;
   const handM = c.gear.gloves ? M.LEATHER : M.SKIN;
   const sleeve = sleeveOf(c);
   const put = (x, y, m, sh) => {
@@ -2977,12 +3356,17 @@ function drawRoll(p, c, dir) {
   };
   /** The weapon hugged along the back (hilt at a, point at b). */
   const weapon = (ax, ay, bx, by) => {
-    if (!(c.weapon === 'sword' || c.weapon === 'staff' || c.weapon === 'spear')) return;
+    const holy = c.weapon === 'holystaff', ice = c.weapon === 'icestaff', mace = c.weapon === 'greatshield', hammer = c.weapon === 'hammer';
+    if (!(c.weapon === 'sword' || c.weapon === 'staff' || c.weapon === 'spear' || holy || ice || mace || hammer)) return;
     p.begin('all', 0);
     const n = Math.max(1, Math.round(Math.hypot(bx - ax, by - ay)));
     for (let i = 0; i <= n; i++) {
       const x = ax + ((bx - ax) * i) / n, y = ay + ((by - ay) * i) / n;
       if (c.weapon === 'sword') put(x, y, i < 2 ? M.GOLD : M.METAL, i < 2 ? 3 : 4);
+      else if (holy) put(x, y, i === n ? M.HOLY : M.GILT, i === n ? 4 : 3);
+      else if (ice) put(x, y, i === n ? M.ICE : M.METAL, i === n ? 4 : 3);
+      else if (mace) put(x, y, i >= n - 1 ? M.METAL : M.WOOD, i >= n - 1 ? 4 : 3);
+      else if (hammer) put(x, y, i >= n - 1 ? M.METAL : M.WOOD, i >= n - 1 ? 3 : 2);
       else put(x, y, M.WOOD, 3);
     }
     p.end();
@@ -3225,12 +3609,23 @@ function buildAnimations(rows, { idleFps = 2.5, walkFps = 8, runFps = 13, extra 
  *  - skin, hair  colours; hairStyle 'short'|'long'|'ponytail'|'bald'|'spiky'|'bun'
  *  - outfit      { top, bottom, accent, style?: 'tunic'|'vest'|'robe'|'dress'|'dancer'|'overalls'|'tabard', shirt? }
  *  - cape        false | colour | true | { color, style?: 'cloak'|'cape'|'short', lining? }
- *  - hat         'none'|'hood'|'wide'|'cap'|'helmet'|'circlet'  (+ hatColor?, hatBand?, feather?)
- *  - weapon      'none'|'sword'|'staff'|'bow'|'lute'  (+ extras 'spear', 'cane')
+ *  - hat         'none'|'hood'|'wide'|'cap'|'helmet'|'circlet'|'crown'|'greathelm'  (+ hatColor?, hatBand?, feather?,
+ *                hoodTrim? — a hood's fur rim colour round the face; 'crown': a tall crown of frost
+ *                spikes, its ice `hatColor`, its gem `gear.staffGem`; 'greathelm': the Hushguard's barrel
+ *                helm over the whole head, its T-slit glowing in the `eyes` colour, iron by default)
+ *  - weapon      'none'|'sword'|'staff'|'bow'|'lute'  (+ extras 'spear', 'cane'; the party classes'
+ *                'holystaff' — a gilded staff with a glowing sun —, 'icestaff' — a silver staff with a
+ *                glowing ice crystal — and 'greatshield' — a tower shield with a dragon crest on the
+ *                left arm and a flanged mace in the right hand; `gear.crest` 'anchor' | 'plain' another
+ *                crest than the wyvern); 'hammer' (The Bells of Evermere's bell-founder's hammer: a
+ *                long haft, a heavy square head, a bronze collar — glow texels with
+ *                `gear.hammerGlow`)
  *  - beard       false | true ('full') | 'full'|'mustache'|'goatee' | colour (full beard in that colour)
  *  - extras      eyes (colour or 'brown'|'blue'|'green'|'grey'|'violet'|'gold'), blush, female,
  *                build 'normal'|'stout'|'elder'|'child', gear { satchel, pack, quiver, scarf, pauldrons,
- *                bracers, gloves, glasses, book, apron, sash, sashes, boots, leather, belt, staffGem },
+ *                bracers, gloves, glasses, book, apron, sash, sashes, boots, leather, belt, staffGem, shield
+ *                — the tower shield's field colour —, bladeGlow / crestGlow — the drawn sword's blade /
+ *                the shield's crest painted as glow texels },
  *                randomize (true → seeded random villager filling every unspecified field)
  *
  * Sheet: frames 32×32, rows = DIRECTIONS (down, left, right, up), columns = [idle0, idle1, walk0..walk3];
@@ -3801,4 +4196,6 @@ export function createCreatureSheet(kind, spec = {}) {
 export const _painterKit = {
   Painter, resolvePainter, T, M, CRE_L, blob, quadGait, quadLeg, tailChain, rampForKind, finishTexture,
   buildAnimations, POSES, lagOf, glowTexel, GLOW_ALPHA, OUTLINE, ERASE,
+  // (and CharacterKit.js's: the hats' legend and table, the combat frame's clip)
+  HAT_L, HATS, inFrame,
 };

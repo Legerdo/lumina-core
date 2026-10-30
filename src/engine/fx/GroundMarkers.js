@@ -34,8 +34,8 @@ import { globalUniforms } from '../render/GlobalUniforms.js';
  *   ±halfAngle around (dirX, dirZ); lane: from (x, z) along (dirX, dirZ), `len` × `width`;
  *   rect: centre (x, z), `w` across × `d` along (dirX, dirZ) — outline only.
  * - `progress` grows the fill from the centre / apex / lane start (a ring: from rInner outward)
- *   with a bright 1 px leading edge; at progress 1 an `enemy` rim turns white (1.12, 1.04, 0.92 —
- *   luminance at the 1.05 bloom threshold; (3, 3, 3) bloomed) — the caller keeps it 5 f, then
+ *   with a bright 1 px leading edge; at progress 1 an `enemy` rim turns white (0.95, 0.88, 0.78 —
+ *   its brightest channel under the 1.05 bloom threshold; the old (3, 3, 3) bloomed) — the caller keeps it 5 f, then
  *   frees it. `flash` (0..1, optional, additive to §9.5) whitens the rim the same way for a lane /
  *   circle that LOCKS before it resolves (§7.3).
  * - A fragment is drawn only where the draped surface lies on the ground: the fragment shader
@@ -60,6 +60,10 @@ import { globalUniforms } from '../render/GlobalUniforms.js';
  *   rim (2.4, 0.55, 0.18) and fill (0.9, 0.2, 0.08) 0.18 → 0.42: at Cinderwatch's golden hour those
  *   tone-map to the same orange-gold as the player style and the fill vanishes on lit ground, so
  *   green / blue were lowered and the fill strengthened; magma likewise.)
+ * - A lazy enemy pack may add styles (`registerMarkerStyles`, COMBAT.md §30.6: The Bells of
+ *   Evermere's `frost` and `crack`, src/game/combat/packs/evermere/core.js) before the combat makes
+ *   its batch: their branches are spliced into the fragment shader of the batches made after (still
+ *   one program); a page without one keeps this shader's source byte for byte.
  */
 
 /** Grid segments per side of the shared, draped instance grid (binding, §11.2). */
@@ -67,6 +71,30 @@ export const MARKER_GRID = 24;
 
 const SHAPES = { circle: 0, ring: 1, sector: 2, lane: 3, rect: 4 };
 const STYLES = { enemy: 0, player: 1, lock: 2, barrier: 3, magma: 4 };
+/** The styles' fragment branches a pack added (`registerMarkerStyles`), spliced in before magma's. */
+let PACK_GLSL = '';
+const MAGMA_BRANCH = '\t} else { // magma';
+
+/**
+ * Add a lazy enemy pack's marker styles (COMBAT.md §30.6): `ids` maps each new name to its style
+ * id (5 and up), `glsl` holds their fragment branches — `} else if ( style == <id> ) { … }` each,
+ * written against the shader's locals (shape, prog, p0, p1, sd, front, dash, ang, dist, along,
+ * across, pq, pulse, rim, filled, lead, flash; they set col and a). Call it before the batch is
+ * made. The same names and ids again (a pack registered twice) change nothing; another name or id
+ * already taken throws.
+ * @param {Readonly<Record<string, number>>} ids
+ * @param {string} glsl
+ */
+export function registerMarkerStyles(ids, glsl) {
+  const names = Object.keys(ids);
+  if (names.every((n) => STYLES[n] === ids[n])) return;
+  const taken = Object.values(STYLES);
+  for (const n of names) {
+    if (Object.hasOwn(STYLES, n) || !(ids[n] >= 5) || taken.includes(ids[n])) throw new Error(`registerMarkerStyles: the style "${n}" (${ids[n]}) is taken`);
+  }
+  Object.assign(STYLES, ids);
+  PACK_GLSL += glsl;
+}
 
 /**
  * What `GroundMarkers#set` reads: a MarkerSpec (COMBAT.md §9.5; the combat code's `MarkerSpec` in
@@ -408,7 +436,7 @@ export class GroundMarkers {
         uTime: globalUniforms.uTime,
       },
       vertexShader: GM_VERTEX,
-      fragmentShader: GM_FRAGMENT,
+      fragmentShader: PACK_GLSL ? GM_FRAGMENT.replace(MAGMA_BRANCH, `${PACK_GLSL}\n${MAGMA_BRANCH}`) : GM_FRAGMENT,
       transparent: true,
       depthWrite: false,
       polygonOffset: true,

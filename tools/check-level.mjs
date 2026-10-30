@@ -9,7 +9,10 @@
  * does), props on flat dry ground, overlaps, blocked doors, what the north-looking camera cannot
  * see past roofs and tree crowns (villagers, talk spots, doors, signs, wells, campfires; the share
  * of street tiles behind roofs), walls and cliffs that hide a walker, critters, wall torches,
- * presets, environment areas, regions over the reachable ground. Read-only: it never writes the level.
+ * presets, the villagers' sprite names (a `spec` hat, hair style, weapon, build, outfit or cape
+ * style or crest the character sprites do not know, and so draw as their default without a word: a
+ * warning, also with --strict), environment areas, regions over the reachable ground. Read-only: it
+ * never writes the level.
  *
  * Usage:
  *   node tools/check-level.mjs <level> [<level> …] [--strict] [--routes=<file.json>] [--quiet]

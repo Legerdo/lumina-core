@@ -43,7 +43,8 @@ fs.writeFileSync(path.join(camp, 'levels', 'first.json'), PRETTY);
 fs.writeFileSync(path.join(camp, 'levels', 'bad.json'), 'not json');
 
 /**
- * A throwaway server on the temporary folder with only the level-API plugin.
+ * A throwaway server on the temporary folder with only the level-API plugin, on a port the system
+ * picks (a random one could fall in a range Windows reserves: EACCES).
  * @param {string} [base] Vite's base (the site's sub-path)
  */
 const makeServer = (base = '/') => createServer({
@@ -53,7 +54,7 @@ const makeServer = (base = '/') => createServer({
   cacheDir: path.join(tmp, '.vite'),
   logLevel: 'error',
   plugins: [levelApi()],
-  server: { host: '127.0.0.1', port: 5900 + Math.floor(Math.random() * 500), strictPort: false, hmr: false, cors: false, watch: null },
+  server: { host: '127.0.0.1', port: 0, strictPort: true, hmr: false, cors: false, watch: null },
 });
 const server = await makeServer();
 /** The server under a sub-path (started after the root server's checks). @type {import('vite').ViteDevServer|null} */

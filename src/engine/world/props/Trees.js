@@ -1,11 +1,18 @@
 import { clamp, smoothstep, lerp } from '../../utils/math.js';
 import { isOwnKey } from '../../utils/own.js';
+import { ARID_TREE_KINDS, needSetPieceKit } from '../SetPieceKit.js';
 
 /** @import { PropFactory, PropResult } from '../Props.js' */
 
 /**
  * Procedural pixel-art trees: oak / autumn / birch (tapered 7-sided trunk + branches + canopy of
- * alpha-tested foliage clusters) and pine (stacked drooping cone tiers).
+ * alpha-tested foliage clusters) and pine (stacked drooping cone tiers); and the arid kinds
+ * (docs/contracts/DRAGON_CAMPAIGN.md §6.2, docs/design/ARID_LOOK.md §5): juniper (gnarled stems,
+ * flat pads of blue-green cards), deadwood (bare forking limbs, sun-bleached), palm (a curved ringed
+ * trunk, arching folded fronds, a skirt of dead ones, dates), cypress (a narrow flame of foliage
+ * shells and cards); juniper and deadwood also `charred`. Their textures are PropTextureSet's
+ * (`juniper`, `juniper_bark`, `deadwood`, `bark_charred`, `palm_trunk`, `palm_fronds`, `cypress`,
+ * `cypress_leaves`), painted on first use.
  *
  * Canopy clusters are billboard clumps of 2×2-unit leaf cards (exactly 16 px / unit; they face
  * the camera yaw in the colour pass and the sun in the shadow pass) with authored
@@ -15,23 +22,36 @@ import { isOwnKey } from '../../utils/own.js';
  * (height-weighted) in both the colour and the shadow pass.
  */
 
-const GOLDEN = Math.PI * (3 - Math.sqrt(5));
+export const GOLDEN = Math.PI * (3 - Math.sqrt(5));
 
+/**
+ * A broadleaf kind (`buildBroadleaf`): its canopy texture, the canopy tint, the cluster count range,
+ * the crown radius and flattening (× the height), the trunk radius (× the height), the card size;
+ * `birch` the slender birch shape (a narrow tall crown, the `birch` bark), `bark` another bark
+ * texture, `litter` fallen leaves at the foot (unless `fallenLeaves: false`), `inner` the shade of the
+ * crown's inner cards (0.5).
+ * @typedef {{ leaves: string, tint: number[], clusters: number[], crown: number, flat: number,
+ *   trunk: number, card: number, birch?: boolean, bark?: string, litter?: boolean, inner?: number }} BroadleafKind
+ */
+/** @type {Record<'oak'|'autumn'|'birch', BroadleafKind>} */
 const KINDS = {
   oak: { leaves: 'leaves', tint: [1, 1, 1], clusters: [9, 12], crown: 0.44, flat: 0.8, trunk: 0.075, card: 2.0 },
-  autumn: { leaves: 'leaves_autumn', tint: [1, 1, 1], clusters: [9, 11], crown: 0.43, flat: 0.78, trunk: 0.072, card: 2.0 },
-  birch: { leaves: 'leaves', tint: [1.1, 1.15, 0.72], clusters: [6, 8], crown: 0.3, flat: 1.25, trunk: 0.036, card: 2.0 },
+  autumn: { leaves: 'leaves_autumn', tint: [1, 1, 1], clusters: [9, 11], crown: 0.43, flat: 0.78, trunk: 0.072, card: 2.0, litter: true },
+  birch: { leaves: 'leaves', tint: [1.1, 1.15, 0.72], clusters: [6, 8], crown: 0.3, flat: 1.25, trunk: 0.036, card: 2.0, birch: true },
 };
 
 /**
  * Options of `buildTree` / `PropFactory.tree`. Mirrored in src/engine/level/types.d.ts
  * (ObjectExtras.tree.opts), kept separate so the Node tools stay free of three.js: change both.
  * @typedef {object} TreeOptions
- * @property {'oak'|'autumn'|'pine'|'birch'|string} [kind]  an unknown kind builds an oak
+ * @property {'oak'|'autumn'|'pine'|'birch'|'juniper'|'deadwood'|'palm'|'cypress'|string} [kind]  an
+ *   unknown kind builds an oak
  * @property {number} [height]  4.5, ±6 %
  * @property {number} [seed]
  * @property {number} [rotation]  yaw (random)
  * @property {boolean} [fallenLeaves]  autumn trees: leaves around the foot (on unless false)
+ * @property {boolean} [charred]  deadwood and juniper: burnt black (a juniper keeps a few charred
+ *   tufts); ignored by the other kinds
  */
 
 /**
@@ -47,17 +67,21 @@ export function buildTree(f, x, y, z, opts = {}) {
   const rng = f.rng(`tree:${kind}`, x, z, opts.seed);
   const H = (opts.height ?? 4.5) * rng.range(0.94, 1.06);
   const yaw = opts.rotation ?? rng.range(0, Math.PI * 2);
+  const charred = opts.charred === true;
   let trunkR;
   let group;
   if (kind === 'pine') {
     ({ group, trunkR } = buildPine(f, rng, H, x, y, z, yaw));
+  } else if (ARID_TREE_KINDS.includes(kind)) {
+    // the arid kinds (./AridTrees.js): the set-piece kit's, loaded for a level that has them
+    ({ group, trunkR } = needSetPieceKit(`a "${kind}" tree`).ARID_TREES[/** @type {'juniper'|'deadwood'|'palm'|'cypress'} */ (kind)](f, rng, H, x, y, z, yaw, charred));
   } else {
     ({ group, trunkR } = buildBroadleaf(f, rng, isOwnKey(KINDS, kind) ? kind : 'oak', H, x, y, z, yaw, opts));
   }
   return f.result(group, { colliders: [{ type: 'circle', x, z, r: trunkR + 0.12 }] });
 }
 
-function swayFn(H, start) {
+export function swayFn(H, start) {
   return (px, py, pz) => {
     const h = clamp((py - start) / Math.max(0.1, H - start), 0, 1);
     const radial = Math.min(1, Math.hypot(px, pz) / (H * 0.45));
@@ -65,12 +89,21 @@ function swayFn(H, start) {
   };
 }
 
-/** @param {PropFactory} f */
-function buildBroadleaf(f, rng, kind, H, x, y, z, yaw, opts) {
-  const K = KINDS[kind];
-  const isBirch = kind === 'birch';
+/**
+ * A broadleaf tree (trunk, branches, a canopy of billboard leaf cards): a built-in kind's and, with
+ * `K`, another kind's (the season kinds: ./SeasonTrees.js).
+ * @param {PropFactory} f
+ * @param {import('../../utils/math.js').RNG} rng the tree's stream (`buildTree`'s)
+ * @param {string} kind the group's name (`tree:<kind>`)
+ * @param {number} H @param {number} x @param {number} y @param {number} z @param {number} yaw
+ * @param {TreeOptions} opts
+ * @param {BroadleafKind} [K] the kind's shape (default: the built-in kind's)
+ * @returns {{ group: import('three').Group, trunkR: number }}
+ */
+export function buildBroadleaf(f, rng, kind, H, x, y, z, yaw, opts, K = KINDS[kind]) {
+  const isBirch = K.birch === true;
   const b = f.builder();
-  const barkMat = isBirch ? f.windMaterial('birch') : f.windMaterial('bark');
+  const barkMat = f.windMaterial(K.bark ?? (isBirch ? 'birch' : 'bark'));
   const leafMat = f.foliageMaterial(K.leaves, { billboard: true });
 
   // ---- crown layout
@@ -157,7 +190,7 @@ function buildBroadleaf(f, rng, kind, H, x, y, z, yaw, opts) {
     const dz0 = (P[2] - C[2]) / radii[2];
     const dCen = Math.hypot(dx0, dy0, dz0);
     // outer clumps brighter, interior + underside darker (the clump shadowing pixel artists paint)
-    const occC = cl.inner ? 0.5 : cl.shade * clamp(0.66 + 0.5 * dCen, 0.6, 1.05) * (0.8 + 0.2 * smoothstep(-0.8, 0.6, dy0));
+    const occC = cl.inner ? (K.inner ?? 0.5) : cl.shade * clamp(0.66 + 0.5 * dCen, 0.6, 1.05) * (0.8 + 0.2 * smoothstep(-0.8, 0.6, dy0));
     const tint = [baseTint[0] * (1 + tv + hue) * occC, baseTint[1] * (1 + tv) * occC, baseTint[2] * (1 + tv - hue) * occC];
     b.phase = rng.range(0, 6.283);
     b.center = P;
@@ -185,7 +218,7 @@ function buildBroadleaf(f, rng, kind, H, x, y, z, yaw, opts) {
   b.center = [0, 0, 0];
 
   // ---- fallen leaves (autumn)
-  if (kind === 'autumn' && opts.fallenLeaves !== false) {
+  if (K.litter && opts.fallenLeaves !== false) {
     const litter = f.decalMaterial('leaf_litter');
     b.sway = 0;
     for (let i = 0; i < 2; i++) {
@@ -205,11 +238,20 @@ function buildBroadleaf(f, rng, kind, H, x, y, z, yaw, opts) {
   return { group, trunkR: r0 * 1.1 };
 }
 
-/** @param {PropFactory} f */
-function buildPine(f, rng, H, x, y, z, yaw) {
+/**
+ * A pine (stacked drooping cone tiers): the built-in `pine` and, with another needle texture and
+ * kind, a season kind's (./SeasonTrees.js: the snow-laden pine).
+ * @param {PropFactory} f
+ * @param {import('../../utils/math.js').RNG} rng @param {number} H @param {number} x @param {number} y
+ * @param {number} z @param {number} yaw
+ * @param {string} [needleTex] the tiers' texture ('pine')
+ * @param {string} [kind] the group's name (`tree:<kind>`; 'pine')
+ * @returns {{ group: import('three').Group, trunkR: number }}
+ */
+export function buildPine(f, rng, H, x, y, z, yaw, needleTex = 'pine', kind = 'pine') {
   const b = f.builder();
   const barkMat = f.windMaterial('bark');
-  const needles = f.foliageMaterial('pine');
+  const needles = f.foliageMaterial(needleTex);
   b.sway = swayFn(H, H * 0.25);
   const r0 = Math.max(0.14, H * 0.042);
   b.lathe(barkMat, [
@@ -254,6 +296,6 @@ function buildPine(f, rng, H, x, y, z, yaw) {
       colorFn: (i) => { const k = dark * (i === 0 ? 0.52 : i === 1 ? 1.0 : 1.12); return [k, k, k]; },
     });
   }
-  const group = f.finish(b, 'tree:pine', x, y, z, yaw);
+  const group = f.finish(b, `tree:${kind}`, x, y, z, yaw);
   return { group, trunkR: r0 * 1.2 };
 }

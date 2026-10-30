@@ -32,6 +32,20 @@ export const PROP_SPRITE_KINDS = [
   'leaf', 'petal', 'ember', 'smoke_puff', 'dust', 'bokeh_soft',
 ];
 
+/**
+ * The arid ground's kinds (docs/contracts/DRAGON_CAMPAIGN.md §6.2; GroundDetail's arid fields):
+ * dry grass tufts, tall dry grass, sagebrush scrub, an agave rosette, a thornbush, a prickly pear,
+ * sandstone pebbles, black cinders (basalt and ash ground), a bleached horned skull with a bone. Their
+ * painters are ./AridSprites.js, in the set-piece kit's chunk (src/engine/world/SetPieceKit.js),
+ * which registers them (`registerPropSprites`) when it loads; createPropSprite() then makes them like
+ * any other kind (seeded the same way: the plants vary with the seed, pebbles and bones flip or
+ * shift). They are kept out of PROP_SPRITE_KINDS, whose sheets are the hashed baseline of the
+ * existing art (sandbox/sprite_art.hashes.json).
+ */
+export const ARID_SPRITE_KINDS = Object.freeze([
+  'dry_tuft', 'dry_grass_tall', 'scrub', 'agave', 'thornbush', 'prickly_pear', 'pebbles', 'cinders', 'bones',
+]);
+
 // ---------------------------------------------------------------------------
 // helpers
 // ---------------------------------------------------------------------------
@@ -771,11 +785,38 @@ const BUILDERS = {
 };
 
 /**
+ * Add sprite kinds at run time (additive): `builders` maps a kind to its painter (`(seed) => sprite`,
+ * made with `_spriteKit`'s `finish`). The arid ground's kinds (`ARID_SPRITE_KINDS`, ./AridSprites.js)
+ * are registered by the set-piece kit when it loads (src/engine/world/SetPieceKit.js): until then
+ * `createPropSprite` does not know them. A kind already there throws, unless it is the same painter
+ * (registering again is harmless).
+ * @param {Readonly<Record<string, (seed: number) => ReturnType<typeof finish>>>} builders
+ */
+export function registerPropSprites(builders) {
+  const table = /** @type {Record<string, (seed: number) => ReturnType<typeof finish>>} */ (BUILDERS);
+  for (const [kind, build] of Object.entries(builders)) {
+    if (Object.hasOwn(table, kind)) {
+      if (table[kind] === build) continue;
+      throw new Error(`createPropSprite: the kind "${kind}" is defined twice`);
+    }
+    table[kind] = build;
+  }
+}
+
+/**
+ * The painting helpers a sprite module registered at run time paints with (./AridSprites.js):
+ * `finish` (the canvas into the sprite result), `outlineSides`, `drawBlade` and the outline colour.
+ * Internal to the engine's pixel modules.
+ */
+export const _spriteKit = Object.freeze({ finish, outlineSides, drawBlade, OUT });
+
+/**
  * Create a small billboard / FX sprite.
  * `width` / `height` are ONE frame in pixels; animated kinds are a horizontal strip `width * frames`
  * wide. The result is also a valid one-row SpriteSheet (`frameWidth`, `frameHeight`, `columns`,
  * `rows: 1`, `animations` with a looping `idle` for animated kinds), so Sprite3D accepts it directly.
- * @param {string} kind one of PROP_SPRITE_KINDS
+ * @param {string} kind one of PROP_SPRITE_KINDS, or of ARID_SPRITE_KINDS once registered
+ *   (`registerPropSprites`: the set-piece kit)
  * @param {{seed?:number|string}} [opts] seed varies the procedural layout of the grasses, flowers,
  *   bush, fern, reeds, campfire, torch_flame and smoke_puff (same seed → same pixels); the other
  *   kinds (mushroom, rock_small, candle_flame, speech_bubble, exclamation, sparkle, leaf, petal,

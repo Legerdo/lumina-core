@@ -79,7 +79,7 @@ Rules that keep the density consistent:
   with no seam.
 
 At the diorama zoom (camera distances 24–36) a texel covers roughly 3–5 screen pixels (the
-texture auditor's figure in [`docs/contracts/MODULE_NOTES.md`](../contracts/MODULE_NOTES.md)), which
+texture audit's figure), which
 is why mip level 0 is what you see around the player.
 
 ---
@@ -198,8 +198,7 @@ never goes black. The demo pushes this a little further for every character and 
 | `SPRITE_FILL` | day 0.05, night 0.03 | — | The fill intensity actually used, `lerp(day, night, nightFactor)`: it fades at night, where lanterns take over. |
 
 These values were lowered in the Emberfall art review: stacked with the sun they had blown faces
-and white hair out to flat orange blobs at golden hour and noon (see
-[Architecture overview](../architecture/OVERVIEW.md)). Known trade-off: fully zoomed in (distance 18) at
+and white hair out to flat orange blobs at golden hour and noon. Known trade-off: fully zoomed in (distance 18) at
 golden hour sprites still read slightly hot.
 
 **Shadows and readability:**
@@ -292,6 +291,14 @@ Behaviour the numbers don't show:
 
 *`sandbox/postfx.html` — tilt-shift band, near/far blur and highlight bokeh.*
 
+### The cinematic look
+
+`game.html?look=cinematic` trades the diorama for a film look on any level or campaign:
+anamorphic streaks, oval bokeh, a warm halation-like glow, an orange & teal grade with a print's
+lifted blacks, a heavier vignette and film grain. The diorama above stays the default; a campaign
+can make the film look its own (campaign.json `look: "cinematic"`, as *Vanquish the Evil Dragon*
+does). Its design, values and cost: [CINEMATIC_LOOK.md](CINEMATIC_LOOK.md).
+
 ### Aerial perspective (fog start)
 
 `installFogStart()` ([`src/game/AtmosphereFog.js`](../../src/game/AtmosphereFog.js))
@@ -319,7 +326,11 @@ a big level keep its far layers (Starfall Vale: 0.65).
 cyclic monotone cubic (PCHIP) spline**, so transitions never overshoot. Each keyframe drives the
 sky (top / horizon / bottom), the directional light (sun, or moon when `moon` = 1), the hemisphere
 fill, `FogExp2` density and colour, tone-mapping exposure, the night factor `uNight`, shadow
-strength, sky glow and cloud cover.
+strength, sky glow and cloud cover. An arid level (`environment.climate: "arid"`) swaps in its own
+keyframes of the same names and hours (`ARID_KEYFRAMES` in
+[`Climate.js`](../../src/game/Climate.js): dusty horizons, a harder sun, violet shade at golden
+hour — [ARID_LOOK.md §7](ARID_LOOK.md#7-the-climate-environmentclimate-arid)); the overrides
+below do not apply to them.
 
 The game applies `KEYFRAME_OVERRIDES` from `src/game/config.js` (matched by name — both `night`
 keyframes get the night override). **Bold** = demo override.
@@ -346,7 +357,7 @@ long shadows stay lifted and slightly teal instead of muddy red-brown.
 
 **Why these overrides:** the Emberfall art review measured nights as near-black away from the
 lanterns and the old "Dusk" preset darker than night. The nights of Square Enix's HD-2D games are blue, not black; the
-overrides raised the night fill and the dusk trough (see [Architecture overview](../architecture/OVERVIEW.md)).
+overrides raised the night fill and the dusk trough.
 
 **Sun and moon paths** (`SUN_PATH`, `MOON_PATH` in `config.js`):
 
@@ -483,11 +494,12 @@ multiplies water brightness by 0.66 and glints by 0.55.
 
 ## 11. UI visual language
 
-The in-game UI is a DOM overlay ([`src/engine/ui/`](../../src/engine/ui/)) drawn in the
-**Gilded Today** pixel-art style. [PIXEL_UI.md](../specs/PIXEL_UI.md) and the implementation
-define the layout, palette, typography and component recipes: navy glass and warm gold, with
-frames, gem studs, scroll corners, cartouches, crowns, bars, keycaps, reticles and the logo
-painted as pixel art. The UI supports English, Japanese and Simplified Chinese
+The in-game UI is a DOM overlay ([`src/engine/ui/`](../../src/engine/ui/)) drawn as **pixel art after
+mockup G · Gilded Today** ([PIXEL_UI.md](../specs/PIXEL_UI.md), the contract and, with the code,
+the reference; the mockups were removed 2026-10-10, retrievable with
+`git show e55df3e:docs/design/ui-mockups/<file>`): today's layout, footprint and hierarchy and its
+navy glass and warm gold, with every frame, gem stud, scroll corner, cartouche, crown, bar, keycap,
+reticle and the logo painted as pixel art, in English, Japanese and Simplified Chinese
 ([I18N.md](../specs/I18N.md)).
 
 - **One art pixel per UI.** Everything is placed in art pixels of G's 640 × 360 frame and shown at
@@ -511,8 +523,11 @@ painted as pixel art. The UI supports English, Japanese and Simplified Chinese
   the real character sheet in a gilt frame, the name cartouche on the top rim (with an optional
   title), typewriter text (the game sets 55 characters/s; punctuation adds short pauses; Japanese
   and Chinese type character by character), a question line under the speech, a bobbing ▼ "next"
-  mark, and choices in a small window above the right end with a 0.25 s input guard
-  (`choiceGuard`). `{word}` renders gold.
+  mark, and choices in a small window above the right end. The answers come up locked, showing
+  no selection, until 0.4 s pass without a press (`choiceQuiet`; ↑ / ↓ arm them at once); then the
+  gilt band, the gem cursor and G's keycap F on the chosen row fade in, and once that look has
+  shown for 0.2 s (`choiceReact`) F / Enter answer (Space never does) — a press sooner hides it
+  again and the quiet starts over. `{word}` renders gold.
 - **Area banner**: drawn as G's level-up card — a stepped shade, gold hairlines with a gem, the
   title in capitals, the subtitle — shown on entering a level and on first entering a region with
   a `banner`.
@@ -551,7 +566,11 @@ and the About dialog ([EDITOR.md](../architecture/EDITOR.md)).
 | Calm a lake's sparkle | `water.glint` (and `reflect` / `neutral`) | level JSON |
 | Change character shading | `CHARACTER_SPRITE_OPTS`, `SPRITE_FILL` | `src/game/config.js` |
 | Add a colour | a new ramp in `PALETTE`, shades via `shadeColor` | `src/engine/pixel/Palette.js` |
-| Try values live | the debug panel (` or F1): Time & Weather, Post FX, Lighting, Camera, Atmosphere, Render | `src/game/DebugControls.js` |
+| Tune the arid look (a hazy noon, a violet-shaded golden hour, dust) or its textures, trees and crags | `ARID_KEYFRAMES`, `climateDust`; the arid painters — [ARID_LOOK.md](ARID_LOOK.md) | `src/game/Climate.js`, `src/engine/pixel/textures/arid.js` |
+| Tune the burning village and the festival (fire, smoke, burnt and flat-roofed houses, garlands, the villagers' poses) | the flame batch, the set pieces, the festival sheet — [SIEGE_AND_FESTIVAL.md](SIEGE_AND_FESTIVAL.md) | `src/engine/world/props/FlameBatch.js`, `SetPieces.js`, `src/engine/pixel/FestivalPoses.js` |
+| Tune the cinematic look (streaks, orange & teal, film grain) | `CINEMATIC_LOOK` (its DOF / bloom / grade changes and the `cinematic` stage's fields); see it with `?look=cinematic` — [CINEMATIC_LOOK.md §7](CINEMATIC_LOOK.md#7-tuning-and-extending) | `src/game/CinematicLook.js` |
+| Make a combat effect glow, light the scene or stop blowing out | FX tints by max channel, the opt-in halo, spell lights, day / night factors — [COMBAT_VFX.md](COMBAT_VFX.md) | `src/engine/fx/FxQuads.js`, `src/game/party/IceSpellFx.js` |
+| Try values live | the debug panel (` or F1): Time & Weather, Post FX (with Cinematic), Lighting, Camera, Atmosphere, Render | `src/game/DebugControls.js` |
 
 Small levels (≤ 64 tiles) must keep looking exactly as before any engine change — compare against
 the baseline screenshots as described in [TESTING_AND_VERIFICATION](../development/TESTING_AND_VERIFICATION.md).

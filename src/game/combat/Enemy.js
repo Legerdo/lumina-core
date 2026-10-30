@@ -42,6 +42,17 @@ import { MELEE_DY } from './rules.js';
  * - attacks: `hitSpec()` / `projSpec()` (pooled spec objects), `newTag()` (a number),
  *   `takeToken(ctx)`,
  *   `dropToken(ctx)`, `canWindup(ctx)` (on-screen rule, §7.3), `midY()`.
+ *
+ * Status effects (COMBAT.md §29 V5): `chill(s, slow)` scales its whole step by (1 − slow) — its
+ * moves, its attack timelines and (core) its animation — with a frost tint; `freeze(s)` and
+ * `stun(s)` hold it in the shared `stun` state (the attack cancelled, its brain not called: its
+ * timers paused) — frozen with an ice tint and its animation stopped, stunned with the hurt pose
+ * and core's dizzy stars. A boss is only chilled (its brain drives every state). The status timers
+ * run on the enemy's unscaled time; `statusOn`, `timeScale`, `frozen` and `held` tell core.
+ *
+ * Set pieces (§29): in the ambient step (`ctx.ambient`) an idle enemy runs its idle without the
+ * aggro check; a `swarm` enemy has no leash and no zone and aggroes at any distance; a dying
+ * enemy's brain may play its death throes (`brain.dead`).
  */
 
 const EPS = 1e-6;
@@ -113,6 +124,8 @@ const CUT_BACK_F = 6;
 const MAX_WP = 24;
 const CHASE_COST = [24, 2.5];
 const HOME_COST = [40, 4];
+/** A swarm's chase accepts paths this long (u): it rushes the party from where it appeared (§29 V4). */
+const SWARM_REACH = 80;
 const PATH_CHASE = 1;
 const PATH_HOME = 2;
 /**
@@ -134,8 +147,62 @@ const FLASH_STRONG = F(2);
  */
 const WINDUP_HL = Object.freeze({ r: 1.6, g: 0.7, b: 0.3, lo: 0.45, hi: 0.9 });
 const ELITE_HL = Object.freeze({ r: 1.6, g: 1.3, b: 0.5, lo: 0.12, hi: 0.24 });
+/**
+ * Status tints (§29 V5), on the same uniforms and programs. The highlight adds `c · rgb · a` to a
+ * texel's own lit colour `c` (below luminance 0.45), so a highlight with a negative red and a
+ * positive blue is a cold colour *ratio*: the sprite's shading and hues stay, its reds sink and its
+ * blues rise — whereas any mix toward a fixed colour (`uFlash`) swamps these dark linear colours.
+ * A chilled enemy: that cold ratio breathing (a 0.5 ↔ 0.62 at 1.5 Hz: r × ≈0.74, b × ≈1.65) and a
+ * faint rime mix 0.07 (it keeps its cold cast while the wind-up pulse — which still wins the
+ * highlight, the tell readable — plays). A frozen one: a mix 0.3 toward pale glacier ice (a bright
+ * shell over its pose) under a strong cold ratio: the two read apart at a glance.
+ */
+const RIME_FLASH = Object.freeze({ r: 0.5, g: 0.78, b: 1.1, a: 0.07 });
+const CHILL_HL = Object.freeze({ r: -0.45, g: -0.08, b: 1.15, lo: 0.5, hi: 0.62 });
+const ICE_FLASH = Object.freeze({ r: 0.5, g: 0.78, b: 1.15, a: 0.3 });
+const ICE_HL = Object.freeze({ r: -0.3, g: 0.25, b: 1.5, a: 0.6 });
+/** Frozen under an ice shell (`iceShell`): the shell is the ice — a faint rime, a milder cold ratio. */
+const SHELL_FLASH = Object.freeze({ r: 0.5, g: 0.78, b: 1.15, a: 0.16 });
+const SHELL_HL = Object.freeze({ r: -0.3, g: 0.2, b: 1.4, a: 0.5 });
+/** Seconds between two ice glints of a frozen enemy. */
+const GLINT_EVERY = 0.38;
+/** A chill without a slow (`chill(s, 0)`), a boss frozen (only chilled), and the slow's cap. */
+const CHILL_SLOW = 0.35;
+const BOSS_FREEZE_SLOW = 0.2;
+/**
+ * A boss resists the cold (rv-play #4: an ice mage's lances kept Vorthrax at half speed and frost-
+ * blue for a whole fight): its slow is at most 0.2, one chill lasts at most 3 s however often it is
+ * renewed, and after it the boss is immune for 6 s (≤ a third of a fight chilled); its frost look
+ * is half as strong (it stays red).
+ */
+const BOSS_SLOW_MAX = 0.2;
+const BOSS_CHILL_MAX = 3;
+const BOSS_CHILL_REST = 6;
+const BOSS_TINT = 0.5;
+const SLOW_MAX = 0.9;
+/** Status seconds are capped (level / caller data). */
+const STATUS_MAX = 30;
+/** Seconds between two frost-mote bursts of a chilled enemy. */
+const FROST_EVERY = 0.45;
+/**
+ * The status bursts: frost motes rising from a chilled body, ice glints as it freezes, a shatter of
+ * ice chips and streaks as it thaws — overrides of the combat's warmed burst presets (healGlow,
+ * magicBurst, splash, hitSpark: per-particle fields only, so their pools and programs are shared).
+ */
+const FROST_MOTES = Object.freeze({ color: '#cfeeff', hdr: 1.9, size: [0.12, 0.2] });
+const ICE_GLINT = Object.freeze({ colors: ['#e6f7ff', '#8fd0ff'], hdr: 2.6 });
+const ICE_TWINKLE = Object.freeze({ color: '#e8f8ff', hdr: 1.8, size: [0.14, 0.24], spawnSize: [0.7, 1.0, 0.7], burstUp: [0, 0.2], velocity: [0, 0.15, 0] });
+const ICE_CHIPS = Object.freeze({ color: '#dff4ff', hdr: 1.6, size: [0.08, 0.14] });
+const ICE_STREAK = Object.freeze({ color: '#f2fbff', colorEnd: '#7fc4ff', hdr: 3.2 });
 
 const DETOUR_ANGLES = [Math.PI / 4, -Math.PI / 4, Math.PI / 2, -Math.PI / 2, Math.PI];
+
+/**
+ * The Bells of Evermere (COMBAT.md §30): resonance marks — at most 3 on any foe (a boss too), all
+ * gone 6 s (enemy time) after the last one came.
+ */
+export const MARK_CAP = 3;
+export const MARK_DECAY = 6;
 
 export class Enemy {
   /** @param {EnemyInit} init */
@@ -169,6 +236,22 @@ export class Enemy {
     this.zone = -1;
     /** @type {RectXZ|null} */
     this.zoneRect = null;
+    /**
+     * The point its group besieges while idle (the group's `besiege` [x, z] or [x, z, r], a house:
+     * DRAGON_CAMPAIGN.md §5.3) — it attacks it from a ring of radius `r` (default 2.6) until its
+     * normal aggro turns it on the party; null for none (and for a boss's add). The idle behaviour
+     * is the brains' (brutes package).
+     * @type {{ x: number, z: number, r: number }|null}
+     */
+    this.besiege = init.isAdd ? null : besiegeOf(init.group?.besiege);
+    /**
+     * Its group swarms (the group's `swarm: true`, §5.3): on appearing — or at load when present —
+     * the whole group wakes and rushes the party, no leash, no zone, aggro at any distance (core
+     * and the swarm brains). False for a boss's add.
+     */
+    this.swarm = !init.isAdd && init.group?.swarm === true;
+    /** A swarm foe's rush was spent by the player's fall (`settle`): it aggroes like any foe until a reset. */
+    this.rushed = false;
     /** Hit tags of this enemy: `tagBase + 0 … TAG_SPAN - 1` (a core-assigned slot, else by uid). */
     this._tagBase = ((Number.isInteger(init.tagSlot) && init.tagSlot > 0 ? init.tagSlot : (hashString(this.uid) % (TAG_SLOTS - 1)) + 1) % TAG_SLOTS) * TAG_SPAN;
 
@@ -216,6 +299,13 @@ export class Enemy {
     this.targetCheck = 0;
     /** Core-owned: combat clock time of the player's last hit on it (a companion's `assist` rule). */
     this.playerHitAt = -Infinity;
+    /**
+     * Core-owned (COMBAT.md §29 V7): seconds left of a companion's taunt — `target` stays on that
+     * companion until it ends (or the companion falls). Cleared with `target`.
+     */
+    this.tauntT = 0;
+    /** Core-owned: the last ambient step updated it (§29 V2; its sprite plays at speed 1 then). */
+    this.ambientRun = false;
     this.radius = def.radius;
     this.mass = def.mass;
     /** Live hover height above the ground (fliers; 0 otherwise) — the flier body band is [hover − 0.45, hover + 0.45]. */
@@ -321,6 +411,49 @@ export class Enemy {
     this._glow = [0, 0, 0, -1];
     this._deathFx = false;
     this._deathHover = 0;
+    // status effects (§29 V5): seconds left (unscaled enemy time), the chill's slow, the hold
+    this._chillT = 0;
+    this._chillSlow = 0;
+    this._freezeT = 0;
+    /**
+     * An ice shell is drawn over it while it is frozen (the ice mage's Glacial Tomb,
+     * src/game/party/IceSpellFx.js: a cut-out crystal quad whose gaps show the body): the frozen tint
+     * is then the lighter `SHELL_FLASH` / `SHELL_HL`, so its own colours read through the gaps.
+     * False: the full frozen tint (every other freeze).
+     */
+    this.iceShell = false;
+    /** Seconds left of the status hold (a stun or a freeze) in the `stun` state. */
+    this._holdT = 0;
+    /** In the status hold (`stun` state entered by `freeze` / `stun`, not a brain's own stun). */
+    this._holding = false;
+    /**
+     * A hold asked for between two updates: entered at the next update (which has the context).
+     * @type {''|'freeze'|'stun'}
+     */
+    this._holdAsk = '';
+    this._frostT = 0;
+    /** A boss: seconds of the current chill so far (≤ BOSS_CHILL_MAX) and of its rest after one. */
+    this._chillSpent = 0;
+    this._chillRest = 0;
+    // The Bells of Evermere (COMBAT.md §30)
+    /** Resonance marks on it (0–`MARK_CAP`; core's `addMarks` / `consumeMarks`; read by the kit). */
+    this.marks = 0;
+    /** Enemy seconds left before its marks fade. */
+    this._markT = 0;
+    /**
+     * Under the ice / water (core's `submerge` / `surface`, §30.5): untargetable, out of every hit
+     * loop, guarded; its sprite fades out over 12 f (the Evermere pack's core part owns
+     * `sprite.opacity` meanwhile), then is not drawn.
+     */
+    this.submerged = false;
+    /**
+     * Released, not killed (core's `release`, §30.7): dead to the fight (`alive` false, its rewards
+     * given) while its body stays under its brain — `Brain.dead` returning true holds it, false lets
+     * it fade (90 f, no death flash).
+     */
+    this.released = false;
+    /** Seconds a released body has been let go by its brain (its fade). */
+    this._goneT = 0;
 
     sprite.name = `Enemy:${this.uid}`;
     this.position.set(this.home.x, this.position.y, this.home.z);
@@ -336,12 +469,123 @@ export class Enemy {
 
   /** Alive, awake, not walking home and visible: lock-on / auto-aim may pick it. */
   get targetable() {
-    return this.alive && !this.dormant && this.state !== 'return' && this.state !== 'dormant'
+    return this.alive && !this.dormant && !this.submerged && this.state !== 'return' && this.state !== 'dormant'
       && this.sprite.visible && this.sprite.opacity > 0.001;
   }
 
   /** Boss only: Broken (poise 0, §8.3) — the 'stagger' state. */
   get broken() { return this.boss && this.state === 'stagger'; }
+
+  /**
+   * Chilled (an ice mage's frost, DRAGON_CAMPAIGN.md §6.4, COMBAT.md §29 V5): its whole step — moves,
+   * attack timelines, animation — × (1 − `slow`) and a frost tint for `seconds` (the longer time and
+   * the stronger slow win). `slow` ≤ 0 takes 0.35; capped at 0.9.
+   * @param {number} seconds
+   * @param {number} [slow] 0–0.9
+   */
+  chill(seconds, slow = CHILL_SLOW) {
+    let s = statusSeconds(seconds);
+    if (!this.alive || s <= 0) return;
+    let k = typeof slow === 'number' && slow > 0 ? Math.min(SLOW_MAX, slow) : CHILL_SLOW;
+    if (this.boss) {
+      // (a boss: a short, light chill, then a rest — see BOSS_SLOW_MAX)
+      if (this._chillRest > 0) return;
+      k = Math.min(k, BOSS_SLOW_MAX);
+      s = Math.min(s, BOSS_CHILL_MAX - this._chillSpent);
+      if (s <= 0) return;
+    }
+    if (this._chillT <= 0) this._frostT = 0;
+    this._chillT = Math.max(this._chillT, s);
+    this._chillSlow = Math.max(this._chillSlow, k);
+  }
+
+  /**
+   * Frozen (§6.4, §29 V5): held in place like a stun for `seconds` — its attack cancelled, its brain
+   * and timers paused, its animation stopped (core: sprite speed 0), an ice tint; it thaws with a
+   * shatter of ice. A boss is only chilled (slow ≤ 0.2, its rules: BOSS_SLOW_MAX); a passive kind (a dummy) only tinted. The
+   * hold starts at its next update (it needs the context to free the attack's markers).
+   * @param {number} seconds
+   */
+  freeze(seconds) {
+    const s = statusSeconds(seconds);
+    if (!this.alive || s <= 0) return;
+    if (this.boss) {
+      this.chill(s, BOSS_FREEZE_SLOW);
+      return;
+    }
+    if (this._freezeT <= 0) this._holdAsk = 'freeze';
+    this._freezeT = Math.max(this._freezeT, s);
+    if (!this.passive) this._holdT = Math.max(this._holdT, s);
+  }
+
+  /**
+   * Stunned by a hit (§29 V5): held in the hurt pose for `seconds` (its attack cancelled; core shows
+   * the dizzy stars). Not a boss or a passive kind (their brains keep their own states).
+   * @param {number} seconds
+   */
+  stun(seconds) {
+    const s = statusSeconds(seconds);
+    if (!this.alive || s <= 0 || this.boss || this.passive) return;
+    if (!this._holdAsk) this._holdAsk = 'stun';
+    this._holdT = Math.max(this._holdT, s);
+  }
+
+  /**
+   * One hit landed on many foes at once (an area skill, §29 V6): its hit flash is the soft half only
+   * (0.4, not 0.85) — a crowd frozen in a hit-stop does not turn into white blobs.
+   */
+  softenFlash() {
+    if (this.hitFlash > FLASH_STRONG) {
+      this.hitFlash = FLASH_STRONG;
+      this._writeFlash();
+    }
+  }
+
+  /**
+   * After the player's fall (core's death reset; rv-play #10): calm for `seconds` — no sight aggro,
+   * only a touch within melee height — and a swarm's rush is spent (it aggroes like any foe until
+   * its group comes back or a reset).
+   * @param {number} seconds
+   */
+  settle(seconds) {
+    this._calmT = Math.max(this._calmT, Math.max(0, Number(seconds) || 0));
+    this.rushed = true;
+  }
+
+  /** A status effect runs (or waits to start): core's per-frame look reads the others only then. */
+  get statusOn() { return this._chillT > 0 || this._freezeT > 0 || this._holdT > 0 || this._holdAsk !== '' || this._chillRest > 0; }
+
+  /** Frozen now (its animation stopped). */
+  get frozen() { return this._freezeT > 0; }
+
+  /** Held by a status (a stun or a freeze) in the `stun` state. */
+  get held() { return this._holding; }
+
+  /** Its time scale from the status effects: 0 frozen, 1 − slow chilled, else 1 (core: sprite speed). */
+  get timeScale() { return this._freezeT > 0 ? 0 : this._chillT > 0 ? 1 - this._chillSlow : 1; }
+
+  /**
+   * The status effects as the `statusOf` hook reports them (seconds left).
+   * (`chillRest`: a boss's rest from the cold — no chill takes until it ends.)
+   * @returns {{ chill: number, slow: number, freeze: number, stun: number, held: boolean, timeScale: number, chillRest: number }}
+   */
+  statusInfo() {
+    const r3 = (v) => +Math.max(0, v).toFixed(3);
+    return { chill: r3(this._chillT), slow: r3(this._chillT > 0 ? this._chillSlow : 0), freeze: r3(this._freezeT), stun: r3(this._holdT), held: this._holding, timeScale: +this.timeScale.toFixed(3), chillRest: r3(this._chillRest) };
+  }
+
+  /** Every status effect off (reset, death, a walk home, vanish). */
+  _clearStatus() {
+    this._chillT = 0;
+    this._chillSlow = 0;
+    this._chillSpent = 0;
+    this._chillRest = 0;
+    this._freezeT = 0;
+    this._holdT = 0;
+    this._holding = false;
+    this._holdAsk = '';
+    this._frostT = 0;
+  }
 
   /**
    * One combat sub-step (h in scaled seconds, never 0).
@@ -355,6 +599,10 @@ export class Enemy {
       this._updateDead(h, ctx);
       return;
     }
+    // resonance marks fade 6 s after the last one (§30.4)
+    if (this.marks > 0 && (this._markT -= h) <= 0) this.marks = 0;
+    // status effects (§29 V5): their timers on the unscaled step; a chill slows the rest of it
+    if (this.statusOn) h = this._statusStep(h, ctx);
     this._followGround(h, ctx);
     if (this.hitFlash > 0) this.hitFlash = Math.max(0, this.hitFlash - h);
     if (this._tokenWait > 0) this._tokenWait -= h;
@@ -367,7 +615,7 @@ export class Enemy {
     if (this.boss) this.brain.update(this, h, ctx);
     else this._step(h, ctx);
     if (this._ghostDir < 0) this._fadeBackIn(h);
-    if (this.alive) this._knockback(h, ctx);
+    if (this.alive && this._freezeT <= 0) this._knockback(h, ctx);
     this.t += h;
     this._applyHover();
     this._refreshRow();
@@ -401,7 +649,8 @@ export class Enemy {
         this._poiseT = 0;
         if ((this.poise <= 0 || info.knockdown) && this.state !== 'stagger' && !stunned) this._interruptTo('stagger', ctx);
       }
-      if (info.kb > 0 && Number.isFinite(this.mass) && this.mass > 0) {
+      // (a frozen enemy is held in its ice: no slide)
+      if (info.kb > 0 && Number.isFinite(this.mass) && this.mass > 0 && this._freezeT <= 0) {
         const dist = Math.min(KB_CAP, info.kb / this.mass) * (this.flier ? 1.5 : 1);
         const l = Math.hypot(info.kbDirX || 0, info.kbDirZ || 0);
         if (dist > 0 && l > 1e-6) {
@@ -428,8 +677,18 @@ export class Enemy {
     this.dropToken(ctx);
     this._freeAll(ctx);
     this.alive = false;
+    this.marks = 0;
+    this._goneT = 0;
+    // (a release leaves a submerged body's fade where it is — it is the brain's —; a death shows it)
+    if (this.submerged) {
+      this.submerged = false;
+      this.sprite.visible = true;
+      if (!this.released) this.sprite.opacity = 1;
+    }
     this.aggro = false;
     this.target = null;
+    this.tauntT = 0;
+    this._clearStatus();
     this.guarded = false;
     this.armored = false;
     this.exposed = false;
@@ -444,7 +703,8 @@ export class Enemy {
     this.t = 0;
     this._enterN++;
     if (this.brain.die) this.brain.die(this, ctx);
-    this.pose('dead');
+    // (a released body keeps the pose its brain gave it in `die`)
+    if (!(this.released && this.brain.die)) this.pose('dead');
     this._writeGlow();
     if (this.kind === 'slime') ctx?.burst('gooPoof', this.position.x, this.position.y + 0.3, this.position.z, 12);
     this._writeFlash();
@@ -460,8 +720,12 @@ export class Enemy {
     this._forgetAll();
     this.alive = false;
     this.hp = 0;
+    this.marks = 0;
+    this.submerged = false;
     this.aggro = false;
     this.target = null;
+    this.tauntT = 0;
+    this._clearStatus();
     this.dormant = false;
     this.token = false;
     this.guarded = false;
@@ -501,9 +765,12 @@ export class Enemy {
     this.alive = true;
     this.aggro = false;
     this.target = null;
+    this.tauntT = 0;
+    this._clearStatus();
     this.targetHold = 0;
     this.targetCheck = 0;
     this.playerHitAt = -Infinity;
+    this.rushed = false;
     this.dormant = false;
     this.guarded = false;
     this.armored = false;
@@ -512,6 +779,10 @@ export class Enemy {
     this.hitFlash = 0;
     this.token = false;
     this.blockedBy = null;
+    this.marks = 0;
+    this.released = false;
+    this._goneT = 0;
+    this.submerged = false;
     this.phase = this.boss ? 1 : 0;
     this.hpFloor = 0;
     this.hover = this.def.hover ?? 0;
@@ -528,6 +799,9 @@ export class Enemy {
     this._wander.has = false;
     this._wander.pause = 0;
     this._clearStuck();
+    // (the side the next detour tries first, flipped by every detour: back to the first side, or
+    // a reset foe's first detour would depend on how many it made before)
+    this._detourSide = 1;
     this._clearPath();
     this._zoneT = 0;
     this.sprite.visible = true;
@@ -584,16 +858,35 @@ export class Enemy {
     this._freeAll(ctx);
     this.aggro = false;
     this.target = null;
+    this.tauntT = 0;
+    this._clearStatus();
     this.armored = false;
     this.exposed = false;
     this.vuln = 1;
     this.guarded = true;
+    this.marks = 0;
     this._kbDist = 0;
     this._clearStuck();
     this._clearPath();
     this._farT = 0;
     this._zoneT = 0;
     this.setState('return');
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // The Bells of Evermere (COMBAT.md §30): marks, the submerged state
+  // ---------------------------------------------------------------------------------------------
+
+  /**
+   * Add resonance marks (core: a hit's `mark`, the `marks` hook): up to `MARK_CAP`, the 6 s renewed.
+   * @param {number} n
+   * @returns {number} its marks now
+   */
+  addMarks(n) {
+    if (!this.alive || !(n > 0)) return this.marks;
+    this.marks = Math.min(MARK_CAP, this.marks + Math.floor(n));
+    this._markT = MARK_DECAY;
+    return this.marks;
   }
 
   /**
@@ -768,6 +1061,12 @@ export class Enemy {
     s.tag = 0;
     s.fromX = undefined;
     s.fromZ = undefined;
+    // (status effects and feel are the player side's: an enemy's hit carries none)
+    s.chill = 0;
+    s.slow = 0;
+    s.freeze = 0;
+    s.stun = 0;
+    s.feel = null;
     return s;
   }
 
@@ -1365,7 +1664,14 @@ export class Enemy {
           }
           break;
         case 'stun':
-          if (this.brain.stun) this.brain.stun(this, h, ctx);
+          // a status hold (§29 V5): no brain, until its time is up (the frozen keep their pose)
+          if (this._holding) {
+            if (this._freezeT <= 0) this.pose('hurt');
+            if (this._holdT <= 0) {
+              this._holding = false;
+              this.setState(this.aggro ? 'engage' : 'idle');
+            }
+          } else if (this.brain.stun) this.brain.stun(this, h, ctx);
           else if (this.after(STUN_F)) this.setState('engage');
           break;
         case 'return':
@@ -1378,11 +1684,92 @@ export class Enemy {
     }
   }
 
+  /**
+   * The status effects' timers (unscaled `h`), a hold asked for since the last update, the frost
+   * motes, the thaw. Returns the step the rest of the update runs on: × (1 − slow) while chilled.
+   * @param {number} h
+   * @param {CombatContext} ctx
+   * @returns {number}
+   */
+  _statusStep(h, ctx) {
+    if (this._holdAsk) this._enterHold(ctx);
+    const p = this.position;
+    if (this._chillRest > 0) this._chillRest = Math.max(0, this._chillRest - h);
+    if (this._chillT > 0) {
+      this._chillT -= h;
+      if (this.boss) this._chillSpent += h;
+      if (this._chillT <= 0) {
+        this._chillT = 0;
+        this._chillSlow = 0;
+        // (a boss rests from the cold before the next chill)
+        if (this.boss) {
+          this._chillSpent = 0;
+          this._chillRest = BOSS_CHILL_REST;
+        }
+      } else if (this._freezeT <= 0) {
+        this._frostT -= h;
+        if (this._frostT <= 0) {
+          this._frostT += FROST_EVERY;
+          ctx.burst('healGlow', p.x, this.midY() - 0.2, p.z, 2, FROST_MOTES);
+        }
+      }
+    }
+    if (this._freezeT > 0) {
+      this._freezeT -= h;
+      // glints on the ice
+      this._frostT -= h;
+      if (this._frostT <= 0 && this._freezeT > 0) {
+        this._frostT += GLINT_EVERY;
+        ctx.burst('victorySparkle', p.x, this.midY(), p.z, 1, ICE_TWINKLE);
+      }
+      if (this._freezeT <= 0) {
+        this._freezeT = 0;
+        // the ice shatters
+        const y = this.midY();
+        ctx.burst('splash', p.x, y, p.z, 12, ICE_CHIPS);
+        ctx.burst('hitSpark', p.x, y, p.z, 8, ICE_STREAK);
+        ctx.sfx('guard', p.x, p.z, { volume: 0.55, pitch: 1.35 });
+      }
+    }
+    if (this._holdT > 0) this._holdT = Math.max(0, this._holdT - h);
+    return this._chillT > 0 && this._freezeT <= 0 ? h * (1 - this._chillSlow) : h;
+  }
+
+  /**
+   * Enter the status hold asked for (`freeze` / `stun`): the attack cancelled (markers, token, the
+   * brain's attack state), the `stun` state; frozen: no slide, ice glints; stunned: the hurt pose.
+   * A passive kind is only tinted.
+   * @param {CombatContext} ctx
+   */
+  _enterHold(ctx) {
+    const kind = this._holdAsk;
+    this._holdAsk = '';
+    const p = this.position;
+    if (kind === 'freeze') {
+      const y = this.midY();
+      ctx.burst('magicBurst', p.x, y, p.z, 10, ICE_GLINT);
+      ctx.sfx('guard', p.x, p.z, { volume: 0.5, pitch: 1.6 });
+    }
+    if (this.passive || this.boss || this._holdT <= 0 || this.state === 'return') return;
+    if (kind === 'freeze') this._kbDist = 0;
+    // (held already: the hold was only lengthened)
+    if (this._holding && this.state === 'stun') return;
+    if (this.brain.cancel) this.brain.cancel(this, ctx);
+    this.unmarkAll(ctx);
+    this.dropToken(ctx);
+    this.armored = false;
+    this.lift = 0;
+    this._holding = true;
+    this.setState('stun');
+    if (this._freezeT <= 0) this.pose('hurt');
+  }
+
   /** @param {number} h @param {CombatContext} ctx */
   _idle(h, ctx) {
     // the calm of a give-up lasts while the player stays close above or below it, out of reach
     if (this._calmT > 0 && this.tp.d < 3.5 && !this.inReach) this._calmT = Math.max(this._calmT, F(SENSE_F) + h);
-    if (!this.passive && this._senseTick(h) && this._shouldAggro(ctx)) {
+    // (the ambient step: a story scene holds the player — no aggro check, §29 V2)
+    if (!this.passive && !ctx.ambient && this._senseTick(h) && this._shouldAggro(ctx)) {
       this._startNotice(ctx, true, true);
       return;
     }
@@ -1417,6 +1804,11 @@ export class Enemy {
     }
     this.brain.engage(this, h, ctx);
     if (this.state === 'engage' && (this.stuck || this.unreachable) && !this.isAdd) {
+      // a swarm never gives up (§29 V4): it waits and tries again — its next path search, a detour
+      if (this.swarm) {
+        if (this.stuck) this._clearStuck();
+        return;
+      }
       this._calmT = CALM_S;
       this.sendHome(ctx);
     }
@@ -1559,7 +1951,8 @@ export class Enemy {
     this._clearStuck();
     this._clearPath();
     this.lift = 0;
-    if (notice) this.setState('notice');
+    // (held by a status, §29 V5: it notices, and fights when the hold ends)
+    if (notice && !this._holding) this.setState('notice');
     ctx.alert(this);
     ctx.sfx('enemyAlert', this.position.x, this.position.z);
     if (spread) ctx.wakeGroup(this);
@@ -1583,6 +1976,9 @@ export class Enemy {
   _shouldAggro(ctx) {
     const P = ctx.player;
     if (!P.alive || (P.sealed && !this.isAdd)) return false;
+    // a swarm aggroes at any distance (§29 V4) — after a give-up's calm; once its rush is spent (the
+    // player fell: `settle`) like any foe
+    if (this.swarm && !this.rushed) return this._calmT <= 0;
     const tp = this.tp;
     if (Math.abs(tp.dy) >= 1.5) return false;
     // (calm after giving up: touch aggro only once the player is back within melee height — a player
@@ -1601,7 +1997,8 @@ export class Enemy {
    * @returns {boolean}
    */
   _leashBroken(h, ctx) {
-    if (this.isAdd || this.boss || this.passive) return false;
+    // (a swarm has no leash and no zone, §29 V4)
+    if (this.isAdd || this.boss || this.passive || this.swarm) return false;
     const p = this.position;
     const slack = this.def.leash + this.homeRadius;
     if (Math.hypot(p.x - this.home.x, p.z - this.home.z) > slack) return true;
@@ -1685,6 +2082,19 @@ export class Enemy {
     this.t += h;
     if (this.hitFlash > 0) this.hitFlash = Math.max(0, this.hitFlash - h);
     const s = this.sprite;
+    // the kind's death throes (§29 V8): the brain may fade the sprite itself
+    if (this.brain.dead && ctx && this.brain.dead(this, h, ctx)) {
+      this._writeFlash();
+      this._writeGlow();
+      return;
+    }
+    // a released body (§30.7) its brain let go — or has no hold of — fades from then, no death flash
+    if (this.released) {
+      this._goneT += h;
+      s.opacity = Math.min(s.opacity, 1 - Math.min(1, this._goneT / F(BOSS_FADE_F)));
+      this._writeFlash();
+      return;
+    }
     if (this.boss) {
       const k = BOSS_DEATH_FLASH;
       if (this.t < F(BOSS_FLASH_F)) this._setFlash(k[0], k[1], k[2], k[3]);
@@ -1863,6 +2273,8 @@ export class Enemy {
    * @returns {number}
    */
   _reach(k) {
+    // (a swarm rushes the party from wherever it appeared: a long way, §29 V4)
+    if (this.swarm && k === CHASE_COST) return SWARM_REACH;
     const leash = Number.isFinite(this.def.leash) ? this.def.leash : 12;
     return Math.max(k[0], k[1] * (leash + this.homeRadius));
   }
@@ -2126,7 +2538,8 @@ export class Enemy {
   }
 
   /**
-   * uFlash / uHighlight priority (§9.3): hit flash > wind-up pulse > elite shimmer > off. The hit
+   * uFlash / uHighlight priority (§9.3): hit flash > frozen ice > wind-up pulse > chill frost > elite
+   * shimmer > off (a chilled foe keeps its faint rime mix under the wind-up pulse; §29 V5). The hit
    * flash mixes toward white (a short silhouette flash, 0.85 / 0.4); the boss's is a white
    * highlight instead (0.6 / 0.3: the stone blanches but keeps its shape — a 4 u tall white
    * silhouette bloomed into a glare). The wind-up and the elite shimmer are highlights that keep
@@ -2146,11 +2559,27 @@ export class Enemy {
       }
       return;
     }
-    if (this.alive || !this.boss) this._setFlash(0, 0, 0, 0);
+    // frozen: the ice shell (§29 V5) — a mix toward pale glacier ice under a cold colour ratio
+    if (this._freezeT > 0 && this.alive) {
+      const I = this.iceShell ? SHELL_FLASH : ICE_FLASH;
+      const H = this.iceShell ? SHELL_HL : ICE_HL;
+      this._setFlash(I.r, I.g, I.b, I.a);
+      this._setHighlight(H.r, H.g, H.b, H.a);
+      return;
+    }
+    const chilled = this._chillT > 0 && this.alive;
+    // (a boss's frost is half as strong: it stays itself, rv-play #4)
+    const tint = this.boss ? BOSS_TINT : 1;
+    if (chilled) this._setFlash(RIME_FLASH.r, RIME_FLASH.g, RIME_FLASH.b, RIME_FLASH.a * tint);
+    else if (this.alive || !this.boss) this._setFlash(0, 0, 0, 0);
     if (this.state === 'windup' && this.alive) {
       // lo ↔ hi at 8 Hz, restarted from lo by every wind-up (§7.3)
       const H = WINDUP_HL;
       this._setHighlight(H.r, H.g, H.b, H.lo + (H.hi - H.lo) * (0.5 - 0.5 * Math.cos(2 * Math.PI * 8 * this.t)));
+    } else if (chilled) {
+      // chilled: the cold colour ratio, breathing
+      const H = CHILL_HL;
+      this._setHighlight(H.r, H.g, H.b, (H.lo + (H.hi - H.lo) * (0.5 - 0.5 * Math.cos(2 * Math.PI * 1.5 * this._clock))) * tint);
     } else if (this.elite && this.alive) {
       const H = ELITE_HL;
       this._setHighlight(H.r, H.g, H.b, H.lo + (H.hi - H.lo) * (0.5 - 0.5 * Math.cos(2 * Math.PI * this._clock)));
@@ -2208,6 +2637,31 @@ export class Enemy {
  */
 function outsideZone(r, x, z) {
   return !!r && (x < r.minX - ZONE_MARGIN || x > r.maxX + ZONE_MARGIN || z < r.minZ - ZONE_MARGIN || z > r.maxZ + ZONE_MARGIN);
+}
+
+/**
+ * A status effect's seconds (caller or level data): finite and > 0, capped at `STATUS_MAX`; else 0.
+ * @param {unknown} v
+ * @returns {number}
+ */
+function statusSeconds(v) {
+  return typeof v === 'number' && v > 0 ? Math.min(STATUS_MAX, v) : 0;
+}
+
+/** A besieger's ring radius when its group's `besiege` gives none (DRAGON_CAMPAIGN.md §5.3). */
+const BESIEGE_RING = 2.6;
+
+/**
+ * A group's `besiege` ([x, z] or [x, z, r]; level data, untrusted) → `{ x, z, r }` (r clamped to
+ * 0.5–12, `BESIEGE_RING` when absent), or null when it is none.
+ * @param {unknown} v
+ * @returns {{ x: number, z: number, r: number }|null}
+ */
+function besiegeOf(v) {
+  if (!Array.isArray(v) || v.length < 2 || v.length > 3) return null;
+  const [x, z, r] = v;
+  if (!Number.isFinite(x) || !Number.isFinite(z)) return null;
+  return { x, z, r: Number.isFinite(r) ? Math.min(12, Math.max(0.5, r)) : BESIEGE_RING };
 }
 
 /**

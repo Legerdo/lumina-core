@@ -509,7 +509,7 @@ export class Party {
         npc.placeAt(at.x, at.z);
         npc.setHome(at.x, at.z);
         this._rememberHome(npc, at.x, at.z);
-        if (g.player) npc.sprite.faceVector(g.player.position.x - at.x, g.player.position.z - at.z);
+        if (g.player) npc.faceWorld(g.player.position.x - at.x, g.player.position.z - at.z);
       } else npc.teleportHome();
       if (npc.directed) npc.release();
       npc.setPresent(g.story ? g.story.present(npc.storyObj) : true);
@@ -956,6 +956,9 @@ export class Party {
       fo.v = 0;
       fo.way = null;
       fo.wayHold = false;
+      // (the combat moves it by its own animations: no follow pace from before the fight is left
+      // over when the follow takes it back — it hid the Talk prompt, "on the move", PARTY-17)
+      if (held === 'combat') fo.speed = 0;
       // (a member put behind the player that a fight takes over follows the trail afterwards: as
       // 'placed' its rest spot was where it stood when the player stopped — after the fight it ran
       // back there, far from the player)

@@ -19,8 +19,7 @@
 >
 > **Related:** [pixel.md](pixel.md) (the sheets) · [core.md](core.md) (CameraRig writes the yaw) ·
 > [render.md](render.md) (`globalUniforms`) · [lighting.md](lighting.md) (`registerEmissive`, sun direction) ·
-> [world.md](world.md) (`makeShadowOnly`) · [PERFORMANCE.md](../PERFORMANCE.md) ·
-> [MODULE_NOTES.md](../../contracts/MODULE_NOTES.md#sprite_runtime)
+> [world.md](world.md) (`makeShadowOnly`) · [PERFORMANCE.md](../PERFORMANCE.md)
 
 ---
 
@@ -199,13 +198,26 @@ and patches the fragment shader on top of the regular lit patch:
   exactly 204 (0.8: they pass the 0.5 alpha test) — light up, in their own colour: the golem's
   magma cracks, core and crown embers, the bat's eyes and the shaman's staff gem
   ([pixel.md §5.5](pixel.md#55-enemy-sheets-createenemysheet)). HDR values above ~1.4 bloom.
+  *Who writes it (2026-10-22):* the enemies (`Enemy`, through their brains' `glow`: the golem's
+  cracks, the whelp's throat, the imp's fire …) and the four heroes' looks, each on its own caster's
+  sprite only — the swordmaster's (`SwordmasterFx`: the blade, `gear.bladeGlow`), the cleric's
+  (`HolySpellFx`: the staff's sun), the ice mage's (`IceSpellFx`: the staff's crystal) and the
+  greatshield's (`EarthSpellFx`: the shield's crest, `gear.crestGlow`), charging through a move's
+  wind-up and flashing at its release ([COMBAT.md §28 A13–A16](../../contracts/COMBAT.md#28-party-allies),
+  §29.3). On a sheet without glow texels it lights nothing.
 - **Highlight** — after `opaque_fragment`, when `uHighlight.a > 0`: the lit colour `c` becomes
   `c + (c · uHighlight.rgb · k + uHighlight.rgb · 0.035) · uHighlight.a`, with
   `k = 1 − smoothstep(0.45, 1.2, luminance(c))`. It brightens and colours the texel's **own**
   shading, so the pose keeps its detail; bright texels (glow cracks, eyes, sunlit highlights) are
   spared so they do not bloom into a glare. The enemies' wind-up pulse (orange, 0.45 ↔ 0.9), the
   elite shimmer (gold, 0.12 ↔ 0.24) and the boss's hit flash (white, 0.6 / 0.3) use it
-  (`Enemy._writeFlash`).
+  (`Enemy._writeFlash`). On the heroes — the player and the party's members — only the cleric's look
+  writes it *(2026-10-21; [COMBAT.md §28 A15](../../contracts/COMBAT.md#28-party-allies))*: the
+  ward's shimmer, the heal pulses, the raised hero's warmth go through `HolyStage.highlight(sprite,
+  rgb, a, owner)`, which writes each sprite's strongest ask once a frame, and are cleared while the
+  combat is hushed, in a story scene, at a reset, a rest, a death and a travel
+  (`forget(director)`, `clearHighlights()`). No other code writes a hero's highlight, so two looks
+  can never fight over it; the hurt flash (`setFlash`) reads over it.
 - **Flash** — then: `gl_FragColor.rgb = mix(gl_FragColor.rgb, uFlash.rgb, uFlash.a);` (linear HDR,
   before fog; tone mapping happens later in PostFX): a short silhouette flash — the hit flash of
   every enemy but the boss (white 0.85 / 0.4 for 2 + 2 frames), the player's hurt flash, the boss's
@@ -367,8 +379,14 @@ together with the particle cull.
   every combat column and monster frame.
 - **`combatFx` is a separate program.** Mixing fx and plain sprites on one level compiles both
   lit variants; combat warms the fx variant at load (COMBAT.md §19).
+- **Swapping a sprite's sheet for a view of it.** `_resolve()` caches what an animation name
+  resolves to per direction (`_resolveCache`). Code that points `sprite.sheet` at another object
+  whose poses and animations differ — the Hushguard's halberd variant, an `Object.create(sheet)`
+  view with its poses remapped to the `h_` columns (`packs/evermere/hushguard.js`) — must clear that
+  cache, or the old frames keep playing. There is no public `setSheet` yet; the brain clears the
+  private map itself.
 
-## 9. Design notes
+## 9. History and decisions
 
 - **Phase 1 audit fixes** (sprite runtime):
   - `play()` speed semantics now match the contract: a new animation resets `speed` to
@@ -378,7 +396,7 @@ together with the particle cull.
   - Spherical billboards compensate the group rotation.
   - `clone()` works; `Object3D#clone` used to throw without a sheet.
   - `spriteSheetFromProp` was added, so prop flame strips are accepted directly.
-- **Emberfall:**
+- **Phase 2 (Emberfall):**
   - Backlit characters at golden hour were fixed **from the demo side** with the existing
     options (`normalUp`, `wrap`, `roundness`, a small `emissive` fill driven by
     `registerEmissive`). This is now `CHARACTER_SPRITE_OPTS`.
@@ -394,7 +412,17 @@ together with the particle cull.
   `opacity` alone; peaceful sprites keep both at the same value, so their look and programs are
   unchanged. The editor's enemy batch (`src/editor/viewport3d/SpriteBatch.js`) does not batch a
   sprite whose `opacity` or `bodyOpacity` is below 1 (KNOWN_ISSUES ED-26).
-- **Starfall Vale:**
+- **The heroes' looks (2026-10-19 → 2026-10-22):** no change to `Sprite3D`. The heroes' looks use
+  the existing `combatFx` channels: `setGlow` on their own caster's glow texels (the staffs' heads,
+  then the sword's blade and the shield's crest, pixel.md §5.4), `setHighlight` on the heroes from
+  the cleric's look alone (§2.7). The rule of one writer per channel and sprite replaced an arbiter
+  between the looks.
+- ***The Bells of Evermere* (2026-10-22):** no change to this module. Its foes and bosses are
+  `combatFx` sprites on registered sheets (pixel.md §5.5) — the guardians, Old Gullet and the King
+  show their laid-out frames themselves (`setFrame`), a submerged foe fades through `opacity`, the
+  frost core and the eyes glow through `setGlow` —, the villagers of the `still` behaviour are
+  plain sprites that keep a script's facing, and its ground growth and crops are `Foliage` fields.
+- **Phase 4 (Starfall Vale):**
   - `BlobBatch` was added. It gives a pixel-identical A/B result, and the worst zoomed-out town
     view went from 344 to ~300 draw calls (with the particle cull).
   - Sprite shadow proxies were made shadow-only through `makeShadowOnly`: in the game on big

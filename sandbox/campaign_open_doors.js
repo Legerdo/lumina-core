@@ -34,18 +34,6 @@ const BUILDINGS = [
   { door: 'door_lodge', room: 'lodge', outside: 'lodge-door' },
 ];
 
-/** FNV-1a over a string or the bytes of a typed array. */
-function fnv(h, v) {
-  if (typeof v === 'string') {
-    for (let i = 0; i < v.length; i++) { h ^= v.charCodeAt(i); h = Math.imul(h, 16777619); }
-    return h;
-  }
-  const b = new Uint8Array(v.buffer, v.byteOffset, v.byteLength);
-  for (let i = 0; i < b.length; i++) { h ^= b[i]; h = Math.imul(h, 16777619); }
-  return h;
-}
-const r3 = (v) => Math.round(v * 1000) / 1000;
-
 /** The entrance of the level played now called `name` (its `name`, else its id). */
 function entranceOf(name) {
   return game().level.objects.find((o) => o.type === 'entrance' && (text(o.name) || o.id) === name) ?? null;
@@ -63,40 +51,6 @@ const OD = {
     const r = await CI.ready({ give: null });
     const s = G().state();
     return { ...r, programs: CI.gpu().programs, drawCalls: s.drawCalls, lights: s.pointLights, descriptors: game().world.stats.lightDescriptors };
-  },
-  /**
-   * The town's look as data: a hash of the world's static scene (every mesh but the animated ones —
-   * `userData.dynamic`, the windmill's sails — with its geometry, material and place), its
-   * colliders, light descriptors and emissive registrations, the world's build stats and its object
-   * count without exits and entrances. Equal to standalone Emberfall's: the town looks exactly like
-   * Emberfall (only the doors' prompts differ — the interactables are left out).
-   */
-  townPrint() {
-    const w = game().world;
-    let h = 2166136261;
-    let meshes = 0;
-    const skip = new Set();
-    w.root.updateMatrixWorld(true);
-    w.root.traverse((node) => {
-      if (node.userData?.dynamic || (node.parent && skip.has(node.parent))) { skip.add(node); return; }
-      // (a mesh, a line or points: anything with a geometry)
-      const o = /** @type {import('three').Mesh} */ (node);
-      const g = o.geometry;
-      if (!g) return;
-      meshes++;
-      h = fnv(h, `${o.type}|${o.name}|${o.visible}|${o.castShadow}|${o.receiveShadow}|`);
-      h = fnv(h, new Float32Array(o.matrixWorld.elements.map(r3)));
-      for (const m of /** @type {any[]} */ (Array.isArray(o.material) ? o.material : [o.material])) h = fnv(h, `${m?.type}|${m?.name}|${m?.map?.name ?? ''}|`);
-      for (const [name, a] of Object.entries(g.attributes)) { h = fnv(h, `${name}:${a.count}:`); if (a.array) h = fnv(h, a.array); }
-      if (g.index) h = fnv(h, g.index.array);
-    });
-    const tm = w.tileMap;
-    h = fnv(h, JSON.stringify(tm.colliders.map((c) => (c.type === 'circle' ? [r3(c.x), r3(c.z), r3(c.r)] : [r3(c.minX), r3(c.maxX), r3(c.minZ), r3(c.maxZ)]))));
-    h = fnv(h, JSON.stringify((w.lightPool?.descriptors ?? []).map((d) => [d.tag, r3(d.position.x), r3(d.position.y), r3(d.position.z), d.intensity, d.distance])));
-    // (the level's object count apart: the town adds its doors' exits and entrances, markers that build nothing)
-    const { buildMs, phases, objects, ...stats } = w.stats;
-    const markers = game().level.objects.filter((o) => o.type === 'exit' || o.type === 'entrance').length;
-    return { hash: (h >>> 0).toString(16).padStart(8, '0'), meshes, colliders: tm.colliders.length, emissives: w.emissiveEntries.length, stats: JSON.stringify(stats), objects: objects - markers };
   },
   /** Stand at entrance `name` of the level played now (where a travel arrives, facing away from the door or stair). */
   standAt(name) {
@@ -157,6 +111,11 @@ const OD = {
     CI.expect(r.ok && r.level === ex.to, `${route}: arrived in ${ex.to} (${r.level})`);
     CI.expect(r.arrival !== null && r.arrival < 0.6, `${route}: at the entrance "${ex.entrance}" (${r.arrival})`);
     CI.expect(r.lights === 12 && r.descriptors <= 12, `${route}: 12 point lights, ≤ 12 light descriptors (${r.lights}, ${r.descriptors})`);
+    // (beside the 12 lamps, the game's 4 combat VFX lights — parked here: no effect asks for one)
+    const vfx = G().state().vfxLights;
+    let scenePoints = 0;
+    G().engine.scene.traverse((/** @type {any} */ o) => { if (o.isPointLight) scenePoints++; });
+    CI.expect(vfx.count === 4 && vfx.held === 0 && vfx.lit === 0 && scenePoints === 12 + 4, `${route}: 12 lamps + 4 parked combat VFX lights in the scene (${scenePoints}, ${JSON.stringify(vfx)})`);
     CI.expect(r.programsAtArrival === r.programsAfterPlay, `${route}: no program compiled after the arrival (${r.programsAtArrival} → ${r.programsAfterPlay})`);
     if (kept !== undefined) CI.expect(r.kept === kept, `${route}: ${kept ? 'attached again (set aside)' : 'built'} (lastKept ${r.kept})`);
     if (r.kept && r.leftHash) CI.expect(r.sameHash === true, `${route}: the level set aside comes back as it was left (hash ${r.hash} / ${r.leftHash})`);

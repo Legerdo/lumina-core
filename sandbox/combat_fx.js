@@ -11,8 +11,7 @@
  *    row the boss-death / level-up bursts before and after COMBAT-16 (the dim variants share pools);
  *  - combat SFX buttons, battle / boss tracks with a crossfade, sections, stingers (plus offline
  *    renders: levels, NaN, node counts, tempo);
- *  - mouse edges (`enableMouseButtons`) on / off the canvas, `lastDevice`, `addBindings`, and
- *    `rig.stickZoom`.
+ *  - mouse edges (`enableMouseButtons`) on / off the canvas, `lastDevice` and `addBindings`.
  *
  * URL params: ?view=overview|gallery|galleryNear|stepped|steppedYaw|steppedYawL|quads|probe|probeYaw|bursts  &t=<hour>
  * window.__cfx (typedef `CfxHandle`): { THREE, engine, rig, postfx, lighting, tileMap, quads,
@@ -361,10 +360,7 @@ function fireBursts() {
 
 const input = engine.input;
 const canvas = renderer.domElement;
-input.addBindings(
-  { attack: ['KeyJ', 'Mouse0'], dodge: ['KeyK', 'Mouse2'], lock: ['KeyL', 'Mouse1'] },
-  { attack: ['GamepadX'], dodge: ['GamepadB'], lock: ['GamepadRS'], zoomIn: [], zoomOut: [] },
-);
+input.addBindings({ attack: ['KeyJ', 'Mouse0'], dodge: ['KeyK', 'Mouse2'], lock: ['KeyL', 'Mouse1'] });
 input.enableMouseButtons(canvas);
 const mouse = { attack: 0, dodge: 0, lock: 0, released: 0, last: 'keyboard' };
 const peacefulEl = document.createElement('div');
@@ -500,7 +496,7 @@ setInterval(() => {
   const s = stats();
   statsEl.textContent = `programs ${s.programs} · quads ${s.quads} · markers ${s.markers}\nheight tex ${s.heightTex} @${s.heightRes}/u, bake ${s.bakeMs} ms in ${s.bakeSlices} slice(s)\nburst pools ${s.pools} (primed ${poolsPrimed})`;
   const md = ['Mouse0', 'Mouse1', 'Mouse2'].map((c) => `${c}:${input.isDown(c) ? 'down' : 'up'}`).join(' ');
-  mouseEl.textContent = `${md}\nattack ${mouse.attack} · dodge ${mouse.dodge} · lock ${mouse.lock} · released ${mouse.released}\nlastDevice ${input.lastDevice} · stickZoom ${rig.stickZoom}`;
+  mouseEl.textContent = `${md}\nattack ${mouse.attack} · dodge ${mouse.dodge} · lock ${mouse.lock} · released ${mouse.released}\nlastDevice ${input.lastDevice}`;
   musicStateEl.textContent = `ready ${audio.ready} · track ${audio.musicTrack} · section ${audio.musicSection} · bpm ${audio._music?.bpm ?? '-'}`;
 }, 250);
 
@@ -702,10 +698,10 @@ function checkInput() {
   const peacefulJ = kd(peacefulEl, 'KeyJ');
   const peacefulMouseCodes = peaceful._down.has('Mouse0') || peaceful.isDown('Mouse0');
   const q = new Input(document.createElement('div'));
-  q.addBindings({ attack: ['KeyJ'] }, { attack: ['GamepadX'], zoomIn: [] });
+  q.addBindings({ attack: ['KeyJ'], zoomIn: [] });
   const tgt = q.target;
   const boundJ = kd(tgt, 'KeyJ');
-  const replaced = JSON.stringify(q.padBindings.zoomIn) === '[]' && q.padBindings.zoomOut.join() === 'GamepadX'
+  const replaced = JSON.stringify(q.bindings.zoomIn) === '[]' && q.bindings.zoomOut.join() === 'KeyX,Minus'
     && q.bindings.confirm.join() === 'Space,Enter,KeyF';
   q.dispose();
 
@@ -713,12 +709,14 @@ function checkInput() {
   const pd = (target, button, buttons) => target.dispatchEvent(new PointerEvent('pointerdown', { button, buttons, bubbles: true, cancelable: true }));
   const pu = (target, button, buttons) => target.dispatchEvent(new PointerEvent('pointerup', { button, buttons, bubbles: true, cancelable: true }));
   const panel = document.getElementById('panel');
+  // (read through a call: the events below change it behind the checker's narrowing)
+  const last = () => input.lastDevice;
   input.lastDevice = 'keyboard';
   pd(panel, 0, 1);
-  const offCanvas = !input.isDown('Mouse0') && input.lastDevice === 'keyboard';
+  const offCanvas = !input.isDown('Mouse0') && last() === 'keyboard';
   pu(panel, 0, 0);
   pd(canvas, 2, 2);
-  const onCanvas = input.isDown('Mouse2') && input.wasPressed('Mouse2') && input.actionPressed('dodge') && input.lastDevice === 'mouse';
+  const onCanvas = input.isDown('Mouse2') && input.wasPressed('Mouse2') && input.actionPressed('dodge') && last() === 'mouse';
   pu(panel, 2, 0); // released over a UI panel still releases
   const releasedAnywhere = !input.isDown('Mouse2') && input.wasReleased('Mouse2');
   pd(canvas, 0, 1);
@@ -732,33 +730,10 @@ function checkInput() {
   panel.dispatchEvent(cmPanel);
   const menu = cm.defaultPrevented && !cmPanel.defaultPrevented;
   kd(window, 'KeyJ');
-  const kb = input.lastDevice === 'keyboard';
-  input._setPad('GamepadX', true);
-  const pad = input.lastDevice === 'gamepad';
-  input._setPad('GamepadX', false);
-  input.lastDevice = 'keyboard';
+  const kb = last() === 'keyboard';
   return check('input: addBindings, mouse edges on/off the canvas, chords, blur, context menu, lastDevice',
-    !peacefulJ && !peacefulMouseCodes && boundJ && replaced && offCanvas && onCanvas && releasedAnywhere && chord && blurred && menu && kb && pad,
-    { peacefulJ, peacefulMouseCodes, boundJ, replaced, offCanvas, onCanvas, releasedAnywhere, chord, blurred, menu, kb, pad });
-}
-
-function checkStickZoom() {
-  const cam = new THREE.PerspectiveCamera(28, 16 / 9, 0.5, 400);
-  const stick = { x: 0, y: 1 };
-  const fake = { enabled: true, action: () => false, wheelDelta: 0, getLookVector: () => stick };
-  const run = (sz) => {
-    const r = new CameraRig(cam, { distance: 30, minDistance: 18, maxDistance: 42 });
-    r.stickZoom = sz;
-    for (let i = 0; i < 30; i++) r.update(1 / 60, fake);
-    return r.distanceTarget;
-  };
-  const off = run(0);
-  const on = run(14);
-  stick.y = -1;
-  const out = run(14);
-  rig.update(0, input); // restore the shared camera uniforms for the main rig
-  return check('stickZoom: off by default, 14 u/s at full deflection (up = zoom in)',
-    off === 30 && Math.abs(on - (30 - 7)) < 1e-6 && Math.abs(out - (30 + 7)) < 1e-6, { off, on: +on.toFixed(4), out: +out.toFixed(4) });
+    !peacefulJ && !peacefulMouseCodes && boundJ && replaced && offCanvas && onCanvas && releasedAnywhere && chord && blurred && menu && kb,
+    { peacefulJ, peacefulMouseCodes, boundJ, replaced, offCanvas, onCanvas, releasedAnywhere, chord, blurred, menu, kb });
 }
 
 async function checkAudioOffline() {
@@ -766,7 +741,7 @@ async function checkAudioOffline() {
   const out = {};
   // SFX lists
   const namesOk = SFX_NAMES.join() === 'step,blip,confirm,cancel,open,close,chime,splash' && COMBAT_SFX_NAMES.length === 35
-    && MUSIC_TRACKS.join() === 'emberfall,battle,boss';
+    && MUSIC_TRACKS.slice(0, 3).join() === 'emberfall,battle,boss';
   // every combat SFX: started, ≤ 6 own nodes, finite samples, sane peak
   const spacing = 2.4;
   const len = COMBAT_SFX_NAMES.length * spacing + 1;
@@ -921,7 +896,6 @@ async function runChecks() {
   checkParticles();
   await checkPrograms();
   checkInput();
-  checkStickZoom();
   results.audio = await checkAudioOffline();
   // live context (autoplay allowed in the harness): every combat SFX once, then battle → boss
   const ok = await audio.unlock();

@@ -31,7 +31,7 @@
 
 1. [Pages and globals at a glance](#1-pages-and-globals-at-a-glance)
 2. [Query parameters](#2-query-parameters)
-3. [`window.__game`](#3-window__game) (… [3.8 `__game.party`](#38-window__gameparty-every-level))
+3. [`window.__game`](#3-window__game) (… [3.8 `__game.party`](#38-window__gameparty-every-level), [3.9 the frozen year and the bells](#39-the-frozen-year-and-the-bells-the-bells-of-evermere))
 4. [`window.__luminati`](#4-window__luminati)
 5. [`window.__engine`](#5-window__engine)
 6. [`window.__editor`](#6-window__editor)
@@ -78,11 +78,10 @@ needs its typedef line, then a row here.
 No parameters: a plain page without script that lists every campaign and level with links into
 the game and the editor (`game.html?campaign=<name>`, `game.html?level=<name>`,
 `editor.html?open=<name>` / `?open=<campaign>/<level>`, `editor.html?new` / `?new=room`; on the dev
-server also `sandbox/index.html` and `docs/index.html`). The list is written into the page by
+server also `sandbox/index.html` and `docs/INTRODUCTION.md`). The list is written into the page by
 [`tools/vite-launcher.js`](../../tools/vite-launcher.js) — on the dev server at every request, in a
 build once — and a file it cannot list is named in a *Not listed* note (`.lu-skipped`). A query is
-ignored, so a script that still opens `index.html?level=…` lands here, with no `window.__game`
-([Launcher architecture](../architecture/OVERVIEW.md)).
+ignored, so a script that still opens `index.html?level=…` lands here, with no `window.__game`.
 
 ### Game (`game.html` → [`src/main.js`](../../src/main.js))
 
@@ -95,9 +94,10 @@ ignored, so a script that still opens `index.html?level=…` lands here, with no
 | `debug` | Exposes `window.__engine` (also done by `autostart`). |
 | `fixedstep` | Together with `autostart` or `debug` (alone it is ignored; `fixedstep=0` counts as off): the engine starts in **manual-step mode** (`Engine#manualStep`) — no animation loop, frames advance only through `engine.step()`. The fixed-step play-through bot loads the level this way ([§10.6](#106-the-fixed-step-play-through-bot)). A page in this mode stands still until a script steps it. |
 | `lang=en\|ja\|zh` | The language for this load (also `ja-JP`, `zh-CN` …), not saved; else the saved choice (`localStorage['luminati.lang']`), else English — never the browser's locale ([I18N.md §1](I18N.md#1-choosing-the-language)). |
+| `look=cinematic` | Plays the page with the cinematic look, a film look on top of the diorama look (any level or campaign, through its travels; [CINEMATIC_LOOK.md](../design/CINEMATIC_LOOK.md)). Any other value (`look=diorama` too) plays the diorama, also on a campaign whose `campaign.json` asks for the cinematic look. Without `look` the page takes the campaign's own `look` (*Vanquish the Evil Dragon* and *The Bells of Evermere*: `cinematic`), else the diorama (`postLookFrom` in [`CinematicLook.js`](../../src/game/CinematicLook.js) returns null; `src/main.js` decides). `state().look` reports it. |
 | `fonts=auto\|google\|local\|google-fail\|gstatic-fail` | How the UI fonts load ([I18N.md §5](I18N.md#5-fonts)): `auto` (default) Google Fonts first, then the copies in `dist/`; `google` / `local` one source only; `google-fail` / `gstatic-fail` force a Google failure (tests of the fallback). Also `localStorage['luminati.fonts']`. |
 | `i18n=<table>` | One more content table to load, by id (`levels/<name>`, [I18N.md §4.3](I18N.md#43-loader-api)). The editor's play-test of a level outside a campaign adds `&i18n=<origin>`, the table of the project file the level was opened from (a copy saved under another name keeps it: `EditorState#origin`), so a browser-slot level is translated like its file. It only adds the table: the keys are in the level's data ([I18N.md §4.2](I18N.md#42-keys-and-lookup)). Ignored in English. |
-| `campaign=<name>` | Plays the campaign `public/campaigns/<name>/` ([CAMPAIGN_FORMAT.md §6.1](CAMPAIGN_FORMAT.md#61-starting)): the saved game in this browser, else its start. With it: `new=1` forgets the saved game; `level=<id>[&entrance=<name>]` starts in that level of the campaign (a fresh story; a chapter variant id plays as its level); `level=local:<slot>&as=<id>` plays a browser-slot level as level `<id>` (the editor's play-test; a `level=` start saves under `luminati.campaign.<name>.test`, never over the real game); `story=<preset>` starts a new game from a story start preset ([STORY_SCRIPT.md §8](STORY_SCRIPT.md#8-story-files)). |
+| `campaign=<name>` | Plays the campaign `public/campaigns/<name>/` ([CAMPAIGN_FORMAT.md §6.1](CAMPAIGN_FORMAT.md#61-starting)): the saved game in this browser, else its start. With it: `new=1` forgets the saved game; `level=<id>[&entrance=<name>]` starts in that level of the campaign (a fresh story; a chapter variant id plays as its level); `level=local:<slot>&as=<id>` plays a browser-slot level as level `<id>` (the editor's play-test; a `level=` start saves under `luminati.campaign.<name>.test`, never over the real game); `story=<preset>` starts a new game from a story start preset ([STORY_SCRIPT.md §8](STORY_SCRIPT.md#8-story-files); *Vanquish the Evil Dragon*'s: `wyrmspine` — the trailhead of the climb —, `lair` — below the Ashen Throne —, `festival` — the bonfire; its checks start there with `&new=1&story=<preset>`; *The Bells of Evermere*'s, each with the combat level the journey reaches there (`progress`, a preset's since 2026-10-22): `waking` (the Blossomwood's entry, Lv 3), `waking-chimes` (4), `waking-stag` (5), `tides` (Saltcombe, 6), `tides-gullet` (7), `harvest` (Amberfield, 8), `harvest-mawkin` (9), `harvest-toll` (10), `rest` (Rimeholt, 10), `court` (the Bell Court, 10), `spring` (the epilogue in Evermere, 10), and the hub between the chapters `hub-tides` (6), `hub-harvest` (8), `hub-rest` (10)). |
 
 A level that cannot be loaded shows the reason on the loading screen (e.g.
 `Could not load level "nope-level": Level "nope-level" not found`, or `… the file is not valid level
@@ -138,8 +138,20 @@ File › Open › This browser › Recovered unsaved work once this session auto
 | `sandbox/title_ui.html` | `state=menu\|chooser\|changed\|plain`; `langs=1`, `focus=1`; `name=cinderwatch\|ferryman\|interiors\|brightwater\|long`; `lang=` |
 | `sandbox/map_ui.html` | `case=emberfall\|cinderwatch\|campaign\|painted`; `map=1`; `lang=` |
 | `sandbox/party_ui.html` | `combat=1` |
+| `sandbox/siege.html` | `case=burning\|siege\|festival\|intact\|big\|gallery\|gallery-night` builds the test village, saves it to the browser slot `siege-<case>` and opens it in the game (`to=editor`: in the editor; `autostart=0` shows the title; `extra=` more query for the game, URL-encoded: `extra=%26fixedstep%3D1`); `mode=sheets` (`z=`) the festival sheets beside the plain ones ([SIEGE_AND_FESTIVAL.md §10](../design/SIEGE_AND_FESTIVAL.md#10-testing)) |
+| `sandbox/dragon.html` | `view=sheet` (default; `scale=`, 1) \| `poses` (`set=` comma-separated pose prefixes or `all`, `dir=left,right,down`, `scale=`, 3); `bg=ash\|grass\|sand` |
+| `sandbox/arid.html` | `scale=` (3) |
+| `sandbox/vq_audio.html` | `only=music\|sfx\|amb\|stop\|probes\|cost` (one part analysed; `cost`: the timing gates alone — the render cost paced as in play against Emberfall's, the longest `_scheduleMusic` call); `stems=1` (each section's stems against its mix); `sec=<s>` (seconds rendered per music section; default one full loop); `leak=<bus>` (with `only=stop`: that bus also sent past the faders into the reverb — the stop probe's own test, it must fail); `par=<n>` (offline renders at once, 4); `old=<dir>` (the compare mode, script `vq_audio.compare.json`: a full copy of `src/engine/audio` at another commit, with its own AudioSystem, rendered beside the current code — how to make one: the header of `sandbox/vq_compare.js`), `&diff=1` (the identity proof: call traces, the best of `k=<n>` sample matches) — [audio.md §7](../architecture/modules/audio.md#7-testing-and-offline-rendering) |
+| `sandbox/thaw.html` | `case=valley\|small` builds the Thaw's frozen test valley, saves it to the browser slot `zz-thaw-<case>` and opens `game.html?level=local:zz-thaw-<case>&autostart=1&look=cinematic` (`extra=` more query for the game, appended as given: URL-encode it, `extra=%26fixedstep%3D1`); without `case`: buttons |
+| `sandbox/seasons.html` | without `case`: the season textures, the trees' textures and the ground sprites (`scale=`, 3); `case=spring\|summer\|autumn\|winter\|aurora\|winterday` plays that season's 48 × 40 plot from the slot `seasons-<case>` under `look=cinematic` (`frozen=1`: under the frost, slot `seasons-<case>-frozen`) |
+| `sandbox/props_ev.html` | `scale=` (3): The Bells of Evermere's architecture textures, and buttons that play its test level at 7.5, 12, 16.6 and 22.5 h (slots `props-ev-<h>`, the dot a dash: `props-ev-7-5`) |
+| `sandbox/guardians.html` | `kind=rimehart\|mawkin`; `view=sheet` (default; `scale=`, 1) \| `poses` (`set=` poses or prefixes, or `all`; `dir=left\|right\|down\|up`, several comma-separated; `scale=`, 3); `bg=snow\|shade\|wheat\|stubble\|ash` (default snow for Rimehart, wheat for the Mawkin) |
+| `sandbox/gullet.html` | `view=sheets` (default) \| `head` \| `arm` \| `fx`; `zoom=` (2; 1–6); `poses=` (a comma list: only those) |
+| `sandbox/king.html` | `view=poses` (default) \| `fx`; `zoom=` (3); `bg=` (`snow,ice,night`: the backgrounds shown); `set=` (a comma list of poses) |
+| `sandbox/ev_audio.html` | `only=music\|sfx\|amb\|cost` (one part; `cost`: the timing gates alone); any other value (`only=flow`) runs none of the parts — only what every run does: the sections before the pack, the race, the flow, CombatMusic and the director — [audio.md §7](../architecture/modules/audio.md#7-testing-and-offline-rendering) |
 
-[`sandbox/index.html`](../../sandbox/index.html) links every sandbox with its useful views.
+[`sandbox/index.html`](../../sandbox/index.html) links every sandbox with its useful views (not yet
+the seven pages of *The Bells of Evermere* above: open them by their paths).
 
 ## 3. `window.__game`
 
@@ -156,17 +168,29 @@ is disposed. Typed by `GameHooks` (`state()` by `GameState`), the full member li
 | `postfx` | `PostFX` (settings, `sceneInfo`, `enableTimings(true)` + `timings`) |
 | `lighting` | `LightingSystem` (`timeOfDay`, `nightFactor`, `phaseName`, `timeSpeed`, `paused`) |
 | `ui` | the DOM overlay (`dialog`, `hud`, `banner`, `title`, `prompt`, `minimap`, `worldMap`, `debug`; `combat`, `journal` / `emotes` / `endCard`, `party` where they exist; the scale `px`, `fpx`, `cornerShrink`, `artW`, `artH`; `lang`, `fonts`). Test hooks there: `ui.title.language` → `{ current, selected, focused }` or null (the title's language row); `ui.banner.box` → the area banner's keep-out `{ x, y, w, h, fit }` (art px) while it shows, else null; legend rows carry `data-id` (`.lu-help [data-id="map"]`) |
-| `audio` | `AudioSystem` (`ready`, `musicPlaying`, `playSfx(name)`) |
+| `audio` | `AudioSystem` (`ready`, `musicPlaying`, `playSfx(name)`; *Vanquish the Evil Dragon*'s sounds: `primeSfx(names?)` — renders those of `VQ_SFX_NAMES` (default: all, and the crowd / blaze voices) now instead of on first use, importing `VanquishAudio.js` once; works before `unlock()`; → `Promise` of the ms it took —, `vqRenders` — `{ buffers, bytes, mainMs, maxBlockMs, slow, music }`, what the sound renders made and cost the main thread, and `music` the score's renders: `{ buffers, bytes, mainMs, maxBlockMs, missed, waitMs, primed, renderMs, slow, retained, tracks }` — resident buffers and bytes, the main thread's time and longest block, notes skipped for a missing buffer, this system's last score-track start's wait (ms), the tracks fully resident, render time, blocks over 6 ms (labels ending in "N ms"), each owner's tracks, per track `{ keys, bytes, ms, ok }` (before the module arrived only the first seven, zero or empty); the music-render API: `primeMusic(track)` → `Promise<{ ok, failed }>` (every buffer of a score track rendered, its score built and, live, the track warmed; never rejects), `musicReady(track)` → boolean, `retainMusic(owner, tracks)` (`'level'`, `'next'`, `'story'`); `musicTrack`, `musicSection`; [audio.md §2.2, §6.4](../architecture/modules/audio.md#22-members), [§4.2](../architecture/modules/audio.md#42-vanquish-the-evil-dragons-sound-effects-vq_sfx_names)). *The Bells of Evermere*'s: `playSfx` takes the 36 `EV_SFX_NAMES`, `startMusic({ track, section, fade })` the nine `EV_MUSIC_TRACKS` (`hush`, `waking`, `tides`, `harvest`, `rimeholt`, `hushfight`, `guardian`, `hushedking`, `firstspring`) and a section — `section`, or the track's name with one (`'hushedking.rest'`): the new track starts there, the playing one moves there at the next bar; without one a region's track starts in its `frozen` section while the level is frozen —, `setAmbience` the layers `surf`, `howl`, `icebed`; `evPack` — Evermere's audio pack (`EvermereAudio.js`) once it has arrived, else null, asking for it (once); `musicStopped` — the last music wish was a stop (`stopMusic`: a story's `music off`, the player's toggle) and nothing started since: a written silence the game's own level-track start leaves alone; `vqRenders` reports either pack's renders (their caches are the shared score kit's) |
 | `tileMap` | `TileMap` (`getHeight(x, z)`, `isWalkable(x, z)`, `tileAt(i, j)`, colliders) |
 | `textures`, `particles`, `godRays` | `TextureLibrary`, `Particles`, `GodRays` |
 | `player` | `Player` (`position`, `facing`, `speed`, `sprite`) |
-| `npcs` | `Npc[]` (each has `id`, `name`, `position`, `behaviour`, `talking`) |
-| `world` | `World` (`built`, `interactables`, `lights`, `lightPool`, `stats`, `falls`, `fires`, `fallAnchors`, `batching`; with a story `storyGroups`, `storyRanges`). Each `interactables` entry is `{ id, position, radius, label, kind, prompt, lookSpan, text }`; `lookSpan` is `{ a, b }` (two `THREE.Vector3`, the door leaf's edges) for house doors and `null` otherwise ([GAME.md §3.5](../architecture/GAME.md#35-interactions-and-the-conversation-flow)) |
-| `weather` | `Weather` (`weather`, `time`, `snowCover`, `tuning`; `indoors` and `shown`: in a room — `environment.interior` — the weather goes on but shows clear skies) |
+| `npcs` | `Npc[]` (each has `id`, `name`, `position`, `behaviour`, `talking`; `facing` — its world facing, a unit vector the sprite's row follows as the camera turns —; `panicking` — a `panic` villager fleeing now, not calmed, talking or directed ([SIEGE_AND_FESTIVAL.md §6](../design/SIEGE_AND_FESTIVAL.md#6-villagers))) |
+| `world` | `World` (`built`, `interactables`, `lights`, `lightPool`, `stats`, `falls`, `fires`, `fallAnchors`, `batching`; with a story `storyGroups`, `storyRanges`; `flames` — the level's set-piece flames in one instanced batch, or null without a burning house or a `fire` —, `blazes` — the big fires (`fire` objects, burning houses) that feed the blaze ambience; *The Bells of Evermere*'s `bells`, `warmth`, `thawIce` and `thawGate`, [§3.9](#39-the-frozen-year-and-the-bells-the-bells-of-evermere)). Each `interactables` entry is `{ id, position, radius, label, kind, prompt, lookSpan, text }`; `lookSpan` is `{ a, b }` (two `THREE.Vector3`, the door leaf's edges) for house doors and `null` otherwise ([GAME.md §3.5](../architecture/GAME.md#35-interactions-and-the-conversation-flow)) |
+| `weather` | `Weather` (`weather`, `time`, `snowCover`, `tuning`; `indoors` and `shown`: in a room — `environment.interior` — the weather goes on but shows clear skies; a frozen level's frost — `snowHold`, `frostCover`, `frostAmount`, `snowFloor`, `thaw`, `settleSnow()` —: [§3.9](#39-the-frozen-year-and-the-bells-the-bells-of-evermere)) |
 | `level` | the normalised level object being played |
 | `levelSource` | where it came from: `levels/<slug>.json` or `local:<slot>` |
 | `combat` | **combat levels only** (a level with `enemy` objects or `environment.combat: true`): the combat test hooks of [§3.4](#34-window__gamecombat-combat-levels-only); absent on peaceful levels |
 | `party` | every level: the party hooks of [§3.8](#38-window__gameparty-every-level) (the party itself is made on the first `join`) |
+
+On the game itself (`__game.game`), from a campaign's `campaign.json` `player` and `controls`
+([CAMPAIGN_FORMAT.md](CAMPAIGN_FORMAT.md); *Vanquish the Evil Dragon* sets both): `playerName` (the
+name the speaker `player` shows, a term; `''` without one), `playerLook` (`{ preset?, spec? }`, or
+null: the traveler), `playerKit` (`'traveler'`, `'swordmaster'` or `'bellwarden'` — *The Bells of
+Evermere*'s Linnet; the combat's player kit reads it) and `controls` (`{ time, weather }`, frozen; false: T / R do nothing and the controls legend
+leaves the key out — the `cycleTime` / `cycleWeather` hooks still work). Per level, `posed`: a `Set`
+of who the level's and the campaign's scripts `pose` (ids, actors, names or `player`, lower-cased) —
+those villagers, party members and, on a peaceful level, the player are built on the festival
+sheet so the poses exist (`FestivalPoses.js`). The frozen year's members — `envNow`, `on('env')`,
+`thaw`, `levelStates`, `season`, `applyLevelStates()`, `levelStatesChanged()` — are in
+[§3.9](#39-the-frozen-year-and-the-bells-the-bells-of-evermere).
 
 ### 3.2 Methods
 
@@ -177,7 +201,7 @@ is disposed. Typed by `GameHooks` (`state()` by `GameState`), the full member li
 | `talkTo(id)` | `boolean` | Walk-free talk: places the player beside the NPC (side by side, then in front, then behind), faces it and starts its conversation. `false` for an unknown id, or while busy, talking, in photo mode or not in play. Closes the world map first. |
 | `setTime(h)` | current hour (number) | Jumps to hour `h` (wrapped to 0–24). Non-numbers are ignored. |
 | `cycleTime()` | the preset's hour | Glides (2 s) to the next time preset (6.5, 12.5, 17.2, 18.9, 22.5) and toasts its name. |
-| `setWeather(name)` | the current weather name | `"clear"`, `"rain"` or `"snow"` (blended over a few seconds); an unknown name changes nothing and returns the current weather. |
+| `setWeather(name)` | the current weather name | `"clear"`, `"rain"` or `"snow"` (blended over a few seconds), or `"frost"` (*The Bells of Evermere*'s: a clear, cold sky over settled snow, no flakes — not in the R cycle; levels and the story set it); an unknown name changes nothing and returns the current weather. |
 | `cycleWeather()` | the new weather name | clear → rain → snow → clear, with a toast (in a room: "… outside" — the weather changes, none shows inside). |
 | `setMusic(on)` | `boolean` (music wanted / playing) | Starts or stops the procedural music (it starts sounding once audio is unlocked). |
 | `photo(on = !photoMode)` | `boolean` (photo mode) | Enters / leaves photo mode with the UI hidden **at once** (no hint toast). Refused (returns `false`) while talking, with the map open or not in play — and on combat levels while engaged or dead (toast "Not while foes are near"). On combat levels photo mode also freezes the player and pauses combat. |
@@ -186,7 +210,16 @@ is disposed. Typed by `GameHooks` (`state()` by `GameState`), the full member li
 
 Talking is asynchronous: `talkTo` returns `true` as soon as the conversation starts. Advance it
 with key presses (`confirm`: Space / Enter / F) and poll `state().dialogOpen`
-([§10.1](#101-script-a-playthrough)).
+([§10.1](#101-script-a-playthrough)). Answer a line's choices with `choose` (F / Enter) once
+`window.__game.ui.dialog.isChoiceReady`: Space never answers, a confirm or choose press while the
+answers are locked restarts their 0.4 s quiet (`choiceQuiet`), and once the quiet has armed them
+they take a press only after a further 0.2 s (`choiceReact`) — a press in it locks them again and
+restarts the quiet. `isChoiceReady` covers both: wait for it, not for the armed look (the
+`is-armed` class, the keycap shown). ArrowDown / ArrowUp move the cursor and make the answers
+ready at once ([INPUT_AND_CONTROLS.md §4](INPUT_AND_CONTROLS.md#4-what-the-game-does-with-each-action)).
+`ui.dialog.isChoosing` is true while answers show, locked or armed. After a talk ends, a `confirm`
+during the 0.8 s talk cooldown keeps at least 0.4 s of it (`TALK_QUIET`): leave 0.4 s without a
+confirm press before the next talk by key (`talkTo` is not delayed).
 
 ### 3.3 `state()` shape
 
@@ -203,6 +236,7 @@ Captured on Emberfall at night in the rain:
   "night": 1,
   "weather": "rain",
   "weatherShown": "rain",
+  "look": "diorama",
   "dialogOpen": false,
   "busy": false,
   "photoMode": false,
@@ -215,6 +249,7 @@ Captured on Emberfall at night in the rain:
   "fps": 60,
   "pointLights": 12,
   "activeLights": 12,
+  "vfxLights": { "count": 4, "held": 0, "lit": 0 },
   "renderScale": 1,
   "pixelRatio": 1,
   "gpuMs": 7.21,
@@ -232,15 +267,17 @@ Captured on Emberfall at night in the rain:
 | `player` | position (3 decimals), tile indices, facing (`down`/`up`/`left`/`right`), sprite animation (`idle_*`, `walk_*`, `run_*`), measured speed (units/s) |
 | `region` | name of the current `region` object ("" before the first one is entered) |
 | `time`, `phase`, `night` | hour (0–24), nearest lighting keyframe name (`night`, `late night`, `pre-dawn`, `pink dawn`, `sunrise`, `morning`, `noon`, `afternoon`, `golden hour`, `sunset`, `purple dusk`, `blue hour`), night factor 0–1 |
-| `weather` | `clear` / `rain` / `snow` — the weather (a campaign's goes on through its rooms) |
+| `weather` | `clear` / `rain` / `snow` / `frost` — the weather (a campaign's goes on through its rooms) |
 | `weatherShown` | the weather the level shows: `weather`, or `clear` in a room (`environment.interior`, LevelLook.shownWeather) |
+| `look` | the page's post look: `"diorama"`, or `"cinematic"` with `?look=cinematic` |
 | `dialogOpen`, `busy` | a dialog is open; the player is frozen by a conversation or a fade |
 | `photoMode`, `mapOpen` | UI states |
 | `music`, `audioReady` | music wanted / playing; AudioContext running |
 | `nearest` | id of the interactable the prompt points at, or `null`: an NPC id, a signpost / well id, or `door:<house id>` (also while the player stands against the wall facing the door) |
 | `drawCalls`, `triangles` | of the last scene render (shadow pass included) |
 | `fps` | smoothed frame rate |
-| `pointLights`, `activeLights` | pooled lights (≤ 12) and how many are lit now |
+| `pointLights`, `activeLights` | the lamps' lights (`LightPool`: ≤ 12; a campaign's fixed pool 12) and how many descriptors they draw now |
+| `vfxLights` | the game's combat VFX lights (`VfxLights.js`; every level, peaceful ones too): `{ count, held, lit }` — always `count` 4, beside the lamps (the scene's THREE point lights are `pointLights` + 4); `held` / `lit` the lights an effect holds / lights now (the ice mage's spells) |
 | `renderScale`, `pixelRatio`, `gpuMs` | resolution governor state and its GPU-time estimate |
 | `camera` | yaw and pitch in degrees, distance, focus point |
 | `inventory` | items received (`apples` from Emberfall's merchant; a `shop` NPC adds the lower-cased item name — any name, `constructor` or `__proto__` too, is an ordinary key: the game's inventory has no prototype) |
@@ -278,8 +315,8 @@ run). Virtual presses obey the resume and respawn guards like real input.
 | `freezeAI(on = true)` | enemies stop updating (they still take hits, die and fade) |
 | `bossPhase(n)` | jumps the boss to phase `n` (1–3) without its transition (the brain's `jumpPhase`, which signals `bossPhase`); HP drops to that phase's threshold if above it |
 | `setBossHp(frac)` | sets the boss's HP fraction (no floors: the brain starts the transition itself, e.g. `0.69` → phase 2 with adds) |
-| `boss.force(move \| null)` | only `move` (`'slam'`, `'sweep'`, `'toss'`, `'rain'`, `'charge'`) may be picked next, at once (every other move waits); `null`: no move at all. Returns false without a living boss. Scripts force moves through this instead of the golem brain's internals |
-| `boss.info()` | `{ uid, state, t (frames in the state), phase, alive, hazards (count), move, pending, skid }` of the boss (or `null`) |
+| `boss.force(move \| null)` | only `move` may be picked next, at once (every other move waits); `null`: no move at all. The golem's moves: `'slam'`, `'sweep'`, `'toss'`, `'rain'`, `'charge'`; Vorthrax's (`ai/dragon.js`): `'claw'`, `'bite'`, `'tail'`, `'breath'`, `'gust'`, `'stomp'`, `'flight'` (its `'rise'` — getting up after the dive's stun — shows in `info().move` but cannot be forced: any name not a move means no move). *The Bells of Evermere*'s (`packs/evermere/`): Rimehart's `'charge'`, `'sweep'`, `'stomp'`, `'leap'`, `'bellow'` (`HART_MOVES`; two phases: `bossPhase` clamps to 1–2); the Harvest Mawkin's `'reap'`, `'volley'`, `'swap'`, `'wind'`, `'reaping'`, `'spin'` (`MAWKIN_MOVES`); Old Gullet's `'slam'`, `'burst'`, `'sweep'`, `'barrage'` and `'surface'` (the head rises at its next choice); the Hushed King's `'peal'`, `'toll'`, `'leap'`, `'sweep'`, `'lane'`, `'carillon'`, `'ring'` (he rings the Hush Bell). Returns false without a living boss (the one present now). Scripts force moves through this instead of the brains' internals |
+| `boss.info()` | `{ uid, state, t (frames in the state), phase, alive, hazards (count), move, pending, skid }` of the boss (or `null`); Vorthrax adds `stage` (the flight's `'up'` \| `'circle'` \| `'lane'` \| `'swoop'` while `move` is `flight`, else null), `lift` (its height above the ground), `lava` (lava pools open, phase 3) and `adds` (its whelps alive) — its `pending` is always null and `skid` false. *The Bells of Evermere*'s (each `pending` null): Rimehart's `skid` (the charge's); the Mawkin adds `adds` (its crows alive); Old Gullet `lift`, `adds` (its arms up), `up` (the head surfaced), `pain` (slams and cut arms toward its surfacing), `ink` (the frost-ink cone: `'none'` \| `'wind'` \| `'spray'` \| `'done'`), `holes`, `lasting` (phase 2's holes) and `spot` (`{ x, z }`, its surfacing's spot); the Hushed King `bells` (his black bells standing), `released`, `adds` (his Hushguard and cantor alive) and `trans` (the phase whose transition runs, 0 none). On a level with several bosses it is the focus boss: the one whose fight runs or ran last, else the first |
 | `boss.hazards(type?)` | snapshots of the boss's live delayed hazards `[{ type, x, z, r (current), rInner, delay, t, dur, mv, kb }]` (`type`: `'circle'`, `'ring'`, `'magma'`, `'fade'`) |
 | `path(x0, z0, x1, z1, maxU = 80)` | a path on the enemies' walk grid (`Nav`): waypoints `[[x, z], …]`, or `null` when there is none within `maxU` units |
 | `checkpoint(id)` | attunes a waystone (`'spawn'` = the level start) silently |
@@ -289,31 +326,93 @@ run). Virtual presses obey the resume and respawn guards like real input.
 | `enemies()` | `[{ uid, kind, hp, hpMax, state, x, z, aggro, dormant, zone }]` (hidden boss adds and the foes of groups the story has away excluded; `zone`: the id of the `region` the group belongs to, or `null`). `wake`, `kill` and `damage` skip a foe the story has away |
 | `stats()` | `{ programs, programsAtLoad, drawCalls, tickMsP50, tickMsP95, pools: { fx, markers, projectiles, pickups }, nav: { searches, found, failed, expanded, maxExpanded, open, tight, cells, buildMs } }` — `tickMs` is the CPU time of `combat.update + afterPlayer` (the last 240 frames in which combat was active: title, map, dialog and photo frames are not sampled; it reads 0 in a fixed-step run, whose `performance.now()` is virtual); `nav` counts the walk grid's path searches and its build |
 | `system` | the `CombatSystem` itself (events: `system.events.on('hit' \| 'kill' \| 'playerHurt' \| 'purchase' \| …)`, enemies, the player kit `system.pc`, the shop: `buy(item)` → `{ ok, reason: 'gold' \| 'full' \| 'item' \| 'sold' }`, `priceOf(item)`, `shopOffers()` → `[{ id, name, price, gain, once, upgrade, sold, available, reason, label, gainLabel }]` — `name` and `gain` are the English (`buy(name)` looks a ware up by it), `label` and `gainLabel` what a menu shows in the page's language; `wareLabel(item)` → a ware's shown name; `displayName(e)` → an enemy's shown name (an elite's bar); `upgradeText(what)` → an upgrade's toast sentence). `hit` also fires for the player as the target: `('player', damage, false, 'melee' \| 'projectile' \| 'hazard')`, before `playerHurt`; `engaged(false)` also fires when a death reset, a rest or `reset()` ends an engagement |
-| `allies()` | the party's companions fighting here ([PARTY.md §5](PARTY.md#5-companions-in-combat-party-combat), [COMBAT.md §28](../contracts/COMBAT.md#28-party-allies)), join order: `[{ id, name, cls, preset, level, hp, hpMax, mp, mpMax, atk, def, down, active, mode, action, actionFrame, target, targetedBy, kills, x, z, invulnerable, cooldowns: { attack, skill, heal, roll }, counts: { attacks, hits, crits, skills, heals, healed, rolls, hurts, damageDealt, damageTaken, downs } }]` (`mode`: `idle` — the follow drives it —, `hold`, `attack`, `retreat`, `heal`, `evade`, `wait` — outside a closed boss arena —, `down`, `stop` — the player fell; `target`: the foe's uid); `[]` without a party |
+| `allies()` | the party's companions fighting here ([PARTY.md §5](PARTY.md#5-companions-in-combat-party-combat), [COMBAT.md §28](../contracts/COMBAT.md#28-party-allies)), join order: `[{ id, name, cls, preset, level, hp, hpMax, mp, mpMax, atk, def, down, active, mode, action, actionFrame, target, targetedBy, kills, x, z, invulnerable, cooldowns: { attack, skill, heal, roll }, counts: { attacks, hits, crits, skills, heals, healed, rolls, hurts, damageDealt, damageTaken, downs } }]` (`active`: the combat drives it — a fight on, `combat.fightOn()`, not the combat's linger after its last foe, PARTY.md §11 PC27; `mode`: `idle` — the follow drives it —, `hold`, `attack`, `retreat`, `heal`, `evade`, `wait` — outside a closed boss arena —, `down`, `stop` — the player fell; `target`: the foe's uid); `[]` without a party |
 | `allyHurt(id, n)` | `n` damage to a companion (member id or name; no RNG, no reaction; at 0 HP it goes down and the foes after it turn to the player) → its HP, `null` when there is no such companion |
 | `allyTarget(uid, who?)` | whom enemy `uid` fights: a companion's id or `'player'` (`null`: no such enemy); with `who` (a companion's id or name, `'player'` / `null`) it is set first, held 2.5 s as after a companion's hit (the boss and its adds stay on the player) |
 | `allySet(id, { hp, mp })` | sets a companion's HP / MP (`hp` 0: down; a downed one set above 0 is up again) → its `allies()` row |
 | `allyGod(on = true)` | no enemy hit reaches a companion |
 | `healAllies()` | every companion full HP / MP and up again (what the story's `heal` calls) → how many |
+| `ward(frac?, seconds?)` | the party's ward ([COMBAT.md §29](../contracts/COMBAT.md#29-vanquish-the-evil-dragon) V7, V12): with `frac` / `seconds` a new ward first (`CombatSystem.ward`; the party takes damage × (1 − the strongest `frac`)) → `{ frac, wards: [{ frac, t }] }` (`t`: seconds left) |
+| `statusOf(uid)` | an enemy's status effects (`EnemyStatusState`, V5): `{ uid, state, chill, slow, freeze, stun, held, timeScale, chillRest, taunt, tauntT, target, aggro, swarm, besiege }` — seconds left of each, `chillRest` a boss's rest from the cold (no chill takes until it ends: a boss is chilled at most 0.2 for 3 s, then rests 6 s), `taunt` the companion that taunted it (its id) while it lasts, `target` `'player'` or a companion's id, `besiege` its group's `{ x, z, r }` or null; since *The Bells of Evermere* (COMBAT.md §30 E10) also `marks` (its resonance marks, 0–3), `submerged`, `released`; `null` for no such enemy |
+| `status(uid, st)` | puts status effects (`HitStatus`: `{ chill, slow, freeze, stun }`, seconds and a slow fraction) on an enemy (`uid` or `'all'`) as a player-side hit does → false: no such enemy (a foe the story has away is skipped) |
+| `taunt(id, x, z, r, seconds)` | a companion's taunt at (x, z) (`CombatSystem.taunt`, the greatshield's Bulwark): every foe within `r` (+ its radius) — not a boss, an add, a passive kind, a foe walking home or one the story has away; idle ones woken — fights the companion for `seconds` → the foes drawn; `null` for no such companion |
+| `strike(spec)` | `CombatSystem.strike(StrikeSpec)`: one enemy-side area hit from no enemy (a sky dragon's fireball), resolved at once against the player and every companion → `{ player, allies }` (hit or not; how many companions) |
+| `marks(uid, n?)` | an enemy's resonance marks ([COMBAT.md §30](../contracts/COMBAT.md#30-the-bells-of-evermere) E4); with `n` (0–3) set first, the 6 s decay renewed → the count, `null` for no such enemy |
+| `submerge(uid, on, x?, z?)` | submerges an enemy (`true`: untargetable, out of every hit loop and the lock-on, guarded, faded out over 12 f) or surfaces it (`false`, at (x, z) when given) → its `submerged`, `null` for no such enemy; only where the Evermere pack is loaded (E5) |
+| `pulse(spec)` | `CombatSystem.pulse(PulseSpec)` (E8): flat `power` damage and a `knock` from `at` on the player and every companion within `radius` outside every `safe` disc — only while the fight is engaged in an active frame (never in a scene, god mode or a dodge) — its ring drawn either way → `{ harmful, player, allies, spared }`; only with the pack |
+| `release(uid)` | releases an enemy now (`CombatSystem.release`, E7): a kill that is no death — XP, loot, the `kill` event and a group's `cleared`, a boss's victory —, `e.released` set, its brain holding the body → false when there is none or it is not alive |
 
 `seed(n)` also reseeds every companion's RNG and `reset()` resets them (full, no kills or counters,
-cooldowns and plans cleared, facing +z). `system.events` adds `allyHit (id, enemy, damage, crit)`,
-`allyKill (id, enemy)`, `allyHurt (id, damage)`, `allyTargeted (enemy, id)`, `allyDown (id)`,
-`allyUp (id)`, `allyHeal (id, whom, hp)`; `state().combat.allies` holds the `allies()` rows once a
-companion was added.
+cooldowns and plans cleared, facing +z); since *Vanquish the Evil Dragon* it also clears the wards,
+arms the set pieces again (intros on appearing, swarms), makes the first boss the focus one and
+restarts the level's own track (its `environment.soundtrack`). `system.events` adds `allyHit (id,
+enemy, damage, crit)`, `allyKill (id, enemy)`, `allyHurt (id, damage)`, `allyTargeted (enemy,
+id)`, `allyDown (id)`, `allyUp (id)`, `allyHeal (id, whom, hp)` (the cleric's Sanctuary emits one
+per member it healed, as Mend does), `allyRevive (id, whom)` (a cleric raised a fallen member; its
+`allyUp` comes first); `state().combat.allies` holds the `allies()` rows once a companion was added.
+A hero class's row (`cleric`, `icemage`, `greatshield`; [PARTY.md §12](PARTY.md#12-the-heroes-of-vanquish-the-evil-dragon-party-package))
+adds `hero` (`HeroState`: `move` — the running move, null between moves —, the cooldowns `skill2`,
+`revive`, `gap`, `casts` by move id, the live `missiles`, `fields` and `quads`, `reviving` — the
+fallen member it goes to raise, or null; an ice mage on a level where her look exists also `ice`:
+`IceLookState` — `effects`, `glow`, `star`, `lances`, `fields`, `flakes`, `drifts`, `shards`,
+`shells`, `crystals`, `frost`, `gust`, `lights { acquired, refused, held }` — the combat VFX lights her look acquired so far, was refused (none free), holds now); the companion itself
+(`system.allies[i]`, a `MemberCombat`) has `heroInfo()` (that object alone) and
+`revive(frac, iframes)` (up at once with `frac` of its max HP and `iframes` s of i-frames; false
+unless it was down). Where an ice mage can fight `system.ice` is the `IceStage` (`info()`:
+`directors`, `crystals`, `frost`, `gust`, `halo`), else null
+([COMBAT.md §28 A13](../contracts/COMBAT.md#28-party-allies)).
+
+On *Vanquish the Evil Dragon*'s levels `system` also has: `skyDragons` (the `SkyDragon`s; `fireAt(x,
+z, harmless?)` throws one fireball now), `releaseLock()` (lets the player's lock-on go — what a
+cutscene does as it begins —; a running boss fight's framing stays), `pc.kit` (the player kit's rules, `PLAYER_KIT_RULES`: `{ id, skills,
+mpRegen }`), `pc.skills` (its skill slots in slot order) and `pc.hfx` (the swordmaster's effects,
+`HeroFx`; null for the traveler). The brutes' brains take a forced next move on the enemy itself:
+`system.enemies[i].ai.force = 'cleave' | 'slam' | 'gore'` (drakeborn), `'bite' | 'pounce' |
+'breath'` (ashhound), `'fireball' | 'pillars' | 'blink'` (wyrmcaller) — picked as soon as its range
+allows, cooldowns ignored; `null`: the brain's own choice.
+
+On *The Bells of Evermere*'s levels ([COMBAT.md §30](../contracts/COMBAT.md#30-the-bells-of-evermere);
+the enemy pack `packs/evermere/`, loaded by `CombatSystem.load` only where a level uses its kinds)
+`system` also has: `ev` (the pack's core part, `EvCore`: the pulse's rings and the marks drawn;
+`info()` → `{ rings, markQuads, fades }`; null elsewhere); `systems` (the pack's level systems, in
+the order registered: `core`'s `EvCore`; Old Gullet's ice where his head is — `info()` → `{ holes,
+cracks, shadow, quads }`; the Hush Bell's toll where a `belfry` of kind `hush` stands — `info()` →
+`{ id, mode ('base' | 'held' | 'court' | 'crown' | 'silent'), stage, t, R, wait, period, tolls,
+lands, landed, candidates, lit, doused, set, safe }`: `candidates` how many braziers it can put out
+(a warm one whose `unless` is one bare flag), `lit` how many of those burn now, `doused` and `set`
+the flags it set, `safe` the safe zones of its last pulse; there is no `stats().systems`, whatever
+the toll's comment says); `marksLook` (the marks' look over a foe, `{ frame, color, scale, lift, spacing }`;
+null: a hero draws its own); `consumeMarks(e)` → the marks it had; `submerge(e)` / `surface(e, x?,
+z?)`; `release(e)`; `pulse(spec)`; `addWarmth({ x, z, r })` → a remover (a warm disc the combat
+holds: the bellwarden's Toll bell); `warmthZones()` (the world's lit braziers and those discs, as
+`{ x, z, r }`); `setFlag(name, value = 1)` (a story variable from a brain or a system, a no-op
+without a story); and in its context `ctx.bells` (`world.bells`, [§3.9](#39-the-frozen-year-and-the-bells-the-bells-of-evermere)).
+Where the player's kit is the bellwarden's: `bell` (her look, `BellStage`: `info()` → `{ directors,
+bells, triangles, frames, lights: { held, asks, refused }, look }`) and `kitModule` (her kit's lazy
+module, `kits/bellwarden.js`), both null for every other kit; on the player kit `pc.kit` (`id`
+`'bellwarden'`, slots Peal / Toll / Carillon, `mpRegen` 1.0), `pc.bell` (her moves, `BellKit`:
+`info()` → `{ kit, warm, toll: { alive, falling, x, z, age, tolls }, carillon: { on, landed, chord },
+counts }`), `pc.bellLook` (her look's director: `info()` → `{ effects, rings, marks, toll, carillon … }`)
+and `pc.comboSteps` / `pc.comboMeta` (the hammer's three blows). The foes' brains take a forced
+next move on the enemy itself, as the brutes' do: `system.enemies[i].ai.force = 'cut' | 'heavy' |
+'lunge'` (hushguard), `'bite' | 'pounce' | 'breath' | 'howl'` (frostwolf), `'dive' | 'spit'`
+(rimecrow), `'call' | 'hush'` (cantor); their state for tests on `e.ai` — the Hushguard's `arms`
+(`'sword'` or `'halberd'`), `coreOpen`, `breaks`, `seals`, `sealsByCantor`; the wolf's `howled`,
+`pressEnd`; the cantor's `calls`, `sealed`.
 
 Enemy uids are `<group id>#<index>` (index in `enemyStartPoints` order); boss adds are
 `<boss uid>:add#<i>`.
 
 ### 3.5 `state().combat` (combat levels only)
 
-Captured on the combat fixture after the stepped combo:
+Absent while the level's combat is still loading (`CombatSystem.loaded`: a travel to a combat level
+builds it). Captured on the combat fixture after the stepped combo:
 
 ```json
 {
   "player": { "hp": 100, "hpMax": 100, "mp": 40, "mpMax": 40, "sp": 88.75, "spMax": 100, "level": 1, "xp": 0,
     "xpNext": 30, "gold": 0, "potions": 3, "atk": 12, "def": 4, "action": null, "actionFrame": 0,
-    "invulnerable": false, "combo": 0, "winded": false, "lock": null, "checkpoint": "spawn",
+    "invulnerable": false, "combo": 0, "winded": false, "lock": null, "checkpoint": "spawn", "kit": "traveler",
     "cooldowns": [0, 0, 0], "deaths": 0, "perfectDodges": 0 },
   "engaged": false, "time": 1.483, "frame": 89, "seed": 1, "kills": 0, "bossDefeated": false, "device": "keyboard",
   "enemies": { "total": 15, "alive": 15, "active": 15, "aggro": 0, "absent": 0 },
@@ -323,23 +422,34 @@ Captured on the combat fixture after the stepped combo:
   "tokens": { "melee": 0, "ranged": 0 },
   "guards": { "resume": false, "respawn": false },
   "tutorial": { "combo": true, "dodge": false, "rewarded": false },
-  "shop": { "purchased": [] }
+  "shop": { "purchased": [] },
+  "wardFrac": 0, "setpiece": false, "ambient": false
 }
 ```
+
+(`kit`, `wardFrac`, `setpiece` and `ambient` came with *Vanquish the Evil Dragon*, 2026-10-15, and
+hold these values on the fixture, which is no set-piece level; a level with companions adds
+`allies`, one with a sky dragon `sky`, both before `wardFrac`.)
 
 | Field | Meaning |
 | --- | --- |
 | `player.action` | `null` (locomotion), `attack`, `roll`, `backstep`, `skill1`–`skill3`, `draught`, `hitstun`, `knockdown`, `dead`; `actionFrame` its frame (60 Hz) |
 | `player.combo` | the current combo step (1–3; 0 = the next attack is A1) |
 | `player.lock` | uid of the lock-on target or `null`; `checkpoint` the attuned waystone id or `spawn` |
+| `player.kit` | the player's combat kit: `traveler`, `swordmaster` (a campaign's `player.kit`: Tempest Edge, Dragonfang Wave, Skyfall Judgement) or `bellwarden` (*The Bells of Evermere*'s: Peal, Toll, Carillon, unlocked at 3 / 5 / 8; the hammer's combo leaves resonance marks) — `__game.game.playerKit` |
 | `time`, `frame` | combat clock (real combat seconds while active) and sub-step counter |
 | `enemies` | counts (hidden boss adds excluded): alive, active (not dormant), aggroed; `absent`: the foes of the groups the story has away (`when` / `unless`, [STORY_SCRIPT.md §9.5](STORY_SCRIPT.md#95-objects-that-come-and-go)), counted there only |
-| `boss` | the first golem (or `null`): `broken` = Broken (poise spent); `fightTime` since the intro; `phaseTimes` per phase (s) |
+| `boss` | the focus boss (or `null`): the one whose fight runs or ran last, else the level's first boss (a golem, or Vorthrax); `broken` = Broken (poise spent); `fightTime` since the intro; `phaseTimes` per phase (s) |
 | `projectiles`, `markers`, `pickups`, `fx`, `edgeArrows` | live pool entries |
 | `tokens` | attack-token budgets in use (melee ≤ 3, ranged ≤ 2) |
 | `guards` | the resume guard ignores a held action / the 0.25 s respawn guard runs |
 | `tutorial` | the drillmaster's tasks: a full combo on a dummy, a dodge; `rewarded` once |
 | `shop` | `purchased`: the ids of the one-time wares bought this session (`whetstone`, `tonic`, `charm`; `reset()` restocks them) |
+| `allies` | once a companion was added: the `allies()` rows ([§3.4](#34-window__gamecombat-combat-levels-only)) |
+| `sky` | only on a level with a `skyDragon` (at most 2 a level): one row per sky dragon (`SkyDragonState`, [DRAGON_CAMPAIGN.md §6.5](../contracts/DRAGON_CAMPAIGN.md#65-the-sky-dragon-dragon)) — `id` (its object's), `present` (there as the story stands), `x`, `z` (its shadow), `volleys` (fireballs thrown so far), `heading` (radians), `alpha` (its shadow's strength, 0–1), `leaving` (flying off), `diving` (to a boss's landing point), `live` (fireballs in flight) |
+| `wardFrac` | the strongest ward over the party now (damage × (1 − `wardFrac`); 0: none) |
+| `setpiece` | a set-piece level (a sky dragon, a set-piece enemy kind, a `besiege` or `swarm` group): its world goes on in a story scene |
+| `ambient` | the last frame ran the **ambient step** — a story run holds the player on a set-piece level, so the foes idle and besiege, the sky dragons fly and the effects play, but no hit, splash or aggro lands ([COMBAT.md §29](../contracts/COMBAT.md#29-vanquish-the-evil-dragon) V2, V17) |
 
 ### 3.6 `window.__game.campaign` (campaigns only)
 
@@ -353,7 +463,7 @@ a `travel`, never keep the old object.
 | `info()` | Where the story stands (the same as `state().campaign`, below). |
 | `travel(to, entrance?)` | Switch to level `to` (a base id; the chapter picks the file) at `entrance`, else across the seam, else its player start → `Promise<boolean>` (false: the file could not be loaded, the level failed to build — the player is put back —, or a travel runs). A story script that is running ends first (up to 10 s). |
 | `exit(id)` | Use exit `id` of the current level as the player would (its `requires` check and `locked` text included) → `Promise<boolean>`. |
-| `setFlag(flag)` | Set a story flag → true when it was new (a new chapter shows its banner; variants apply from the next travel). |
+| `setFlag(flag)` | Set a story flag → true when it was new (a new chapter shows its banner — once the player has the screen: after a story run going on —; variants apply from the next travel). |
 | `has(flag)` | Is a flag set. |
 | `save()` | Save now → false when browser storage refused (or before the game has started). |
 | `newGame()` | Forget the saved game and travel to the start → `Promise<boolean>`. |
@@ -370,7 +480,7 @@ play time. (`state().campaign` and the save keep English identities in every lan
 
 ```json
 { "name": "ferrymans-lantern", "title": "The Ferryman's Lantern", "level": "mill-road", "file": "mill-road",
-  "chapter": "the-flood", "flags": ["hollis-at-ford"],
+  "chapter": "the-flood", "chapterBanner": "", "flags": ["hollis-at-ford"],
   "exits": [{ "id": "exit_west", "to": "millbrook", "entrance": "", "mode": "walk", "requires": "", "open": true }],
   "armed": true, "traveling": false, "visited": ["millbrook", "mill-road"], "mapLevels": ["millbrook", "mill-road", "old-quarry"],
   "started": true, "test": false,
@@ -385,7 +495,11 @@ play time. (`state().campaign` and the save keep English identities in every lan
 
 `level` is the base id, `file` the file played for it (a chapter's variant; a start on a variant
 with `&level=` / `&as=` plays the variant's text under the base `file`, and the game's `source`
-names the variant's file — [§4](#4-window__luminati)); `armed`: walk exits
+names the variant's file — [§4](#4-window__luminati)); `chapterBanner`: the chapter begun in a
+story run whose banner waits until the player has the screen again — and, since 2026-10-22, until
+20 s after the last story title card came up (`CHAPTER_AFTER_CARD_MS`; the runtime's
+`game.story.cardShownAt`, a `performance.now()` time) — (`""` none;
+[CAMPAIGN_FORMAT.md §5](CAMPAIGN_FORMAT.md#5-story-flags-conditions-chapters)); `armed`: walk exits
 fire (false until the player has stood outside every exit since arriving or a refusal); `flags`:
 the story variables that are not 0; `open`: the exit is there as the story stands and its
 `requires` holds; `started`: saves are allowed (after the warm-up); `test`: the play-test save key;
@@ -461,13 +575,28 @@ lane's runs and those waiting (`background: true` events; bark lines show in `tr
 `‹who: text›`); `errors`: script errors so far (parse errors and
 failed commands; 0 in a clean run; a script text's parse errors count once: a parse is cached by
 its source and its text with the `#line:` tags, so a chapter variant's unchanged talk is its base's
-parse). The game
+parse). `cine` (`StoryRunner.cineInfo()`, the set-piece direction of
+[STORY_SCRIPT.md](STORY_SCRIPT.md): `shot`, `slowmo`, `flash`, `title`, `pose`, `effect`):
+`{ framed, orbit, timeScale, title, titleTexts, flash, poses, effects, follows }` — a story framing
+owns the camera (`rig.framed`); its orbit (degrees per second, 0 none); the engine's time scale
+(below 1 in slow motion); the title card's phase (`'gone'`, `'wait'` — for its fonts —, `'in'`,
+`'hold'`, `'out'`) and its `{ title, subtitle }` (null once it is gone); the flash's colour (`''` none);
+the poses playing, `'<who>:<pose>'` (`who` a villager's id or `player`); the effect jobs waiting;
+the uid of the enemy group's foe a `shot on <group>` follows (`''` none). The game
 itself: `game.story` (the StoryRunner),
 `game.toggleJournal(open)`, `game.journalOpen`. Scripted checks:
 [`sandbox/story.play.json`](../../sandbox/story.play.json) (the demo story from the first
 conversation to chapter two, with `auto(true)`: events, talk scripts, the walk-off, the bridge
 cutscene, the cleared event, the welcome cutscene, the save, Continue), and the editor's
-[`sandbox/editor_shell.story.json`](../../sandbox/editor_shell.story.json).
+[`sandbox/editor_shell.story.json`](../../sandbox/editor_shell.story.json); the set-piece
+commands: [`sandbox/story.cine.json`](../../sandbox/story.cine.json) and the director's
+`fix_director.*.json` ([TESTING_AND_VERIFICATION.md §8.2.1](../development/TESTING_AND_VERIFICATION.md#821-vanquish-the-evil-dragon)).
+*The Bells of Evermere*'s commands run through `run(lines)` like any other — `toll <bell id>
+[strength]`, `thaw [<who|place|x z>] [seconds]`, `wait thaw`, `time <hour> <seconds>` (a glide),
+`weather frost` ([§3.9](#39-the-frozen-year-and-the-bells-the-bells-of-evermere); e.g.
+`run(['toll belfry_town', 'toll monument_chime 0.6', 'set smoke-bell', 'thaw belfry_town 2', 'wait thaw'])` in
+`frozen_year.smoke.json`); its suites:
+[TESTING_AND_VERIFICATION.md §8.2.2](../development/TESTING_AND_VERIFICATION.md#822-the-bells-of-evermere).
 
 The combat fixture ([`sandbox/combat_fixture.js`](../../sandbox/combat_fixture.js)) builds a small
 test level in-page (`makeCombatFixture()`, saved by `saveCombatFixture()` to the browser slot
@@ -487,7 +616,7 @@ game's persistent half (it follows a campaign's travel); `window.__game` is repl
 
 | Hook | Effect / result |
 | --- | --- |
-| `join(who, { cls, preset })` | A villager of this level joins (id, actor or name, case-insensitive; `cls` a class, `preset` a rule preset) → `Promise` of `info()`, or null: the party is full (3), it is a member already, no such villager is here (or the story has it away), a travel goes on. The villager is looked up first (`game.canJoin(who)`): a refused join makes no party. Its villager is hidden; the member appears where it stood and walks to the player. |
+| `join(who, { cls, preset })` | A villager of this level joins (id, actor or name, case-insensitive; `cls` a class — `warden`, `ranger`, `mystic`, and the heroes of *Vanquish the Evil Dragon* `cleric`, `icemage`, `greatshield` ([PARTY.md §12](PARTY.md#12-the-heroes-of-vanquish-the-evil-dragon-party-package)) —, `preset` a rule preset) → `Promise` of `info()`, or null: the party is full (3), it is a member already, no such villager is here (or the story has it away), a travel goes on. The villager is looked up first (`game.canJoin(who)`): a refused join makes no party. Its villager is hidden; the member appears where it stood and walks to the player. |
 | `leave(who)` | A member leaves (id, actor or name) → false when it is none. On its own level its villager appears where it stood — its home from then on (with a story also in the story's memory of the level, as a script's `home`); elsewhere it goes (its villager is back home). |
 | `rule(who, presetOrRule)` · `set(who, field, value)` | Its combat rule: a preset name or a partial rule merged over its own · one field → the rule now, or null (no member, a bad preset / field / value). |
 | `menu(open = toggle, who)` | Open (on member `who`) / close the tactics panel → open now (`Game.togglePartyMenu` with `force`: also during a dialog; never outside play). |
@@ -512,7 +641,12 @@ levels. The game itself: `game.party` (Party: `members`, `records`, `trail`, `fi
 `game.findVillager(who)` (a villager of this level by id, actor or name, or null),
 `game.canJoin(who)` (that villager when it could join now, else null — asks nothing of a party not
 made yet), `game.togglePartyMenu(open, who, { force })`, `game.partyMenuOpen`; `talkTo(id)` talks
-to a member when its villager is hidden, and refuses while the tactics panel is open. Scripted checks: [`sandbox/party.follow.json`](../../sandbox/party.follow.json)
+to a member when its villager is hidden, and refuses while the tactics panel is open. A member
+(`game.party.members[i]`, a `PartyMember`) has `posedBy(posed)` — whether a story poses it
+(`game.posed`, [§3.1](#31-objects), by its id, actor or name) — and `festivalSheet()` — its festival
+sheet, made once per look; a posed member on a peaceful level is built on it (its `cast` and `wind`
+poses map to the festival frames `cheer0` and `dance2`); the heroes' combat state is in
+`__game.combat.allies()` ([§3.4](#34-window__gamecombat-combat-levels-only)). Scripted checks: [`sandbox/party.follow.json`](../../sandbox/party.follow.json)
 (Emberfall), [`party.follow.review.json`](../../sandbox/party.follow.review.json) (Emberfall: the
 review's fixes), [`party.follow.combat.json`](../../sandbox/party.follow.combat.json) (Cinderwatch
 Pass) and [`party.follow.campaign.json`](../../sandbox/party.follow.campaign.json) (the demo
@@ -530,6 +664,72 @@ for —, `villagerOf(id)`, `memberOf(id)`, `infoOf(id)` (its `state().party` ent
 `fight(gid)` / `fightEnd()`, a companion's talk steps `offer(id)`, `notYet(id)`, `join(id)`,
 `memberTalk(id)`, `partWays(id)`, the recorded `toasts` and `barks`, and the script's steps
 `s01_before` … `s27b_calderaDone`).
+
+### 3.9 The frozen year and the bells (*The Bells of Evermere*)
+
+The runtime of a level's `environment.frost` and `environment.states`, the season's light and the
+bells ([EVERMERE_CAMPAIGN.md §7](../contracts/EVERMERE_CAMPAIGN.md#7-interfaces-between-packages);
+typed beside the code: `Game.js`, `World.js`, `Weather.js`, `ThawField.js`). A level with neither a
+frost nor states loads none of it: `game.thaw` stays null, `envNow` is the level's environment, the
+thaw field reads thawed and `world.bells` / `world.warmth` are empty. `state()` holds none of it:
+read the members below (the thaw fixture's `TH.report()`, [§7](#7-sandbox-hooks), collects them).
+
+On the game (`__game.game`):
+
+| Member | What it is |
+| --- | --- |
+| `envNow` | the level's `environment` with its holding `states` applied — a frozen copy, replaced on every change (the level data is never written); the level's own until its arrival applies them. The music's soundtrack, the aurora and the lens-streak threshold read it |
+| `on('env', fn)` | `fn(envNow)` whenever it changes (an arrival, a state that came or went) → an unsubscribe function (`on` / `emit` are the game's event emitter) |
+| `thaw` | the frozen year's runtime, `src/game/thaw/LevelStates.js` (a chunk of its own), imported by `_buildLevel` for the first level with a frost or states and kept for the page; null until then. Its exports: `evaluateLevelStates(level, holds)` → `{ frozen, frost, states, key, env }` (what the frost and states make of the environment as `holds` — the story's test — has it), `applyLevelStates(game, level?)`, `levelStatesChanged(game)`, `runFront(game, { at, seconds, run, wait }, handle)` (the `thaw` command's front), `gate(game, present)` (the story's presence test as a running front stages it) |
+| `levelStates` | `{ level, frozen, key }`: the frost and states as applied to the running level (`key` one character a state, `1` while it holds); null before the arrival |
+| `applyLevelStates(level?)` | applies them at once as the story stands — what the start, Continue, a campaign's travel and a room attached again do; without `thaw` it only sets `envNow` and emits `env` |
+| `levelStatesChanged()` | the story changed (StoryRunner calls it before `World.applyStory`): a frost whose `until` came to hold is released — staged by a running front, held while a story run holds the player until a `thaw` starts or the run ends, else a uniform melt in ≈ 8 s —; a state that came or went blends its weather (≈ 3 s) and moves its hour (over the front's run, else at the run's end) |
+| `season` | the season's per-frame work (`SeasonLight`, `src/game/season/SeasonLook.js`), made by `applyClimate` only for a level with `environment.season` or `aurora` (null elsewhere): `aurora` (its eased strength, 0–1, toward `envNow.aurora`, × the night into the sky's `uAurora`), `t` (the colour drift's clock, s), `frozenMap` (the minimap in its frozen palette while the thaw field is frozen) |
+
+On the world (`__game.world`):
+
+| Member | What it is |
+| --- | --- |
+| `bells` | a new `Map` each read: object id → `Bell` `{ ring(power = 1), mouth: [x, y, z], kind }` (`PropResult.bell`) of every belfry, wayside chime and bell blank whose story group is there now. `ring` swings it (power 0.1–2) and plays nothing: the caller sounds it — the story's `toll <id>` plays `bellToll` (`bellTollBlack` for a `hush` belfry, `waysideChime` for a chime) and the `toll` effect at `mouth`; the King's toll rings the Hush Bell |
+| `warmth` | a new list each read: the warm braziers' safe zones there now, `{ at: [x, z], r }` (r 3.5) — the Hush Bell's toll harms nobody inside one (the combat adds its own discs: `warmthZones()`, [§3.4](#34-window__gamecombat-combat-levels-only)) |
+| `thawIce` | a frozen level with `frost.ice` and water: `{ chunks: [{ rect, on }], test, at }` — the walkable ice, rects of one surface height and at most 8 × 8 tiles, `on` while the water under it is frozen; absent otherwise |
+| `thawGate` | set by the thaw runtime on a level with a frost: holds a live story group's switch until the front reaches it (`applyStory`; absent otherwise). On such a level `storyGroups` key a group whose `when` / `unless` reads a name of `frost.until` by an 8-u cell as well (`_frostCell`), so the front switches it cell by cell (no draw call added) |
+
+On the weather (`__game.weather`):
+
+| Member | What it is |
+| --- | --- |
+| `snowHold` | the frost's cover while the level is held frozen (and while a front runs); null once released |
+| `frostCover` | the level's `frost.cover` (0.2–1; 0 without a frost) |
+| `frostAmount` | how frozen the level is as a whole: rises to 1 while held, falls to 0 over ≈ 8 s once released unless a front thawed it. `snowCover` reads the larger of the weather's own snow and `frostCover` × `frostAmount`; set on a frozen level, it sets `frostAmount` |
+| `snowFloor` | the snow a holding state keeps whatever the weather (`states[].cover`: the Bell Court's ≈ 0.35 at dawn); 0 without |
+| `thaw` | the runtime's per-frame work (the rings, the front, the patch's uniforms), run at the end of `update`; null on a page that never had a frost or states |
+| `frozenMist` | the mist emitters of the frozen falls (`frost.falls`): no mist while frozen |
+| `settleSnow()` | the weather's own snow at its settled cover at once |
+
+**The thaw field** — `src/engine/world/ThawField.js`, the frozen year's shared state, which the
+props, the music and the season's light read. It is no page global: a script imports the page's
+own module, `const { thawField } = await import('/src/engine/world/ThawField.js')` (a root path:
+no `--base`). On a level without a frost `frozen` and `active` are false and `at` is 1 everywhere.
+
+| Member | What it is |
+| --- | --- |
+| `frozen`, `active` | the level is frozen (its `frost.until` does not hold); the level has a frost at all |
+| `version` | bumps whenever the field changes (cheap polling) |
+| `at(x, z)` | 0 frozen … 1 thawed there, through the melt edge and the wet band (the front, the patches, the level-wide melt) |
+| `inside(x, z, lead = 0)` | how far (u) the point lies inside the thawed area: < 0 frozen, 0–0.75 the dithered melt edge, then ≈ 4 u of wet ground, the colour back from `THAW_DEPTH` (8.75 u); `lead` widens every ring (water runs 3 u ahead) |
+| `reached(x, z, lead = 0)` | the front's melt edge is half past the point (`THAW_REACHED`, 0.375 u) |
+| `nearest(x, z, out?)` | the running front's nearest point to (x, z) into `out`, or null without a front |
+| `rings` | `Float32Array` of 4 × `[x, z, radius, —]`: 0 the front, 1–3 the patches; a radius < 0 is no ring |
+| `melt`, `ice`, `front` | the level-wide melt (0 frozen … 1); the iced water (1 frozen … 0 open); the running front `{ x, z, r }` or null |
+| `onPass(fn)`, `register(x, z, kind)` | `fn(x, z, kind)` when the front crosses a registered point → an unsubscribe; a point's registration → its id (the thaw runtime registers the level's trees, roofs, falls and walkable ice for its one-shots; nothing listens with `onPass` today, and the props poll `at`) |
+| `pass(p)`, `reset(active, frozen)` | the thaw package's writers (a new level, a crossed point); the architecture's gallery sets `frozen` and `at` by hand for its thawed shots (`EVP.thaw(on)`) |
+
+A thaw from a script runs as the story's does — on the Blossomwood (`&story=waking`):
+`await __game.story.run(['toll belfry', 'set bell-waking', 'thaw belfry', 'wait thaw'])` (the order of `set` and `thaw` does not matter — a
+release waits for the run's `thaw`); then `__game.game.levelStates.frozen` is false and
+`__game.weather.snowHold` null. The front runs on the game's clock: on a loaded GPU it takes several
+times its seconds of wall clock ([TESTING_AND_VERIFICATION.md §8.2.2](../development/TESTING_AND_VERIFICATION.md#822-the-bells-of-evermere)).
 
 ## 4. `window.__luminati`
 
@@ -667,9 +867,10 @@ handle's full member list is the typedef next to its assignment in the sandbox f
 | `sprite_runtime.html` | `window.__sb` |
 | `lighting.html` / `lighting_engine.html` | `window.__lighting` / `window.__lightEngine` |
 | `postfx.html` | `window.__postfx` |
-| `ui.html` | `window.__ui`, `window.__sandbox` (with `?combat=1` also `panelProbe()` / `panelOverlaps()`: where the world labels land relative to the HUD panels) |
-| `ui_art.html` | `window.__uiArt` (`ready`, `show(page)`, `checks()` — every painter case hashed (FNV-1a over size and RGBA) against the baseline `sandbox/ui_art.hashes.json`, recorded while the cases matched mockup G's own code: a changed or missing hash fails; the palette tokens, the Jersey aliases' widths, the scale table and `fitScale`, every shipped title's logo, `canLogo`; throws on a difference —, `hashes()` — the current hashes, to re-record the baseline after an intentional art change —, `info()`, `pause()`): the pixel UI kit, [PIXEL_UI.md §2.1](PIXEL_UI.md#21-the-api) |
-| `title_ui.html` | `window.__ui`, `window.__titleUi` (`ready`, `checks()` — every key, pad and pointer path of the chooser, the menu and the language row, the layout and the logo fits; throws on a failure) |
+| `ui.html` | `window.__ui`, `window.__sandbox` (with `?combat=1` also `panelProbe()` / `panelOverlaps()`: where the world labels land relative to the HUD panels, and `keycaps()`: the skill slots' keycaps as text, `U1 \| I2 \| O3 \| C4`) |
+| `dialog_choice.js` (a module, imported by `ui.choice.json` on `ui.html`) | `window.DC` (`setup()`, `open(lines)`, `at(i)` / `panel()` — where a click on an answer / the window lands —, `state()`, `report()` and one async case per step: `mash()`, `armedSpace()`, `hoverStart()`, `react()`, `restMeasure()` / `restOpen()` (with `restAt`), `arrows()`, `clickStart()`, `windowStart()`, `oneItem()`, `heldCarry()` …; a failed check is a console error and a page error) |
+| `ui_art.html` | `window.__uiArt` (`ready`, `show(page)`, `checks()` — every painter case hashed (FNV-1a over size and RGBA) against the baseline `sandbox/ui_art.hashes.json`, recorded while the cases matched mockup G's own code: a changed or missing hash fails; the palette tokens, the Jersey aliases' widths, the scale table and `fitScale`, every shipped title's logo, `canLogo`; throws on a difference —, `hashes()` — the current hashes, to re-record the baseline after an intentional art change —, `info()`, `pause()`): the pixel UI kit, [PIXEL_UI.md §2.1](PIXEL_UI.md#21-the-api-f-core-phase-1) |
+| `title_ui.html` | `window.__ui`, `window.__titleUi` (`ready`, `checks()` — every key and pointer path of the chooser, the menu and the language row, the layout and the logo fits; throws on a failure) |
 | `map_ui.html` | `window.__ui`, `window.__map` (`ready`, `info()`, `open(on)`, `face(x, z)`, `party(n)`, `hashes()`, `at(where)` — the player on a marker kind or at `[x, z]` —, `clear()` — the world map's layers and the names over the arrow, a waystone or the boss) |
 | `party_ui.html` | `window.__ui`, `window.__party` (`menu(open, focus)`, `members`, `state`, `frameList`, `hurt`, `setDown`, `info()`, `mapHashes()`, `L(english, …parts)` — the text a check expects: the English as written in English, else the parts joined (party string keys, `=literal`, `~` the separator) —, `expect` …: the party UI, [ui.md §11a](../architecture/modules/ui.md#11a-party-ui-once-someone-joins)) |
 | `story_ui.html` | `window.__ui`, `window.__story` (`journal(open, tab)`, `emote(i, icon, s)`, `cutscene(on)`, `endCard()`, `toasts()`, `hud(on)`, `info()`, `expect(actual, expected, label)` …: the story UI, [ui.md §11](../architecture/modules/ui.md#11-story-ui-story-levels-only)) |
@@ -682,6 +883,33 @@ handle's full member list is the typedef next to its assignment in the sandbox f
 | `i18n_tour.js` (a module, imported by an `eval` step on the game page) | `window.IT` (`ready()`, `enter()`, `start()`, `wait(ms)`, `finish()`, `last()`, `tour()`, `talkThrough(npc, answers)`, `drain(answer, ms)`, `show(what)`, `close()`, `misses()`, `counts()`, `log` …): the content-text tour of one level, `sandbox/i18n.tour.json` ([I18N.md §4.8](I18N.md#48-call-sites)) |
 | `i18n_campaign.js` (a module, imported by an `eval` step on the game page) | `window.CT` (`go(name)` — a part: `ferryTitle` … `titleAgain`, `rooms`, `party`, and Cinderwatch's companions `camp`, `campTalks`, `ruins`, `caldera`, `selaJoins`, `fullIlse`, `fullOthers` —, `wait()`, `check(label)`, `dismissEnding()`, `talk(id, answer)`, `peek(id, picks, nth)` — a talk held open at its choice or at the `nth` page after the picks, for the script's `shot` —, `resume(answer)` — pages on through the window `peek` left —, `enterBark(id, x, z)` — the player put into a background `enter` event's box, its bark left up —, `settle(id)` — until that event ran to its end —, `member(id)`, `members()`, `rule(id)`, `barkUp()`, `results`, `trail` …) and `window.IT`: the content-text check of the campaigns, the story and the party, `sandbox/i18n.campaign.json` ([I18N.md §4.8](I18N.md#48-call-sites)) |
 | `combat_fixture.js` (a module, no page) | `makeCombatFixture()`, `saveCombatFixture()`, `FIXTURE`, `ready()`, `use(points)`, `cinderwatch()`, `tests.*` — see [§3.5](#35-statecombat-combat-levels-only) |
+| `dragon.html` | `window.__dragon` (the sheet viewer: `{ sheet, paintMs, stats, cell(name, dir) }`); the module `dragon.js` also exports the fight fixture (`makeDragonFixture()`, `saveDragonFixture()`, slot `dragon-fixture`), `setup()`, `step(n)`, the stagers `introAt`, `moveAt(move, stage)`, `phaseAt`, `deathAt`, `still(pose, dir)`, `skyOver`, `fireballAt`, `leaving`, `perf(move, stage)` and `tests.*` (`sky`, `skyFix`, `outside`, `programs`, `balance`) |
+| `siege.html` | `window.__siege` (`CASES`, `runCase(name, { autostart, extra, to })`, `levelOf(name)`, `sheets` — with `?mode=sheets`: `{ ok, presets, ms }`, each preset's festival sheet against its plain sheet) |
+| `arid.html` | `window.__arid` (`{ textures, sprites, ms }`: the arid textures and ground sprites painted, the paint time); the module `arid.js` exports `aridValley({ hour })`, the test valley for `__luminati.playLocal` |
+| `vq_audio.html` | `window.__vqa` (`ready` — a Promise —, `results` — `{ allOk, ms, checks, … }`: 38 checks by default, 12 with `?only=cost` —, `summary()` — `music` (a line per section: loudness, true peak, centroid, < 250 Hz, the lead's clarity, voices and nodes, `missed`), `priming`, `crossfades`, `stop`, `rtf`, `probes`, `tracks`, `character` (old and now in the compare mode), `sfx`, `amb`, `scenes`, `director` …, `rows` —, `select(name)`, `play(name)` — live playback —, `renders`, `liveSmoke()`): *Vanquish the Evil Dragon*'s audio QA, [audio.md §7](../architecture/modules/audio.md#7-testing-and-offline-rendering) |
+| `vq_compare.js` (a module, imported by an `eval` step) | the compare mode's `loadAudioCopy(dir)`, `installTrace` / `traceBegin` / `traceEnd`, `diffChannels`; the in-game music watch of the campaign's suites — `armMusicWatch({ opening })` (the first step: every `startMusic` request and when its track starts, the main thread's long tasks and the loads) and `musicReport(label)` (asserts the latency, `missed`, the bytes kept, the blocks outside a load; reads `__game.audio` and `__luminati.loadMs`) —; `lazyCheck(label)` (`vq_lazy.json`: no Vanquish resource fetched) |
+| `vanquish_story.js` (a module, imported by an `eval` step on the game page) | `window.VQ` for the campaign's checks (`window.__game` is read again after every travel): `ready()` (the warm-up; the programs at load per level), `until(fn, ms)`, `idle()`, `skip()`, `talkThrough(stop)` (Space through the running cutscene's windows until `stop()` holds), `plate(name)` (the name plate the dialog shows for a speaker a script names in English — a villager, an actor, `player` — in the page's language, by the story's own speaker lookup: `dialog().speaker === plate('Elder Hesk')` means the same in en, ja and zh; since 2026-10-28), `next(speaker)` (on to that speaker's next line: compares the name the window shows — English only), `press()`, `dialog()`, `killGroups(ids)`, `killPacks()`, `wave(n)`, `foesOf(ids)`, `PACKS`, `WAVES`, `arrived(level)`, `homes(level)`, `placeOf(file, id)` (a marker's place in a level file), `info()`, `brief()`, `programs()`, `samePrograms()`, `check(ok, msg)`, `soft` / `notes`, `fail(msg)`, `game()` |
+| `fix_siege.js` (a module, imported by an `eval` step) | `window.FS` for the `fix_siege.*.json` checks: `boot()` / `fresh()` (fixed step: Sunhallow built afresh), `scenario`, `runs`, `diff`, `fnv`, `stateText`, `stepUntil`, `barks`, `watchBarks()`, `freeBarks(seconds, count)`, `siegeBarks`, `heldRun`, `heldTalk`, `setPiece()`, `tally`, `holding`, `foesOf`, `until`, `settle`, `check(ok, msg)`, `failed` |
+| `story_cine.js` (a module, imported by an `eval` step) | `makeCineLevel()` / `playCineLevel({ opening, regions, query })` (the cine level, played from a browser slot), `setup()` → `window.CINE` (`G` = `__game`, `g` = the Game, `run(lines)`, `until(flag, ms)`, `cam()` — yaw, pitch, distance, fov, lift, `framed`, `owns`, `rate`, `ts` —, `cine()` = `state().story.cine`, `idle()`, `programs()`, `home()`, `near(a, b, eps)`, `expect(ok, label, got)`, `failed`), and the checks `checkShot()`, `checkSlowmo()`, `checkFlashFade()`, `checkTitle()`, `checkSkip(kind)`, `checkEffects()`, `checkPoses()`, `checkOpening()`; `fix_director.js` adds the director's fix round's checks on it (`checkSilhouette()`, `checkRegionBanner()`, `checkLockOn()`, `checkGroupShot()`, `checkWhiteTravel()`, `checkLegendCampaign()` …) |
+| `combat_vq.js`, `combat_hero.js`, `brutes.js`, `swarm.js`, `party_vq.js` (modules, no globals) | the fixtures and checks of the combat core, the swordmaster, the brutes, the swarm and the heroes ([TESTING_AND_VERIFICATION.md §8.2.1](../development/TESTING_AND_VERIFICATION.md#821-vanquish-the-evil-dragon)): each a fixture built in the page (or the combat fixture) and `tests.*` or named checks; `party_vq.js` also the campaign probes — `waveProbe(n, { seconds, keep })` (a careless player in fixed steps on one of the Wyrmspine's waves: seconds, the worst HP, downs, who killed what; `keep`: left mid-fight), `carry(seconds)` (that fight on, then held for a screenshot: `{ quads, foes }`) and `bossProbe({ seconds, every })` (Vorthrax: per phase the cleric's MP, the boss chilled, downs, raises, casts) |
+| `evermere_story.js` (a module, imported by an `eval` step on the game page) | `window.EV` for *The Bells of Evermere*'s checks (`window.__game` is read again after every travel; [TESTING_AND_VERIFICATION.md §8.2.2](../development/TESTING_AND_VERIFICATION.md#822-the-bells-of-evermere)): `ready()` (the warm-up; the level's programs at load, `atLoad` by level file), `until(fn, ms)`, `sleep(ms)`, `idle()`, `skip()` (every run skipped until the story is idle, an arrival's travel included), `arrived(id)`, `travelTo(level, entrance)`, `samePrograms()`, `setFlags(...names)`, `toChapter(name)` (the chapters' flags up to that one, from `campaign.json`), `look(x, z)` (the player put there, a moment to draw), `visit(want)` (the smoke's step: the level, file, chapter and party checked, a second look, the programs), `ring(eventId, { flag, arrives, ending, ms = 90000 })` (a scene played in real time with the story answering: the flag after it, the arrival, the ending — within `ms` of wall clock), `foesOf(ids)`, `killGroups(ids)`, `info()`, `brief()`, `drawCalls` (by level file, at its second look), `game()`, `check(ok, msg)` / `fail(msg)` |
+| `evermere_lead.js` (a module; import `evermere_story.js` first) | `window.EVL`, the lead author's checks: `record()` / `stopRecord()` / `frames()` (a sample per rendered frame: mode, fader, banner, run, camera, the dialog's line, the title card), `checkOpening(o)`, `dialog()`, `press()`, `next(name)`, `readThrough(stop)` (each line pressed once it has been up its reading time — 0.06 s a character + 0.6 s), `lengths` (each run's seconds at reading pace), `cardClear(id)` / `watchCard` / `cardReport` (the subject outside the card's band), `parked()` (lines over a camera that does not move), `present(id)`, `npc(id)`, `faceOf(id)`, `posOf`, `rowOf` (a villager's sprite row), `framed`, `focusNear`, `proj`, `dialogTop`, `endBox`, `streaks` (the lens streaks' added light against the look's own), `toasts(clear)` (the toasts shown since the last `toasts(true)`, which clears them: `{ t, text, kind }`, `kind` the toast's own — `quest`, `item` … — since 2026-10-28), `itemToasts(id)` (those that gave or took the story item `id`, found by the item's name as the page's language shows it), `says(script, part)` (the dialog shows the `say` line of story script `script` whose English holds `part`, as the page's language shows that line by its key: one check for en, ja and zh), `lineText(script, part)` (that line's text in the page's language; a failed check when no line or more than one holds `part`), `talk`, `region(id)` (a region played to its bell by the hooks, every travel through the real commands), `clearLevel`, `leaveTo`, `tourStops`, `stop(k, want)` (the player at the level's k-th tour stop for a shot; a scene its teleport sets off is skipped and the player put back, then a failed check when the scene took the level elsewhere, a run still holds the player, the level is not `want` there — `'frozen'` / `'thawed'`: the thaw field, the weather's frost hold, the weather off `frost` when thawed — or `k` lies past the level's stops; → the stop, the runs skipped, that state, draw calls, programs, the GPU minimum; since 2026-10-28), `thawBy(flag, ms = 10000, extraMs = 20000)` (a region's bell flag set — a failed check if a run holds the player then: the release would wait for it —, `ms` waited, then within `extraMs` the weather off `frost`, the field thawed and melted, the hold gone, `frostAmount` ≤ 0.02 and no run, else a failed check; since 2026-10-28), `xp(label)` / `xpLog`, `meltWatch()` / `meltReport()`, `atLoadNow`, `groupsHere` |
+| `evermere_regions.js` (a module; import `evermere_story.js` first) | `window.RG`, the regions' checks: `reader(on, pace)` (Space pressed when a line has been up its reading time; choices answered from `answers(list)`), `film(name)` / `filmReport()` (the camera every frame, the lines and speakers, the title cards against their subject), `filmWait(ms)` / `filmOver()` (a filmed scene waited for in slices), `gameSleep(ms)` (the game's clock), `flag(name)`, `at(x, z)`, `calm(on)`, `fire(id)`, `stageTrack(flag)` / `stageReport()` (when the front reaches each staged object and when its group switches), `use(id)` (walked into a `use` event's rect, Space once), `packs(prefix)`, `kill(ids)`, `present(id)`, `xp()`, `sheet`, `obj`; and `EV`'s `idle`, `skip`, `info`, `ready`, `arrived`, `samePrograms`, `travelTo`. Every length is on the game's clock |
+| `evermere_finale.js` (a module; it imports `evermere_story.js`) | `window.FIN`, the finale's checks: `scene(eventId?, o)` (a cutscene at reading pace with the camera, the cards and the music sampled every frame: its length, the direction before its first line, each line's speaker and parked camera, the cards' subject on screen), `next(name)`, `dialog()`, `press()`, `faults(m, rules)`, `crowded`, `framed`, `overlap`, `measures`, `thing` / `whereIs` / `onScreen` / `sample` / `project`, `fires` / `nearestFire` / `hotNear`, `atTrace(match)` / `atLine`, `streakTexels` / `streakRatio()`, `screenX(group)`, `warmth()` (the world's warmth zones), `brazier(prefix, n)` (a pair's two objects present now), `enterArena()`, `kill(group)`, `cardUp`, `check` / `fail` |
+| `frozen_year.js` (a module) | the foundation's smoke level of the world names: `smokeLevel()`, `store()` (slot `zz-frozen-year-smoke`; → its normalisation warnings), `report()` (what the game built: types, bells, warmth, the frost, `envNow`, programs), `programs()`, `cleanup()` |
+| `thaw.html`, `thaw.js` | the module installs `window.TH` (in the game, after `await import('/sandbox/thaw.js')`): `ready()`, `view(x, z, dist, pitch, yaw)`, `toll()`, `melt()`, `at(t)` (waits for `t` s of game time since the toll or the change), `gameTime()`, `meter.start()` / `stop()` (the frame gaps from the toll to the end, the GPU / CPU timings), `report()` (`frozen`, `snowHold`, `frostAmount`, `snowCover`, `snowFloor`, the weather, the hour, `envNow`'s, the ice laid, the falls, the story groups, the field, programs, draw calls), `snow95()` (the lit snow's 95th percentile in the scene target, and the brightest lamp), `programs()`, `cleanup()`, `check` / `fail`; it exports `CASES`, `slotOf(name)`, `valleyLevel(name)`, `runCase(name, { extra })` |
+| `seasons.html` | `window.__seasons` (`{ textures, trees, sprites, ms }`); the module `seasons.js` exports `seasonPlot(o)`, `CASES`, `playCase(name)`, `ready(name)`, `view(o)`, `samePrograms()`, `hdrStats(g)` (the scene target read back: percentiles of the brightest channel, the streak texels), `auroraLight`, `hostileCrops`, `mapTint` — [SEASONS_LOOK.md §9.1](../design/SEASONS_LOOK.md#91-checks) |
+| `props_ev.html` | `window.__propsEv` (`{ textures, ms }`); the module `props_ev.js` exports `propsEvLevel({ hour })` and `install()` → `window.EVP` in the game: `frame(name)` (the gallery's views), `bell(id, framing)` (a close-up under a bell's mouth), `ring(id, power)`, `thaw(on)` (the thaw field set by hand: `at` 1, `frozen` false; off: the field's own), `stats()`, `swing(id)` (the bell's mouth and rotation), `reset()` |
+| `combat_ev.js`, `bellwarden.js`, `foes_ev.js`, `foes_ev_field.js` (modules, no globals) | the fixtures and checks of the enemy pack and the core's additions (`saveEvFixture`, slots `combat-ev` / `combat-ev-core`, `watchResources()`, `notHere(label)` — no pack registered, none of its or the bellwarden's modules fetched —, `ready()`, `tests.*`, `core.*`), the bellwarden (`bellwarden()` — the game's kit and look set, the combat fixture swapped in —, `saveFrostFixture()`, `tests.*`, `dps`, `castSheets`, `castHashes()`, `hudShot`, `gpuAt`), the foes (`checkArt()`, `saveFixture({ hour, aurora })`, slot `foes-ev`, `ready()`, `tests.*`, `PROBES` / `probe(name)`) and their field probes on the campaign (`fieldReady()`, `fieldCut(where)`, `fieldProbe(name, { bot, seed, seconds })`) |
+| `guardians.html`, `guardians.js` | `window.__guardians` (the sheet viewer: `{ sheet, paintMs, stats, cell(name, dir) }`); the module exports `sheetCheck()`, `makeFixture()` / `saveFixture()` (slot `guardians`), `ready()`, `hart.*` / `mawkin.*` (the fights' checks), `bossProbe(which, o)` / `probeSummary(which)` (resumable: an eval of the probe returns its progress until done), `onLevel(uid, { flags, at, frames })` (a guardian on its campaign level for a screenshot: manual stepping, `story.auto(true)`, the runs before skipped, the wake `flags` of its group set as play sets them — so its scene never runs —, the runs they start skipped, the player put at `at` from it, `frames` stepped, every one drawn since 2026-10-28; → its state and phase, `idle`, `running` and `shot`; `{ flags }` replaced `{ flag }` on 2026-10-28), `inShot(uid, what, lift = 1.2)` (the boss there, alive, present, its sprite shown at opacity ≥ 0.5 and its body `lift` above its feet inside the view and in focus — the depth of field's blur there, `dof.blurPx` by DofShaders' CoC model, at most 2 px since 2026-10-28; the tilt-shift's `dof.tiltPx` reported, not checked —, else a failed check; → the facts read), `settleFocus(min = 0, max = 240)` (frames stepped and every one drawn until the autofocus is within 2 % of the focus range of its target — it eases on drawn frames only —, at least `min`, at most `max`; → the frames stepped), `pose(uid, pose, dir, at)` (held in a pose for a screenshot once the focus has settled, and checked by `inShot`; → `{ pose, dir, shot }`), `bellwarden()`, `joinParty()` |
+| `gullet.html` (`gullet_art.js`), `gullet.js` | `window.__gulletArt` (the head's and the arms' sheet sizes, the FX frames' rect counts, the paint time); the module `gullet.js` exports `store()` / `cleanup()` / `forget()` (slot `zz-gullet-bay`), `ready()`, `tests.*` (`load`, `intro`, `slam`, `burst`, `holes`, `surface`, `phase2`, `phase3`, `release`, `levelCard`, `programs`), `probe(o)` / `probeMore()`, and on the real arena `basin()` (the arrival settled in 8-frame steps with real time between, the player and the companions placed alike), `arena({ seed, mode, level })` (an exact replay of a seed since 2026-10-28: the seed, then the combat's whole `reset` and the groups of `BASIN.cleared` — the mole's guards, the boarding's swarm — fallen, so the fight is Old Gullet's alone; a result's `atStart` — the frames and RNG draws since the seed, the scene's end, the head, the player, the allies — compares runs), `contrast({ what })`, `verdict()` (also asserts every fight's `atStart.sceneEnd` alike and returns it as `sceneEnd`), `BASIN` |
+| `king.html` (`king_sheet.js`), `king.js` | `window.KING_SHEET` (the sheet's size and counts, or the FX frames'); the module `king.js` installs `window.KING`: `saveFixtures()` (slots `king-court`, `king-rime`), `ready()`, `run(frames, each?, draw = 1)` (engine frames of 1/60 s; `each(i)` → true stops), `fresh({ seed, x, z, god })`, `joinAll()`, `startFight()`, `record()` / `report()`, `programs()`, `toll()` (the Hush Bell's toll, the pack's level system), `king()`, `warmAt(x, z)` (a warm disc through `sys.addWarmth`), `coldAll()`, `COURT`, `check`, `tests.*` (`load`, `moves`, `kneel`, `toll`, `phases`, `release`, `probe`, `still`, `review`, `rimeSilent`, `rime`) |
+| `ev_audio.html`, `ev_audio.js` | `window.__eva` (`ready` — a Promise —, `results` — `{ ok, ms, checks, music, sfx, amb, flow, combat, director, … }` —, `play(name)`, `stop()`, `clarityMap(track, section)`): *The Bells of Evermere*'s audio QA, [audio.md §7](../architecture/modules/audio.md#7-testing-and-offline-rendering); the module also exports `evLazyCheck(label)` (`ev_lazy.json`: what of the campaigns' audio a game page fetched) and `evGameCheck` |
+
+*The Bells of Evermere*'s sandbox globals (`EV`, `EVL`, `RG`, `FIN`, `TH`, `EVP`, `KING`,
+`KING_SHEET`, `__eva`, `__seasons`, `__propsEv`, `__guardians`, `__gulletArt`) are set through
+`/** @type {any} */ (window)` and have no member in `src/globals.d.ts`: the type check does not see
+them, and their member lists above follow the code (each module's header comment says more).
 
 The ready-made scripts next to them (`sandbox/*.actions.json`, `sandbox/editor_shell.*.json`,
 `sandbox/editor3d.*.actions.json`, `sandbox/editor_perf*.json`, `sandbox/combat.*.json`) are the
@@ -719,7 +947,7 @@ npm run check -- --page=<path.html> --query=<query> --out=<name> [--wait=ms] [--
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `--page` | `game.html` | Page path relative to the repository root (`editor.html`, `index.html` — the launcher —, `sandbox/terrain.html`, `docs/index.html`…). |
+| `--page` | `game.html` | Page path relative to the repository root (`editor.html`, `index.html` — the launcher —, `sandbox/terrain.html`, `docs/user/shortcuts.html`…). |
 | `--query` | `autostart=1` | Query string without `?`. **The default applies to every page**; pass `--query=` for none, quote values with `&` (`--query="level=starfall-vale&autostart=1"`). |
 | `--fonts` | `local` | How the page loads its UI fonts (written to `localStorage['luminati.fonts']` before every navigation, so `goto` steps and the play-test pop-up get it too): `local` (the `@fontsource` copies: no network, the same CJK glyphs every run), `google`, `auto` (the game's default: Google first), `google-fail`, `gstatic-fail`. |
 | `--lang` | *(none)* | The language, written to `localStorage['luminati.lang']` the same way (`en`, `ja`, `zh`); `?lang=` in `--query` works for the first page only. |
@@ -753,7 +981,7 @@ close the browser and the server → write `report.json` → print a summary.
 | Field | Content |
 | --- | --- |
 | `page`, `query` | what was opened |
-| `gl` | the unmasked WebGL renderer (e.g. `ANGLE (vendor, GPU model, graphics backend …)`), or `NO WEBGL2` |
+| `gl` | the unmasked WebGL renderer, e.g. `ANGLE (<vendor>, <GPU> Direct3D11 vs_5_0 ps_5_0, D3D11)`: the last part is ANGLE's backend (D3D11, Vulkan, OpenGL…); `SwiftShader` means no GPU — software rendering, timings meaningless; or `NO WEBGL2` |
 | `console` | every console message `{ type, text }` from every watched tab |
 | `errors` | console errors, except favicon / `status of 404 (Not Found)` messages |
 | `warnings` | console warnings |
@@ -852,9 +1080,15 @@ Notes:
 
 - The first step waits for `__luminati.loadMs`, so `--wait` can stay short on any level size.
 - The dialog loop presses Space until `dialogOpen` is false. Each press first completes the typing
-  line, then advances; choices take the preselected **first** answer. To pick another answer,
-  dispatch `ArrowDown` (`code: 'ArrowDown'`) before the last Space. For a level NPC whose closing
-  page has a **single** choice, that first answer runs its `rest` / `shop` / `music` action.
+  line, then advances. It stops at a line's answers, which Space never picks (the elder's talk has
+  none): the loop then runs out with `dialogOpen` still true. For a talk with answers, press
+  nothing while `ui.dialog.isChoosing` and not yet `isChoiceReady` (each press restarts the
+  answers' quiet, also in the 0.2 s after they arm), then dispatch `KeyF` (or `Enter`) — it picks
+  the answer under the cursor, the first one unless you dispatched `ArrowDown` before (which also
+  makes the list ready at once). In the
+  loop above: `const d = g.ui.dialog; const code = !d.isChoosing ? 'Space' : d.isChoiceReady ? 'KeyF' : null;`
+  and dispatch `code` when it is not null. For a level NPC whose closing page has a **single**
+  choice, F on that answer runs its `rest` / `shop` / `music` action.
 - `teleport(x, z)` moves the player instantly; walk with `key` steps to test collisions and stairs.
 - `photo(true)` hides the whole UI immediately — the cleanest screenshots.
 - Emberfall's NPC ids: `elder`, `innkeeper`, `merchant`, `guard`, `farmer`, `child`, `bard`,
@@ -939,7 +1173,7 @@ opened …` rather than going on in the editor page.
 - `fps` steps give frame-time percentiles; headless Chrome caps them at the compositor rate
   (~57–60 fps), so fps alone cannot prove headroom.
 - `window.__game.state().drawCalls` / `triangles` (budget: ≤ ~300 scene draw calls including the
-  shadow pass on the reference desktop GPU) and `world.stats` (build phases, lights, batching).
+  shadow pass on [the reference hardware](../architecture/PERFORMANCE.md#reference-hardware)) and `world.stats` (build phases, lights, batching).
 - GPU stage timings: `window.__game.postfx.enableTimings(true)`, wait a second, then read
   `window.__game.postfx.timings` (smoothed ms per stage) or `timingsMin`.
 - Editor strokes: `sandbox/editor_perf.json` / `editor_perf.stress.json`
@@ -957,21 +1191,26 @@ step, `renderEvery: 4`), `combat.play.human.json` (fixed step, the human model, 
 (`--page=sandbox/index.html --query= --wait=0` loads nothing twice); the real-time one needs
 `--page=game.html --query="level=cinderwatch-pass&autostart=1" --wait=5000` and must run alone.
 
-The level is balanced for a party of four
-([Party balance](PARTY.md#9-the-demo-the-companions-of-cinderwatch-pass)),
-so the plan recruits it: after the drill reward Rook and Sister Ilse join at the camp, after the rest
+The level is balanced for a party of four (nothing scales with the party; alone it is hard by
+design), so the plan recruits it: after the drill reward Rook and Sister Ilse join at the camp, after the rest
 Sela at the Crossroads Waystone. The task is `join` (`{ do: 'join', npc, party: true }`): the bot
 talks to the villager — every page, its offer's *Walk with me* — and fails unless it is a member
-then (one already: nothing to do). For the planned fall beside Old Ironhide the members hold back
-(`__game.party.rule(id, 'passive')`, the test hook — a player would pick Hold Back) and get their
-rules back at the respawn; with no Old Ironhide left (a fight woke and killed him first — the
-expert alone does) the fall and its respawn check are skipped with a note, not a failure.
+then (one already: nothing to do); it pages on with Space and answers with F once
+`ui.dialog.isChoiceReady` (after ArrowDown to the answer it wants). For the planned fall beside Old
+Ironhide the members hold back and heal no one (`__game.party.rule(id, 'passive')` and
+`__game.party.set(id, 'heal', 'never')`, the test hooks — a player would pick Hold Back and Heal:
+Never) and get their rules back at the respawn; with no Old Ironhide left (a fight woke and killed him first — the
+expert alone does) the fall and its respawn check are skipped with a note, not a failure; a planned
+fall that times out fails and skips its respawn check too (which only added failures of its own).
+The bot's `collect()` — its walk over nearby pickups after a fight — leaves alone what the game
+would refuse (`CombatSystem.wantsPickup`: a heart at full HP, a mana mote at full MP, a draught at
+the cap), as a player would.
 
 | Export | Effect |
 | --- | --- |
 | `start(opts)` | waits for the combat level, locks the resolution governor, installs the bot. `fixed` (default: the URL has `fixedstep`): the engine is in manual step, and a virtual page clock (`FixedClock`: `setTimeout`, `setInterval`, `requestAnimationFrame`, `performance.now()` from a fixed origin of 1e6 ms) follows the stepped frames — the bot steps at dt = 1/60 from the level's first frame, 30 frames per real task; `fixed: false` restores real time. `renderEvery` (fixed step): draw every n-th frame only (the last frame is drawn before a screenshot). `route`: `'ruins'` (default), `'mire'`, `'full'`, `'boss'` (with `at`, `kill`, `player`, `delay`); `skill`: `'expert'` (default), `'human'` or an object of `{ reaction, miss, burst, pause, healAt, skillDelay, drinkBusy, seed }`; `shop` (default true); `party` (default true: the `join` tasks recruit the party; `false`: alone, the hard way — no `join` task, `/solo` in the summary line); `from` / `to` / `at` / `level` (development slices of the plan) |
 | `until(ms = 120000)` | runs until the plan is done, a screenshot is wanted or `ms` of real time passed; in fixed step the game then stays on that frame until the next call (a screenshot shows the frame that asked for it). Returns JSON `{ shot, task, done, frame, t, failed, log }`. A new `until` stops a loop still running from an eval the harness gave up on |
-| `verify(ms = 150000)` | the verdict (throws asynchronously on a failure, so the harness exits 1): the plan finished; the drill reward; the route's chests; Lv ≥ 5, ≥ 30 kills, ≥ 50 pickups; the planned death and respawn (route `ruins`); the Whetstone bought at Odo's; the boss down with the results card; programs after load = at load; with `party`, three members at the end. Returns `{ summary, verdict, result, … }` — `summary` is one line of exact numbers printed first by the harness, e.g. `ok \| fixed done \| f 21924 (365.400 s) \| Lv 6 xp 483 gold 333 potions 5 hp 154 \| kills 39 deaths 1 chests 5 pickups 133 \| party 3 kills 9 downs 0 \| boss down 57.917 s [16.083 22.000 19.833] \| hurts 35 dmg 794 rolls 36 keys 659 \| failed 0 \| digest cf165213` (the `party` part — members, the companions' kills and downs — only when the party has members; `kills` counts every kill, the companions' too); the `digest` hashes the float bits of the player's position and stats and every enemy's position and HP, every frame; `trace` holds it every 10 s of game time (where two runs part), `pace` the real ms per 10 s (not part of the result); `zones` (per zone also `allyKills` / `allyDowns`), `bossAttempts`, `damageBy`, `bought`, `goldSpent`, `draughtsDrunk`, `bossUptime`, `segments` and `party` (`{ members, kills, dmg, hurt, downs, healed, playerDmg, playerKills }`: the companions' kills, damage dealt and taken, downs and HP healed — from the combat's `ally*` events —, the player's own damage and kills) are the balance figures |
+| `verify(ms = 150000)` | the verdict (throws asynchronously on a failure, so the harness exits 1): the plan finished; the drill reward; the route's chests; Lv ≥ 5, ≥ 30 kills, ≥ 50 pickups; the planned death and respawn (route `ruins`); the Whetstone bought at Odo's; the boss down with the results card; programs after load = at load; with `party`, three members at the end. Returns `{ summary, verdict, result, … }` — `summary` is one line of exact numbers printed first by the harness, e.g. `ok \| fixed done \| f 24575 (409.583 s) \| Lv 6 xp 483 gold 283 potions 5 hp 164 \| kills 39 deaths 1 chests 5 pickups 117 \| party 3 kills 10 downs 0 \| boss down 67.983 s [16.650 24.383 26.950] \| hurts 43 dmg 1305 rolls 39 keys 629 \| failed 0 \| digest 30e63b5f` (the `party` part — members, the companions' kills and downs — only when the party has members; `kills` counts every kill, the companions' too); the `digest` hashes the float bits of the player's position and stats and every enemy's position and HP, every frame; `trace` holds it every 10 s of game time (where two runs part), `pace` the real ms per 10 s (not part of the result); `zones` (per zone also `allyKills` / `allyDowns`), `bossAttempts`, `damageBy`, `bought`, `goldSpent`, `draughtsDrunk`, `bossUptime`, `segments` and `party` (`{ members, kills, dmg, hurt, downs, healed, playerDmg, playerKills }`: the companions' kills, damage dealt and taken, downs and HP healed — from the combat's `ally*` events —, the player's own damage and kills) are the balance figures |
 | `summary()`, `report()` | the summary / the full report so far (`summary().party`: `{ members, kills, damage, hurt, downs, healed }`; `report().party` as above) |
 | `stop()` | removes the bot; in fixed step also gives the page its real clock and the engine its loop back |
 | `window.__play` | `{ bot, report, summary, until }` while a bot runs |

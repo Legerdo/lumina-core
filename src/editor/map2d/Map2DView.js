@@ -39,16 +39,18 @@ const MAX_SCALE = 128;
 const BG = '#0a0f1c';
 const GOLD = '#e2c17f';
 
-const ROOF_COLORS = { roof_red: '#a9503d', roof_blue: '#4d6a93', roof_thatch: '#bf9a58', roof_slate: '#5c6272' };
-const TREE_COLORS = { oak: '#3f8a43', autumn: '#cf7a30', pine: '#2c6a48', birch: '#8cbc55' };
+const ROOF_COLORS = { roof_red: '#a9503d', roof_blue: '#4d6a93', roof_thatch: '#bf9a58', roof_slate: '#5c6272', roof_terracotta: '#bc6036', roof_charred: '#3e342e' };
+const TREE_COLORS = { oak: '#3f8a43', autumn: '#cf7a30', pine: '#2c6a48', birch: '#8cbc55', juniper: '#4e7240', deadwood: '#957f5c', palm: '#62963e', cypress: '#2e5232' };
+/** A crag's colour by its stone (the set-piece `crag`, DRAGON_CAMPAIGN.md §5.3). */
+const STONE_COLORS = { sandstone: '#c99f66', redrock: '#ad5a3e', basalt: '#45434c' };
 const CLOTH_COLORS = { cloth_stripe: ['#d24b4b', '#efe6d2'], cloth_red: ['#b83a3a', '#9c2f2f'] };
 /** Glyph rotation of a waterfall by facing, of an NPC's facing arrow, of a stairs tile. */
 const FALL_ANGLE = { S: 0, N: Math.PI, E: -Math.PI / 2, W: Math.PI / 2 };
 const FACING_ANGLE = { down: Math.PI / 2, up: -Math.PI / 2, left: Math.PI, right: 0 };
 const STAIR_ANGLE = { N: 0, E: Math.PI / 2, S: Math.PI, W: -Math.PI / 2 };
 const LIGHT_GLOW = { lamppost: 2.2, wallTorch: 1.7, campfire: 2.8 };
-const LAYER = { region: 0, exit: 0, event: 0, emitter: 1, critters: 1, rug: 2, bridge: 2, fence: 2, waterfall: 2, house: 3, windmill: 3, well: 3, marketStall: 3, tree: 5, npc: 7, enemy: 7, entrance: 7, marker: 7 };
-const AREA_TYPES = new Set(['region', 'exit', 'event', 'emitter', 'critters', 'enemy']);
+const LAYER = { region: 0, exit: 0, event: 0, skyDragon: 0, emitter: 1, critters: 1, rug: 2, bridge: 2, fence: 2, garland: 2, waterfall: 2, ship: 2, house: 3, windmill: 3, well: 3, marketStall: 3, belfry: 3, tree: 5, npc: 7, enemy: 7, entrance: 7, marker: 7 };
+const AREA_TYPES = new Set(['region', 'exit', 'event', 'emitter', 'critters', 'enemy', 'skyDragon']);
 /** Point props picked by their rotated footprint (`footprint`; the interior furniture's too, `footRect`). */
 const FOOTPRINT_TYPES = new Set(['house', 'marketStall', 'bench', 'flowerbox', 'chest', 'bed', 'table', 'shelf', 'hearth', 'counter', 'rug', 'staircase', 'wardrobe', 'wallWindow', 'sacks']);
 /** Map colours of the interior furniture's quilts and rugs (`opts.blanket`, `opts.color`). */
@@ -1399,6 +1401,31 @@ export class Map2DView {
         ctx.restore();
         return;
       }
+      case 'crag': {
+        // a rock formation: a jagged outline in its stone's colour, its width across
+        const r = Math.max(0.4, (o.opts?.width ?? 2.5) / 2);
+        const seed = o.opts?.seed ?? 1;
+        const base = ownValue(STONE_COLORS, o.opts?.stone) ?? STONE_COLORS.sandstone;
+        ctx.fillStyle = 'rgba(0,0,0,0.32)';
+        ctx.beginPath(); ctx.arc(o.x + r * 0.25, o.z + r * 0.35, r, 0, Math.PI * 2); ctx.fill();
+        const gr = ctx.createLinearGradient(o.x - r, o.z - r, o.x + r, o.z + r);
+        gr.addColorStop(0, shade(base, 0.3));
+        gr.addColorStop(1, shade(base, -0.35));
+        ctx.fillStyle = gr;
+        ctx.beginPath();
+        for (let k = 0; k < 9; k++) {
+          const a = (k / 9) * Math.PI * 2 + seed;
+          const rr2 = r * (0.72 + 0.3 * hash2(seed, k, 7));
+          ctx.lineTo(o.x + Math.cos(a) * rr2, o.z + Math.sin(a) * rr2);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(24,16,10,0.75)';
+        ctx.lineWidth = u;
+        ctx.stroke();
+        ctx.restore();
+        return;
+      }
       case 'rock': {
         const r = 0.5 * (o.opts?.size ?? 1);
         const seed = o.opts?.seed ?? 1;
@@ -1435,6 +1462,24 @@ export class Map2DView {
         ctx.lineWidth = u;
         ctx.beginPath(); ctx.arc(o.x, o.z, r * 0.55, 0, Math.PI * 2); ctx.stroke();
         ctx.beginPath(); ctx.arc(o.x, o.z, r, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+        return;
+      }
+      case 'fire': {
+        // a set-piece fire: a red-orange glow by its size, a hot core (a bonfire's ring of stones)
+        const s = o.opts?.size ?? 1.5;
+        const R = Math.max(1, s * 1.6);
+        const gr = ctx.createRadialGradient(o.x, o.z, 0, o.x, o.z, R);
+        gr.addColorStop(0, rgba('#ff6a2a', 0.45));
+        gr.addColorStop(1, rgba('#ff6a2a', 0));
+        ctx.fillStyle = gr;
+        ctx.beginPath(); ctx.arc(o.x, o.z, R, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = o.opts?.kind === 'brazier' ? '#8a8480' : '#4a3a30';
+        ctx.beginPath(); ctx.arc(o.x, o.z, Math.max(0.25, s * 0.45), 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ff7a2a';
+        ctx.beginPath(); ctx.arc(o.x, o.z, Math.max(0.16, s * 0.28), 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffd36b';
+        ctx.beginPath(); ctx.arc(o.x, o.z, Math.max(0.08, s * 0.13), 0, Math.PI * 2); ctx.fill();
         ctx.restore();
         return;
       }
@@ -1477,6 +1522,25 @@ export class Map2DView {
           const r = Math.max(0.16, 4 * u);
           ctx.beginPath(); ctx.moveTo(o.x, o.z - r); ctx.lineTo(o.x + r, o.z); ctx.lineTo(o.x, o.z + r); ctx.lineTo(o.x - r, o.z); ctx.closePath();
           ctx.fill(); ctx.stroke();
+        }
+        ctx.restore();
+        return;
+      }
+      case 'garland': {
+        // a line of coloured pennant dots (lanterns: gold) between two posts
+        ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+        ctx.lineWidth = 0.14;
+        ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(o.x0 + 0.08, o.z0 + 0.14); ctx.lineTo(o.x1 + 0.08, o.z1 + 0.14); ctx.stroke();
+        ctx.strokeStyle = '#d8c39a';
+        ctx.lineWidth = 0.06;
+        ctx.beginPath(); ctx.moveTo(o.x0, o.z0); ctx.lineTo(o.x1, o.z1); ctx.stroke();
+        const len = Math.hypot(o.x1 - o.x0, o.z1 - o.z0);
+        const n = Math.max(1, Math.round(len / 0.6));
+        const cols = o.opts?.kind === 'lanterns' ? ['#ffcf6a'] : o.opts?.kind === 'both' ? ['#e05a5a', '#f2d05a', '#ffcf6a'] : ['#e05a5a', '#f2d05a', '#5a9ae0', '#6ac46a'];
+        for (let k = 1; k < n; k++) {
+          ctx.fillStyle = cols[k % cols.length];
+          ctx.beginPath(); ctx.arc(o.x0 + ((o.x1 - o.x0) * k) / n, o.z0 + ((o.z1 - o.z0) * k) / n, 0.11, 0, Math.PI * 2); ctx.fill();
         }
         ctx.restore();
         return;
@@ -1666,6 +1730,16 @@ export class Map2DView {
         ctx.restore();
         labels.push({ x: o.x, z: o.z, text: def.glyph, kind: 'glyph', color: def.color, size: 15, badge: true });
         if (this.scale >= 22) labels.push({ x: o.x - hx, z: o.z - hz, text: o.preset ?? 'particles', kind: 'corner', color: def.color });
+        return;
+      }
+      case 'skyDragon': {
+        // the set-piece sky dragon (DRAGON_CAMPAIGN.md §6.5): where its shadow flies, red dashes
+        ctx.fillStyle = rgba(def.color, 0.08);
+        ctx.beginPath(); ctx.rect(o.minX, o.minZ, o.maxX - o.minX, o.maxZ - o.minZ); ctx.fill();
+        haloDash(ctx, u, rgba(def.color, 0.95), [10, 4, 2, 4], 1.6);
+        ctx.restore();
+        if (this.scale >= 9) labels.push({ x: o.minX, z: o.minZ, text: `sky dragon → ${o.leave ?? 'N'}`, kind: 'region', color: def.color });
+        labels.push({ x: (o.minX + o.maxX) / 2, z: (o.minZ + o.maxZ) / 2, text: def.glyph, kind: 'glyph', color: def.color, size: 14, badge: true });
         return;
       }
       case 'region': {
@@ -2308,6 +2382,7 @@ function footprint(o) {
     case 'barrel': return o.opts?.lying ? [0.55 * (o.opts?.height ?? 1), 0.38] : [0.42, 0.42];
     case 'signpost': return [0.45, 0.12];
     case 'chest': return [0.45, 0.3];
+    case 'debris': { const s = 0.8 * (o.opts?.size ?? 1); return [s, s]; }
     default: return [def.radius, def.radius];
   }
 }

@@ -266,18 +266,41 @@ function recordToasts() {
 /** Real time (a closing DialogBox resolves its page after a real 320 ms timeout). */
 const waitMs = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** A real confirm key (Space) as the player presses it, over two stepped frames: pages advance, a choice is taken. */
-function pressConfirm() {
+/**
+ * A real key as the player presses it, over two stepped frames.
+ * @param {string} code @param {string} key
+ */
+function tapKey(code, key) {
   const c = C();
-  window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', key: ' ', bubbles: true }));
+  window.dispatchEvent(new KeyboardEvent('keydown', { code, key, bubbles: true }));
   c.step(1);
-  window.dispatchEvent(new KeyboardEvent('keyup', { code: 'Space', key: ' ', bubbles: true }));
+  window.dispatchEvent(new KeyboardEvent('keyup', { code, key, bubbles: true }));
   c.step(1);
+}
+
+/** A real confirm key (Space): the typing completes, pages advance (an answer is never taken by it). */
+function pressConfirm() {
+  tapKey('Space', ' ');
+}
+
+/** A real choose key (F): the answer under the cursor is taken — once the answers are armed (`untilReady`). */
+function pressChoose() {
+  tapKey('KeyF', 'f');
+}
+
+/**
+ * Step without a key until the dialog's answers are armed (DialogBox.choiceQuiet of quiet after
+ * the last press; a press now would start it over). Returns whether they are.
+ * @param {import('../src/engine/ui/DialogBox.js').DialogBox} dlg
+ */
+function untilReady(dlg) {
+  for (let k = 0; k < 120 && dlg.isChoosing && !dlg.isChoiceReady; k++) C().step(1);
+  return dlg.isChoiceReady;
 }
 
 /**
  * Leave Bram's shop menu open for a screenshot (the end of `combat.fight.json`): 180 gold, the
- * pages confirmed until the choice list is up.
+ * pages confirmed until the choice list is up, then armed (its selection and the F keycap shown).
  * @param {string} [npc]  the seller's id
  * @returns {string} the menu's labels, as a JSON array
  */
@@ -292,6 +315,7 @@ export function shopMenuShot(npc = 'bram') {
     pressConfirm();
     c.step(10);
   }
+  untilReady(dlg);
   return JSON.stringify(dlg._choiceEls.map((li) => li.querySelector('.lu-choice__label')?.textContent ?? ''));
 }
 
@@ -487,21 +511,27 @@ export const tests = {
           c.step(10);
           await waitMs(40);
         }
-        c.step(20); // (past the choice guard)
+        // (the answers come up locked: quiet until they arm — Space would only start that over)
+        const locked = dlg.isChoosing && !dlg.isChoiceReady;
+        pressConfirm();
+        check(!locked || (dlg.isChoosing && !dlg.isChoiceReady), 'a Space on the locked menu picks nothing', { choosing: dlg.isChoosing });
+        untilReady(dlg);
         return dlg.isChoosing;
       };
       await toMenu();
       const menu1 = labels();
       check(dlg.isChoosing && menu1[0] === 'Nothing more' && menu1.length === 5 && menu1[2] === `Whetstone (ATK +2) — ${price.Whetstone} gold`, 'the menu: "Nothing more" first, then the four wares with gain and price', menu1);
-      dlg._setChoice(2, true);
       pressConfirm();
+      check(dlg.isChoosing && dlg.isChoiceReady && c.state().player.atk === atk0, 'a Space on the armed menu picks nothing', { choosing: dlg.isChoosing, atk: c.state().player.atk });
+      dlg._setChoice(2, true);
+      pressChoose();
       await waitMs(400);
       await toMenu();
       const menu2 = labels();
       check(c.state().player.atk === atk0 + 2 && c.state().player.gold === 30, 'bought the Whetstone from the menu', c.state().player);
       check(dlg.isChoosing && menu2.length === 4 && !menu2.some((l) => l.startsWith('Whetstone')), 'the Whetstone is gone from the menu', menu2);
       dlg._setChoice(0, true);
-      pressConfirm(); // "Nothing more"
+      pressChoose(); // "Nothing more"
       for (let k = 0; k < 30 && (dlg.isOpen || G().game.busy); k++) {
         await waitMs(120);
         pressConfirm();
@@ -522,7 +552,7 @@ export const tests = {
         'a later visit: "Tell me again" last, the wares out of reach marked "(not enough)"', menu3);
       check(/You carry 10 gold · ATK \d+ · DEF \d+\./.test(text3), 'the menu line shows the gold, ATK and DEF', text3);
       dlg._setChoice(menu3.length - 1, true);
-      pressConfirm(); // "Tell me again": the earlier pages, then the menu again
+      pressChoose(); // "Tell me again": the earlier pages, then the menu again
       await waitMs(400);
       let heard = '';
       for (let k = 0; k < 60 && !dlg.isChoosing; k++) {
@@ -531,11 +561,11 @@ export const tests = {
         c.step(10);
         await waitMs(40);
       }
-      c.step(20);
+      untilReady(dlg);
       const pages = (G().game.level.objects.find((o) => o.id === npc)?.dialogue ?? []).filter((d) => typeof d === 'string');
       check(dlg.isChoosing && pages.length > 1 && heard.length > 0 && pages[0].startsWith(heard.slice(0, 12)), '"Tell me again" replays the earlier pages, then the menu', { heard, first: pages[0] });
       dlg._setChoice(0, true);
-      pressConfirm();
+      pressChoose();
       for (let k = 0; k < 30 && (dlg.isOpen || G().game.busy); k++) {
         await waitMs(120);
         pressConfirm();
@@ -857,36 +887,31 @@ export const tests = {
     return { failures };
   },
 
-  /** Device-aware legend: pad rows, swapped keycaps, the pad hint once. */
-  padLegend() {
-    const { failures, check } = checker('padLegend');
+  /**
+   * The combat legend (keyboard and mouse): the combat's 13 rows and the game's own lines; the
+   * same whichever device was used last; one keycap group per skill slot.
+   */
+  legend() {
+    const { failures, check } = checker('legend');
     const c = fresh();
     const input = G().engine.input;
     const labels = () => [...document.querySelectorAll('.lu-help__label')].map((e) => e.textContent);
-    const hints = () => [...document.querySelectorAll('.lu-toast__text')].filter((e) => /^Pad:/.test(e.textContent)).length;
     const kb = labels();
-    input.lastDevice = 'gamepad';
-    let s = c.step(2);
-    const pad = labels();
-    const h1 = hints();
+    input.lastDevice = 'mouse';
+    const s = c.step(2);
+    const mouse = labels();
     input.lastDevice = 'keyboard';
     c.step(2);
-    const back = labels();
-    input.lastDevice = 'gamepad';
-    s = c.step(2);
-    const h2 = hints();
-    input.lastDevice = 'keyboard';
-    c.step(2);
-    // the combat's 12 rows, plus the game's own where they apply: Journal on a level with a story
-    // (Cinderwatch Pass has one; keyboard only), Party once someone has joined
-    const extra = (pad) => (G().game.story && !pad ? 1 : 0) + (G().game.party ? 1 : 0);
+    // the combat's 13 rows, plus the game's own where they apply: Journal on a level with a story
+    // (Cinderwatch Pass has one), Party once someone has joined
+    const extra = (G().game.story ? 1 : 0) + (G().game.party ? 1 : 0);
     const own = (rows) => rows.filter((r) => r !== 'Journal' && r !== 'Party');
-    check(kb.includes('Zoom (or wheel)') && own(kb).length === 12 && kb.length === 12 + extra(false), 'keyboard legend (12 combat rows + Journal / Party)', kb);
-    check(pad.includes('Zoom') && pad.includes('Photo') && own(pad).length === 12 && pad.length === 12 + extra(true), 'pad legend (12 combat rows + Party)', pad);
-    check(JSON.stringify(back) === JSON.stringify(kb), 'keyboard legend again');
-    check(h1 === 1 && h2 === 1, 'one pad hint toast', [h1, h2]);
-    check(s.device === 'gamepad', 'state().combat.device', s.device);
-    return { pad, failures };
+    check(kb.includes('Zoom (or wheel)') && kb.includes('Choose an answer') && own(kb).length === 13 && kb.length === 13 + extra, 'legend (13 combat rows + Journal / Party)', kb);
+    check(JSON.stringify(mouse) === JSON.stringify(kb), 'the same legend after a mouse press', mouse);
+    check(s.device === 'mouse', 'state().combat.device', s.device);
+    const keys = [...document.querySelectorAll('.lu-skill__keys')].map((e) => e.textContent);
+    check(keys.length === 4 && keys.every((k) => k && !k.includes('+')), 'one keycap group per skill slot', keys);
+    return { legend: kb, keys, failures };
   },
 };
 

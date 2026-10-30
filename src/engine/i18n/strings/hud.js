@@ -5,7 +5,7 @@
  *
  * Keys are ids, not English; each language a table of key → string (`{var}` slots) or function.
  * - `controls`, `hide`: the legend's heading and its footer ([H] Hide controls; the gap after the
- *   keycap is CSS, never a space in the string).
+ *   keycap is CSS, never a space in the string); `show`: the folded legend's tab ([H] Show controls).
  * - `control.<id>`: the labels of the HUD's default legend (`DEFAULT_CONTROLS` ids). The game's own
  *   legend rows (src/game/Game.js, combat bindings) are translated by their owners and passed in;
  *   these ids are free for them to reuse where the words are the same. The words are the game's
@@ -21,9 +21,11 @@ const table = {
   en: {
     controls: 'Controls',
     hide: 'Hide controls',
+    show: 'Show controls',
     'control.move': 'Move',
     'control.run': 'Run',
     'control.talk': 'Talk / Confirm',
+    'control.choose': 'Choose an answer',
     'control.rotate': 'Rotate camera',
     'control.zoom': 'Zoom (or wheel)',
     'control.map': 'World map',
@@ -48,9 +50,11 @@ const table = {
   ja: {
     controls: '操作',
     hide: '操作説明を隠す',
+    show: '操作説明を表示',
     'control.move': '移動',
     'control.run': 'ダッシュ',
     'control.talk': '話す／決定',
+    'control.choose': '答えを選ぶ',
     'control.rotate': 'カメラ回転',
     'control.zoom': 'ズーム（ホイールも可）',
     'control.map': 'ワールドマップ',
@@ -75,9 +79,11 @@ const table = {
   zh: {
     controls: '操作',
     hide: '隐藏操作说明',
+    show: '显示操作说明',
     'control.move': '移动',
     'control.run': '奔跑',
     'control.talk': '交谈／确认',
+    'control.choose': '选择回答',
     'control.rotate': '旋转镜头',
     'control.zoom': '缩放（或滚轮）',
     'control.map': '世界地图',

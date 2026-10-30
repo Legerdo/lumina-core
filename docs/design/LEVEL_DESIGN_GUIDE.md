@@ -122,7 +122,9 @@ flowchart LR
   are let through for variety), so a walker is rarely behind a crown.
 - **Orchards read as rows, not a canopy**: stagger alternate columns, vary heights (3.4–5.0), start
   the first row about 6 units off the walk. A 5 × 5 grid of equal trees became "one flat canopy
-  swallowing the Orchard walk".
+  swallowing the Orchard walk". Where the walk crosses an orchard, leave an aisle the camera looks down:
+  Amberfield's Reeve's Farm orchard hid Linnet under the default camera until its rows parted 2 u
+  either side of a north–south aisle (2026-10-28).
 
 ### Foreground framing is a tool — use it sparingly
 
@@ -312,7 +314,7 @@ quays are walkable too: Gildhaven, busy as it looks, has 0.04):
 
 | Level | Size | Walkable tiles | Objects | Per walkable tile |
 | --- | --- | --- | --- | --- |
-| Emberfall | 48 × 40 | 1324 | 137 | 0.103 |
+| Emberfall | 48 × 40 | 1324 | 136 | 0.103 |
 | Brightwater Crossing | 36 × 28 | 640 | 68 | 0.106 |
 | Willowmere | 28 × 22 | 417 | 38 | 0.091 |
 | Starfall Vale | 128 × 128 | 12555 | 875 | 0.070 |
@@ -397,7 +399,12 @@ A `region` is a rect (`minX…maxZ`) naming a place on the HUD plate and on the 
   Hollow" was added.
 - `banner` (a subtitle) shows an arrival banner the first time the player enters that region in a
   session; give banners to places worth announcing (Starfall: 14 of 31 regions).
-- Every region needs reachable ground (validated in Starfall).
+- Every region needs reachable ground (validated in Starfall), and some of it outside the regions
+  before it, or it is never the current one (`level:check` warns since 2026-10-28: Saltcombe's
+  Harbour Basin, listed after the Frozen Bay that holds it, never showed).
+- Give a boss's arena one region, with a margin: a plate that changes mid-fight draws the eye off it
+  (the Frozen Bay's plate popped up over Old Gullet's fight until the Harbour Basin covered the arena
+  with 2 u to spare, 2026-10-28).
 - On the world map a region holding another region's centre is drawn as an **area** label. Labels
   that collide try a few other spots; an area label that still finds none is set compact (smaller,
   on two lines) and tried again; a label with no free spot is hidden (`WorldMap._layoutLabels` in
@@ -481,8 +488,7 @@ ground.
 
 ## 13. Performance budgets
 
-Historical desktop measurements at 1600 × 900; see the conditions and reproduction steps in
-[PERFORMANCE](../architecture/PERFORMANCE.md).
+Measured on [the reference hardware](../architecture/PERFORMANCE.md#reference-hardware) (a GTX 1060, 1600 × 900).
 
 | Budget | Value |
 | --- | --- |
@@ -491,7 +497,7 @@ Historical desktop measurements at 1600 × 900; see the conditions and reproduct
 | Sun shadow map | one 2048² |
 | Particle areas, god-ray shafts, chimney smoke | 1 draw call each while in view |
 
-| Level | Size | Build path | Objects at measurement | Light descriptors | Draw calls at the spawn | Triangles at the spawn | Range measured in reviews |
+| Level | Size | Build path | Objects | Light descriptors | Draw calls at the spawn | Triangles at the spawn | Range measured in reviews |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Willowmere | 28 × 22 | small | 38 | 6 | 165 | 0.17 M | — |
 | Brightwater Crossing | 36 × 28 | small | 68 | 10 | 211 | 0.23 M | — |
@@ -500,8 +506,7 @@ Historical desktop measurements at 1600 × 900; see the conditions and reproduct
 | Gildhaven | 128 × 128 | **big** | 518 | 86 | 167 | 0.67 M | 124–274 calls at 26 views (280 zoomed out over the square) |
 
 (Spawn values: `__game.state()` right after loading with `autostart=1`, 1600 × 900, measured
-for the historical level revisions shown; current object counts may differ. Villagers and time
-move, so expect a few calls either way.)
+while writing this page; villagers and time move, so expect a few calls either way.)
 
 - **≤ 64 tiles per side:** the original single-merge batching; draw calls grow with materials in view.
 - **> 64:** `BIG_LEVEL_BATCHING` (`src/game/World.js`): k-d-split batches culled by their bounding
@@ -577,8 +582,15 @@ bridge with one end over water is a pier.
 - **Warnings** — the composition rules of this guide: anything hidden behind a roof or a crown
   (§2), more than 3 % of the street tiles behind roofs, hand-placed trees in a sightline, uneven
   footprints, overlapping props, blocked doors, unreachable pockets, walls that hide a walker,
-  objects outside the map, reachable ground outside every region. `--strict` makes them errors —
+  objects outside the map, reachable ground outside every region, a region never the current one
+  (all its reachable ground in earlier regions; a region over the whole map is exempt: the
+  fallback). `--strict` makes them errors —
   the bar the generators hold.
+- **Sprite names** — a villager's `spec` value the character sprites do not know (a `hat`,
+  `hairStyle`, `weapon`, `build`, `outfit.style`, `cape.style` or `gear.crest` outside their
+  names: `hat: "straw"` draws no hat, `hairStyle: "braid"` the short cut, without a word) is a
+  warning naming the field, the value, what is drawn instead and the names known — a warning also
+  with `--strict` (`specIssues`, KNOWN_ISSUES EVM-28). Colours are not checked.
 - `--routes=<file.json>` adds walks that must stay direct (≤ 1.5 × the straight line + 3):
   `[["the square → the bridge", [x0, z0], [x1, z1]], …]`.
 - **Story states** — where objects carry `when` / `unless` and the conditions apply (a campaign's
@@ -624,6 +636,7 @@ stair flight and region, at golden hour and at night.
 | Cinderwatch Pass | `tools/make-cinderwatch-pass.mjs` | the generator (20 validation rules; `--check`; see [its page](levels/cinderwatch-pass.md)) |
 | Gildhaven | `tools/make-gildhaven.mjs` | the generator (`--check`; see [its page](levels/gildhaven.md)) |
 | The Ferryman's Lantern (a campaign: five level files and `campaign.json`) | `tools/make-ferrymans-lantern.mjs` | the generator (`--check`; checks the whole campaign before writing; see [its page](campaigns/ferrymans-lantern.md)) |
+| Vanquish the Evil Dragon (a campaign: Sunhallow, the Wyrmspine, the festival variant, the story files) | `tools/make-vanquish-the-evil-dragon.mjs` | the generator (`--check`; its `coverage()` wants every set-piece type, kind and command; see [its page](campaigns/vanquish-the-evil-dragon.md)) |
 
 - **Choose one master.** A generated level edited in the editor is overwritten the next time the
   generator runs. To continue a generated level by hand, save a copy under a new name (Save as) and
@@ -746,6 +759,13 @@ to another and `entrance` objects say where the player arrives. The demo,
   grass, the bushes along its walls), an absent waterfall the water's step — place a house that
   comes later on a path or a yard, a waterfall that comes later where a step in the water reads
   well without it. Tiles, heights and water change only through a chapter variant.
+- **Set pieces and climates.** A burning village, a festival, an arid mountain range: the
+  set-piece types (`fire`, `debris`, `garland`, `crag`, burning, ruined and flat-roofed houses,
+  villagers who panic, cower, dance or cheer) and how to place them are in
+  [SIEGE_AND_FESTIVAL.md §7](SIEGE_AND_FESTIVAL.md#7-placing-them-for-the-author); the arid
+  climate (`environment.climate: "arid"`), its textures, trees and crags in
+  [ARID_LOOK.md](ARID_LOOK.md); *Vanquish the Evil Dragon* uses them all
+  ([its page](campaigns/vanquish-the-evil-dragon.md)).
 - **Write the story as data** ([STORY_SCRIPT.md](../specs/STORY_SCRIPT.md)): recurring characters
   as actors with one talk script in the story files; one-off villagers with their own `talk`;
   events for what happens at a place (`use` for things to examine, `enter` for a scene on the way,
