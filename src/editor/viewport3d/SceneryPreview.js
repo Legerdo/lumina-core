@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import * as SCENERY from '../../game/Scenery.js';
 import { addSnowCover } from '../../game/SnowCover.js';
-import { southGap, forestBorderOn, outerSceneryOn, climateOf, seasonOf } from '../../game/LevelLook.js';
+import { southGap, forestBorderOn, outerSceneryOn, climateOf, seasonOf, skyOf, SMALL_LEVEL } from '../../game/LevelLook.js';
+import { skyKit } from '../../engine/world/SkyKit.js';
 
 /**
  * @import { PropFactory } from '../../engine/world/Props.js'
@@ -20,6 +21,12 @@ import { southGap, forestBorderOn, outerSceneryOn, climateOf, seasonOf } from '.
  * editor shows the diorama exactly as it will be played; when they are unavailable the preview
  * simply has no surroundings.
  *
+ * A sky level (`environment.sky`, docs/contracts/SKY_CITY.md §6.6) has neither: the islands'
+ * undersides under its void edges and the sky surroundings — the cloud sea, the distant islands and
+ * peaks — instead, from the sky kit's step generators as World builds them (`undersideSteps` on the
+ * editor's own terrain, `skySurroundingSteps`; animated by `update`). Rebuilt on any terrain change
+ * (`touches`: the undersides follow the islands); a failure there clears the sky preview only.
+ *
  * Rebuilt (≈ 100–300 ms of work) only when the environment changes or terrain near the map edge /
  * on forest tiles changes, once editing pauses, in time slices of a few milliseconds per frame
  * (`step`); the old surroundings stay until the new ones are complete.
@@ -35,6 +42,12 @@ export class SceneryPreview {
     this.available = ['scatterForest', 'mergeTrees', 'makeOuterHeight', 'buildOuterGround'].every((k) => typeof SCENERY[k] === 'function');
     this._built = [];
     this._ground = null;
+    /**
+     * A sky level's undersides and surroundings (the sky kit's step results), or null.
+     * @type {{ under: { object: THREE.Object3D, dispose(): void }|null,
+     *   scene: { object: THREE.Object3D, update?(dt: number, view: object): void, dispose(): void }|null }|null}
+     */
+    this._sky = null;
     this.stats = { ms: 0, border: 0, outer: 0 };
     this._key = '';
     /** A rebuild is wanted (see `schedule`). */
@@ -48,12 +61,15 @@ export class SceneryPreview {
   /** Environment signature the scenery depends on. */
   static envKey(level) {
     const e = level.environment ?? {};
-    return JSON.stringify([e.border, e.outerScenery, e.interior === true, e.scenery ?? null, e.forest ?? null, climateOf(e), seasonOf(e), level.width, level.depth]);
+    return JSON.stringify([e.border, e.outerScenery, e.interior === true, e.scenery ?? null, e.forest ?? null, climateOf(e), seasonOf(e), skyOf(e), level.width, level.depth]);
   }
 
-  /** Does a changed tile rect affect the scenery (forest tiles or the map edge)? */
+  /**
+   * Does a changed tile rect affect the scenery (forest tiles or the map edge)? On a sky level any
+   * change does (the undersides follow every island's outline and height).
+   */
   static touches(level, rect) {
-    if (!rect) return true;
+    if (!rect || skyOf(level.environment)) return true;
     const m = 4;
     if (rect.minI < m || rect.minJ < m || rect.maxI >= level.width - m || rect.maxJ >= level.depth - m) return true;
     for (let j = rect.minJ; j <= rect.maxJ; j++) {
@@ -131,6 +147,12 @@ export class SceneryPreview {
   /** The rebuild as small steps (a generator: one tree batch / merge / ground per step). */
   * _steps(level, tileMap) {
     this._key = SceneryPreview.envKey(level);
+    // (a sky level: the sky kit's undersides and surroundings, never the forest)
+    const sky = skyOf(level.environment);
+    if (sky) {
+      yield* this._skySteps(level, tileMap, sky);
+      return;
+    }
     const next = { built: [], ground: null };
     let adopted = false;
     try {
@@ -209,6 +231,53 @@ export class SceneryPreview {
     }
   }
 
+  /**
+   * A sky level's surroundings as small steps: the islands' undersides on the editor's terrain, then
+   * the sky surroundings (the sky kit's generators, World's calls); swapped in complete. A failure
+   * clears them and is reported, and leaves the forest preview available for other levels.
+   * @param {Level} level
+   * @param {TileMap} tileMap
+   * @param {import('../../engine/level/types.js').LevelSky} sky
+   */
+  * _skySteps(level, tileMap, sky) {
+    const kit = skyKit();
+    /** @type {NonNullable<SceneryPreview['_sky']>} */
+    const next = { under: null, scene: null };
+    let adopted = false;
+    try {
+      // (the editor loads the kit at start: EditorApp.start; without it, no surroundings)
+      if (!kit || !tileMap) { this.clear(); adopted = true; return; }
+      const big = Math.max(level.width, level.depth) > SMALL_LEVEL;
+      next.under = yield* kit.undersideSteps(tileMap, sky, { textures: this.textures, big });
+      yield;
+      next.scene = yield* kit.skySurroundingSteps({ textures: this.textures, tileMap, sky, big, level });
+      // swap in the complete surroundings
+      this.clear();
+      this._sky = next;
+      if (next.under?.object) this.object.add(next.under.object);
+      if (next.scene?.object) this.object.add(next.scene.object);
+      adopted = true;
+      this.stats = { ...this.stats, border: 0, outer: 0 };
+    } catch (err) {
+      console.warn('[Viewport3D] the sky surroundings preview failed:', err);
+      this.clear();
+    } finally {
+      if (!adopted) {
+        next.under?.dispose?.();
+        next.scene?.dispose?.();
+      }
+    }
+  }
+
+  /**
+   * Per frame: a sky level's surroundings follow the view (the cloud sea, the distant scenery).
+   * @param {number} dt
+   * @param {{ focus: THREE.Vector3|null, camera: THREE.Camera }} view
+   */
+  update(dt, view) {
+    this._sky?.scene?.update?.(dt, view);
+  }
+
   _add(merged) {
     this.object.add(merged.object);
     this._built.push(merged);
@@ -226,6 +295,19 @@ export class SceneryPreview {
       this._ground.geometry.dispose(); // the material is the shared TextureLibrary one
       this._ground.removeFromParent();
       this._ground = null;
+    }
+    if (this._sky) {
+      const { under, scene } = this._sky;
+      this._sky = null;
+      for (const part of [under, scene]) {
+        if (!part) continue;
+        try {
+          part.dispose?.();
+        } catch (err) {
+          console.warn('[Viewport3D] releasing the sky surroundings failed:', err);
+        }
+        part.object?.removeFromParent();
+      }
     }
   }
 

@@ -15,7 +15,7 @@ import {
   NIGHT_DESATURATION, godRayHourLevel, nightWaterLevels,
 } from '../../game/WeatherLook.js';
 import { snowCover, thawKit, loadThawKit } from '../../game/SnowCover.js';
-import { DUST_BOX, godRayLayout, cameraFraming, shownWeather, backdropColor, climateOf, frostOf } from '../../game/LevelLook.js';
+import { DUST_BOX, godRayLayout, cameraFraming, shownWeather, backdropColor, climateOf, frostOf, skyOf } from '../../game/LevelLook.js';
 import { showLevelSky, climateDust } from '../../game/Climate.js';
 import { EditorCamera } from './EditorCamera.js';
 import { LevelSurface, TerrainPicker } from './Picking.js';
@@ -244,8 +244,8 @@ export class Viewport3D {
     this.particles = null;
     this.godRays = null;
     this._dust = null;
-    /** The climate the dust was made for (Climate.climateDust; `_refreshAtmosphere`). */
-    this._dustClimate = /** @type {'arid'|null} */ (null);
+    /** The climate the dust was made for (Climate.climateDust; `_refreshAtmosphere`; 'sky': a sky level's). */
+    this._dustClimate = /** @type {'arid'|'sky'|null} */ (null);
     /** Rain and snow emitters (atmosphere preview on), both kept, faded by the weather: { rain, snow }. */
     this._precipEmitters = null;
     /** The god-ray layout the shafts were built for (_refreshAtmosphere; null = none built). */
@@ -1467,7 +1467,7 @@ export class Viewport3D {
     if (Math.abs(L.shadowExtent - ext) > 1.5) L.shadowExtent = ext;
     const pool = this.props.lightPool;
     applyLampDayGlow(pool.handles, pool, w.overcast);
-    applyEmissiveDay(this.props.emissiveEntries, w.overcast);
+    applyEmissiveDay(this.props.emissiveEntries, w.overcast, !!skyOf(this.state.level.environment));
     L.update(dt);
     applyOvercast(L, w.overcast);
     // lantern glass (the props' shared material): the game's level — its bright amber albedo
@@ -1492,6 +1492,8 @@ export class Viewport3D {
 
     this.terrain.update(dt);
     this.props.update(dt);
+    // (a sky level's surroundings follow the view, as World.update has them in the game)
+    this.scenery.update(dt, this._lightView);
     this.actors.update(dt, this.camera);
     this.ghost.update(dt, this.camera);
     if (this.particles) {
@@ -1838,8 +1840,9 @@ export class Viewport3D {
     /** @type {Partial<LevelEnvironment>} */
     const env = this.state.level.environment ?? {};
     const f = this.cam.focus;
-    // (the climate's dust, Climate.climateDust: made again when the climate changes)
-    const climate = climateOf(env);
+    // (the climate's dust, Climate.climateDust: made again when the climate changes — a sky level's
+    // gold motes count as one)
+    const climate = skyOf(env) ? 'sky' : climateOf(env);
     if (this._dust && (env.dust === false || this._dustClimate !== climate)) {
       this._dust.dispose();
       this._dust = null;

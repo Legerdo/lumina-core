@@ -6,6 +6,7 @@ import { Water } from '../../engine/world/Water.js';
 import { BATCH_LAYER } from './ObjectPreview.js';
 import { buildShadowCasters, isProxyCaster } from '../../engine/world/ShadowCasters.js';
 import { addGroundSnowCover } from '../../game/SnowCover.js';
+import { skyOf, skyKit } from '../../engine/world/SkyKit.js';
 
 /**
  * @import { TileMap } from '../../engine/world/TileMap.js'
@@ -132,10 +133,12 @@ export class TerrainPreview {
    */
   sync(level) {
     const snap = this._snap;
-    // (the level name seeds the TileMap's tint noise: a renamed / newly loaded level gets a fresh build)
+    // (the level name seeds the TileMap's tint noise: a renamed / newly loaded level gets a fresh build;
+    // a sky level's edge occlusion is a TileMap option: a sky added or its edgeAO changed, too)
     const legendKey = JSON.stringify(level.legend);
     const full = !this.tileMap || !snap || snap.width !== level.width || snap.depth !== level.depth
-      || snap.name !== level.name || snap.waterLevel !== level.waterLevel || snap.legendKey !== legendKey;
+      || snap.name !== level.name || snap.waterLevel !== level.waterLevel || snap.legendKey !== legendKey
+      || snap.edgeKey !== edgeKeyOf(level);
     if (full) {
       this._buildFull(level);
       return { changed: true, rect: null, full: true };
@@ -279,6 +282,9 @@ export class TerrainPreview {
    * skipped.
    */
   _snowPatch() {
+    // (the sky's polished floors and marble first — the sky kit's sheen, as World.js chains it —, its
+    // environment bound to the preview's dome and the level's cloud colour)
+    if (this.tileMap) skyKit()?.addSkySheen(this.tileMap, { dome: /** @type {any} */ (this.object.parent?.getObjectByName('Sky'))?.material, sky: this._sheenSky });
     if (this.tileMap) addGroundSnowCover(this.tileMap.object);
   }
 
@@ -434,6 +440,8 @@ export class TerrainPreview {
     this._built = next;
     this.tileMap = next.tileMap;
     this.water = next.water;
+    // (the sheen's cloud colour: the level's sky, raw — null off a sky level)
+    this._sheenSky = skyOf(level.environment);
     this._snowPatch();
     this.object.add(next.object);
     this.batcher.reset(next.tileMap);
@@ -490,6 +498,7 @@ export class TerrainPreview {
       depth: level.depth,
       waterLevel: level.waterLevel,
       legendKey,
+      edgeKey: edgeKeyOf(level),
       waterKey: JSON.stringify(level.water ?? null),
       tiles: [...level.tiles],
       heights: [...level.heights],
@@ -696,6 +705,12 @@ function disposeBuilt(built, water) {
   water?.dispose();
   built.tileMap.dispose();
   built.object.removeFromParent();
+}
+
+/** What the edges' occlusion is built from: a sky level's `edgeAO` (null on any other level). @param {Level} level */
+function edgeKeyOf(level) {
+  const sky = skyOf(level.environment);
+  return sky ? String(sky.edgeAO ?? 'sky') : null;
 }
 
 /** Bounding rect of the tiles whose char or height differs between the snapshot and the level. */

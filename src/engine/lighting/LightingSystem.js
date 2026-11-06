@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { globalUniforms } from '../render/GlobalUniforms.js';
-import { clamp, lerp, hash2, DEG2RAD } from '../utils/math.js';
+import { clamp, lerp, smoothstep, hash2, DEG2RAD } from '../utils/math.js';
 import { Sky } from './Sky.js';
 
 /** @import { LightDescriptor } from './LightPool.js' */
@@ -13,7 +13,9 @@ import { Sky } from './Sky.js';
  *  - the directional light (sun by day, cool moonlight by night — the direction glides from
  *    one to the other during twilight, shadows always on, never a jump),
  *  - hemisphere light sky/ground colors (cool purple-blue shade, warm ground bounce),
- *  - `scene.fog` (FogExp2; fog color = sky horizon color so distant geometry melts into the sky),
+ *  - `scene.fog` (FogExp2; fog color = sky horizon color so distant geometry melts into the sky —
+ *    or, with a haze tint, `setHaze`, the horizon turned toward it at its own luminance: a sky
+ *    level's lavender air; none by default),
  *  - `renderer.toneMappingExposure`,
  *  - the {@link Sky} dome state,
  *  - global uniforms `uNight`, `uSunDirection`, `uSunColor`, `uFogColor`,
@@ -58,6 +60,17 @@ import { Sky } from './Sky.js';
  * @property {number} [dec]
  * @property {number} [refTime]
  * @property {number} [refAzimuth]
+ */
+/**
+ * A haze tint of the fog (`setHaze`): the fog colour — the horizon's — turned toward `tint`'s hue at
+ * the horizon's own luminance (× 1 + `lift`), mixed by `mix`, so it keeps the hour; with `sun`, both
+ * fade in with the sun's elevation over [from, to] degrees (a daylight haze: dawn, golden hour and
+ * the night keep their own distance).
+ * @typedef {object} HazeTint
+ * @property {string|number} tint sRGB CSS / hex string or number
+ * @property {number} mix 0 … 1
+ * @property {number} [lift] extra luminance (0: the horizon's)
+ * @property {readonly [number, number]} [sun] the sun's elevations (degrees) over which it fades in
  */
 /**
  * A point light made by `addPointLight`; its fields are live (read on every update). `fade` is
@@ -277,6 +290,23 @@ const _camPos = new THREE.Vector3();
 
 const srgbHexToLinear = (hex, out) => out.setStyle(hex, THREE.SRGBColorSpace);
 
+const _hazeTint = new THREE.Color();
+const luminance = (c) => c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722;
+
+/**
+ * Turn a fog colour toward a haze tint at the colour's own luminance (× 1 + lift), in place, both
+ * faded in with the sun's elevation over the haze's sun window.
+ * @param {THREE.Color} c
+ * @param {{ color: THREE.Color, mix: number, lift: number, sun: [number, number]|null }} haze
+ * @param {number} sunElevation radians
+ */
+function tintHaze(c, haze, sunElevation) {
+  const w = haze.sun ? smoothstep(haze.sun[0], haze.sun[1], sunElevation) : 1;
+  if (!(w > 0)) return;
+  const k = (luminance(c) / Math.max(1e-5, luminance(haze.color))) * (1 + haze.lift * w);
+  c.lerp(_hazeTint.copy(haze.color).multiplyScalar(k), haze.mix * w);
+}
+
 // ---------------------------------------------------------------------------
 // LightingSystem
 // ---------------------------------------------------------------------------
@@ -329,6 +359,12 @@ export class LightingSystem {
     this.shadowForward = opts.shadowForward ?? 0.22;
     /** Shadow filter radius (in shadow texels) by day and by night. */
     this.shadowRadius = { day: 2.5, night: 3.2 };
+    /**
+     * The fog's haze tint (`setHaze`: a sky level's lavender air, Climate.js), its colour linear, its
+     * sun window in radians; null — the fog is the horizon's colour, as ever.
+     * @type {{ color: THREE.Color, mix: number, lift: number, sun: [number, number]|null }|null}
+     */
+    this.haze = null;
 
     this.sunPath = { noon: 12.4, lat: 45, dec: 5, refTime: 17.2, refAzimuth: -125, ...(opts.sunPath || {}) };
     this.moonPath = { noon: 23.6, lat: 45, dec: 2, refTime: 0, refAzimuth: 140, ...(opts.moonPath || {}) };
@@ -508,6 +544,28 @@ export class LightingSystem {
 
   followTarget(target) {
     this._follow = target || null;
+  }
+
+  /**
+   * Tint the fog — the colour the distance fades into (`scene.fog`, `uFogColor`: the far scenery's
+   * and a sky level's cloud sea's air too) — toward a haze colour that keeps the hour: `tint`'s hue
+   * at the horizon's own luminance, × (1 + `lift`), mixed by `mix`, both faded in with the sun's
+   * elevation over `sun` (a sky level's lavender aerial perspective by day, Climate.js
+   * `showSkyLight`; never over an interior's backdrop). The dome keeps its horizon. null (or `mix`
+   * 0): the fog is the horizon's colour again, exactly. Uniforms only: no program.
+   * @param {HazeTint|null} haze
+   */
+  setHaze(haze) {
+    if (!haze || !(haze.mix > 0)) {
+      this.haze = null;
+    } else {
+      const color = this.haze?.color ?? new THREE.Color();
+      if (typeof haze.tint === 'number') color.setHex(haze.tint, THREE.SRGBColorSpace);
+      else srgbHexToLinear(haze.tint, color);
+      const sun = haze.sun ? /** @type {[number, number]} */ ([haze.sun[0] * DEG2RAD, haze.sun[1] * DEG2RAD]) : null;
+      this.haze = { color, mix: clamp(haze.mix), lift: Math.max(0, Number(haze.lift) || 0), sun };
+    }
+    if (this.state) this._apply(0);
   }
 
   /**
@@ -723,6 +781,9 @@ export class LightingSystem {
     // (an interior's backdrop: no sky; the fog and the background its colour)
     const backdrop = set.backdrop;
     this.fog.color.copy(backdrop ?? st.skyHorizon);
+    // (a sky level's haze tint, `setHaze`: never over a backdrop)
+    const haze = backdrop ? null : this.haze;
+    if (haze) tintHaze(this.fog.color, haze, st.sunElevation);
     this.fog.density = st.fogDensity * set.fogMul;
     if (this.scene.fog !== this.fog && this.scene.fog == null) this.scene.fog = this.fog;
     // (the sky shown or hidden, or one backdrop colour replaced by another)
@@ -736,7 +797,7 @@ export class LightingSystem {
     globalUniforms.uNight.value = st.night;
     globalUniforms.uSunDirection.value.copy(this._lightDir);
     globalUniforms.uSunColor.value.copy(st.sunColor).multiplyScalar((st.sunIntensity * set.sunMul) / SUN_REFERENCE_INTENSITY);
-    globalUniforms.uFogColor.value.copy(backdrop ?? st.skyHorizon);
+    globalUniforms.uFogColor.value.copy(haze ? this.fog.color : backdrop ?? st.skyHorizon);
 
     // Sky -------------------------------------------------------------------
     const ss = this._skyState;

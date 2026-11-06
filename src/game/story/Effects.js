@@ -211,7 +211,8 @@ function presence(game, x, z) {
   const dx = x - f.x;
   const dz = z - f.z;
   const d = Math.hypot(dx, dz);
-  const yaw = Number.isFinite(rig.yaw) ? rig.yaw : 0;
+  // (the view's yaw: a camera vista's yaw offset included)
+  const yaw = Number.isFinite(rig.viewYaw) ? rig.viewYaw : 0;
   return {
     vol: clamp(1.15 - d / 36, 0.12, 1),
     pan: clamp((dx * Math.cos(yaw) - dz * Math.sin(yaw)) / 14, -0.9, 0.9),
@@ -369,7 +370,7 @@ const RECIPES = {
       // from up and well to one side of the place as the camera sees it, a little behind: a long
       // slant across the screen that stays near the focus band (straight down it would be off the
       // top of most shots until its last moment, from far behind a blur)
-      const yaw = Number.isFinite(game.rig?.yaw) ? game.rig.yaw : 0;
+      const yaw = Number.isFinite(game.rig?.viewYaw) ? game.rig.viewYaw : 0;
       const side = (rng.chance(0.5) ? -1 : 1) * rng.range(9, 13);
       const back = rng.range(2, 5);
       const sx = x + Math.cos(yaw) * side - Math.sin(yaw) * back;

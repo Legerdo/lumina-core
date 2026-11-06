@@ -47,9 +47,11 @@ import { levelEntrances, levelExits, entranceName, travelIssues, hasStoryConditi
 import { storyStates } from '../../src/engine/level/StoryStates.js';
 import { storyIssues, formatStoryIssue } from '../../src/engine/level/StoryChecks.js';
 import { textKeyIssues, levelTexts } from '../../src/engine/i18n/TextKeys.js';
+import { ownerOf } from '../../src/engine/level/Owners.js';
 import { clamp } from '../../src/engine/utils/math.js';
 import {
   createGrid, createPlacer, createWalkModel, createOcclusion, roofsOf, scatterForestTop, hitShape, shapeBounds, stairT, walkRectsOf, CARDINAL,
+  SKY_CROWN_KINDS,
 } from './levelgen.mjs';
 
 /**
@@ -108,8 +110,20 @@ export function specIssues(spec) {
   return out;
 }
 
-/** Top textures of the tiles that count as streets on a level file (dirt is yard ground, not a street). */
-const PATH_TOPS = new Set(['dirt_path', 'cobblestone', 'stone_tiles', 'wood_deck', 'flagstone']);
+/**
+ * Top textures of the tiles that count as streets on a level file (dirt is yard ground, not a
+ * street); the sky city's marble paving, plazas and gold-inlay walks too (SKY_CITY.md §4.6).
+ */
+const PATH_TOPS = new Set(['dirt_path', 'cobblestone', 'stone_tiles', 'wood_deck', 'flagstone', 'sky_paving', 'sky_plaza', 'sky_inlay']);
+
+/**
+ * A sky level (docs/contracts/SKY_CITY.md §4.4: `environment.sky` a plain object): islands over the
+ * void — a bridge may span the void, a fall with a `drop` pours into it, floating props hang in it.
+ * @param {Level} level
+ */
+const isSkyLevel = (level) => { const s = /** @type {any} */ (level.environment)?.sky; return !!s && typeof s === 'object' && !Array.isArray(s); };
+/** The sky city's floating types (SKY_CITY.md §6.4): they stand in the air, over the void too. */
+const SKY_FLOATING = new Set(['halo', 'skyCrystal', 'runeCircle', 'lightBeam', 'floatingIsle']);
 /** Height of one stair step (TileMap STEP_H) and the water depth of a tile without a level (AUTO_WATER_DEPTH). */
 const STEP_H = 0.125;
 const AUTO_WATER_DEPTH = 0.35;
@@ -897,6 +911,8 @@ function checkState(level, g, P, options, multi) {
   const pitchAt = options.pitchAt ?? cameraPitch(level.environment);
   const { W, D, T, L, I, inMap } = g;
   const legend = level.legend;
+  // (a sky level's permissive rules: bridges over the void, floating props — isSkyLevel)
+  const sky = isSkyLevel(level);
   // (by id: a generator's normalised level holds copies of the objects it placed)
   const scatteredIds = new Set([...scattered].map((t) => t.id));
   const stairDir = (ch) => legend[ch]?.stairs;
@@ -1116,6 +1132,18 @@ function checkState(level, g, P, options, multi) {
     const bi = Math.floor(f.x + fx * 0.5 + 0.01); const bj = Math.floor(f.z + fz * 0.5 + 0.01);
     const of = { of: [f.id] };
     if (!onEdge) err(`waterfall ${f.id} is not on a tile edge`, of);
+    // a fall into the void (the sky city, SKY_CITY.md §4.3: a finite `drop` off an island's edge):
+    // water above and across the lip, the void below — no water or drop to check there
+    const skyDrop = /** @type {any} */ (f).drop;
+    if (Number.isFinite(skyDrop) && (!inMap(bi, bj) || !!legend[T(bi, bj)]?.void)) {
+      if (!g.isWater(ti, tj)) { err(`waterfall ${f.id}: no water above`, of); continue; }
+      for (let k = 0; k < Math.round(f.width); k++) {
+        const ci = fz ? Math.floor(f.x - f.width / 2 + k + 0.5) : ti; const cj = fz ? tj : Math.floor(f.z - f.width / 2 + k + 0.5);
+        if (!g.isWater(ci, cj)) err(`waterfall ${f.id}: the lip is not water across its width`, of);
+      }
+      info(`waterfall ${f.id}: a fall of ${skyDrop} into the void`, of);
+      continue;
+    }
     if (!g.isWater(ti, tj) || !g.isWater(bi, bj)) { err(`waterfall ${f.id}: no water above / below`, of); continue; }
     const drop = waterSurfaceAt(g, level, ti, tj) - waterSurfaceAt(g, level, bi, bj);
     if (drop < 0.5) err(`waterfall ${f.id}: drop ${drop.toFixed(2)} is too small`, of);
@@ -1132,8 +1160,14 @@ function checkState(level, g, P, options, multi) {
     const a = bank(o.x0 - ux * 0.5, o.z0 - uz * 0.5); const b = bank(o.x1 + ux * 0.5, o.z1 + uz * 0.5);
     const of = { of: [o.id] };
     let wetN = 0;
-    for (let t = 0.05; t < 1; t += 0.05) if (g.isWater(Math.floor(o.x0 + dx * t), Math.floor(o.z0 + dz * t))) wetN++;
-    if (!wetN) err(`bridge ${o.id} does not cross water`, of);
+    // (on a sky level a bridge — a viaduct — may span the void between two islands instead)
+    let voidN = 0;
+    for (let t = 0.05; t < 1; t += 0.05) {
+      const i = Math.floor(o.x0 + dx * t); const j = Math.floor(o.z0 + dz * t);
+      if (g.isWater(i, j)) wetN++;
+      else if (sky && (!inMap(i, j) || !!legend[T(i, j)]?.void)) voidN++;
+    }
+    if (!wetN && !voidN) err(`bridge ${o.id} does not cross ${sky ? 'water or the void' : 'water'}`, of);
     if (a == null || (!pier && b == null)) err(`bridge ${o.id}: an end is not on a bank`, of);
     if (a != null && Math.abs(a - o.deckY) > 0.5) err(`bridge ${o.id}: deck ${o.deckY} vs bank ${a}`, of);
     if (!pier && b != null && Math.abs(b - o.deckY) > 0.5) err(`bridge ${o.id}: deck ${o.deckY} vs far bank ${b}`, of);
@@ -1157,8 +1191,11 @@ function checkState(level, g, P, options, multi) {
     const i = Math.floor(o.x); const j = Math.floor(o.z);
     if (!inMap(i, j)) continue; // (reported below as outside the map)
     const d = tileDef(i, j);
+    // (a sky level: a floating prop hangs in the air anywhere, over the void too; the sky city's
+    // other props may stand on a blocked plinth — SKY_CITY.md §6.4)
+    if (sky && (SKY_FLOATING.has(o.type) || Number.isFinite(/** @type {any} */ (o).opts?.y))) continue;
     const onDeck = walkRects.some((r) => o.x >= r.minX && o.x <= r.maxX && o.z >= r.minZ && o.z <= r.maxZ);
-    const natural = o.type === 'tree' || o.type === 'rock';
+    const natural = o.type === 'tree' || o.type === 'rock' || (sky && ownerOf('types', o.type) === 'skycity');
     const ground = !!d && !d.void && (d.water ? o.type === 'rock' || o.type === 'ship' : d.walkable !== false || natural);
     if (!onDeck && !ground) soft(`${o.id} stands on ${JSON.stringify(T(i, j))} at (${o.x}, ${o.z})`, { of: [o.id] });
     if (FLAT.has(o.type)) {
@@ -1258,7 +1295,7 @@ function checkState(level, g, P, options, multi) {
     const key = multi ? `${s.what}|${s.x}|${s.z}|${nearKey(`c${s.x},${s.z}`, s.x, s.z, 36, true)}` : '';
     let r = multi?.cache.cover.get(key);
     if (!r) {
-      occl ??= createOcclusion({ g, objects, groundY: P.groundY, forestTop: scatterForestTop(g) });
+      occl ??= createOcclusion({ g, objects, groundY: P.groundY, forestTop: scatterForestTop(g), ...(sky ? { crownKinds: SKY_CROWN_KINDS } : {}) });
       r = occl.cover(s.x, s.z, { yaw: 0, pitch: pitchAt(P.groundY(s.x, s.z)), h0: s.h0, h1: s.h1, terrain: false });
       multi?.cache.cover.set(key, r);
     }

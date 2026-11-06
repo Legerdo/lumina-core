@@ -25,6 +25,7 @@
 import { createEmptyLevel, addObject, setTile, setHeightLevel, normalizeLevel } from '../src/engine/level/LevelFormat.js';
 import { saveLocalLevel, deleteLocalLevel } from '../src/engine/level/LevelStorage.js';
 import { TREE_KINDS } from '../src/engine/level/ObjectCatalog.js';
+import { ownedElsewhere } from '../src/engine/level/Owners.js';
 import { thawField } from '../src/engine/world/ThawField.js';
 import { globalUniforms } from '../src/engine/render/GlobalUniforms.js';
 
@@ -95,9 +96,11 @@ export function valleyLevel(name = 'valley') {
   houses.forEach(([x, z, roof], i) => add('house', small ? x : X(x), small ? z : Z(z), { id: `house_${i}`, opts: { width: 4, depth: 3, roof, wall: i % 2 ? 'stone_brick' : 'timber_frame', icicles: true, seed: i + 1 } }));
   add('well', X(40), Z(44));
   add('windmill', X(64), Z(30), { id: 'mill', opts: { height: 6.5, roof: 'roof_thatch' } });
-  // a tree of every kind, twice, in a loose ring round the village; a blossom grove in the south-west
-  TREE_KINDS.forEach((kind, i) => {
-    const a = (i / TREE_KINDS.length) * Math.PI * 2;
+  // a tree of every kind, twice, in a loose ring round the village (the kinds a frozen level may
+  // plant: not another campaign's, Owners.js); a blossom grove in the south-west
+  const kinds = TREE_KINDS.filter((k) => !ownedElsewhere('treeKinds', k, 'evermere'));
+  kinds.forEach((kind, i) => {
+    const a = (i / kinds.length) * Math.PI * 2;
     add('tree', X(40) + Math.cos(a) * X(30), Z(48) + Math.sin(a) * Z(30), { opts: { kind, height: 4.5 + (i % 3) * 0.6, seed: i + 1 } });
     add('tree', X(40) + Math.cos(a + 0.2) * X(20), Z(70) + Math.sin(a + 0.2) * Z(16), { opts: { kind, height: 4.2 + (i % 2) * 0.8, seed: i + 21 } });
   });

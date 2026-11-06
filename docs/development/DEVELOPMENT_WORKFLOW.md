@@ -43,6 +43,7 @@
 | `npm run i18n:test` | Self-test of the tables, lookup chain, extractor, checker, worklist and PO (`tools/test-i18n.mjs`; 314 assertions). |
 | `npm run i18n:keys -- [<file\|campaign> …] [--check\|--assign\|--fix]` | The text keys of level, campaign and story files (`tools/i18n-keys.mjs`): `--check` (the default; nothing named: the shipped tree) lists missing, stray and repeated keys and keys with two Englishes; `--assign` keys keyless texts; `--fix` splits a copy edited apart. Never writes a generated file ([TASK_PLAYBOOKS §28](../ai/TASK_PLAYBOOKS.md#28-key-a-new-level-or-campaign)). |
 | `npm run keys:test` | Self-test of the text keys (`tools/test-text-keys.mjs`; 256 checks): the library, the cleaners, the extractor's keys and `i18n:keys` on a temp tree. |
+| `npm run governor:test` | Self-test of the resolution governor's decision on synthetic frames (`tools/test-governor.mjs`; 48 scenarios, < 1 s): the documented defaults asserted as literals and the options honoured; frames keeping 60 fps never step, an overload whose late frames keep the GPU busy steps down after 2 s and climbs back in 20 counted windows a step on the median (also out of a deep downclock and right at the projection's bar at 0.9, never into an overload), windows without timer data neither count nor reset, late frames the GPU is not busy across (CPU-bound, a 30 Hz cadence, another app) do not step, the gate's boundary at `busyShare` and `slowMs` as the down-step's own bar, a hand-back starts afresh (also from the slider's off-grid scales), three known limitations pinned (KNOWN_ISSUES REN-17, REN-19, REN-20); the in-game check is `sandbox/governor.json` (alone on the GPU). |
 | `node tools/make-starfall-vale.mjs` | Regenerate and validate `public/levels/starfall-vale.json` (128 × 128); `--check` writes nothing and exits 1 unless the file matches byte for byte. |
 | `node tools/make-gildhaven.mjs` | Regenerate and validate `public/levels/gildhaven.json` (the 128 × 128 town); `--check` writes nothing and exits 1 unless the file matches byte for byte. |
 | `node tools/make-ferrymans-lantern.mjs` | Regenerate the demo campaign `public/campaigns/ferrymans-lantern/` (`campaign.json` + five level files), checked as a whole (`checkCampaign`) before writing; `--check` compares all six files. |
@@ -115,6 +116,7 @@ shows is generated at runtime.
 │  ├─ i18n-worklist.mjs        translators' worklists: write (JSON / PO), --merge, --prune, --init
 │  ├─ test-i18n.mjs            the content-text self-test (npm run i18n:test)
 │  ├─ test-text-keys.mjs       the text keys' self-test (npm run keys:test)
+│  ├─ test-governor.mjs        the resolution governor's self-test (npm run governor:test)
 │  └─ check-docs-links.mjs     docs link / image / anchor checker (npm run docs:check)
 ├─ docs/                       this documentation; docs/contracts/ holds the binding contracts (LEVEL_EDITOR.md, COMBAT.md, …)
 ├─ ARCHITECTURE.md             binding engine contract and visual target

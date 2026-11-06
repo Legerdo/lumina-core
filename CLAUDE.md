@@ -45,7 +45,35 @@ the Bell Court, where the Hushed King (the hero's grandfather) is released and t
 dawn, then the spring epilogue (`evermere-spring`, a chapter variant); the hero Linnet
 (`player.kit: 'bellwarden'`: a bell-founder's hammer, resonance marks, Peal, Toll, Carillon) from
 level 3, a companion joining per chapter (Corin a ranger, Wenna a greatshield, Tin — a silent
-Hushguard knight — a warden), four bosses, nothing respawning. The
+Hushguard knight — a warden), four bosses, nothing respawning. The **sky city** — a proof of
+concept, the peaceful 128 × 128 level *Aurelis — The City Above the Clouds* (`?level=aurelis`,
+contract `docs/contracts/SKY_CITY.md`, design `docs/design/levels/aurelis.md`) — brought floating
+islands with faceted shard-rock undersides over a void, a cloud sea with distant islands and peaks
+(`environment.sky`), 14 object types owned by `skycity` (a lazily loaded sky kit builds the
+white-and-gold cathedral, spires, pavilions, arcades, villas, halos, floating crystals, rune
+circles, light beams, statues, banners, planters and floating islets; `vista` is a camera marker),
+marble viaducts and balustrades (`bridge` / `fence` `opts.style`), falls into the void
+(`waterfall` `drop`), the sky palette and its post look (a look pass against the painting it
+answers: the Neutral tone curve, a sky grade, the dome's look — `SKY_POST` / `SKY_DOME` in
+`src/game/sky/SkyLook.js`), the dynamic camera (`vista` rectangles: another pitch, distance, lift,
+fov, yaw or blur where a grand view opens) and a title camera's own framing that play glides out
+of (`environment.titleCamera` `pitch`, `fov`, `lift`, `yaw`, `dof`); and a materials-and-light pass
+(contract §13): the gold and marble polished by a patched-Lambert sheen reflecting the live sky
+(`src/engine/world/sky/Sheen.js`), the floors and pools mirroring the city through a PostFX scene
+stage of screen-space reflections (`FloorReflections.js`, `PostFX.setSceneStage`; the floors'
+reflectivity in the HDR scene target's alpha), a bounce-dominant daylight with a lavender haze
+(`SKY_LIGHT`, `Climate.showSkyLight`, `LightingSystem.setHaze`) and the sky city's own olive plants
+(the tree kind `skycypress`, the lawns `sky_lawn` / `sky_lawn_flowers`: `sky/Plants.js`); and a
+gilding pass (contract §14): about twice the gold where the painting has it, in bold
+rim-normalled trims (`src/engine/world/sky/GoldTrim.js`: `goldStrip`, `goldPath`, `goldBar`,
+`goldBand` at the width classes `GOLD_EDGE`, 0.2 u outlines round the cathedral's lancets, arches and
+gables), gold window and door surrounds (`PANE_OPENINGS`), gold handrails over white balusters and
+the needles' pale gold ribs (`NEEDLE_RIB`); the gold polished amber by the sheen's two GGX lobes,
+whose rims' glints may bloom; in the floor reflections' stage the marble's crease and a warm bounce
+beside the gold (`GoldBounce.js`), keyed on the gold's own mark in the scene alpha (`GOLD_MARK`); and
+its own street furniture (contract §15): `lamppost` / `signpost` `opts.style: 'gilded'` (`sky/Street.js`:
+a marble column under a glowing gold lantern; a marble post with gold-framed blue enamel plaques under
+the compass star — the catalog types' colliders, light and text, the kit's materials). The
 **story** is data (spec `docs/specs/STORY_SCRIPT.md`): conditions, a line-based script language
 (villagers' `talk`, `event` objects with triggers, a campaign's `story/*.json` / `*.story` files:
 items, quests, actors, scripts), cutscenes, objects that come and go live, the journal (B); a
@@ -90,7 +118,8 @@ npm run i18n:keys -- [<file|campaign> …] [--shipped] [--check|--assign|--fix] 
 npm run keys:test  # Node self-test of the key library (TextKeys.js), the cleaners, the extractor and i18n:keys on a temp tree (tools/test-text-keys.mjs)
 npm run vq:test    # Node: Vanquish's six scores built twice and checked against the orchestration rules — kinds, holds, ranges, LOW_LIMIT, the lane rule, modes, the character guard (tools/test-vq-scores.mjs)
 npm run ev:test    # Node: The Bells of Evermere's nine scores built twice on the shared kit — kinds (the bells too), ranges, switchable sections, LOW_LIMIT, the lane rule, the moods as numbers, the motif (complete only in firstspring A) and the Hush Bell's retrograde (tools/test-ev-scores.mjs)
-node tools/check-chunks.mjs [--dist=<dir>] [--keep]   # the build's chunks: each campaign's audio pack a dynamic chunk of its own (VanquishAudio.js, EvermereAudio.js; no module of vanquish/ or evermere/ split out), the score kit they share a third (imported by the two packs only), each pack's track titles in its chunk alone; the game chunk ≤ 382.31 kB (5f1528d's 367.31 + 15), game.html's static JavaScript ≤ 1696.39 kB (1ca3898's 1671.39 + 25)
+npm run governor:test # Node: the resolution governor's decision on synthetic frames (tools/test-governor.mjs, 48 scenarios) — the documented defaults asserted as literals (13.5 / 8.5 / 0.85 / 1.1 × 1000/60 / 0.7 / 2.1e6) and the constructor's options honoured; frames keeping 60 fps never step (a downclocked GPU, spikes, a reading over slowMs; the window's mean interval, not its last frame), nor a GPU-bound 55 fps whose windows alternate around lateMs; an overload whose late frames keep the GPU busy (busyShare) steps down after 2 s of slow medians (not on a shorter burst; six windows apart) until the frames keep time — or holds still at the floor, nothing settled — and climbs back to 1 in exactly 20 counted windows a step on the median (a burst window in six does not restart it; the samples sort as numbers), also out of a deep downclock (the projection, REN-16) and right at its bar at 0.9 (10.88 ms climbs, 10.965 does not), fastMs alone under a scale of ≈ 0.38, never into an overload or a load that keeps coming back, without ping-pong; windows without timer data read 0 and neither count nor reset; late frames the GPU is not busy across (CPU-bound outside its queries, also under a deep downclock; a 30 Hz cadence, REN-18; another app) do not step, a 30 Hz display whose GPU fills the interval does; the gate's boundary, and slowMs as the down-step's own bar (busyShare 0.7: 13.4 ms holds, 13.62 steps); a hand-back from manual / disabled starts afresh (the window's timer and frames, the counts, the samples, the PostFX window), and from the slider's off-grid scales steps to the floor and to 1, never past them; three known limitations pinned (REN-17, REN-19, REN-20); the pixel budget, manual / disabled / no timer
+node tools/check-chunks.mjs [--dist=<dir>] [--keep]   # the build's chunks: each campaign's audio pack a dynamic chunk of its own (VanquishAudio.js, EvermereAudio.js; no module of vanquish/ or evermere/ split out), the score kit they share a third (imported by the two packs only), each pack's track titles in its chunk alone; the game chunk ≤ 382.31 kB (5f1528d's 367.31 + 15), game.html's static JavaScript ≤ 1696.39 kB (1ca3898's 1671.39 + 25; over since the sky city PoC — 1735.18 kB after its materials-and-light pass, 1735.82 kB after the resolution governor's fix, 1736.65 kB after the gilding pass, 1737.32 kB after its street furniture, 1737.34 kB since the merge with master, 40.95 kB over, accepted for the proof of concept, KNOWN_ISSUES SKY-02 — so it exits 1)
 node tools/i18n-worklist.mjs --lang=ja --table=<id> [--format=po]   # a translator's worklist into .check/i18n-worklist/ (version 3; PO msgctxt = the GUID); then --merge=<file|dir>; --prune (orphans), --init (new tables / language); --dry-run, --force=<kind>
 ```
 
@@ -259,6 +288,26 @@ saves its in-page fixture and goes to the game; the probes several minutes each)
 (`--page=sandbox/ev_audio.html --query= --wait=500 --fps=0`, alone on the GPU; `only=cost|music|sfx|amb`)
 and `ev_lazy.json` (`--query=autostart=1 --wait=0 --fps=0`: no Evermere audio on Emberfall, the
 Ferryman's Lantern, Cinderwatch, Vanquish, none of Vanquish's on Evermere); in Node `npm run ev:test`.
+*Aurelis*, the sky city: `sandbox/vista.json` (every vista's weights and framing against the
+level's data, a real-key walk into the Grand Viaduct's, a framing round trip and photo mode inside
+one, Emberfall without any; root-path imports in its `eval`s: no `--base`;
+`npm run check -- --page=game.html "--query=level=aurelis&autostart=1" --out=vista --wait=6000 --fps=0 --strict --script=sandbox/vista.json`);
+the pages `sandbox/sky_props.html` (the props gallery in the game's World:
+`?type=&kind=&opts=&view=&yaw=&dist=&pitch=&hour=&dof=&style=&fall=&clean=`, `window.SKY`),
+`sky_world.html` (a 72 × 60 sky level stored as `local:skytest` and played) and
+`sky_textures.html` (the 26 sky textures, the materials lit under the sheen; `sky_textures.json`); `game_levels.html?case=everything`
+places every sky type too. `sandbox/sky_gold.json` (+ `sky_gold.js`, `window.SKYGOLD`; the gilding
+pass's check: programs at load = after its own 22-view tour (`SKYGOLD.TOUR`: the standard tour's
+views and hours without its rain and clear-again stops), ≤ 300 draw calls a view (its golden-hour
+establishing framing ≤ 306), 16 lights, the canvas's alpha 255, then at the standard views V F C L S
+E P G the gold's shares and widths by the one gold mask — the painting's targets where the gilded
+city meets them fail when missed; the accepted trade-offs (SKY_CITY.md §14.5: the cathedral at the painting's
+scale at F and C, the mid band's walls at F, C and L, L's near band, the median line and one-pixel
+share at F and C) are reported in each check's JSON (`reported`) and fail only past a regression
+bound round `ab9e2d7`'s own value (`SKYGOLD.G3` ± `TOL`) — passes on `ab9e2d7`, fails 16 assertions
+on `523da2d`; ≈ 2 min; root-path imports: no `--base`; the governor pinned at 1; targets and bounds
+in TESTING_AND_VERIFICATION §8.2.3):
+`npm run check -- --page=game.html "--query=level=aurelis&autostart=1" --out=sky-gold --wait=0 --fps=0 --width=1600 --height=900 --strict --script=sandbox/sky_gold.json`.
 `sandbox/fingerprint.json` is the TASK_PLAYBOOKS §16 fingerprint script. The launcher: `sandbox/launcher.json`
 (its links against the level API's lists, a Play and an Edit clicked through; `--page=index.html --query= --fps=0`,
 also with `--base=project`); the sandbox gallery: `sandbox/gallery.json` (`--page=sandbox/index.html --query= --fps=0`:
@@ -271,7 +320,31 @@ every page linked, every link resolving). Content text on screen
 `campaign.open-doors`, which run in English).
 Headless fps is capped by the compositor (~57–60); use `postfx.enableTimings(true)` GPU timings,
 CPU timings and `state().drawCalls` for performance work (`renderer.info` reads 0 in the game — the
-debug stats reset it every frame).
+debug stats reset it every frame). The game's resolution governor (`src/game/ResolutionGovernor.js`,
+`docs/architecture/GAME.md` §11.2) steps `engine.renderScale` by 0.1 between 0.7 and 1 on the median of its last five 0.5 s
+windows' GPU time — each PostFX stage's minimum in the window, summed (`postfx.takeTimingsWindow()`;
+`state().gpuMs`) —: down only while the frames are late too (the window's mean real frame interval
+over `lateMs`, 1.1 × 1/60 s) **and the GPU is busy across them** (the median at least `busyShare`,
+0.85, of that interval), up when the median, projected to the next step's pixels, stays under the
+down-step's bar (`slowMs`; or under `fastMs` as it is). On a quiet GPU every level holds scale 1;
+late frames that leave the GPU idle much of their interval — another run sharing the GPU (its
+reading is a minimum, which another client's work does not lift), the CPU's work outside the GPU's
+queries, a 30 Hz cadence — do not step it, while an overload of the page's own or a CPU wait inside
+a timed stage (it reads as GPU time: KNOWN_ISSUES REN-17, an accepted limitation) can — so pin it for
+per-pixel looks and A/Bs (`__game.game.resolution.enabled = false; __game.engine.renderScale = 1`,
+TOOL-30). It is reactive only: a GPU-bound 54.5–60 fps stays at 1 (+12 ms at 1600 × 900:
+17.7–18.2 ms on average, its windows at or under `lateMs`, never 4 late in a row).
+`sandbox/governor.json` (+ `governor_check.js`, `window.GOV`; alone on the GPU, no `--base`) checks
+it in the game, judging every window by the documented thresholds written into the check (never the
+governor's own fields; `ready()` fails when those differ): every standard view holds 1 with +0 and
++3 ms of an extra pass; +20 ms steps it down at both sizes on every page (asserted: a first step
+within 6 s of the load) and no overload is left standing above the floor (the last 6 windows late,
+slow and busy without a step fail) — +12 ms is held to that rule only (at 1080p it stepped in every
+run; at 1600 × 900 it may not: reactive only); a window reads each stage's cheapest frame (`GOV.api`:
+a pass alternating ≈ +0 / +6 ms frame by frame); once the load goes it is back to 1 within 50 s at
+both sizes, also where the driver's downclock holds a lower scale over `fastMs` (REN-16; a stall
+fails); 25 ms of CPU work a frame outside the GPU's queries (`GOV.cpu`) and a 30 Hz cadence
+(`GOV.cadence`) leave it at 1.
 
 Level generators (deterministic; re-run after editing, never hand-edit their output):
 
@@ -284,9 +357,10 @@ node tools/make-ferrymans-lantern.mjs  # → public/campaigns/ferrymans-lantern/
 node tools/make-emberfall-interiors.mjs # → public/campaigns/emberfall-interiors/ (Emberfall — Open Doors: the town read from public/levels/emberfall.json + 10 rooms); coverage of every interior type; checkCampaign; --check / --out=<dir> / --force / --verbose
 node tools/make-vanquish-the-evil-dragon.mjs # → public/campaigns/vanquish-the-evil-dragon/ (Sunhallow 88×96, the Wyrmspine 96×128, the festival variant, story files); strict checkLevel with its own paths and set-piece colliders + coverage of every set-piece name; checkCampaign; --check / --out=<dir> / --force / --ascii=<level>
 node tools/make-bells-of-evermere.mjs  # → public/campaigns/bells-of-evermere/ (19 files: campaign.json, 8 level files — the forge room, Evermere 92×80 and its spring variant, the Blossomwood, Saltcombe, Amberfield, Rimeholt, the Bell Court — story/main.json + 9 .story files; one module per level in tools/evermere/, the shared parts in common.mjs, the regions' dressing pass in regionDress.mjs); Vanquish's build tail: strict checkLevel in its story states + coverage() of every name Owners.js gives `evermere` and every new field, command, kit and class; checkCampaign; --check / --out=<dir> / --force / --quiet / --notes / --ascii=<level>
+node tools/make-aurelis.mjs            # → public/levels/aurelis.json (128×128 sky city, peaceful); checkLevel with its 14 routes and the sky rules + planIssues + coverage() of every type Owners.js gives `skycity`, each kind / colour, the bridge / fence / waterfall extensions, opts.y and the sky fields; refuses to write if a check fails; --check / --out= / --force / --ascii / --quiet / --strict
 ```
 
-All eight generators reproduce their committed files byte for byte (sample-hamlet pins each
+All nine generators reproduce their committed files byte for byte (sample-hamlet pins each
 object's key order itself, so a change to `createObject`'s key order does not touch its file).
 `make-emberfall-interiors.mjs` reads `public/levels/emberfall.json` (it never writes it): an edit
 to Emberfall changes the campaign's town on the next run (`--check` then fails until it is re-run).
@@ -300,7 +374,11 @@ shows English until reviewed — run `npm run i18n:check` after regenerating (TA
 Gildhaven's checks live in `tools/lib/levelcheck.mjs` (`checkLevel`), shared with
 `tools/check-level.mjs` (`npm run level:check`): reachability, stairs, bridges, waterfalls,
 overlaps, what the north-looking camera cannot see past roofs and crowns — errors for a broken
-level, warnings for the composition rules (`--strict`: errors too). Run it after editing a level
+level, warnings for the composition rules (`--strict`: errors too); on a sky level
+(`environment.sky`) a bridge may span the void, a fall with a `drop` pours into it, floating props
+(and anything at an `opts.y`) hang anywhere, the sky city's buildings collide and stop view rays
+as their builders do (`skycityColliders` / `skycityVolumes` in levelgen.mjs: copies of the
+builders' formulas — update them with the builders). Run it after editing a level
 in the editor (the shipped levels report 0 errors); a level's
 story problems (`src/engine/level/StoryChecks.js`: script parse errors with line numbers, unknown
 villagers / places / speakers, events missing what their trigger needs) are listed as `story:`
@@ -329,6 +407,13 @@ read but never set), and a flag fixpoint from the start level (exits that can ne
   build contract — formats §5, features §6, interfaces §7, invariants §8, deviations §13; the look
   `docs/design/SEASONS_LOOK.md`, the combat core COMBAT.md §30, the campaign's design page and checks
   `docs/design/campaigns/bells-of-evermere.md`.
+- `docs/contracts/SKY_CITY.md` — before touching the sky city or what it brought (floating islands
+  and their undersides, `environment.sky`, the sky kit and its 14 types, viaducts, balustrades and
+  falls into the void, the sky palette, camera vistas, the sheen, the floor reflections and the
+  gilding): the build contract — names and formats §4, file ownership §5, interfaces §6, invariants
+  §7, the level plan §8, deviations §11, the materials-and-light pass §13, the gilding pass §14 (the
+  gold trims, the polished gold, the stage's crease and warm bounce, the scene alpha's rule), the
+  street furniture §15 (the gilded lamppost and signpost); the level's design page `docs/design/levels/aurelis.md`.
 - `docs/design/COMBAT_VFX.md` — before improving or adding a combat effect: why effects are cut-out,
   the tools in the code (FX quads, `soft`, the opt-in halo, glow texels, 3D crystals, ground frost,
   spell lights, the gust), the numbers that worked, the measured pitfalls and a checklist.
@@ -556,12 +641,76 @@ awaited by `Game._buildLevel`; the editor at start; `usesCharacterKit`; drawing 
 behaviours; `ownerOf`, `ownedElsewhere`, `ownedBy`) decides which generator's `coverage()` covers a
 name; `setpiece` keeps meaning "runs the ambient step".
 
+**The sky city** (contract `docs/contracts/SKY_CITY.md`; lazy, loaded only by a level that uses
+it) — `src/engine/world/SkyKit.js` is the door (static, Node-safe: `skyOf(env)`, the one reader of
+`environment.sky`, re-exported by `LevelLook.js`; `levelNeedsSkyKit`, `loadSkyKit`, `skyKit`,
+`needSkyKit`); it imports the chunk `SkyKitParts.js` in `World.buildSteps` (the editor at start):
+`assembleSkyKit()` registers the 26 textures of `pixel/textures/sky.js` (`SKY_TEXTURE_NAMES` in
+`textures/names.js`) and the sky tops' map colours and returns the frozen parts table — the
+builders of `src/engine/world/sky/*.js` (`Cathedral`, `Spires` and their `Gothic` helpers, `Civic`,
+`Decor`, `Magic`, `FloatingIsles`, `Viaduct`, `SkyFall`, `Plants`' `buildSkyTree`; every material
+from `materials.js` `skyMaterials`, whose gold, marble and floors wear the sky sheen), the world
+steps `undersideSteps` (`Islands.js`) and `skySurroundingSteps` (`SkyScenery.js` + `CloudSea.js`)
+and the hook `addSkySheen` (`Sheen.js`: the TileMap's sky floors and marble, after the undersides,
+before the snow patch); `Plants.js` registers the sky lawns as organic and grass tops and the sky
+ground sprites (GroundDetail grows their olive meadow on a sky lawn). PropFactory's methods of the
+13 built types, `PropFactory.tree` for a sky kind (`SKY_TREE_KINDS`), `bridge` / `fence`
+with `opts.style` `'viaduct'` / `'balustrade'` (exactly the wooden bridge's walk rects and rail
+colliders, the fence's colliders; a viaduct's deck walks as `ground: 'stone'`), `lamppost` / `signpost`
+with `opts.style` `'gilded'` (the catalog types' colliders, one night light, text and interaction) and ObjectBuilder's
+`waterfall` with a `drop` (no pool, no splash; `World._skyFall`: its roar at the lip) call
+`needSkyKit`. On a sky level (`environment.sky`, even `{}`) `World` builds the islands' undersides
+after the terrain (a faceted heightfield of shard rock, 3 meshes — rock, moss, crystal —, no shadow:
+`world.undersides`) and the surroundings instead of the forest and outer ground (the cloud sea,
+banks, wisps, the distant islands and peaks: 4 draw calls, `world.skyScene`; `stats.sky`), the
+TileMap takes `edgeAO` (0.62), and `Climate.js` shows `SKY_KEYFRAMES` / `SKY_DUST`
+(`src/game/sky/SkyLook.js`, data, static) and the dome's `lowerClouds` (0.8; 0.25 elsewhere) and,
+before the level builds, its post look — `SKY_POST`: Neutral tone mapping (`showSkyToneMapping`,
+the keyframes' `exp` are tuned for it) and, on the diorama look, the sky grade (`showSkyGrade`:
+exposure 1, vignette 0.1, no grain or chromatic aberration, a cool highlight lift that spares the
+gold — `highlightsWarm` 1, GradeShader's `uHighlightsWarm`, 0 elsewhere: the grade bit for bit —,
+near-neutral shadows); `SKY_DOME`: the dome's `horizonExponent` 0.28 and `cloudBand` 0.7
+(`showSkyDome`; `Sky.HORIZON_EXPONENT` 0.5 and 0 elsewhere: the old shader bit for bit); `SKY_LIGHT`:
+the day shadows' radius 4 and the fog's lavender haze tint (`showSkyLight` → `LightingSystem.setHaze`;
+the lighting's own back elsewhere) — and gives the page's own back, exactly, on any other
+level; the editor's `SceneryPreview` builds both too, and its preview shows the curve, the dome and
+the light (`showLevelSky`). **The floor reflections** (`src/engine/world/sky/FloorReflections.js`, a
+chunk of its own): on a sky level `Game._buildLevel` makes `game.reflections` (one per page) and sets
+it as PostFX's scene stage (`setSceneStage`: between the scene pass and the DOF, its own target read
+in place of the scene target; timer label `reflect`) with the level's water for the pools; the sky
+sheen's floors write their reflectivity into the HDR scene target's alpha only while the stage
+holds `SHEEN_MASK` on (its scene pass), the gold its mark `GOLD_MARK` (5), the pools' mask 32 over
+the water's alpha (a pool from 9; 1 … 9 nothing reflects, so an additive glow is never a pool); the
+far floor — a texel under 3 px on screen — reflects per pixel, a nearer texel one snapped ray; its
+composite also darkens the marble's concave junctions (the crease) and warms the marble beside the
+gold (the bounce: `GoldBounce.js`, a ½-res key on the gold's mark and a blur, by day), both only
+inside the city's box (`reflections.setCity`, which `_buildLevel` sets beside `setWater`), five
+programs; `strip({ crease, bounce })` is a measurement hook (recompiled programs); `_detachLevel`
+takes it off (`release()`).
+**The title camera's own look** (any level): `environment.titleCamera`'s optional `pitch`, `fov`,
+`lift`, `yaw` (the drift's centre), `dof` — and with any of them a `distance` outside the zoom range
+(alone it stays clamped: no other level's title changes) — show while the title is up
+(`Game._showTitleLook`); play glides out of it over 2.6 s into the play
+view and its vistas (`_beginTitleGlide` / `_blendTitleGlide`, `CameraVistas.snap()`; Q / E and the
+zoom wait; a story camera or a travel ends it). **Camera vistas** (`src/game/CameraVistas.js`, any
+level): `vista` rectangles (`pitch`, `distance`, `lift`, `fov`, `yaw`, `dof`, `minY`) weigh 1
+inside and fade out over `blend`, blend by weight with the level's framing and ease in two 0.55 s
+stages (a teleport snaps); `Game._applyLevel` makes them (`game.vistas`, null without any) and
+`_updatePlayCamera` applies them — never in photo mode or under a story framing — through
+`CameraRig.distanceScale` / `yawOffset` (`viewDistance` / `viewYaw`: where the camera is placed;
+the move basis and `uCameraYaw` follow; at 1 / 0 the rig computes exactly what it did), `rig.lift`,
+the fov, the fog start and the DOF's `maxBlur` / `tiltCenter`; `state().camera` adds `view` and
+`yawOffset`. `OWNED.skycity` holds the 14 types.
+
 **Levels on disk** — `public/levels/*.json`. `emberfall.json` is the single source of truth for the
 demo village (edit the JSON or use the editor);
 `starfall-vale.json` is generated — change it only through `tools/make-starfall-vale.mjs`;
 `cinderwatch-pass.json` is generated — change it only through `tools/make-cinderwatch-pass.mjs`
 (helpers in `tools/lib/levelgen.mjs`); `gildhaven.json` (a 128 × 128 town) is generated — change it
-only through `tools/make-gildhaven.mjs` (same helpers; tour: `sandbox/gildhaven.tour.json`); `brightwater-crossing.json` was built by hand in the editor. NPC `script` ids refer to hand-written
+only through `tools/make-gildhaven.mjs` (same helpers; tour: `sandbox/gildhaven.tour.json`);
+`aurelis.json` (the 128 × 128 sky city) is generated — change it only through
+`tools/make-aurelis.mjs` (same helpers; in neither the title's `SHIPPED_LEVELS` nor the
+translation tables: English only); `brightwater-crossing.json` was built by hand in the editor. NPC `script` ids refer to hand-written
 conversations in `src/game/dialogue.js`; otherwise NPCs use their data `dialogue` + built-in
 `action` (rest / shop / music); their own lines are code keys (`loc('dlg.<conversation>.<name>',
 'English')`). The content tables (`public/i18n/<lang>/`, version 3: `{ terms, units }`, units
@@ -622,7 +771,8 @@ keys*; opening and saving never touch them.
   = level × 0.5 (`LEVEL_HEIGHT`); 16 texels per world unit (`PPU`); camera yaw 0 sits on +Z looking
   −Z (screen-down = +Z). Pixel textures go through `makePixelTexture` / `PixelCanvas#toTexture`
   (NEAREST mag). Tone mapping happens once in PostFX's OutputPass; `LightingSystem` owns
-  `renderer.toneMappingExposure`.
+  `renderer.toneMappingExposure`. The curve is ACES, on a sky level Neutral (set by
+  `Climate.showSkyToneMapping` before the level builds, the renderer's own back on any other).
 - **Live look settings are rewritten every frame:** `Weather.update` sets `postfx.settings.grade`
   temperature/saturation and `lighting.settings.*Mul` (the editor preview does too). Tune
   `weather.tuning`, `Game._tunePost` (the diorama; `?look=cinematic` adds `CINEMATIC_LOOK` from
@@ -630,7 +780,20 @@ keys*; opening and saving never touch them.
   per-weather look itself lives in `src/game/WeatherLook.js`, shared by the game and the editor. A
   level's `environment.climate` swaps the lighting's 24 h keyframes (`src/game/Climate.js`
   `applyClimate` on every level applied — `ARID_KEYFRAMES`; a level without one gets the defaults
-  back) and the camera dust; tune the arid palette there (ARID_LOOK.md §7).
+  back) and the camera dust; tune the arid palette there (ARID_LOOK.md §7). A sky level
+  (`environment.sky`) shows the sky palette whatever its climate or season — tune it in
+  `src/game/sky/SkyLook.js` (`SKY_KEYFRAMES`, `SKY_DUST`; the post look `SKY_POST`, the dome
+  `SKY_DOME`, the light beyond the keyframes `SKY_LIGHT` — the day shadows' radius, the fog's haze —;
+  the materials' sheen in `sky/Sheen.js` `SHEEN_KINDS`, the floor reflections in
+  `FloorReflections.js` `REFLECT_DEFAULTS`). There `Climate.applyClimate` writes `SKY_POST`'s
+  grade over `_tunePost`'s (diorama look only) and `Weather` takes per-level bases like `levelFog`:
+  `levelGrade` (the grade's
+  temperature / saturation), `levelExposure` (the day exposure) and `levelFill` (the sky fill,
+  `hemi.color`), eased by how open the view is (`weather.vistaWeight` = `Game._viewOpenness()`: the
+  vistas' weight, 1 on a title with its own look) and by the sun's height, `levelRain` (the
+  rain's fog and exposure), `levelShade` (the opened view's trims taken back as the camera faces
+  the sun) and `levelLift` (the highlight lift by the view, written into PostFX's
+  `grade.highlightsLift`) — change them in `SKY_POST`, never by poking `weather.tuning`.
 - **Catalog coupling:** a new `TILE_TYPES` char, `OBJECT_TYPES` type, NPC action/behaviour, critter
   kind or emitter preset makes `make-starfall-vale.mjs` fail its `coverage()` check (writing
   nothing) until the generator places it; a new object type also needs a `case` in
@@ -657,7 +820,10 @@ keys*; opening and saving never touch them.
   that campaign's generator alone (`make-bells-of-evermere.mjs` requires every one) and skipped by
   the other generators' `coverage()` (Starfall's, Cinderwatch's, the interiors' and Vanquish's filter
   their lists with `ownerOf`), so their outputs stay byte for byte; a
-  new name of the campaign goes into `OWNED` as well as into its catalog list.
+  new name of the campaign goes into `OWNED` as well as into its catalog list. Likewise
+  `OWNED.skycity` — the sky city's 14 types, `vista` included, and its tree kind `skycypress` — is
+  covered by `make-aurelis.mjs` alone (its `coverage()` requires every one, every kind and colour of
+  them; its `planIssues()` refuses a tree of any other kind).
 - **Per-level state lives in the level half.** Anything created from the level (meshes, sprites,
   emissive registrations, colliders, listeners) must be created in `Game._applyLevel` /
   `_buildLevel` (or by `World`) and released in `_disposeDetached` / `World.dispose`, and a module
@@ -777,11 +943,15 @@ keys*; opening and saving never touch them.
   of the game's static graph (on any other level `game.thaw` and `game.season` stay null, `uAurora` 0,
   `thawField.frozen` false and `at` → 1; Emberfall 57 programs, Cinderwatch 63, Sunhallow 79, the
   Wyrmspine 75, every other level's image unchanged). Only names, formats and hooks are synchronous:
-  `check-chunks` budgets game.html's whole static JavaScript (1ca3898's 1671.39 kB + 25 kB; 1694.35 kB
-  on 2026-10-28, ≈ 2.0 kB left) besides the game chunk. A new season texture also goes into
-  `textures/names.js` (`SEASON_TEXTURE_NAMES`); `levelNeedsSeasonKit` reads the owned types, tree
-  kinds and stones from `Owners.js` itself, so only another new reason (a field, an option such as
-  `icicles`) goes into its checks.
+  `check-chunks` budgets game.html's whole static JavaScript (1ca3898's 1671.39 kB + 25 kB;
+  1694.32 kB on 2026-10-28 before the sky city (1694.35 kB after The Bells of Evermere's fix round,
+  ≈ 2.0 kB left), 1735.18 kB after the sky city's materials-and-light pass,
+  1735.82 kB after the resolution governor's fix, 1736.65 kB after the gilding pass, 1737.32 kB after
+  its street furniture, 1737.34 kB since the merge with master — 40.95 kB over, accepted for the proof of concept, KNOWN_ISSUES SKY-02: the line still fails) besides the game
+  chunk (372.14 kB of 382.31). A new
+  season texture also goes into `textures/names.js` (`SEASON_TEXTURE_NAMES`); `levelNeedsSeasonKit`
+  reads the owned types, tree kinds and stones from `Owners.js` itself, so only another new reason
+  (a field, an option such as `icicles`) goes into its checks.
 - **The Thaw adds no program, light or draw call at play:** a frozen level's programs at load equal
   those after the toll and the whole front (the thaw patch, the iced water and the front's pools are
   warmed at load; the regions measured 76 / 72 / 75 at load and after (2026-10-28)); the patch is chained only on
@@ -796,6 +966,44 @@ keys*; opening and saving never touch them.
 - **`still` villagers** (a behaviour Evermere owns: the hub's statue knights, Tin at the forge door,
   the grave's empty armour) stand at home, keep the facing a script gives them and never glance or
   turn to the player, not even to talk.
+- **Levels without the sky city must not download it** (SKY_CITY.md §7): the sky kit
+  (`SkyKitParts.js`, `src/engine/world/sky/*.js` — `GoldTrim.js` among them —, `pixel/textures/sky.js`;
+  254.50 kB, 96.55 kB gzip since the street furniture — `Street.js` —, 249.13 / 94.56 after the gilding pass, and the chunk it shares with the floor
+  reflections, `Sheen` — `Sheen.js` + `CloudSea.js`, 42.32 kB —) is
+  imported only by `loadSkyKit()` — `World.buildSteps` where
+  `levelNeedsSkyKit(level)` holds (an `environment.sky`, a type `skycity` owns other than `vista`, a
+  sky texture in the legend or a market stall's `opts.cloth`, a `viaduct` / `balustrade` style, a
+  `gilded` lamppost or signpost, a `waterfall` `drop`, a tree of a sky kind), the editor at start —, and the floor reflections
+  (`FloorReflections.js` with `GoldBounce.js`, 33.97 kB) only by
+  `Game._buildLevel` on a sky level; never statically: the
+  static graph holds only the door `SkyKit.js`, the data `sky/SkyLook.js`, `CameraVistas.js` and
+  hooks (PostFX's `setSceneStage`, `LightingSystem.setHaze`, `Climate.showSkyLight`, the sky
+  meadow's names in `GroundDetail.js`). Every new path is gated on
+  `skyOf(env)`, those optional fields or `vista` objects, so on any other level `world.undersides` /
+  `skyScene` stay null, the TileMap's `edgeAO` 0.24, the dome's `lowerClouds` 0.25, its horizon
+  exponent 0.5 and cloud band 0, the renderer's ACES and the page's grade (its `highlightsWarm` 0),
+  `weather.levelGrade` / `levelExposure` / `levelFill` / `levelRain` / `levelShade` / `levelLift`
+  null, PostFX's `grade.highlightsLift` 1, `game.vistas` null, the rig's extras 1 / 0, `postfx.sceneStage` and
+  `game.reflections` null, `lighting.haze` null and `shadowRadius.day` 2.5 (Emberfall 57 programs,
+  Cinderwatch 63; Aurelis 68 at load = after a tour — the sky sheen's 4, the floor reflections' 5
+  (the march, the composite, the warm bounce's key and blur, the pools' mask) —, every vista and the
+  title ≤ 300 draw calls). **On a sky level the HDR scene target's alpha is a mask** during the
+  stage's scene pass (`SHEEN_MASK`: a floor writes `1 − k` (≤ 1), the gold its mark `GOLD_MARK`, 5 —
+  the metal programs and the stone's gold texels off the floors' up-facing faces, opaque materials
+  only; the warm bounce keys on it —, the pools' mask adds 32 — a pool from 9, 1 … 9 nothing
+  reflects, where an additive glow's alpha² lands —; every path to the screen writes 1): a new
+  effect drawn over a floor or the gold keeps the destination's alpha (`CustomBlending`, alpha Zero
+  / One, as `Magic.js` `screenBlendSwitch`) or it fades the mirror (and the gold's mark with the
+  bounce beside it), and nothing but the pools' mask may reach 9 (KNOWN_ISSUES SKY-25); the mask's k stays exactly the factor on the floors' environment (`shFloorEnv`), and the
+  marble and floor ramps stay under the sheen's hue mask (SKY-31). Sky builders
+  take every sky material from `skyMaterials(f)` (one `extra` per name: one batch per material
+  across the city) and emit every flat gold trim through `GoldTrim.js`, its width picked per call
+  site (the `GOLD_EDGE` classes, never a multiplier; ≤ 0.04 u proud, no collider; a planter's rim
+  inside the level checks' collider copies). A kit's owner test compares by value —
+  `ownerOf(…) === 'evermere'` (SeasonKit, SetPieceKit, `PropFactory.rock` / `crag`),
+  `=== SKY_OWNER` (SkyKit) —, never `ownerOf`'s truthiness: `OWNED` has two owners, and a truthy
+  test sends one owner's names to the other's kit (coverage filters, which skip every owned name,
+  may stay truthy). A new sky texture also goes into `textures/names.js` (`SKY_TEXTURE_NAMES`).
 - **Your own levels:** a `public/levels/*.json` — or anything under `public/campaigns/` — that is
   not tracked in git is a level or campaign someone made locally — never edit, regenerate, delete or
   commit it by accident. `npm run dev` and every `npm run check` server expose the level

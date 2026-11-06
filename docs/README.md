@@ -26,7 +26,8 @@ procedural music and a gilded pixel-art UI. **Everything is generated at runtime
 character sheets, props, sounds and music; the engine ships no image or audio files. Three front
 ends share the engine: a demo **game** that plays `luminati-level` JSON files (six shipped levels,
 from the 28 × 22 hamlet Willowmere to the 128 × 128 Starfall Vale and town of Gildhaven, including **Cinderwatch Pass**,
-the one level with real-time ARPG combat) and four demo **campaigns** — stories of several
+the one level with real-time ARPG combat; beside them the sky city *Aurelis*, a 128 × 128 proof of
+concept) and four demo **campaigns** — stories of several
 levels, among them the cinematic *Vanquish the Evil Dragon* and *The Bells of Evermere* —, a visual **level editor** with a live diorama preview, and
 standalone **sandbox** pages that test one module each. The site's front page is the **launcher**: a
 plain list of every campaign and level with links into the game and the editor. There is no test
@@ -81,7 +82,8 @@ Details: [user/GETTING_STARTED.md](user/GETTING_STARTED.md).
 2. [user/LEVEL_EDITOR_GUIDE.md](user/LEVEL_EDITOR_GUIDE.md) — the editor manual, with a
    15-minute tutorial ("Thistledown").
 3. [design/LEVEL_DESIGN_GUIDE.md](design/LEVEL_DESIGN_GUIDE.md) — rules learned the hard way: the
-   camera looks north, cliffs vs steps, bridges, water, light budgets, density, regions.
+   camera looks north, cliffs vs steps, bridges, water, light budgets, density, regions, islands
+   over the void.
 4. [specs/OBJECT_CATALOG.md](specs/OBJECT_CATALOG.md) — every object type and field, dialogue
    syntax, villager actions and behaviours.
 5. The shipped levels as worked examples: [Willowmere](design/levels/sample-hamlet.md) (small,
@@ -89,7 +91,9 @@ Details: [user/GETTING_STARTED.md](user/GETTING_STARTED.md).
    [Emberfall](design/levels/emberfall.md) (the reference village),
    [Starfall Vale](design/levels/starfall-vale.md) (128 × 128, generated),
    [Gildhaven](design/levels/gildhaven.md) (a 128 × 128 town, generated),
-   [Cinderwatch Pass](design/levels/cinderwatch-pass.md) (96 × 120, generated, combat).
+   [Cinderwatch Pass](design/levels/cinderwatch-pass.md) (96 × 120, generated, combat),
+   [Aurelis](design/levels/aurelis.md) (a 128 × 128 sky city, generated: floating islands,
+   viaducts, falls into the void, camera vistas — a proof of concept).
    A story of several levels: [specs/CAMPAIGN_FORMAT.md](specs/CAMPAIGN_FORMAT.md), its story
    language [specs/STORY_SCRIPT.md](specs/STORY_SCRIPT.md) and the demo campaigns
    [The Ferryman's Lantern](design/campaigns/ferrymans-lantern.md) and
@@ -100,7 +104,9 @@ Details: [user/GETTING_STARTED.md](user/GETTING_STARTED.md).
    a frozen valley, a thaw front per bell). The set pieces any level may use: the arid world
    [design/ARID_LOOK.md](design/ARID_LOOK.md), burning houses, fire and festivals
    [design/SIEGE_AND_FESTIVAL.md](design/SIEGE_AND_FESTIVAL.md), the seasons, the aurora and the
-   frozen year's snow [design/SEASONS_LOOK.md](design/SEASONS_LOOK.md).
+   frozen year's snow [design/SEASONS_LOOK.md](design/SEASONS_LOOK.md), the sky city's floating
+   islands, cloud sea, white-and-gold architecture, magic and camera vistas
+   [contracts/SKY_CITY.md](contracts/SKY_CITY.md).
 6. Writing levels by hand or with a script: [specs/LEVEL_FORMAT.md](specs/LEVEL_FORMAT.md) and
    [specs/LEVEL_STORAGE_API.md](specs/LEVEL_STORAGE_API.md).
 7. The look you are designing for: [design/VISUAL_DESIGN.md](design/VISUAL_DESIGN.md) (the film look
@@ -127,7 +133,9 @@ Details: [user/GETTING_STARTED.md](user/GETTING_STARTED.md).
    changing a contract ([`ARCHITECTURE.md`](../ARCHITECTURE.md),
    [contracts/LEVEL_EDITOR.md](contracts/LEVEL_EDITOR.md), [contracts/COMBAT.md](contracts/COMBAT.md));
    the campaigns' build contracts ([DRAGON_CAMPAIGN.md](contracts/DRAGON_CAMPAIGN.md),
-   [EVERMERE_CAMPAIGN.md](contracts/EVERMERE_CAMPAIGN.md)) before you change what a campaign brought.
+   [EVERMERE_CAMPAIGN.md](contracts/EVERMERE_CAMPAIGN.md)) before you change what a campaign brought,
+   and the sky city's ([SKY_CITY.md](contracts/SKY_CITY.md)) before you change its kit or the
+   camera vistas.
 5. [ai/TASK_PLAYBOOKS.md](ai/TASK_PLAYBOOKS.md) — step-by-step recipes (new object type, tile,
    particle preset, post effect, texture, character, NPC action, input action, UI component,
    editor tool, level field, generator, dependency upgrade, enemy kind, combat tuning, campaigns,
@@ -195,11 +203,12 @@ describes the code.
   - [LEVEL_FORMAT.md](specs/LEVEL_FORMAT.md) — the `luminati-level` v1 file, field by field:
     terrain, heights and walkability, stairs, water, environment, spawn, normalisation, validation,
     byte-stable serialisation, a complete example.
-  - [OBJECT_CATALOG.md](specs/OBJECT_CATALOG.md) — the 51 object types: fields, defaults, what the
+  - [OBJECT_CATALOG.md](specs/OBJECT_CATALOG.md) — the 65 object types: fields, defaults, what the
     game builds, lights and priorities, villagers, critters, particle areas, regions, campaign
     exits and entrances, the story fields, the set pieces (fire, debris, crags, garlands, the sky
     dragon), [The Bells of Evermere's](specs/OBJECT_CATALOG.md#the-bells-of-evermere) belfries,
-    ships, monuments and smithy.
+    ships, monuments and smithy, [the sky city's](specs/OBJECT_CATALOG.md#the-sky-city-aurelis)
+    architecture, magic, floating islets and camera vistas.
   - [INPUT_AND_CONTROLS.md](specs/INPUT_AND_CONTROLS.md) — input actions and default bindings, the
     game's per-state behaviour, the editor's shortcuts and key dispatch order.
   - [AUTOMATION_API.md](specs/AUTOMATION_API.md) — page globals (`__game`, `__luminati`,
@@ -239,7 +248,8 @@ describes the code.
     the editor), every scalability mechanism, how to measure, known limits.
   - [GAME.md](architecture/GAME.md) — the game: boot, loading, modes, frame order,
     interaction and dialogue, camera, world building, player, villagers, critters, weather, audio
-    director, resolution governor, and how a campaign switches levels (`swapLevel`).
+    director, resolution governor, how a campaign switches levels (`swapLevel`), and the sky city's
+    look and camera vistas.
   - [EDITOR.md](architecture/EDITOR.md) — the level editor: `EditorApp`, `EditorState` and
     transactions, the tool interface, the 2D map, the 3D viewport and its incremental rebuilds,
     save / autosave / play-test, keeping the preview in sync with the game.
@@ -248,8 +258,8 @@ describes the code.
   - **modules/** — the canonical per-module engine reference
     - [README.md](architecture/modules/README.md) — index of the engine areas, dependency diagram,
       the full public API of `src/engine/index.js`, sandbox pages.
-    - [core.md](architecture/modules/core.md) — `Engine`, `Input`, `CameraRig`, `EventEmitter`,
-      constants, seeded math.
+    - [core.md](architecture/modules/core.md) — `Engine`, `Input`, `CameraRig` (with the camera
+      vistas' view extras), `EventEmitter`, constants, seeded math.
     - [audio.md](architecture/modules/audio.md) — `AudioSystem`: procedural sfx, ambience layers,
       music.
     - [render.md](architecture/modules/render.md) — `PostFX`, the post shaders, `GlobalUniforms`.
@@ -261,7 +271,7 @@ describes the code.
     - [lighting.md](architecture/modules/lighting.md) — `LightingSystem` (13 keyframes),
       `LightPool`, `Sky`.
     - [world.md](architecture/modules/world.md) — `TileMap`, `Water`, `PropFactory` and
-      `props/*`, `SpatialSplit`, `ShadowCasters`.
+      `props/*`, `SpatialSplit`, `ShadowCasters`, the sky city's kit.
     - [level.md](architecture/modules/level.md) — `LevelFormat`, `ObjectCatalog`, `ObjectBuilder`,
       `LevelStorage`, `LevelMap`.
     - [ui.md](architecture/modules/ui.md) — the DOM overlay: dialog, banner, title, HUD, minimap and
@@ -304,6 +314,10 @@ describes the code.
       companions who join, balanced for a party of four).
     - [gildhaven.md](design/levels/gildhaven.md) — Gildhaven, the generated 128 × 128 walled river
       town on fair day (68 villagers; how its streets are spaced for the north-looking camera).
+    - [aurelis.md](design/levels/aurelis.md) — Aurelis, the generated 128 × 128 sky city (the proof
+      of concept of [SKY_CITY.md](contracts/SKY_CITY.md)): its islands, viaducts and falls into the
+      void, what hangs under the islands, the camera vistas, people, how it was made, the tour, how
+      to change it safely, known limits.
   - **campaigns/** — one design document per shipped campaign
     - [ferrymans-lantern.md](design/campaigns/ferrymans-lantern.md) — The Ferryman's Lantern, the
       generated demo campaign: four places, seams, a locked door, a combat level, two chapters.
@@ -347,6 +361,16 @@ describes the code.
     bellwarden, the story commands, tracks and sounds, `Owners.js`), the interfaces, the invariants,
     the limits and numeric targets, the deviations. After the build the code and the per-feature
     docs are the truth; it keeps the decisions and the package map.
+  - [SKY_CITY.md](contracts/SKY_CITY.md) — the build contract of the sky city, the proof of concept
+    *Aurelis*: the brief and the art direction, what the camera sees, every new name and format (the
+    owner `skycity`, the 14 types, the bridge / fence / waterfall extensions, `environment.sky`, the
+    sky textures, `vista`), the packages and their files, the interfaces (the kit's door and parts
+    table, materials, floating props, the camera vistas), the invariants, the level plan, the
+    deviations, the look pass (§12), the materials-and-light pass (§13: the sky sheen on the gold
+    and marble, PostFX's scene stage and the floor reflections, the scene-alpha mask, the haze, the
+    sky city's own plants) and the gilding pass (§14: twice the gold in bold rim-normalled trims,
+    the polished amber gold, the marble's crease and the warm bounce keyed on the gold's mark). With
+    the code it is the reference for the sky kit and the vistas.
 
 Outside `docs/`: the root [`README.md`](../README.md) (features, controls, performance),
 [`ARCHITECTURE.md`](../ARCHITECTURE.md) (**binding** engine contract: the visual target,
@@ -391,6 +415,7 @@ code that answers it — link to it rather than repeating it.
 | How do the set pieces work (the arid world, burning houses, fire, festivals, the sky dragon)? | [design/ARID_LOOK.md](design/ARID_LOOK.md), [design/SIEGE_AND_FESTIVAL.md](design/SIEGE_AND_FESTIVAL.md), [contracts/COMBAT.md §29](contracts/COMBAT.md#29-vanquish-the-evil-dragon) | [contracts/DRAGON_CAMPAIGN.md](contracts/DRAGON_CAMPAIGN.md) (as built), [`Climate.js`](../src/game/Climate.js), [`SetPieces.js`](../src/engine/world/props/SetPieces.js), [`SkyDragon.js`](../src/game/combat/SkyDragon.js) |
 | How do the frozen year and the seasons work (frost, level states, the Thaw, seasons, the aurora, belfries and bells)? | [design/SEASONS_LOOK.md](design/SEASONS_LOOK.md) (the look), [design/campaigns/bells-of-evermere.md](design/campaigns/bells-of-evermere.md) (how the campaign uses them) | [contracts/EVERMERE_CAMPAIGN.md](contracts/EVERMERE_CAMPAIGN.md) §5–§8 (formats, features, interfaces, invariants), [`ThawField.js`](../src/engine/world/ThawField.js), [`src/game/thaw/`](../src/game/thaw/LevelStates.js), [`SeasonKit.js`](../src/engine/world/SeasonKit.js), [`SeasonLook.js`](../src/game/season/SeasonLook.js), [`Owners.js`](../src/engine/level/Owners.js) |
 | How do The Bells of Evermere's foes, bosses and hero fight (the enemy pack, the bellwarden)? | [contracts/COMBAT.md §30](contracts/COMBAT.md#30-the-bells-of-evermere) (the core's additions), the pack modules' headers (each kind's moves) | [contracts/EVERMERE_CAMPAIGN.md](contracts/EVERMERE_CAMPAIGN.md) §5.4–§5.5, §6.4–§6.7, [`packs/evermere/`](../src/game/combat/packs/evermere/index.js), [`kits/bellwarden.js`](../src/game/combat/kits/bellwarden.js), [`BellwardenFx.js`](../src/game/combat/BellwardenFx.js) |
+| How does the sky city work (floating islands and their undersides, the cloud sea and distant scenery, its architecture and magic, viaducts, balustrades and falls into the void, camera vistas, the polished gold and marble, the gold trims, the mirror floors, its light and plants)? | [contracts/SKY_CITY.md](contracts/SKY_CITY.md) (the formats, interfaces and invariants; §11 the deviations; §13 the sheen, the floor reflections and the light; §14 the gilding: the gold trims, the polished gold, the gold's mark in the scene alpha, the crease and the warm bounce), [modules/world.md §4.7](architecture/modules/world.md#47-the-sky-kit-the-sky-city) (the kit as built), [GAME.md §3.15](architecture/GAME.md#315-the-sky-city-the-sky-look-and-camera-vistas) (the look and the vistas in the game), [design/levels/aurelis.md](design/levels/aurelis.md) (how Aurelis uses them) | [`SkyKit.js`](../src/engine/world/SkyKit.js) + [`SkyKitParts.js`](../src/engine/world/SkyKitParts.js), [`src/engine/world/sky/`](../src/engine/world/sky/Islands.js), [`textures/sky.js`](../src/engine/pixel/textures/sky.js), [`SkyLook.js`](../src/game/sky/SkyLook.js), [`CameraVistas.js`](../src/game/CameraVistas.js), [`Sheen.js`](../src/engine/world/sky/Sheen.js), [`FloorReflections.js`](../src/engine/world/sky/FloorReflections.js), [`GoldTrim.js`](../src/engine/world/sky/GoldTrim.js), [`GoldBounce.js`](../src/engine/world/sky/GoldBounce.js), [`Plants.js`](../src/engine/world/sky/Plants.js), [`make-aurelis.mjs`](../tools/make-aurelis.mjs), [`sandbox/sky_gold.js`](../sandbox/sky_gold.js) |
 | How do I make change Y safely? | [ai/TASK_PLAYBOOKS.md](ai/TASK_PLAYBOOKS.md) | — |
 | How do I build a cinematic campaign or a big multi-agent feature (lessons, checklists)? | [ai/CINEMATIC_CAMPAIGNS.md](ai/CINEMATIC_CAMPAIGNS.md) | [contracts/DRAGON_CAMPAIGN.md](contracts/DRAGON_CAMPAIGN.md) and [contracts/EVERMERE_CAMPAIGN.md](contracts/EVERMERE_CAMPAIGN.md) (what was built), the code |
 | What is broken, limited or a trap? | [ai/KNOWN_ISSUES.md](ai/KNOWN_ISSUES.md) | — |

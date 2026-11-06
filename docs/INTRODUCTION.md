@@ -10,7 +10,7 @@
 
 Every texture, character sheet, particle, sound effect and song is **generated at runtime**: the
 engine and the game load no image, model or audio file (only the UI fonts are fetched). The
-repository ships the engine, a game that plays level files and campaigns, six levels and four
+repository ships the engine, a game that plays level files and campaigns, seven levels and four
 campaigns to explore, and a **visual level editor** with a live diorama preview.
 
 Plain JavaScript ES modules (type-checked through their JSDoc) · Vite · WebGL 2 · WebAudio ·
@@ -115,6 +115,7 @@ code path, the in-depth doc and the status of every feature.
 | ![The level editor with a live 3D preview, a textured 2D map, the inspector and the outliner](assets/screenshots/editor-split-view.jpg) | **[Visual level editor](features/FEATURES.md#level-editor)** — a live 3D diorama preview beside a textured 2D map, tools, an inspector, undo, autosave and one-key play-testing. `src/editor/` |
 | ![A fight in the Bramble Ruins: goblins close in on the traveler, with damage numbers, enemy health bars and the combat HUD](assets/screenshots/cinderwatch-ruins-fight.jpg) | **[Real-time combat](features/FEATURES.md#combat)** — a combo with hit-stop, a dodge roll with a perfect-dodge slow motion, skills and lock-on; telegraphed enemy attacks, loot, levels, waystones, chests and bosses; companions who fight beside you. It exists only on levels with enemies. `src/game/combat/` · [COMBAT.md](contracts/COMBAT.md) |
 | ![A cutscene at the Wolf Ford: the bridge just built, in letterbox, with the line in the dialog window](assets/screenshots/ferrymans-lantern-bridge-built.jpg) | **[The story as data](specs/STORY_SCRIPT.md)** — a small line-based story language: conversations that branch, conditions, items, gold and quests in a journal, triggered events, directed cutscenes, objects that come and go while the player watches; [campaigns](specs/CAMPAIGN_FORMAT.md) join levels into one story. `src/game/story/` |
+| | **[The sky city](features/FEATURES.md#the-sky-city--aurelis)** — islands of white marble and gold floating over a sea of clouds: shard-rock undersides, viaducts and falls into the void, polished gold and mirror floors, and camera vistas that open the grand views; a lazily loaded kit that no other level downloads. `src/engine/world/sky/` · [SKY_CITY.md](contracts/SKY_CITY.md) |
 | | **[Procedural audio](features/FEATURES.md#audio-and-music)** — music, sound effects and ambience synthesised with WebAudio, including each cinematic campaign's own orchestral score. `src/engine/audio/` |
 | | **[Headless verification](features/FEATURES.md#tooling)** — a harness that drives Chrome on the real GPU with scripted keys, mouse drags and screenshots, plus module sandboxes. `tools/check.mjs` · `sandbox/` |
 
@@ -132,6 +133,7 @@ on the launcher.
 | ![Brightwater Crossing at golden hour: a signpost dialog beside a campfire and cottages](assets/screenshots/brightwater-golden-hour.jpg) | **[Brightwater Crossing](design/levels/brightwater-crossing.md)** — *A Riverside Hamlet* · 36 × 28, 4 villagers | Built only through the editor's UI: a hill with a windmill, falls into a plunge pool, a square with an inn and a farm. `?level=brightwater-crossing` |
 | | **[Willowmere](design/levels/sample-hamlet.md)** — *A Hamlet by the Pond* · 28 × 22, 3 villagers | The compact sample level: a green with a well, three cottages, a firefly pond and a raised orchard terrace. `?level=sample-hamlet` |
 | ![The Cinderwatch Pass title screen over the Hollow Mire](assets/screenshots/cinderwatch-title.jpg) | **[Cinderwatch Pass](design/levels/cinderwatch-pass.md)** — *Where the Old Fires Wake* · 96 × 120, combat | The ARPG level: a camp, a glade of slimes, the ruins or the mire, a quarry and the boss Cinderheart in its caldera. Three villagers join your party, and the pass is balanced for that party of four. `?level=cinderwatch-pass` |
+| | **[Aurelis](design/levels/aurelis.md)** — *The City Above the Clouds* · 128 × 128, 46 citizens | The sky city, a peaceful proof of concept ([SKY_CITY.md](contracts/SKY_CITY.md)): eight islands floating over a sea of clouds, the Cathedral of the Dawn Halo, nine viaducts and eighteen falls into the void, the city's grand views opened by camera vistas; in English only. `?level=aurelis` |
 
 | | Campaign | |
 | --- | --- | --- |

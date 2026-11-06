@@ -21,7 +21,8 @@
     "i18n:keys": "node tools/i18n-keys.mjs",
     "keys:test": "node tools/test-text-keys.mjs",
     "vq:test": "node tools/test-vq-scores.mjs",
-    "ev:test": "node tools/test-ev-scores.mjs"
+    "ev:test": "node tools/test-ev-scores.mjs",
+    "governor:test": "node tools/test-governor.mjs"
   },
   "dependencies": {
     "@fontsource/cinzel": "^5.3.0",

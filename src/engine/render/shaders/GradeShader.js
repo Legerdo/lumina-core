@@ -9,6 +9,12 @@ import { FULLSCREEN_VERTEX, POST_COMMON_GLSL } from './PostCommon.js';
  * highlights tint by luminance) → aspect-aware elliptical vignette → animated luminance-weighted
  * film grain → ordered dither (removes banding in the dark vignette gradient).
  *
+ * The highlights tint spares warm, saturated colours by `uHighlightsWarm` (0 … 1; 0: every colour
+ * takes the tint): × 1 − `uHighlightsWarm` · smoothstep(0.15, 0.4, (r − b) / r) — a cool lift that
+ * gives white marble and cloud their blue back would grey a gold's highlights (the sky city's,
+ * SkyLook.js `SKY_POST`); at 0 the grade computes what it always did, the term skipped by a branch
+ * on the uniform (KNOWN_ISSUES REN-15: no program of its own).
+ *
  * `CINEMATIC` defined (a program of its own: PostFX's cinematic stage, `settings.cinematic`) makes
  * the film variant. Right after the sampling it adds the anamorphic streaks (`tStreak`, linear light
  * at ¼ res, while `uStreaks` is 1) as light to light, through a gamma-2.2 round trip. After the split
@@ -33,6 +39,7 @@ export const GradeShader = {
     uTint: { value: 0.0 },
     uShadowsTint: { value: new THREE.Vector3(0.02, 0.04, 0.08) },
     uHighlightsTint: { value: new THREE.Vector3(0.06, 0.03, -0.02) },
+    uHighlightsWarm: { value: 0.0 },
     uVignette: { value: 0.5 },
     uVignetteSoftness: { value: 0.55 },
     uVignetteRoundness: { value: 0.65 },
@@ -65,6 +72,7 @@ export const GradeShader = {
     uniform float uTint;
     uniform vec3 uShadowsTint;
     uniform vec3 uHighlightsTint;
+    uniform float uHighlightsWarm;
     uniform float uVignette;
     uniform float uVignetteSoftness;
     uniform float uVignetteRoundness;
@@ -160,7 +168,11 @@ export const GradeShader = {
       l = clamp(pfxLuma(col), 0.0, 1.0);
       float ws = (1.0 - l) * (1.0 - l);
       float wh = l * l;
-      col += uShadowsTint * ws + uHighlightsTint * wh;
+      // (a warm, saturated colour — gold — spared the highlights tint by its warmth: uHighlightsWarm;
+      // computed only where it is set — a sky level —, so every other level skips it)
+      float hw = 1.0;
+      if (uHighlightsWarm > 0.0) hw -= uHighlightsWarm * smoothstep(0.15, 0.4, (col.r - col.b) / max(col.r, 1e-4));
+      col += uShadowsTint * ws + uHighlightsTint * (wh * hw);
 
       #ifdef CINEMATIC
       // --- orange & teal: each hue turned toward the nearer end of the axis; chroma along it kept

@@ -1,11 +1,12 @@
-import { clamp, smoothstep, damp } from '../engine/index.js';
+import { clamp, smoothstep, damp, RAD2DEG, globalUniforms } from '../engine/index.js';
 import { snowCover } from './SnowCover.js';
 import {
   WEATHERS, WEATHER_PARAMS, WEATHER_KEYS, precipitationEmitter, precipitationIntensity, settledSnowCover,
   applyWeatherLighting, applyWeatherWind, applyWeatherGrade, applyOvercast, applyLampDayGlow, applyEmissiveDay,
   glassLevel, areaEmitterIntensity, NIGHT_DESATURATION, godRayHourLevel, nightWaterLevels,
 } from './WeatherLook.js';
-import { isInterior, shownWeather } from './LevelLook.js';
+import { isInterior, shownWeather, skyOf } from './LevelLook.js';
+import { SKY_POST } from './sky/SkyLook.js';
 
 /**
  * @import { GodRays } from '../engine/fx/GodRays.js'
@@ -58,12 +59,20 @@ export class Weather {
       windStrength: 1, godRays: 1, dust: 1, fireflies: 1, leaves: 1, petals: 1, smoke: 1, mist: 1,
       gradeTemperature: postfx.settings.grade.temperature, gradeSaturation: postfx.settings.grade.saturation,
     };
+    /** The page's grade base (the tuning's at the start: Game._tunePost, the cinematic look). */
+    this._pageGrade = Object.freeze({ temperature: this.tuning.gradeTemperature, saturation: this.tuning.gradeSaturation });
     /**
      * Fog multiplier from the camera zoom (set by the game every frame): the fog start is fixed
      * (AtmosphereFog), so a zoomed-out camera would otherwise put the whole focus band deep in the
      * haze.
      */
     this.zoomFog = 1;
+    /**
+     * How open the camera's view is, 0–1 (set by the game every frame: Game `_viewOpenness` — the
+     * camera vistas' weight, 1 on a title camera with its own look): a sky level's day exposure
+     * follows it (`levelExposure`).
+     */
+    this.vistaWeight = 0;
     /**
      * A gust on top of the weather's wind (0 = none; 1 doubles the strength): a spell's storm
      * (the ice mage's Blizzard, src/game/party/IceSpellFx.js) bends the grass, the trees and the flames harder for a while. Set
@@ -140,6 +149,68 @@ export class Weather {
      */
     const fogScale = Number(world?.level?.environment?.fogScale);
     this.levelFog = Number.isFinite(fogScale) && fogScale > 0 ? fogScale : 1;
+    /** A sky level (LevelLook.skyOf): its magic never dims under an overcast sky (`applyEmissiveDay`). */
+    this.skyLevel = !!skyOf(this._env);
+    const skyLook = this.skyLevel && !this.postfx.settings.cinematic?.enabled;
+    /**
+     * The level's own grade base, as offsets from the page's (null: the page's, exactly): a sky
+     * level's on the diorama look (SkyLook `SKY_POST` — the cinematic look keeps its film grade):
+     * an opened view's (`temperature`, `saturation`: 0 / 1.28) eased into the plain diorama camera's
+     * (`plainTemperature`, `plainSaturation`: `SKY_POST.plainGrade`, 0.04 / 1.3) as the camera's
+     * view closes (`vistaWeight` 1 → 0) under a high sun (`SKY_POST.plainSun`: an opened view's
+     * under a low one); the saturation's by day only, faded out by the night factor (the nights
+     * keep the page's, the night desaturation on top). The tuning's values plus these, so the debug
+     * panel's sliders still move the grade.
+     * @type {{ temperature: number, saturation: number, plainTemperature: number, plainSaturation: number }|null}
+     */
+    this.levelGrade = skyLook
+      ? {
+          temperature: SKY_POST.gradeTemperature - this._pageGrade.temperature, saturation: SKY_POST.gradeSaturation - this._pageGrade.saturation,
+          plainTemperature: SKY_POST.plainGrade.temperature - this._pageGrade.temperature, plainSaturation: SKY_POST.plainGrade.saturation - this._pageGrade.saturation,
+        }
+      : null;
+    /**
+     * The level's own day exposure by the camera's view (null: none — the exposure as ever): a sky
+     * level's on the diorama look (SkyLook `SKY_POST.viewExposure`): × `plain` at a `vistaWeight` of
+     * 0 (the plain diorama camera; under a high sun only, `SKY_POST.plainSun` — × 1 under a low
+     * one) up to × `open` at 1 (an opened view), faded out by the night factor; on top of the
+     * tuning and the weather.
+     * @type {Readonly<{ plain: number, open: number }>|null}
+     */
+    this.levelExposure = skyLook ? SKY_POST.viewExposure : null;
+    /**
+     * The level's own fill light by the camera's view (null: none — the lighting's hemisphere as
+     * set): a sky level's on the diorama look (SkyLook `SKY_POST.viewFill`, on the hemisphere's sky
+     * colour), eased as `levelExposure`.
+     * @type {Readonly<{ plain: number, open: number }>|null}
+     */
+    this.levelFill = skyLook ? SKY_POST.viewFill : null;
+    /**
+     * The level's own rain (null: the weather's alone): a sky level's on the diorama look (SkyLook
+     * `SKY_POST.rain`): the fog × `fog` and the exposure × `exposure` by the rain's blend, faded out by
+     * the night factor (its thin day air would leave the rain's fog a thin grey; the nights' was never
+     * thinned).
+     * @type {Readonly<{ fog: number, exposure: number }>|null}
+     */
+    this.levelRain = skyLook ? SKY_POST.rain : null;
+    /**
+     * The level's own exemption of the opened view's trims by the camera's facing (null: none): a sky
+     * level's on the diorama look (SkyLook `SKY_POST.shadeView`): the opened view's exposure and fill
+     * trims (`levelExposure.open`, `levelFill.open`) taken back as the camera faces into the sun — the
+     * cosine of its forward and the sun's direction in the ground plane from `shadeView[0]` to `[1]`:
+     * such a view sees the city's shade sides, which the trims left darker than the painting's.
+     * @type {readonly [number, number]|null}
+     */
+    this.levelShade = skyLook ? SKY_POST.shadeView : null;
+    /**
+     * The level's own highlight lift by the camera's view (null: none — the grade's highlights tint
+     * as set): a sky level's on the diorama look (SkyLook `SKY_POST.viewLift`), eased as
+     * `levelExposure`; written into PostFX `grade.highlightsLift` (× the tint at its upload), 1 on
+     * every other level.
+     * @type {Readonly<{ plain: number, open: number }>|null}
+     */
+    this.levelLift = skyLook ? SKY_POST.viewLift : null;
+    this.postfx.settings.grade.highlightsLift = 1;
     const water = world.water;
     // (read once per world: a world set aside and attached again has the scaled values in its
     // uniforms — World.waterBase keeps the ones it was built with)
@@ -255,20 +326,63 @@ export class Weather {
     const T = this.tuning;
     const L = this.lighting.settings;
     applyWeatherLighting(L, w, T);
+    // (a sky level's day exposure, fill and grade base by the camera's view: `levelExposure`,
+    // `levelFill`, `levelGrade` — the vistas' weight is eased, so are they; under a high sun only,
+    // `SKY_POST.plainSun` (`high`): golden hour and dawn keep their keyframes' own light; `shut` how
+    // much of the plain diorama camera's own look shows)
+    const le = this.levelExposure;
+    const lg = this.levelGrade;
+    const lf = this.levelFill;
+    const open = clamp(this.vistaWeight);
+    const high = le || lg || lf
+      ? smoothstep(SKY_POST.plainSun[0], SKY_POST.plainSun[1], this.lighting.state.sunElevation * RAD2DEG)
+      : 0;
+    const shut = (1 - open) * high;
+    const day = 1 - this.lighting.nightFactor;
+    // (a view facing into the sun sees the city's shade sides: the opened view's trims taken back
+    // there, `levelShade` — the camera's forward (−sin yaw, −cos yaw) against the sun's direction in
+    // the ground plane)
+    const ls = this.levelShade;
+    let openK = open * high;
+    if (ls && (le || lf)) {
+      const s = this.lighting.sunDirection, yaw = globalUniforms.uCameraYaw.value, sl = Math.hypot(s.x, s.z);
+      const facing = sl > 1e-6 ? -(Math.sin(yaw) * s.x + Math.cos(yaw) * s.z) / sl : 0;
+      openK *= 1 - smoothstep(ls[0], ls[1], facing);
+    }
+    if (le) L.exposureMul *= 1 + ((le.open - 1) * openK + (le.plain - 1) * shut) * day;
     L.fogMul = T.fogMul * w.fog * this.zoomFog * this.levelFog;
+    // (a sky level's rain, `levelRain`: its veil and its light over the thin sky-city air, by the
+    // rain's own blend; by day — the nights' fog was never thinned)
+    const lr = this.levelRain;
+    if (lr && w.rain > 0) {
+      const r = w.rain * day;
+      L.fogMul *= 1 + (lr.fog - 1) * r;
+      L.exposureMul *= 1 + (lr.exposure - 1) * r;
+    }
     // (a spell's gust on top, eased: `gust`)
     this._gust += (this.gust - this._gust) * damp(this.gust > this._gust ? 7 : 2.2, dt);
     if (this._gust < 1e-3 && !this.gust) this._gust = 0;
     applyWeatherWind(w, T.windStrength, this._gust);
     const g = this.postfx.settings.grade;
-    applyWeatherGrade(g, w, T.gradeTemperature, T.gradeSaturation);
+    // (a sky level's own base: `levelGrade`, by the camera's view — its saturation by day: the
+    // nights keep the page's)
+    if (lg) {
+      applyWeatherGrade(g, w, T.gradeTemperature + lg.temperature + (lg.plainTemperature - lg.temperature) * shut,
+        T.gradeSaturation + (lg.saturation + (lg.plainSaturation - lg.saturation) * shut) * (1 - this.lighting.nightFactor));
+    } else applyWeatherGrade(g, w, T.gradeTemperature, T.gradeSaturation);
     // nights read blue but not neon: the grade gives back some of the saturation boost after dark
     g.saturation -= NIGHT_DESATURATION * this.lighting.nightFactor;
+    // (a sky level's highlight lift by the camera's view, `levelLift`: × the tint at its upload)
+    const lv = this.levelLift;
+    if (lv) g.highlightsLift = 1 + ((lv.open - 1) * openK + (lv.plain - 1) * shut) * day;
 
     // Overcast: LightingSystem recomputes these from its palette every frame (it updates before the
     // game), so greying them here never accumulates. Rain and snow lose the golden cast.
     const oc = w.overcast;
     applyOvercast(this.lighting, oc);
+    // (a sky level's fill by the camera's view, `levelFill`: on the hemisphere's sky colour the
+    // lighting set this frame — recomputed every frame, so it never accumulates)
+    if (lf) this.lighting.hemi.color.multiplyScalar(1 + ((lf.open - 1) * openK + (lf.plain - 1) * shut) * day);
 
     // god rays: strongest around golden hour (and a touch at dawn)
     this.godRays.intensity = T.godRays * w.rays * godRayHourLevel(this.lighting.timeOfDay);
@@ -296,7 +410,8 @@ export class Weather {
     // little by day too, the warm accents of a rainy village.
     // (a pooled light moving to another lantern takes this value too)
     applyLampDayGlow(world.lights, world.lightPool ?? null, oc);
-    applyEmissiveDay(world.emissiveEntries, oc);
+    // (a sky level's magic, brighter by day than by night, never dims under it)
+    applyEmissiveDay(world.emissiveEntries, oc, this.skyLevel);
     // lantern glass: its albedo is bright amber, so dim it while the lamps are unlit
     if (world.glassMaterial) world.glassMaterial.color.setScalar(glassLevel(night, oc));
 

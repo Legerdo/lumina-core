@@ -26,6 +26,7 @@ import { Viewport3D } from '../src/editor/viewport3d/Viewport3D.js';
 // (the set-piece kit, registered like the editor does: src/editor/main.js)
 import '../src/engine/world/SetPieceKitParts.js';
 import '../src/engine/world/SeasonKitParts.js';
+import { loadSkyKit } from '../src/engine/world/SkyKit.js';
 import { generateTestLevel } from './editor3d.level.js';
 
 /**
@@ -202,6 +203,8 @@ async function loadLevel() {
 }
 
 const textures = new TextureLibrary({ seed: 1337 });
+// (the sky kit — the sky city's types, line styles and falls — loaded as EditorApp.start loads it)
+await loadSkyKit().catch((e) => console.error('[editor3d] the sky kit could not load:', e));
 const level = await loadLevel();
 const state = new EditorState(level);
 state.setView({ timeOfDay: Number(q.get('time')) || 14 });

@@ -242,6 +242,7 @@ export function normalizeLevel(raw) {
   normalizeSetpieceEnv(env, warnings);
   normalizeCinematicEnv(env, warnings);
   normalizeSeasonEnv(env, warnings);
+  normalizeSkyEnv(env, warnings);
   const water = { ...DEFAULT_WATER, ...ownCopy(raw.water) };
   if (!Array.isArray(water.flow) || water.flow.length !== 2) water.flow = [...DEFAULT_WATER.flow];
 
@@ -496,6 +497,96 @@ function normalizeSeasonEnv(env, warnings) {
       else delete env.foliage.cropAreas;
     }
   }
+}
+
+/** The most distant islands (`environment.sky.islands`) and peaks (`sky.peaks`) a sky level holds. */
+export const MAX_SKY_ISLANDS = 32;
+export const MAX_SKY_PEAKS = 12;
+// (where the sky's distant islands and peaks may stand: around the largest map, far out)
+const SKY_XZ = /** @type {[number, number]} */ ([-400, 528]);
+const SKY_SEED = /** @type {[number, number]} */ ([-1e9, 1e9]);
+/**
+ * The rules of `environment.sky`'s parts (docs/contracts/SKY_CITY.md §4.4): a number's range (a
+ * value outside it is clamped), 'color' (`#rrggbb`) or 'bool'; a value of another kind is dropped.
+ * @type {Record<string, Record<string, [number, number] | 'color' | 'bool'>>}
+ */
+const SKY_RULES = {
+  sky: { edgeAO: [0, 1], haze: [0, 2], lowerClouds: [0, 1.5] },
+  clouds: { y: [-200, 100], cover: [0, 1], speed: [0, 10], color: 'color', shade: 'color' },
+  underside: { scale: [0.1, 4], max: [0, 160], seed: SKY_SEED, moss: 'bool', crystals: 'bool' },
+  islands: { x: SKY_XZ, z: SKY_XZ, y: [-200, 100], r: [0.5, 200], seed: SKY_SEED, spires: [0, 64] },
+  peaks: { x: SKY_XZ, z: SKY_XZ, h: [-100, 300], r: [1, 400], seed: SKY_SEED },
+};
+const SKY_COLOR = /^#[0-9a-fA-F]{6}$/;
+
+/**
+ * `o` after `rules` (SKY_RULES' entries): numbers clamped into their range, a value of the wrong
+ * kind dropped, each change with a warning naming its path; other keys kept. `o` itself when
+ * nothing changed, else a copy.
+ * @param {Record<string, any>} o @param {Record<string, [number, number] | 'color' | 'bool'>} rules
+ * @param {string} path @param {string[]} warnings
+ */
+function cleanSkyPart(o, rules, path, warnings) {
+  let out = o;
+  for (const k of Object.keys(rules)) {
+    if (!hasOwn(o, k)) continue;
+    const rule = rules[k];
+    const v = o[k];
+    let next;
+    if (rule === 'color') next = typeof v === 'string' && SKY_COLOR.test(v) ? v : undefined;
+    else if (rule === 'bool') next = isBool(v) ? v : undefined;
+    else next = typeof v === 'number' && Number.isFinite(v) ? Math.min(rule[1], Math.max(rule[0], v)) : undefined;
+    if (next === v) continue;
+    if (out === o) out = { ...o };
+    if (next === undefined) {
+      delete out[k];
+      dropped(warnings, `${path}.${k}`, v);
+    } else {
+      out[k] = next;
+      warnings.push(`environment.${path}.${k} ${showValue(v)} clamped to ${next}.`);
+    }
+  }
+  return out;
+}
+
+/**
+ * `environment.sky` (docs/contracts/SKY_CITY.md §4.4; absent by default and never written when
+ * absent; present — a plain object, even `{}` — makes a sky level): `edgeAO` 0–1, `haze` 0–2,
+ * `lowerClouds` 0–1.5, `clouds` { y, cover 0–1, speed, color, shade: `#rrggbb` }, `underside`
+ * { scale, max, seed, moss, crystals }, `islands` (≤ `MAX_SKY_ISLANDS` of { x, z, y, r, seed?,
+ * spires? }, x / z −400…528) and `peaks` (≤ `MAX_SKY_PEAKS` of { x, z, h, r, seed? }). A value of
+ * the wrong kind is dropped and a number out of range clamped (fresh objects where anything
+ * changes), each with a warning; a list entry without its finite position and size is dropped.
+ * Well-formed data is kept as it is, and no default is written (the readers apply them).
+ * @param {Record<string, any>} env the level's environment (its own copy)
+ * @param {string[]} warnings
+ */
+function normalizeSkyEnv(env, warnings) {
+  if (!hasOwn(env, 'sky')) return;
+  if (!isObj(env.sky)) {
+    dropped(warnings, 'sky', env.sky);
+    delete env.sky;
+    return;
+  }
+  let sky = cleanSkyPart(env.sky, SKY_RULES.sky, 'sky', warnings);
+  /** @param {string} k @param {any} next the part's value to keep (undefined: drop it) */
+  const put = (k, next) => {
+    if (next === sky[k]) return;
+    if (next === undefined) dropped(warnings, `sky.${k}`, sky[k]);
+    sky = { ...sky };
+    if (next === undefined) delete sky[k];
+    else sky[k] = next;
+  };
+  for (const k of ['clouds', 'underside']) {
+    if (hasOwn(sky, k)) put(k, isObj(sky[k]) ? cleanSkyPart(sky[k], SKY_RULES[k], `sky.${k}`, warnings) : undefined);
+  }
+  for (const [k, required, max] of /** @type {[string, string[], number][]} */ ([['islands', ['x', 'z', 'y', 'r'], MAX_SKY_ISLANDS], ['peaks', ['x', 'z', 'h', 'r'], MAX_SKY_PEAKS]])) {
+    if (!hasOwn(sky, k)) continue;
+    const list = sky[k];
+    const ok = (x, i) => isObj(x) && required.every((r) => typeof x[r] === 'number' && Number.isFinite(x[r])) && cleanSkyPart(x, SKY_RULES[k], `sky.${k}[${i}]`, warnings);
+    put(k, Array.isArray(list) ? keepEntries(list, ok, max, `sky.${k}`, warnings) : undefined);
+  }
+  if (sky !== env.sky) env.sky = sky;
 }
 
 /** The selection token of the player start in the editor; reserved (never an object id). */
@@ -784,7 +875,8 @@ export function resizeLevel(level, width, depth, { anchor = 'c', fill = 'g', fil
 
 /**
  * Move spawn, every object and every absolute position stored in the environment (camera bounds,
- * god-ray / foliage / forest areas, title camera) by (dx, dz) world units (in place). Object fields that
+ * god-ray / foliage / forest areas, title camera, the sky's distant islands and peaks) by (dx, dz)
+ * world units (in place). Object fields that
  * are relative to the object (`area`, `spotOffsets`, `talkOffset`) need no change; the absolute
  * legacy forms (`bounds`, `spots`, `talkPoint`) are shifted too.
  * @param {Level} level
@@ -818,6 +910,18 @@ export function shiftLevelContent(level, dx, dz) {
   if (tc && typeof tc === 'object') {
     if (Number.isFinite(tc.x)) tc.x = t6(tc.x + dx);
     if (Number.isFinite(tc.z)) tc.z = t6(tc.z + dz);
+  }
+  // (a sky level's distant islands and peaks: SKY_CITY.md §4.4)
+  const sky = env.sky;
+  if (sky && typeof sky === 'object') {
+    for (const list of [sky.islands, sky.peaks]) {
+      if (!Array.isArray(list)) continue;
+      for (const p of list) {
+        if (!p || typeof p !== 'object') continue;
+        if (Number.isFinite(p.x)) p.x = t6(p.x + dx);
+        if (Number.isFinite(p.z)) p.z = t6(p.z + dz);
+      }
+    }
   }
   return level;
 }

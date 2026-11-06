@@ -27,7 +27,9 @@
 > the party in [`src/game/party/`](../../src/game/party/Party.js) ([§3.11](#311-the-party)),
 > the set pieces of *Vanquish the Evil Dragon* ([§3.13](#313-climate-soundtrack-and-the-set-pieces)),
 > *The Bells of Evermere*'s frozen year in [`src/game/thaw/`](../../src/game/thaw/LevelStates.js) and
-> its season look in [`src/game/season/`](../../src/game/season/SeasonLook.js) ([§3.14](#314-the-frozen-year-the-seasons-and-the-bells)).
+> its season look in [`src/game/season/`](../../src/game/season/SeasonLook.js) ([§3.14](#314-the-frozen-year-the-seasons-and-the-bells)),
+> the sky city's look [`src/game/sky/SkyLook.js`](../../src/game/sky/SkyLook.js) and the camera
+> vistas [`CameraVistas.js`](../../src/game/CameraVistas.js) ([§3.15](#315-the-sky-city-the-sky-look-and-camera-vistas)).
 > Where this page and the code disagree, the code wins.
 >
 > **Related.** [OVERVIEW.md](OVERVIEW.md) (the whole system) ·
@@ -79,7 +81,8 @@ flowchart LR
 | `Player`, `Npc`, `Critters` | movement, behaviour and animation of sprites | camera, dialogue text |
 | `dialogue.js` | conversation scripts and the built-in NPC actions | where NPCs stand (level data) |
 | `Weather` | time-of-day glides, weather blending (light, fog, wind, grade, particles, lamps, water, snow) | the 24 h palette itself (`LightingSystem`) |
-| `Climate.js` | a level's climate on the running game: the arid sky keyframes and the camera dust's look ([§3.13](#313-climate-soundtrack-and-the-set-pieces)); since 2026-10-22 the door to the season look (`loadSeasonLook`, `seasonReady`, `showLevelSky`) | the arid textures, trees and outer scenery (engine, `Scenery.js`) |
+| `Climate.js` | a level's climate on the running game: the arid sky keyframes and the camera dust's look ([§3.13](#313-climate-soundtrack-and-the-set-pieces)); since 2026-10-22 the door to the season look (`loadSeasonLook`, `seasonReady`, `showLevelSky`); since 2026-10-28 a sky level's palette, dust and the dome's sea of clouds (`SKY_KEYFRAMES`, `SKY_DUST` of `sky/SkyLook.js`, `lowerCloudsOf`), since 2026-10-29 its post look — the Neutral tone curve, the grade, the dome's look (`SKY_POST`, `SKY_DOME`; [§3.15](#315-the-sky-city-the-sky-look-and-camera-vistas)) and its light beyond the keyframes (`SKY_LIGHT`, `showSkyLight`: the day shadows' radius, the fog's haze) | the arid textures, trees and outer scenery (engine, `Scenery.js`) |
+| `CameraVistas.js` | a level's `vista` markers: the play camera's framing eased toward theirs around the player ([§3.15](#315-the-sky-city-the-sky-look-and-camera-vistas)) | the rig's own smoothing and limits (`CameraRig`) |
 | `thaw/LevelStates.js` (+ `ThawFront`, `ThawFx`, `ThawKit`, `Frost`; lazy) | a level's `frost` and `states` on the running game: `envNow`, the release, the thaw front and what it stages, the thaw field and the patch's uniforms ([§3.14](#314-the-frozen-year-the-seasons-and-the-bells)) | the thaw field itself (engine, `ThawField.js`), the props that read it |
 | `season/SeasonLook.js` (lazy) | a level's season keyframes and the aurora's sky and light (`game.season`), the minimap's frozen palette ([§3.14](#314-the-frozen-year-the-seasons-and-the-bells)) | the season's art (the season kit) |
 | `AudioDirector` | the ambience mix (wind, birds, crickets, fire, water; crowd and blaze; on a frozen or seasonal level the Evermere pack's direction) | synthesis (`AudioSystem`) |
@@ -176,13 +179,18 @@ begins the loop. A campaign later replaces the level half with `swapLevel` ([§3
   mid `3.5 / 0.5 / 2`, far `4.5 / 1 / 3`).
 - **High ground** `environment.highGround = { minY, pitch }`: above `minY` the gameplay pitch
   becomes `pitch` (Windmill Hill tilts down a little).
-- **Title camera** `environment.titleCamera` (`x, z, y, driftX, driftZ, distance`). The fallbacks
-  are:
+- **Title camera** `environment.titleCamera` (`x, z, y, driftX, driftZ, distance`, and since
+  2026-10-29 an optional framing of its own: `pitch, fov, lift, yaw, dof`). The fallbacks are:
   - position: the middle of the mid bounds, at the most common walkable height (`_typicalGround()`)
     plus 0.5;
   - drift: `min(7, ¼ of the mid-bounds width)` and `min(5, ¼ of its depth)`;
   - distance: `clamp(max(level.width, level.depth) × 0.8, 22, 35)` (the level size in tiles); any
-    distance, given or computed, is finally clamped to 8–80.
+    distance, given or computed, is finally clamped to 8–80;
+  - framing: `pitch` 8–80°, `fov` 16–70°, `lift` −5–30 u, `dof` 0–1.5 (× the blur), each null
+    when absent (the play camera's); `yaw` −60–60°, 0 without one (the centre the drift swings
+    round). Any of them gives the title its own look, honours a distance outside the play
+    camera's zoom range, and gives play a glide out of it ([§3.15](#315-the-sky-city-the-sky-look-and-camera-vistas));
+    a distance alone stays clamped by the zoom range, as before.
 - `regions` = every `region` object (HUD plate, arrival banners, world-map names).
 - State: `mode` (`'loading' | 'title' | 'play' | 'travel'` — `travel` while a campaign switches levels), `photoMode`, `mapOpen`, `busy` (a conversation
   or fade is running — the player is frozen), `inventory` (`{ apples: 0 }` plus shop items; a
@@ -240,7 +248,7 @@ Step by step (progress fractions are those shown on the loading bar):
 | Progress | Label | Work |
 | --- | --- | --- |
 | — | — | `installFogStart()` patches three's fog chunks to read the fog start from the uniform `uFogStart` **before any material compiles** (the constructor's `_applyLevel` already set it to `camera.distance − 7`; see [§11.4](#114-atmospherefogjs--fog-that-starts-in-front-of-the-player)). |
-| — | — | `Engine({ container, maxPixelRatio: 1.25 })`; `TextureLibrary({ seed: 1337, anisotropy: 4 })`; `LightingSystem(engine, { timeOfDay: environment.timeOfDay ?? 17.2 (wrapped into 0–24), shadowExtent: 26, sunPath: SUN_PATH, moonPath: MOON_PATH, keyframes: DEFAULT_KEYFRAMES + KEYFRAME_OVERRIDES })`, `sky.lowerClouds = 0.25`, `timeSpeed = environment.clock === false ? 0 : TIME_SPEED`, clock **paused** until gameplay. |
+| — | — | `Engine({ container, maxPixelRatio: 1.25 })`; `TextureLibrary({ seed: 1337, anisotropy: 4 })`; `LightingSystem(engine, { timeOfDay: environment.timeOfDay ?? 17.2 (wrapped into 0–24), shadowExtent: 26, sunPath: SUN_PATH, moonPath: MOON_PATH, keyframes: DEFAULT_KEYFRAMES + KEYFRAME_OVERRIDES })`, `sky.lowerClouds = 0.25` (then `applyClimate` sets the level's: a sky level's `sky.lowerClouds`, 0.8 without one), `timeSpeed = environment.clock === false ? 0 : TIME_SPEED`, clock **paused** until gameplay. |
 | — | — | `Particles(scene)`, `GodRays({ gain: 0.2 })`, `SpriteManager(camera)`, `CameraRig(camera, { ...camera, yaw: 0, lookAhead: 1.3 })` with `bounds = mid`. |
 | — | — | `PostFX(renderer, scene, camera, { maxTaps: 64, samples })` — 2× MSAA when the drawing buffer exceeds 1.8 MP, else 4× — then `_tunePost()` (the demo's DOF / bloom / grade values; with `?look=cinematic` the cinematic look on top, [§3.12](#312-the-cinematic-look)), a resize listener, `ResolutionGovernor`. |
 | — | — | `UI(document.body, { lang, fonts })`, `AudioSystem({ volume: 0.6 })`; the wait for `ui.fontsReady` starts here (awaited after the villagers, below). A campaign's `LightPool` of 12 (`fixed: true`); the combat VFX lights on every level (`await import` of `VfxLights.js`, `new VfxLights(lighting)`: 4 point lights, parked — [§4.4](#44-lights-emissives-and-emitters)); `applyClimate(this, this.env)` — the level's climate on the lighting before the world is built ([§3.13](#313-climate-soundtrack-and-the-set-pieces)), and for a level with a `season` or an `aurora` the season look's load (awaited in `_buildLevel` with `seasonReady()`, where the frozen year's runtime is imported too for a level with a `frost` or `states` — [§3.14](#314-the-frozen-year-the-seasons-and-the-bells)); on the cinematic look `applyLevelLook` — the level's own lens streaks ([§3.12](#312-the-cinematic-look)). |
@@ -278,9 +286,10 @@ stateDiagram-v2
   `combat.endWarmup()` (frees the warm instances, records `programsAtLoad`) and resolves
   `warmedUp`.
 - **Title** (`showTitle`): `mode = 'title'`, the player's x-ray silhouette off, clock paused, the
-  rig follows a drifting cinematic target (`_updateCinematic`: slow sine drift, yaw ±18°,
-  distance ±3). `ui.title.show({ title, subtitle, prompt, credit, titleSource, languages, lang,
-  onLanguage })` uses `environment.title` by the keys the level holds (`_titleTexts`:
+  rig follows a drifting cinematic target (`_updateCinematic`: slow sine drift, yaw ±18° round the
+  title's `yaw`, distance ±3; a title camera with a framing of its own shows it, `_showTitleLook`,
+  [§3.15](#315-the-sky-city-the-sky-look-and-camera-vistas)).
+  `ui.title.show({ title, subtitle, prompt, credit, titleSource, languages, lang, onLanguage })` uses `environment.title` by the keys the level holds (`_titleTexts`:
   `loc(textKeyOf(level, 'title.<k>'), text)`; defaults: the level name as a term in capitals, `level.subtitle` by its key,
   else the UI strings `game.default.subtitle` "A Luminati 2.5D Level", `game.default.prompt` "Press any
   key" and `game.default.credit` "Luminati 2.5D Pixel-Art Engine · three.js"; a blank title or prompt takes its
@@ -292,7 +301,9 @@ stateDiagram-v2
   another destination the page navigates to `?level=<destination>` (other query parameters kept,
   `autostart` dropped). Dismissing it unlocks WebAudio and calls `enterGameplay()`.
 - **Gameplay** (`enterGameplay({ instant })`): `mode = 'play'`, silhouette on, clock running, rig
-  on the player at yaw 0 and the level pitch / distance. `instant` (autostart) snaps the camera
+  on the player at yaw 0 and the level pitch / distance — after a title with its own look, by a
+  2.6 s glide out of it (`_beginTitleGlide`,
+  [§3.15](#315-the-sky-city-the-sky-look-and-camera-vistas)). `instant` (autostart) snaps the camera
   and DOF and arms a one-shot audio unlock on the first key / pointer press (which also starts
   the music — unless that key is the music key itself). Otherwise the music starts right away
   (`environment.music !== false`; the level's own track with `environment.soundtrack`,
@@ -363,17 +374,23 @@ flowchart TD
    starts.
 5. **Villagers and critters**: every NPC `update(dt, ctx)`; on big levels far actors are
    throttled ([§6.4](#64-far-actor-throttling-big-levels)). `critters.update(dt, { player, threats })`.
-6. **Camera**: `rig.inputEnabled = playing && !talking && !mapOpen`; title → `_updateCinematic`,
-   play → `_updatePlayCamera` ([§3.6](#36-camera-framing)); `rig.update(dt, input)`;
+6. **Camera**: the glide out of a title camera's own look ends first when a story's framing or
+   camera took over or another level is played (`_endTitleGlide`); `rig.inputEnabled = playing &&
+   !talking && !mapOpen && !_titleGlide`; title → `_updateCinematic`,
+   play → `_updatePlayCamera(dt)` ([§3.6](#36-camera-framing); the level's camera vistas ease there,
+   and the glide blends the title's view over them,
+   [§3.15](#315-the-sky-city-the-sky-look-and-camera-vistas)); `rig.update(dt, input)`;
    `spriteManager.update(dt)`; `blobs.update()`.
 7. **World and atmosphere**: the `dust` emitter follows the camera focus
    (`focus + (0, 1.2, −2)`); `weather.zoomFog = clamp(((distance₀ − 7) / (distance − 7))², 0.4, 1)`;
+   `weather.vistaWeight = _viewOpenness()` (how open the view is: a sky level's day exposure and
+   grade base follow it, [§9](#9-weather--time-glides-and-weather-blending));
    `weather.update(dt)` (on a page that had a frost, ending in the frozen year's `weather.thaw`
    update); `season?.update(dt)` (the aurora's sky and light, the minimap's frozen palette — a level
    with a `season` or an `aurora` only, [§3.14](#314-the-frozen-year-the-seasons-and-the-bells));
    `combat.applyLook(dt)` (the combat grade / DOF offsets on top of what Weather wrote);
    warm-frame bookkeeping; `world.update(dt, { focus, camera })` (animated
-   props, water, the light pool, big-level particle culling); `godRays.update`; `_waterfallFx`
+   props, water, a sky level's surroundings, the light pool, big-level particle culling); `godRays.update`; `_waterfallFx`
    (a `splash` burst ×4 every 0.28 s and a `sparkle` ×2 every 0.9 s at every splashing waterfall
    within 30 u of the focus); `particles.update`; `resolution.update`.
 8. **HUD and audio**: clock (`hud.setTime`), region plate and banners (`_updateRegion`, every
@@ -483,6 +500,11 @@ photo mode is on.
   `e0 = min(9, W / 5)` tiles from the edge and is fully applied at `e1 = e0 × 5/9`. This keeps the
   camera from swinging out over the border forest. Away from the edges this code applies no clamp.
   Neither the high-ground pitch nor the edge clamp runs in photo mode (only the focus bounds do).
+- **Camera vistas** (2026-10-28): right after the high-ground pitch target, `vistas.apply(dt, p)`
+  eases the framing toward the level's `vista` markers around the player — pitch, distance, a
+  raised look-at point, fov, a yaw offset, the depth of field —
+  ([§3.15](#315-the-sky-city-the-sky-look-and-camera-vistas)); like the pitch rule it waits in
+  photo mode and while a story's framing owns the camera.
 - **DOF focus** while playing = view depth of the player's chest (`y + 0.9`)
   (`_playerFocusDistance`), not the bounds-clamped rig focus; while the story owns the camera, the
   rig's look-at distance. Both ease (`dof.focusSpeed`) — except on the frame after a story cut: a
@@ -524,7 +546,9 @@ photo mode is on.
   region, time, phase, night, weather, the post look (`look`), dialog / busy / photo / map flags, music, audioReady,
   `nearest` interactable id, `drawCalls` / `triangles` (PostFX scene info — the scene incl. the
   shadow pass, not the post passes), fps, `pointLights` (the lamps), `activeLights`, `vfxLights` (`{ count, held, lit }`), `renderScale`,
-  `pixelRatio`, `gpuMs`, camera and inventory — plus, on combat levels only, `combat` (the combat
+  `pixelRatio`, `gpuMs`, camera (`yaw`, `pitch`, `distance`, `focus`; since 2026-10-28 also `view` —
+  the distance the camera is placed at, a vista's scale included — and `yawOffset` in degrees) and
+  inventory — plus, on combat levels only, `combat` (the combat
   state) and `window.__game.combat` (the combat test hooks). Canonical reference:
   [specs/AUTOMATION_API.md](../specs/AUTOMATION_API.md).
 - `dispose()` cancels timers and the audio-unlock listeners, stops the engine and disposes
@@ -538,7 +562,7 @@ several levels in one page. `Game` therefore has two halves:
 
 | Lives as long as the page (`init`) | Belongs to a level (`_applyLevel` + `_buildLevel`) |
 | --- | --- |
-| `Engine`, renderer, `TextureLibrary`, `LightingSystem`, `Particles` (and the burst pools), `GodRays`, `SpriteManager`, `CameraRig`, `PostFX`, `ResolutionGovernor`, `UI`, `AudioSystem`, `Weather` (its rain and snow emitters), the debug panel, the frame wiring, the fog-start patch; for a campaign one `LightPool` of 12 lights with `fixed: true` (`this.lightPool`, handed to every `World`); on every page the 4 combat VFX lights (`this.vfxLights`, handed to the running `World`) | camera framing and bounds, the fog start (`uFogStart`), high ground, regions, the combat flag, the title drift (`_applyLevel`); `World`, `Player`, villagers (+ their sheets), `Critters`, `CombatSystem`, `BlobBatch`, the actors' warm-fill registrations, `AudioDirector`, the HUD's location and controls, the maps (`_buildLevel`) |
+| `Engine`, renderer, `TextureLibrary`, `LightingSystem`, `Particles` (and the burst pools), `GodRays`, `SpriteManager`, `CameraRig`, `PostFX`, `ResolutionGovernor`, `UI`, `AudioSystem`, `Weather` (its rain and snow emitters), the debug panel, the frame wiring, the fog-start patch; for a campaign one `LightPool` of 12 lights with `fixed: true` (`this.lightPool`, handed to every `World`); on every page the 4 combat VFX lights (`this.vfxLights`, handed to the running `World`) | camera framing and bounds, the fog start (`uFogStart`), high ground, the camera vistas (the old level's disposed first), regions, the combat flag, the title drift (`_applyLevel`); `World`, `Player`, villagers (+ their sheets), `Critters`, `CombatSystem`, `BlobBatch`, the actors' warm-fill registrations, `AudioDirector`, the HUD's location and controls, the maps (`_buildLevel`) |
 
 `init` calls `_buildLevel` once, exactly where it built the level before (single levels are
 unchanged: same order, same programs). `swapLevel(level, { spawn, source })` — called by
@@ -552,8 +576,10 @@ since 2026-10-28 — a quick travel showed it over the next level's fade-in), th
    goes) and keeps the rest of the level for later — with `keep` (a room's travel, below) it is
    set aside at once (`_setAside`);
 2. `_applyLevel(level)`, `_applyBackdrop()`, `applyClimate(this, this.env)` (the new level's sky
-   keyframes, or the game's own again — [§3.13](#313-climate-soundtrack-and-the-set-pieces)), on
-   the cinematic look `applyLevelLook` (the new level's lens streaks, or the look's own again —
+   keyframes, or the game's own again — [§3.13](#313-climate-soundtrack-and-the-set-pieces); a sky
+   level's tone curve, grade and dome look, or the page's own again —
+   [§3.15](#315-the-sky-city-the-sky-look-and-camera-vistas)), on the cinematic look
+   `applyLevelLook` (the new level's lens streaks, or the look's own again —
    [§3.12](#312-the-cinematic-look)), the rig's distance range and bounds;
 3. `_buildLevel(…, { spawn, prepared })`: the new level — its world built ahead when the travel
    hands one over (`prepared`, below: the build steps not run yet, then `world.attach()` where
@@ -1063,6 +1089,190 @@ as before (Emberfall 57 programs, the bot digest `978c16d7`).
   toll: [§15](#15-combat-combat-levels-only). **Audio** — the Evermere pack and its direction:
   [§10](#10-audiodirector--the-ambience-mix), [audio.md](modules/audio.md).
 
+### 3.15 The sky city: the sky look and camera vistas
+
+The level fields and game pieces built for the sky city (2026-10-28, a proof of concept;
+[SKY_CITY.md](../contracts/SKY_CITY.md), the level's [design page](../design/levels/aurelis.md)),
+and its look pass (2026-10-29: the post look, the dome's look, the title camera's own look;
+[SKY_CITY.md §12](../contracts/SKY_CITY.md#12-the-look-pass)).
+Absent by default: a level without `environment.sky`, `vista` markers and a title camera's framing
+builds, compiles and plays as before (Emberfall 57 programs, Cinderwatch 63).
+
+- **A sky level** (`LevelLook.skyOf(env)`: `environment.sky` is a plain object, even `{}` — the
+  engine's one reader, re-exported from `world/SkyKit.js`). The world builds the islands'
+  undersides and, in place of the forest border and the outer ground (`forestBorderOn` /
+  `outerSceneryOn` are false there), the sky surroundings — the cloud sea, its banks and wisps, the
+  distant islands and peaks ([§4.1](#41-build-phases),
+  [world.md §4.7](modules/world.md#47-the-sky-kit-the-sky-city)). `applyClimate` (and the editor's
+  `showLevelSky`) shows the sky city's palette whatever the level's climate or season
+  (`showClimateSky(…, sky)`): `SKY_KEYFRAMES` of [`sky/SkyLook.js`](../../src/game/sky/SkyLook.js),
+  the 13 keyframes of the default names and hours with every field given — a deep azure zenith
+  over a pale, part-grey horizon that is also the fog colour (the dome keeps it a narrow band,
+  below), a white-gold sun kept at `sunI` ≤ 3.5 by day so white marble stays under the bloom knee
+  (4.8 at golden hour, a pale yellow-gold `#ffd48a`), a bright cool bounce off marble and clouds
+  (`hemiGround`), a deep starry blue night, fog about a third thinner than the game's; their
+  exposures (`exp`) are tuned for the Neutral curve (below): 1.53–1.56 by day, 1.58 at golden
+  hour, 2.06 at night at the look pass — since the materials-and-light pass (2026-10-29) a
+  bounce-dominant day: a neutral white sun at 3.6, a dim mauve sky term (`#aca0b2`) under a
+  rose-lavender bounce (`#d9c9e7`), cast shadows 0.9, the exposures 1.411–1.435 by day, 1.58 at
+  golden hour (a `#ffd48a` sun at 4.6), 2.0 at night, the day fog 0.003–0.0032 and thinner at dawn
+  and golden hour ([SKY_CITY.md §6.7](../contracts/SKY_CITY.md#67-the-look-srcgameskyskylookjs-c)). It also sets the sky dome's own sea of clouds below the horizon on every
+  level applied, `lighting.sky.lowerClouds = lowerCloudsOf(env)` — a sky level's `sky.lowerClouds`
+  (0–1.5, else 0.8), any other level 0.25 —, so a campaign's next level gets its own back.
+  `climateDust(env)` is `SKY_DUST` there: 96 gold motes drifting up (`hdr` 2.1, a little dimmer at
+  night, never gone; the dust preset's program). `SkyLook.js` is data only: `Climate.js` imports
+  it statically.
+- **The sky post look** (2026-10-29, the look pass: the sky city answers a high-key painting —
+  neutral whites, white towers on a deep blue, bright from edge to edge — where the villages'
+  diorama look caps sunlit marble at a cream ≈ 229 and closes the corners; `SKY_POST` and
+  `SKY_DOME` of `SkyLook.js`). `applyClimate` shows it on a sky level and gives the page's own
+  back, exactly, on any other (a campaign may travel between them):
+  - `showSkyToneMapping(renderer, sky)`: three's `NeutralToneMapping` (7) instead of the Engine's
+    ACES — near-linear to ≈ 0.76, then a soft shoulder to a true white. A `WeakMap` keeps the
+    renderer's own curve; a renderer that never showed a sky level is never touched. Set before the
+    level is built, so the warm-up compiles the output pass's variant (on a page that opens on a
+    sky level it takes ACES's place: no program more). The editor's preview and the props gallery
+    set it too (`showLevelSky`: the keyframes' exposures are the curve's).
+  - `showSkyGrade(postfx.settings, sky)`, on the diorama look only (`?look=cinematic` keeps its film
+    grade over the Neutral curve): the grade's exposure 1.0 (the page's 1.03 — the push after the
+    curve clipped the opened views' sunlit floors; the keyframes' `exp` carry it), vignette 0.1
+    (0.55), grain 0 (0.03), chromatic aberration 0 (0.0015), highlights tint `[0.01, 0.005, 0]`
+    and shadows tint `[0.03, 0, 0.07]` (lavender, not teal) — since the materials-and-light pass
+    `[0.012, 0.016, 0.022]`, a faint cool lift that puts green and blue back into the lit marble's
+    cream tops, and `[0.022, 0.015, 0.026]`, near-neutral, so the plants' and the gold's darks read
+    olive-black and amber; since its third round the lift is `[0.018, 0.024, 0.033]` (since the
+    gilding pass `[0.0234, 0.0312, 0.0429]`, × 1.3, eased by the view: below) and spares
+    warm, saturated colours (`highlightsWarm` 1: the gold, the halos and the rune circles keep their
+    saturation — GradeShader's gated `uHighlightsWarm`, 0 on every other level). The page's values are kept per
+    settings object and written back into the same tint arrays (the debug panel's sliders edit them
+    in place); a combat level's `CombatLook` takes its baseline after it. The bloom keeps its
+    threshold 1.05: the display's white comes from the curve and the exposure, never from brighter
+    linear colours.
+  - `showSkyDome(lighting.sky, sky)`: the dome's horizon exponent 0.28 (a narrow pale horizon, the
+    azure from ≈ 10° up behind the spires) and day cloud band 0.7 (whiter, fuller clouds 8–30°
+    up), the dome's 0.5 and 0 on any other level — uniforms, no program
+    ([lighting.md §5](modules/lighting.md#5-sky)); also in `showLevelSky`.
+  - Weather's per-level bases ([§9](#9-weather--time-glides-and-weather-blending)), by how open the
+    view is — `_viewOpenness()`, handed over every frame as `weather.vistaWeight`: the vistas'
+    weight in play, 1 while a title camera with its own look shows, through the glide out of it
+    the glide's weight eased into the vistas' (`g.w + (1 − g.w) × vistas.weight`). An opened view
+    takes × 0.965 of the keyframes' exposure (`viewExposure.open`; 0.97 before the gilding pass, 1
+    before the materials-and-light pass's third round), its sky fill — the hemisphere's sky colour —
+    × 0.9 (`viewFill.open`) and the grade base 0 / 1.28 (temperature / saturation, by day); since the
+    gilding pass those two trims are taken back as the camera faces into the sun (`shadeView` [0.2,
+    0.7], Weather's `levelShade`: the west side view, wholly in shade at 10 h). The plain diorama
+    camera, which sees only sunlit white floors, takes × 0.81 (`viewExposure.plain`; 0.82 before), its
+    fill × 1.12 (`viewFill.plain`; 1 before the gilding pass), its highlight lift × 0.8 (`viewLift`,
+    Weather's `levelLift` → PostFX `grade.highlightsLift`) and the page's 0.04 / 1.3 (`plainGrade`)
+    — the exposure and fill factors and the plain camera's grade under a high sun only, eased in
+    over 27–46° of sun elevation (`plainSun`: golden hour and dawn keep their keyframes' own light
+    and an opened view's grade), and the exposure's and the fill's parts faded out by the night
+    factor. At 10 h (the sun at 50°) that is ≈ 1.38 in a vista (≈ 1.39 before the gilding pass) and
+    ≈ 1.16 on the plain camera (≈ 1.55 and ≈ 1.27 after the look pass, ≈ 1.43 and ≈ 1.17 after the
+    materials-and-light pass's second round). In rain a sky level thickens the fog × 2 and
+    lifts the exposure × 1.08 by the rain's blend, by day (`SKY_POST.rain`: the sky city's day fog is a
+    third of the game's, so the rain's own multiple of it left a thin grey).
+  - `showSkyLight(lighting, sky)` (since the materials-and-light pass, 2026-10-29): `SKY_LIGHT` on a
+    sky level — the sun's day shadow radius 4 shadow texels (the lighting's 2.5) and the fog's
+    lavender haze tint (`LightingSystem.setHaze`: `#e2d5de`, mix 0.45, lift 0.06, faded in with the
+    sun from 18° to 40°; the cloud sea and the far scenery fade into it through `uFogColor`) —, the
+    lighting's own radius and haze back, exactly, on any other level (a `WeakMap`; a lighting system
+    that never showed a sky level is never touched); also in `showLevelSky`
+    ([lighting.md §3.3](modules/lighting.md#33-methods)).
+  The look adds no material, light or draw call; Aurelis has 59 programs at load and after a tour
+  after the look pass ([PERFORMANCE.md §2.10](PERFORMANCE.md#210-aurelis-the-sky-city-128--128)),
+  66 after the materials-and-light pass and 68 after the gilding pass (below).
+- **The floor reflections** (2026-10-29, the materials-and-light pass;
+  [SKY_CITY.md §13.3](../contracts/SKY_CITY.md#133-the-interfaces-it-added)). On a sky level
+  `_buildLevel` starts importing `src/engine/world/sky/FloorReflections.js` before the world build
+  (a chunk of its own; no other level fetches it), makes `game.reflections` once per page, and —
+  once the world exists — sets it as PostFX's scene stage (`postfx.setSceneStage`) and hands it the
+  level's water for the pools (`setWater(world.water)`), before `_compileScene`, so the pools'
+  program compiles with the scene and the stage's two passes in `postfx.warmup()` (`init`) or a
+  travel's warm frames. `_detachLevel` takes the stage off and calls `release()` (its targets
+  freed, the pools' mask off the water); `Game.dispose` disposes it before PostFX. The sky sheen
+  (the polished gold, marble and floors) is the world's: `World.buildSteps` polishes the TileMap's
+  sky floors and marble right after the undersides (`addSkySheen`), the kit's materials as they
+  are made. Aurelis: 66 programs at load = 66 after a tour (`?look=cinematic` 70 = 70: the sheen's
+  4, the stage's 3), every vista and the title ≤ 297 draw calls. Since the gilding pass (2026-11-04 –
+  05; [SKY_CITY.md §14.3](../contracts/SKY_CITY.md#143-the-interfaces-it-added)) `_buildLevel` also
+  calls `reflections.setCity({ x0, x1, z0, z1, yMin })` beside `setWater` — the TileMap's bounds
+  ± 6 u, yMin −8 —, the box inside which the stage's two new terms run (the marble's crease, the
+  gold's warm bounce, keyed on the gold's mark in the scene alpha); the bounce's key and blur
+  compile in the stage's `warmup`: 68 = 68 (`?look=cinematic` 72 = 72).
+- **The title camera's own look and the glide into play** (2026-10-29; any level, Aurelis the one
+  that uses it). With a framing in `environment.titleCamera` ([§3.1](#31-construction-no-gpu-work);
+  a `distance` alone does not count), `showTitle` calls `_showTitleLook`:
+  it keeps the play camera's fov, lift and blur and the level (`_titleLook`), widens the rig's
+  zoom range to take a distance outside it and the drift's ± 3 while the title shows (else the rig's
+  clamp held it at 42: KNOWN_ISSUES GAME-26), and sets the pitch target, the fov, the lift and
+  `maxBlur × dof`;
+  `_updateCinematic` holds the pitch and swings the yaw round the title's `yaw`. `enterGameplay`
+  glides out of it (`_beginTitleGlide`) unless play begins at once (`?autostart`), on an opening
+  on black or on another level than the title's — then `_endTitleLook` gives everything back
+  together with the level's zoom range. For `TITLE_GLIDE` (2.6 s) the title's view as it stood
+  (yaw, pitch, distance, fov, lift, blur, the tilt-shift's band and the look-at point) is blended
+  over the play camera's own by a weight easing from 1 to 0 on a half cosine: inside
+  `_updatePlayCamera`, `_unblendTitleGlide` writes back what the play camera wrote last frame
+  before it and the vistas write this frame's, `_blendTitleGlide` reads those and blends after,
+  so the camera lands on the spawn's vista in one move. `CameraVistas.snap()` puts the vistas'
+  weights at their targets on the glide's first frame (the rig's pitch left to ease, unlike a
+  teleport), so every value moves one way only, never through the vista's own ease-in; when the
+  vistas' `distanceScale` or `yawOffset` jump, `_blendTitleGlide` moves the rig's eased distance
+  and yaw to keep the view where it was. Meanwhile the rig follows a point easing from the title's
+  focus to the player, the zoom range holds the blended distance, and Q / E and the zoom wait
+  (`rig.inputEnabled` off). A story's framing or camera taking over, or a travel, ends it
+  (`_endTitleGlide`: the play camera's values back — into the framing's saved view when one began
+  that frame, `rig._fr.saved`, as the vistas patch it). A title without the fields keeps every old
+  path, so the shipped titles are unchanged; Aurelis's drifts over the Arrival Terrace's north
+  edge at distance 58, pitch 8, fov 52, lift 14, yaw −10, dof 0.15.
+- **Falls into the void** (a `waterfall` with a `drop`, the sky kit's curtain): no spray bursts and
+  no foot mist; their `falls` entries and their roar in the ambience sit at their lips
+  ([§4.3](#43-interactables-fires-and-falls)).
+- **Footsteps** sound stone on the marble floors and on a viaduct's deck ([§5](#5-player)).
+- **Camera vistas** ([`CameraVistas.js`](../../src/game/CameraVistas.js), contract §4.7, §6.8; any
+  level may use them). `createCameraVistas(game, level)` reads the level's `vista` markers as
+  untrusted data (finite numbers clamped to the catalog's ranges, swapped rectangles put right, at
+  most `MAX_VISTAS` = 128, a warning for what is skipped) and is null on a level without one —
+  Game then calls nothing. `_applyLevel` disposes the old level's vistas first (they give back what
+  they changed) and makes the new ones at its end; `Game.dispose` disposes them. Every play frame
+  `_updatePlayCamera(dt)` calls `vistas.apply(dt, playerPosition)` right after the base pitch
+  target (`environment.camera` / `highGround`), inside its `!photoMode && !rig.framed` block, so
+  never in photo mode or while a story's framing owns the camera ([§3.6](#36-camera-framing)).
+  - **Weights.** A vista weighs 1 inside its rectangle and falls to 0 by a smoothstep across
+    `blend` units outside it (round corners; `blend` 0: a hard edge), is 0 while the player stands
+    at or below its `minY`, and on a story level 0 while its `when` / `unless` say it is absent
+    (`story.present`). Weights summing above 1 are normalised and the level's own framing fills the
+    rest: two vistas whose facing edges are `b` apart, each with `blend` `b`, cross-fade with weights
+    summing to 1 across the gap (Aurelis's Court and Grand Viaduct vistas do, and the Arrival
+    Terrace's and its two spans'). Each weight eases through two first-order stages of 0.55 s
+    (≈ 63 % at 1.2 s, frame-rate independent); a teleport between two frames (farther than
+    `rig.autoSnapDistance`) snaps them and the rig's pitch, `snap()` (the title glide's first
+    frame) the weights alone, a gap in the calls (photo mode, a scene) eases.
+  - **What it writes**, only while some vista has weight: `rig.pitchTarget`, `rig.distanceScale`
+    (the blended distance over the level's: the player's zoom still scales it), `rig.lift`,
+    `rig.yawOffset` ([core.md §4.6](modules/core.md#46-view-extras-camera-vistas)), the camera's
+    fov, the fog start (`setFogStart(blended distance − 7)`, as Game's own), the depth of field's
+    `maxBlur` (its base × the blended `dof`) and `tiltCenter` (the tilt-shift's sharp band follows
+    the player's chest down the screen when the look-at point is lifted). The base pitch and
+    distance are the level's of this frame; the base fov, lift, blur and tilt centre are read when
+    a vista takes hold, and when the last weight is gone they are written back once, exactly, and
+    nothing more is touched. `info()` serves scripts (`sandbox/vista.json`, Aurelis's check).
+  - **Cost**: no material, program, draw call, light or DOM node; per frame one pass over the
+    vistas with cheap rejects and ≈ 10 scalar writes while one has weight. The editor's 3D preview
+    does not apply them (it has no `Game` or `CameraRig`): they are seen in play and the play-test.
+- **What follows the view, not the zoom** (the rig's `viewDistance` / `viewYaw`, the camera as a
+  vista placed it): the far-villager throttle ([§6.4](#64-far-actor-throttling-big-levels)),
+  `state().camera`'s `view` and `yawOffset` ([§3.8](#38-debug-panel-and-automation-hooks)) and the
+  story effects' pan and side placement (`Effects.js`).
+- **Aurelis** (`public/levels/aurelis.json`, generated by `tools/make-aurelis.mjs`): a 128 × 128
+  level at a fixed 10:00 (`clock: false`) with eighteen vistas (since the look pass: the grand views
+  at pitch 8–10 and fov 52–58, a vista turned at most 6° where its box holds a bridge's mouth — the
+  yaw turns the walk basis), its own title camera and a `sky` of 18 distant islands (10 raised into
+  the opened views' upper third) and 8 peaks; it is not in `SHIPPED_LEVELS` (the title's level row
+  does not offer it, the launcher lists it). Its numbers:
+  [PERFORMANCE.md §2.10](PERFORMANCE.md#210-aurelis-the-sky-city-128--128).
+
 ---
 
 ## 4. `World` — building a level into the scene
@@ -1093,12 +1303,12 @@ which does it in this order where `build()` would have run. Its `stats.buildMs` 
 
 | # | Label (World progress) | Phase key | What happens |
 | --- | --- | --- | --- |
-| 0 | — | — | `batching = World.isBigLevel(level) ? { ...BIG_LEVEL_BATCHING } : null` (`max(width, depth) > 64`); then a wait (`{ wait }`) for the set-piece kit (`levelNeedsSetPieceKit`) and *The Bells of Evermere*'s season kit (`levelNeedsSeasonKit`, 2026-10-22) when the level needs one and it is not loaded ([world.md §4.6](modules/world.md#46-bells-the-thaw-field-and-the-season-kit-the-bells-of-evermere)). |
+| 0 | — | — | `batching = World.isBigLevel(level) ? { ...BIG_LEVEL_BATCHING } : null` (`max(width, depth) > 64`); then a wait (`{ wait }`) for the set-piece kit (`levelNeedsSetPieceKit`), *The Bells of Evermere*'s season kit (`levelNeedsSeasonKit`, 2026-10-22) and the sky city's sky kit (`levelNeedsSkyKit`, 2026-10-28) when the level needs one and it is not loaded ([world.md §4.6](modules/world.md#46-bells-the-thaw-field-and-the-season-kit-the-bells-of-evermere), [§4.7](modules/world.md#47-the-sky-kit-the-sky-city)). |
 | 1 | Painting textures (0.08) | `textures` | `textures.preload()` — every procedural texture painted up front. |
-| 2 | Raising the land (0.18) | `terrain` | `buildLevelTerrain(level, { chunkSize: big ? 32 : 64, deferShore: true })` → `TileMap` + `Water`. Big levels: the opaque casting faces (`isProxyCaster`) get merged shadow-only proxies (`buildShadowCasters`, name `terrain:shadow`) and stop casting themselves; then `tileMap.consolidateChunks({ maxTriangles: 48000, maxExtent: 48, minTriangles: 12000 })`. |
+| 2 | Raising the land (0.18) | `terrain` | `buildLevelTerrain(level, { chunkSize: big ? 32 : 64, deferShore: true })` → `TileMap` + `Water`. Big levels: the opaque casting faces (`isProxyCaster`) get merged shadow-only proxies (`buildShadowCasters`, name `terrain:shadow`) and stop casting themselves; then `tileMap.consolidateChunks({ maxTriangles: 48000, maxExtent: 48, minTriangles: 12000 })`. A sky level (`skyOf(env)`, 2026-10-28): its terrain with the TileMap's `edgeAO`, then the islands' undersides (`skyKit().undersideSteps(tileMap, sky, { textures, big })`: 3 meshes under the root, casting no shadow; the crystals' emissive registered). |
 | 3 | Building the village (0.30–0.44) | `props` | `LevelObjectBuilder({ seed: 42 })`; the `*_buildProps()` generator builds every buildable object except trees and waterfalls, yielding about every 12 ms; each result is wired ([§4.2](#42-the-builtobject-wiring)); houses / signposts / wells / campfires register interactables and anchors; a `fire` object or a burning house adds its `blaze` to `blazes` (`blazeOf`, AudioDirector.js — with its live story group); a result's `bell` and `warmth` (belfries, chimes, the bell blank; warm braziers) are kept with their story group for `world.bells` / `world.warmth` ([§3.14](#314-the-frozen-year-the-seasons-and-the-bells)). |
-| 4 | Planting the forest (0.45) | `trees` | Level trees built (colliders kept unless `collider: false`, not added individually), then — on big levels and in a world built ahead — `water.refreshAsync()` starts the shore bake in a worker; `_buildTrees()` scatters the forest border and outer forest and merges everything ([§4.5](#45-scenery-forest-border-outer-forest-outer-ground)); a live story tree is merged with the others, tagged with its group ([§4.9](#49-live-story-groups-in-the-levels-batches)). |
-| 5 | Letting the water run (0.58) | `water` | `_buildWaterfalls()` (a world built ahead keeps its emitters for `attach()`); small levels built in one go bake the shore now (`water.refresh()`), after every collider standing in water exists. |
+| 4 | Planting the forest (0.45) | `trees` | Level trees built (colliders kept unless `collider: false`, not added individually), then — on big levels and in a world built ahead — `water.refreshAsync()` starts the shore bake in a worker; `_buildTrees()` scatters the forest border and outer forest and merges everything ([§4.5](#45-scenery-forest-border-outer-forest-outer-ground)); a live story tree is merged with the others, tagged with its group ([§4.9](#49-live-story-groups-in-the-levels-batches)). On a sky level, where the outer ground would be built, the sky surroundings (`skySurroundingSteps`: the cloud sea, banks, wisps, the distant islands and peaks; 4 draw calls, no shadow). |
+| 5 | Letting the water run (0.58) | `water` | `_buildWaterfalls()` (a world built ahead keeps its emitters for `attach()`; a fall into the void, `drop`, goes to `_skyFall`: its own mist emitter, no foot mist or spray, its `falls` entry and roar at the lip — [§4.3](#43-interactables-fires-and-falls)); small levels built in one go bake the shore now (`water.refresh()`), after every collider standing in water exists. |
 | 6 | Growing the meadow (0.68) | `foliage` | `_buildGroundDetail()` ([§4.6](#46-ground-foliage-grounddetailjs)). |
 | 7 | Lighting the lanterns (0.80) | `lights` | `_wireLights()` (the `LightPool`, [§4.4](#44-lights-emissives-and-emitters)) and `_buildAtmosphere()` (dust, particle areas, god rays); a world built ahead: at `attach()`. |
 | 8 | Merging meshes (0.88) | `merge`, `shoreWait` | `_mergeProps()` → `factory.mergeStatic(results, { name: 'village:static', …split, shadowCasters, tags })` (`tags`: the live story props' groups, only when there are any — [§4.9](#49-live-story-groups-in-the-levels-batches)); then `mergeFlames(factory, results, { name: 'village:flames' })` ([`FlameBatch.js`](../../src/engine/world/props/FlameBatch.js); the set-piece kit's, else the season kit's): every set-piece flame of the level — `fire` objects, burning houses, *The Bells of Evermere*'s braziers and forge — in one instanced flame mesh, one glow mesh and one spark mesh (`World.flames`, 3 draw calls for a whole burning village; a merged prop whose root a story hides has its instances collapsed; null on a level without them — [SIEGE_AND_FESTIVAL.md §4](../design/SIEGE_AND_FESTIVAL.md#4-fire-the-instanced-flame-batch)); a level whose shore bakes in the worker then awaits it (re-baking once more if a collider changed meanwhile). |
@@ -1107,7 +1317,9 @@ which does it in this order where `build()` would have run. Its `stats.buildMs` 
 
 Afterwards `stats` holds `buildMs`, `colliders`, `pointLights`, `objects`, `batching`,
 `terrainMeshes` (big), `trees { village, border, outer }`, `foliage`, `lightDescriptors`,
-`lightsPooled` and `phases`.
+`lightsPooled`, `phases` and, on a sky level, `sky { undersideMeshes, sceneMeshes }`. A sky level's
+`world.undersides` and `world.skyScene` (`{ object, meshes, update?, dispose }`) are updated by
+`World.update` (`skyScene.update(dt, view)`: the sea follows the camera) and freed by `dispose`.
 
 ### 4.2 The `BuiltObject` wiring
 
@@ -1136,7 +1348,7 @@ skipped — a broken object never stops the level):
 | `well` with `text` | kind `well`, prompt 4.2 u above and 0.3 u north | 1.75 | Look | sfx `obj.sfx ?? 'splash'` |
 | `campfire` | `fires[]` (ambience; a live story group's only while it is there), a `fire` marker (`mapMarkers()`), `anchors.campfire` = first | — | — | — |
 | `fire`, `house` with `opts.burning` > 0 | `blazes[]` = `{ x, z, roar, crackle, group }` (`blazeOf`: by the fire's `kind` and `size`, a burning house roars up to 2.2) — the `blaze` ambience, skipped while its group is absent ([§10](#10-audiodirector--the-ambience-mix)) | — | — | — |
-| `waterfall` | `falls[] = { id, x, z, width, dir, anchor, splash }` (spray; a live story fall also `hidden`, a getter: true while its group is absent) and `fallAnchors` (the roar: the splashing falls there now) | — | — | — |
+| `waterfall` | `falls[] = { id, x, z, width, dir, anchor, splash }` (spray; a live story fall also `hidden`, a getter: true while its group is absent) and `fallAnchors` (the roar: the splashing falls there now). A fall into the void (`drop`, 2026-10-28, `_skyFall`): `anchor` at its lip (`waterfallTop`), `splash: false` (no spray bursts or glints), `roar: true` — in `fallAnchors` all the same | — | — | — |
 
 A house without text has **no interactive door** (the editor's level check warns about it). A live
 story object's prompt is in its group and `disabled` while the group is absent.
@@ -1252,7 +1464,10 @@ with `MAX_POINT_LIGHTS = 12` (`World.js`):
 
 `environment.border === 'forest'` enables the border trees; `environment.outerScenery !== false`
 the outer forest and ground; `environment.scenery.southGap` (default `SOUTH_GAP = 5`, `LevelLook.js`) keeps the
-meadow south of the map open (the camera looks north).
+meadow south of the map open (the camera looks north). In a room, and on a sky level
+(`environment.sky`, 2026-10-28), there is neither (`LevelLook.forestBorderOn` / `outerSceneryOn`
+say no): a sky level gets the sky kit's surroundings in their place
+([§3.15](#315-the-sky-city-the-sky-look-and-camera-vistas)).
 
 ### 4.6 Ground foliage (`GroundDetail.js`)
 
@@ -1283,6 +1498,18 @@ instanced mesh (k-d split; placement unchanged).
 
 > Custom legend characters get **no foliage** and a custom blocked-forest character gets **no
 > border trees**, because both are keyed on `g G f T s F d . m`.
+
+**The sky lawns' meadow** (2026-10-29, the sky city's materials-and-light pass;
+[SKY_CITY.md §13.3](../contracts/SKY_CITY.md#133-the-interfaces-it-added)). On a grassy character
+whose top is a sky lawn (`SKY_LAWN_TOPS`: `sky_lawn`, `sky_lawn_flowers` — Aurelis's `g G f`) the
+meadow grows with the same places and the same random draws, into lists of its own, in the sky
+kit's olive sprites (`SKY_STRIPS`: `sky_tuft` / `sky_tall`, the four `sky_flower_*`, `sky_bush` /
+`sky_fern` with the library's `mushroom` / `rock_small`; [pixel.md §6.3](modules/pixel.md#63-sky-ground-sprites-sky_sprite_kinds)),
+the tufts' tints a warm cream (`#f2ecd2`, `#c8c0a0`) instead of the meadow's lime; the bushes along
+walls follow their tile's top. Its fields are `Foliage:sky-grass`, `Foliage:sky-flowers` and
+`Foliage:sky-shrubs` (the shrubs cast shadows), made only when a level has a sky lawn, their strips
+freed with the rest; `stats` sum both meadows. Every other level's lists and draws are as before. On
+Aurelis: 551 tufts, 96 flowers, 15 shrubs.
 
 ### 4.7 Snow cover (`SnowCover.js`)
 
@@ -1414,7 +1641,7 @@ none (10 shadow-proxy draws throughout), 59 programs and 12 lights throughout; `
 | Height | `tileMap.getHeight(x, z)` (stairs ramps, walk surfaces / bridge arches) followed smoothly: `damp(22)` going up, `damp(16)` going down. |
 | Facing | 4 directions from the screen-space movement (`sprite.faceVector`); `facing` keeps the world vector for interaction tests and is re-applied while idle so Q / E orbits keep the sprite facing what the prompt refers to. |
 | Animation | `walk` / `run` with playback speed from the actual speed (so pushing into a wall walks slowly in place); `idle` at `IDLE_SPEED[0] + 0.04`. |
-| Footsteps | `onFrameChange` on frames 0 and 2 of walk / run plays the `step` sfx (volume 0.4 walking, 0.55 running). Its pitch depends on the ground: any walk surface such as a bridge deck 1.25, `cobblestone` / `stone_tiles` / `moss_stone` tops 1.1, `sand` 0.85, anything else 1. Every other step is 6 % lower. Running also bursts 4 `footstep` dust particles. |
+| Footsteps | `onFrameChange` on frames 0 and 2 of walk / run plays the `step` sfx (volume 0.4 walking, 0.55 running). Its pitch depends on the ground (`_groundKind`): a walk surface such as a bridge deck 1.25 (wood) — unless the rect says `ground: 'stone'` (a marble viaduct's deck, 2026-10-28) —, stone 1.1: `cobblestone` / `stone_tiles` / `moss_stone` tops and the sky city's marble floors `sky_paving` / `sky_plaza` / `sky_inlay`, `sand` 0.85, anything else 1. Every other step is 6 % lower. Running also bursts 4 `footstep` dust particles. |
 | X-ray silhouette | a pale copy of the sprite quad (`MeshBasicMaterial`, `depthFunc: GreaterDepth`, `renderOrder 60`, vertices pulled 1.3 u toward the camera) that draws only where walls, roofs or canopies hide the player. It writes its own depth so the DOF keeps it sharp. `setSilhouetteEnabled(false)` on the title screen changes render states only (no recompile); `setSilhouetteLevel` dims it at night. The villager the player can talk to (the *Talk* prompt's, kept while talking) gets the same silhouette — one more mesh of the same program, moved from villager to villager by `Player.setTalkSilhouette(sprite)`, a draw call only while there is one — so a keeper behind a stall's awning shows (KNOWN_ISSUES PROP-13). |
 | Combat levels (`combat: true`) | The sheet is `createCharacterSheet({ ...traveler, weapon: 'sword' }, { combat: true })` (18 columns: the 6 locomotion frames plus the combat poses) and the sprite uses the `combatFx` program (hit flash, glow). `action` (a string while the combat core owns the sprite: `update` then only follows the ground and returns before any `play` / face / speed write), `faceOverride` (a unit vector the sprite faces while walking or standing — lock-on strafing, the walk cycle instead of run), `moveOverride` (a world-space move vector replacing the input's — automation), `speedMul` (1), `moveBy(dx, dz)` (`tileMap.move` with radius 0.3, max step 0.55; returns the fraction moved — lunges, rolls, knockback, separation). On peaceful levels all of this stays unused and the player is exactly as above. |
 
@@ -1516,8 +1743,9 @@ a villager is always made with the festival sheet, and it reads the game through
 
 ### 6.4 Far-actor throttling (big levels)
 
-Only when `world.batching` is set: NPCs farther than `max(42, 1.15 × rig.distance + 4)` from the
-camera focus (`FAR_ACTOR_DISTANCE`) update every 4th frame (`FAR_EVERY`, staggered by index) with
+Only when `world.batching` is set: NPCs farther than `max(42, 1.15 × rig.viewDistance + 4)` from the
+camera focus (`FAR_ACTOR_DISTANCE`; `viewDistance` since 2026-10-28: the distance the camera is
+placed at, so a camera vista's longer view keeps the villagers it shows at full rate) update every 4th frame (`FAR_EVERY`, staggered by index) with
 the accumulated time capped at 0.25 s; a talking NPC always updates. Critters use the same rule
 (`critters.throttle`). Small levels keep exact per-frame behaviour.
 
@@ -1660,6 +1888,33 @@ night desaturation, calmer water and fewer leaves at night, snow settling / melt
   `thaw` is the frozen year's per-frame work (the rings, the front, the uniforms), run at the end of
   `update` (null on a page that never had a frost); `frozenMist` holds the frozen falls' mist
   emitters, kept at 0.
+- **A level's own bases.** `setWorld` reads them for every world (a campaign's next level gets its
+  own): `levelFog` (`environment.fogScale`, default 1) and, on a sky level (2026-10-29, the sky
+  city's look pass; [§3.15](#315-the-sky-city-the-sky-look-and-camera-vistas)), `skyLevel`,
+  `levelGrade`, `levelExposure` and, since the materials-and-light pass's third round, `levelFill`
+  and `levelRain`, since the gilding pass (2026-11-04) `levelShade` and `levelLift` — null elsewhere
+  and under `?look=cinematic`, so every other level takes exactly the old path (`setWorld` also puts
+  PostFX's `grade.highlightsLift` back to 1). `levelGrade` holds `SKY_POST`'s grade bases as offsets from the
+  page's (the tuning's start values, `_pageGrade`): an opened view's (temperature 0, saturation
+  1.28) and the plain diorama camera's (`plainGrade`: the page's 0.04 / 1.3), so the debug panel's
+  sliders still move the grade; `levelExposure` is `SKY_POST.viewExposure` (`plain` 0.81, `open`
+  0.965), `levelFill` `SKY_POST.viewFill` (`plain` 1.12, `open` 0.9), `levelRain` `SKY_POST.rain`
+  (`fog` 2, `exposure` 1.08), `levelShade` `SKY_POST.shadeView` ([0.2, 0.7]) and `levelLift`
+  `SKY_POST.viewLift` (`plain` 0.8, `open` 1). Per frame, with `vistaWeight` (0–1, set by Game: `_viewOpenness()`),
+  `high = smoothstep(27°, 46°, sun elevation)`, `shut = (1 − vistaWeight) × high` and `day = 1 −
+  nightFactor`: `exposureMul ×= 1 + ((open − 1) × vistaWeight × high + (plain − 1) × shut) × day`
+  (the opened views' part gated by `high` since the third round; since the gilding pass
+  `vistaWeight × high` there and in the fill is `openK` = vistaWeight × high × (1 − smoothstep(0.2,
+  0.7, facing)), `facing` the cosine of the camera's forward (−sin yaw, −cos yaw) against the sun's
+  direction in the ground plane, and `grade.highlightsLift` = 1 + ((lift.open − 1) × openK +
+  (lift.plain − 1) × shut) × day); in rain `fogMul` and `exposureMul`
+  × (1 + (k − 1) × w.rain × day); after `applyOvercast`, `lighting.hemi.color ×= 1 + ((fill.open −
+  1) × vistaWeight × high + (fill.plain − 1) × shut) × day` (recomputed every frame, so it never
+  accumulates); the grade's temperature is the tuning's + the opened view's offset eased into the
+  plain camera's by `shut`, its saturation the tuning's + that offset × (1 − nightFactor) (the
+  nights keep the page's, the night desaturation on top). The
+  overcast day glow (`applyEmissiveDay(entries, oc, skyLevel)`) holds a sky level's magic, which
+  glows brighter by day than by night: `lerp(baseDay, max(baseDay, 0.4 × night), oc)`.
 - **Rooms.** `setWorld` reads the level's `environment.interior` (`indoors`): in a room the look
   blends toward clear skies (`shown`, `LevelLook.shownWeather` — no rain or snow drawn, no snow
   settling, no overcast grey, the clear wind, fog and grade) while `weather` goes on — R
@@ -1744,24 +1999,132 @@ exactly what it did.
 | `IDLE_SPEED` | `[0.5, 0.62]` | Idle "breathing" playback speed range. |
 
 `Game.js` constants: `INTERACT_RANGE 1.6`, `FAR_ACTOR_DISTANCE 42`, `FAR_EVERY 4`,
-`TALK_COOLDOWN 0.8`, `TALK_QUIET 0.4`, `WARM_FRAMES 5`, `AUTO_BOUNDS_MARGINS`. `World.js`: `MAX_POINT_LIGHTS 12`,
+`TALK_COOLDOWN 0.8`, `TALK_QUIET 0.4`, `WARM_FRAMES 5`, `TITLE_GLIDE 2.6` (s), `AUTO_BOUNDS_MARGINS`. `World.js`: `MAX_POINT_LIGHTS 12`,
 `BIG_LEVEL_BATCHING`; `LevelLook.js` (shared with the editor's preview): `SMOKE`, `MIST`,
 `SOUTH_GAP 5`, `SMALL_LEVEL 64`, `BIG_FOLIAGE_INSTANCES 4000`, `DUST_BOX` 20 × 4.5 × 16, the level's
 camera framing (`cameraFraming`). The diorama post look is set
 in `Game._tunePost()` (DOF focus range 6, max blur 13, tilt-shift 0.42; bloom 0.5 / threshold 1.05;
 grade saturation 1.3, vignette 0.55, teal shadows `[−0.04, 0.05, 0.15]`); `?look=cinematic` adds
-`CINEMATIC_LOOK` from `CinematicLook.js` on top ([§3.12](#312-the-cinematic-look)).
+`CINEMATIC_LOOK` from `CinematicLook.js` on top ([§3.12](#312-the-cinematic-look)); a sky level
+shows `SKY_POST`'s tone curve and, on the diorama look, its grade over it (`Climate.js`,
+[§3.15](#315-the-sky-city-the-sky-look-and-camera-vistas)).
 
 ### 11.2 `ResolutionGovernor`
 
 1. **Pixel budget**: whenever the canvas size changes, `engine.maxPixelRatio =
    min(1.25, √(2.1 MP / (width × height)))` — a 2560 × 1440 window renders at ≈ 1930 × 1086.
 2. **Dynamic resolution** (needs `EXT_disjoint_timer_query`; `postfx.enableTimings(true)`): every
-   0.5 s the summed PostFX GPU timings are sampled; decisions use the median of the last 5
-   samples. Median above 13.5 ms for 4 samples (2 s) → `renderScale − 0.1` (not below 0.7); below
-   8.5 ms for 20 samples (10 s) → `+ 0.1`; 3 s cooldown after a step (2 s at start). Each step
-   reallocates the render targets (a one-off hitch). `manual = true` (the debug panel's render
-   scale) disables it; the pixel budget still applies.
+   0.5 s of real time (`engine.time.realDelta`: a story's slow motion or a frozen game clock does not
+   stretch the window) it reads the window's GPU time — each PostFX stage's minimum over the window,
+   summed (`postfx.takeTimingsWindow()`; `gpuMs`) — and the window's mean frame interval
+   (`frameMs`); decisions use the median of the last 5 windows (`medianMs`). Median above 13.5 ms
+   **and** the frames late (`frameMs` above `lateMs`, 1.1 × 1/60 s ≈ 18.3 ms) **with the GPU busy
+   across them** (the median at least `busyShare`, 0.85, of `frameMs`) for 4 windows (2 s) →
+   `renderScale − 0.1` (not below 0.7); for 20 windows (10 s) a median below 8.5 ms or, projected to
+   the next step's pixels (× ((s + 0.1) / s)²), below 13.5 ms → `+ 0.1`; 3 s cooldown after a step
+   (2 s at start), the samples cleared. Under the 60 fps cap the driver lowers a quiet GPU's clock
+   until it is about half busy (its settled window minima 50–62 % of 16.67 ms), so a long timer
+   reading with the frames on time is no overload: on a quiet GPU every level stays at 1
+   (KNOWN_ISSUES REN-14); nor are late frames the GPU is not busy across — the CPU's work outside the
+   GPU's queries, a 30 Hz display or frame cap (REN-18) —, where the same downclock can lift the
+   reading over 13.5 ms. After an overload the downclock holds a lower scale over 8.5 ms; the
+   projection climbs out of it while a lower scale reads under 13.5 / ((s + 0.1) / s)² — 10.34 ms
+   at 0.7, 10.67 at 0.8, 10.93 at 0.9 —, never into an overload (REN-16). A step down needs a median
+   of at least 0.85 × 18.3 ≈ 15.6 ms and a step up a next scale projected under 13.5 ms, so the two
+   do not ping-pong (only a clock that fell on a busy GPU could bring a step back: no measured climb
+   stepped back, and a 30 Hz cadence no longer steps at all). It is reactive only: a GPU-bound
+   54.5–60 fps stays at 1. A CPU wait inside a timed stage in every frame still reads as GPU time and
+   steps it down for nothing (REN-17, an accepted limitation: see *Why* below), and a GPU-bound frame the
+   display holds for a whole extra vsync keeps its scale (REN-20). Each step reallocates the render
+   targets (a one-off hitch). `manual = true` (the debug panel's render scale) disables it; the pixel
+   budget still applies; handing it back (`manual` or `enabled` back on) starts afresh — a new
+   window, the samples cleared, 3 s before the first step. The governor belongs to the persistent
+   half, so a campaign travel keeps its scale, counts and samples: on arrival the median still holds
+   up to 5 samples from before the travel (measured on The Ferryman's Lantern under +20 ms: 0.8 held
+   across two legs, back at 1 in 22.8 s once the load went). That is harmless as measured: a
+   travel's frames can only lower a window's minimum, and from its third window on the new level the
+   median lies within that level's own readings.
+
+**Why it reads and steps this way** (2026-10-30, the governor's fix, KNOWN_ISSUES REN-14, REN-16,
+REN-18; the measurements in [PERFORMANCE.md §3.9](PERFORMANCE.md#39-resolutiongovernor)). The
+pixel budget, the median of 5, the steps of 0.1, the cooldown, the floor and the up-step's 20
+windows are the first governor's; its reading, its down-step and the up-step's bar changed:
+
+- **The reading.** The first governor summed the stages' EMAs of PostFX's `TIME_ELAPSED` queries, a
+  mean of their spans. Under the 60 fps cap the GTX 1060 lowers its clock until the GPU is about
+  half busy, the scene stage's query also spans the CPU's submission of its draw calls while the
+  GPU waits for them, and other clients' work lands in some queries: at 1600 × 900 the EMA sum read
+  14–18 ms whatever the view cost (the frame ≈ 5.2 ms at the full clock), so 20 of 22 standard views
+  of Aurelis, and Emberfall, sat at 0.7–0.9 on a quiet GPU and never climbed back (from 0.7 the
+  reading stayed at 9.7 ms, over `fastMs`). At 0.7 the sky city's thin gold lost a fifth to two
+  fifths of its contrast and most of its glints, and shimmered +34–37 % instead of +5 %. A stage's
+  window minimum is its own cost at the window's clock: a frame whose query spans another client's
+  work or an occasional wait for the CPU reads long, the window's cheapest does not; a stage no
+  longer drawn (the streaks, a scene stage after a travel) drops out instead of holding its last EMA
+  in the sum. `takeTimingsWindow()` is additive in PostFX (`GpuTimer.window` keeps each label's
+  minimum beside `results` and `min`; `enableTimings` clears it); `timings`, `timingsMin` and the
+  frame path are untouched. `gpuMs` and `medianMs` keep their names and meaning (the governor's
+  GPU-time estimate), now window minima — below the old EMA sums by how much of the EMA's spans was
+  not the stage's own cost: on the same frames 7 % on Aurelis (4 % with a +6 ms load), 45 % on
+  Emberfall and 44 % on Cinderwatch Pass at 1080p, nothing under a GPU overload (+12 ms); `frameMs`
+  is new.
+- **Rejected answers.** The window minimum alone (the reading still follows the downclock: at 1080p
+  with a budget it can pass 13.5 ms while the frames keep 60 fps); the late-frame gate alone (it keeps
+  the inflated EMA and its stale labels, and never climbs back after an overload); raised
+  thresholds, an exemption for the sky level or a clock held up by extra renders (the trap only
+  moves, every other level stays in it, or the GPU's work and power double).
+- **The down-step's gates.** The late-frame gate keeps a downclocked GPU whose frames keep 60 fps at
+  scale 1. With it alone, late frames a lower resolution cannot shorten still stepped: 25 ms of CPU
+  work a frame outside the GPU's queries let the driver drop the idle card from 1.6 to ≈ 1.0 GHz
+  until its reading crossed 13.5 ms (Emberfall at 1080p stepped to 0.9 and stayed there, the GPU
+  busy 0.54 of the 27 ms frames), and at a 30 Hz cadence every window was late while the downclock
+  lifted the reading (Aurelis and Emberfall stepped to 0.7–0.9 or wandered 1 → 0.9 → 1; the GPU busy
+  0.43 of the interval) — hence the busy share. `busyShare` 0.85 sits at the low end of the
+  0.85–0.9 the verification proposed, between the measured shares: a GPU overload's late slow
+  windows read 0.89–1.3 of their interval (the median of 5 over the last window's mean, so above 1
+  just after a step; their median 0.97), 99 % of the 1,446 measured at least 0.89, the late frames a
+  lower resolution cannot help at most 0.56; real content's margin is thinner (with the pixel budget
+  lifted at 3840 × 2160 and no test pass, Emberfall at 21.2 ms read 0.83–1.07, Aurelis at 18.8 ms
+  0.82 and 0.93–0.99). One window under the share restarts the count of 4, so the
+  bar sits low. Its margin also depends on the driver's clock policy: a driver that kept an idle GPU
+  85 % busy or more at its lowest clock (some laptop or integrated-GPU governors) would let a 30 Hz
+  cadence and the CPU's work outside the GPU's queries count again (REN-18, REN-17's outside case).
+  `lateMs` stays at 1.1 × until a quiet run shows the unloaded harness at ≤ 17 ms a frame in every
+  batch: its unloaded tours measured 17.3–17.7 ms in three batches (the headless compositor's
+  ≈ 57 fps) and exactly 16.67 ms in two, one of each on the final code, so 1.05 × would open the
+  gate on unloaded frames in some batches.
+- **The up-step's projection.** Kept at first as the first governor had it (only under `fastMs`),
+  the up-step met the same downclock: once an overload was gone the driver kept the quiet GPU about
+  half busy, where a lower scale reads 8.4–10.77 ms (every measured back phase), and the climb
+  stalled for the rest of a 50 s window in 19 of 26 measured back phases at 1920 × 1080 and 1 of 16
+  at 1600 × 900 (REN-16). The projection asks only that the next step would not cross the
+  down-step's own bar, so it climbs out of the downclock (its medians came within 0.16 ms of the
+  0.9 bar in the measured climbs) and never into an overload; a driver that kept the quiet GPU
+  ≈ 64 % busy (≈ 10.7 ms at every scale) would hold the climb at 0.7 (not seen). At the defaults
+  the projection decides (a median under 8.5 ms projects to at most 11.1).
+- **Real time and a fresh start.** The windows run on `engine.time.realDelta`, not the game's
+  clamped and slowed `dt`. Handing the scale back starts afresh because the governor had kept the
+  window and the counts from before the pause and could step half a second after.
+- **Accepted limitations.** A wait for the CPU in every frame inside a timed stage's query (a stage
+  bound by its draw submission) reads as GPU time, busy share and all, so it still steps the scale
+  to the floor for nothing (REN-17). The governor before the fix (`01b6cd1`) stepped on it too: its
+  down-step had no late or busy test, and the wait lifts the scene stage's EMA over `slowMs`. A
+  CPU-aware gate would end it — time the render on the CPU and refuse a step down while that time
+  reaches ≈ 80 % of the window's reading (the render's CPU time measured 2.3–2.4 ms under a +20 ms
+  GPU overload, 27 ms with the stall inside) —; it is not built. A GPU-bound frame the display holds
+  for a whole extra vsync reads under the share and keeps its scale (REN-20, seen once: 23 ms of GPU
+  in 33.3 ms frames, 0.69); a load paid on only some frames hides under the minimum (REN-19).
+- **Contention and images.** Another client's GPU work makes the frames late without lifting a
+  minimum, and leaves our GPU's share low, so contention alone no longer steps it down (a measured
+  pair of harness runs sharing the card left one at scale 1, its frames late in 113 of 114 windows,
+  its reading 5.2 ms), where the old EMA did. Look A/Bs still pin it (KNOWN_ISSUES TOOL-30): a
+  probe's own load moves it. Images taken with the governor on changed once with the fix (the
+  fingerprints, the i18n tours); other levels compared with it pinned off are unchanged.
+- **The price**, accepted with the fix: on a quiet GPU every level renders at scale 1 where the old
+  rule held 0.7–0.9 — ≈ +2.3 ms of GPU a frame at the full clock at 1600 × 900 on Aurelis against
+  the old 0.7 (≈ +3.7–4 ms downclocked; the frames stay far under 16.7 ms), ≈ +60–70 MB of
+  steady-state post targets, a warmer GPU (the old 0.7 was a de-facto power saver;
+  [PERFORMANCE.md §5](PERFORMANCE.md#5-known-limits)).
 
 ### 11.3 `DebugControls.js`
 
@@ -1817,7 +2180,8 @@ it themselves. `installFogStart(start)` with an argument (the combat FX sandbox)
   its chunks). A new display site reads the key the extractor lists
   ([TASK_PLAYBOOKS.md §27](../ai/TASK_PLAYBOOKS.md#27-add-a-display-site-or-a-translatable-field)).
 - **`Weather` owns the multipliers.** Do not write `lighting.settings.*Mul`, grade temperature /
-  saturation or particle-area intensities elsewhere — edit `weather.tuning` instead. A change to
+  saturation or particle-area intensities elsewhere — edit `weather.tuning` instead (a level's own
+  bases are Weather's too: `levelFog`, a sky level's `levelGrade` and `levelExposure`). A change to
   the weather look itself belongs in `WeatherLook.js`, so the editor preview follows.
 
 ---
@@ -1830,6 +2194,7 @@ it themselves. `installFogStart(start)` with an argument (the combat FX sandbox)
 | A new built-in NPC action | `levelConversation` + `NPC_ACTIONS` (catalog) | Document it in [LEVEL_FORMAT.md](../specs/LEVEL_FORMAT.md) and the contract (additively). |
 | A new NPC behaviour | `Npc.update` switch + `NPC_BEHAVIOURS` | The editor preview shows NPCs idle only. A set-piece behaviour (it needs the festival sheet's poses) also goes into `SETPIECE_BEHAVIOURS`: Starfall's coverage skips it, the dragon campaign's generator must place it ([TASK_PLAYBOOKS.md §7](../ai/TASK_PLAYBOOKS.md#7-add-an-npc-action-or-behaviour)). |
 | A new climate | `climateOf` (LevelLook.js), `showClimateSky` / `climateDust` (Climate.js), the arid branches of `Scenery.js` / `GroundDetail.js` | Keyframes only: no light or program may change between climates ([ARID_LOOK.md](../design/ARID_LOOK.md)). |
+| Tune the sky city's air | `SKY_KEYFRAMES` / `SKY_DUST` in `src/game/sky/SkyLook.js`, and its post look `SKY_POST` (the tone curve, the grade, the grade bases and the day exposure by the view) and `SKY_DOME` (the dome's horizon exponent and cloud band); the cloud colours and haze per level in `environment.sky` | Data only (`Climate.js` imports it statically: keep it import-free). The keyframes' `exp` are tuned for the Neutral curve: retune them with it. The cloud sea's shading is the sky kit's ([world.md §4.7](modules/world.md#47-the-sky-kit-the-sky-city)). |
 | A new critter kind | `KINDS` in `Critters.js`, `CRITTER_KINDS`, a creature sheet | List it in both: `critterStartPoints` (shared by the game and the editor) reads `CRITTER_KINDS`. |
 | A new weather | `WEATHER_PARAMS` + `WEATHERS` in `WeatherLook.js` (a precipitation config in `precipitationEmitter`), the toast label in `Game.cycleWeather`, the hand-written Weather lists of the editor's inspector (`ui/Inspector.js`) and Level settings (`ui/dialogs.js`) | Create its emitters in the `Weather` constructor and warm them in `Game.init`. The editor preview applies the look through `WeatherLook.js` by itself, but a new precipitation emitter must also be created and warmed in `Viewport3D._setAtmosphere` / `_warmWeatherFx`. |
 | A new `environment` option | read it in `Game` / `World`, normalise it in `LevelFormat` | Make the editor preview honour it too ([EDITOR.md §10](EDITOR.md#10-how-the-editor-stays-in-sync-with-the-game)). |

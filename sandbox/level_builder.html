@@ -11,6 +11,9 @@ import { LevelObjectBuilder, buildLevelTerrain } from '../src/engine/level/Objec
 import '../src/engine/world/SetPieceKitParts.js';
 // (and The Bells of Evermere's types: the season kit)
 import '../src/engine/world/SeasonKitParts.js';
+// (and the sky city's types, line styles and falls: the sky kit, loaded as the editor loads it)
+import { loadSkyKit } from '../src/engine/world/SkyKit.js';
+await loadSkyKit();
 
 const level = createEmptyLevel({ name: 'Smoke', width: 24, depth: 18 });
 for (let j = 0; j < 18; j++) { setTile(level, 12, j, '~'); setHeightLevel(level, 12, j, 1); setTile(level, 13, j, '~'); setHeightLevel(level, 13, j, 1); }

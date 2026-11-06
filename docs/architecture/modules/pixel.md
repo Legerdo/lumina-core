@@ -58,8 +58,9 @@
 | `createEnemySheet, ENEMY_SHEET_KINDS` | `MonsterSprites.js` | The 15 enemy sheets with pose maps and sprite options; a kind per module under `monsters/` (§5.5); a registered pack's kinds besides (Evermere's nine). |
 | `createFxAtlas, FX_FRAMES, BASE_FX_FRAMES` (and `fxAtlasLayout`, from the file) | `FxSprites.js` | The 1024² combat FX atlas for `FxQuads`: the 19 base frames in its top-left 512², the packages' 54 around them, and on a page that registered them the frames of generation 3 and later (§5.6). |
 | `aridTextures(kit)`, `buildingTextures(kit)` | `textures/arid.js`, `textures/buildings.js` | On-demand texture definitions registered into the `TextureLibrary` by the set-piece kit (`registerTextureSet`, §4.2); not exported by the barrel. |
-| `registerTextureSet`, `registerPropSprites` | `Textures.js`, `PropSprites.js` | Run-time additions (additive, harmless to repeat): a package's texture set (`textures/arid.js`, `textures/buildings.js`, checked against `textures/names.js`; since 2026-10-22 `textures/seasons.js`' two sets and `textures/evermereProps.js`) and sprite kinds (`AridSprites.js`: `ARID_SPRITE_KINDS`; `SeasonSprites.js`: `SEASON_SPRITES`) — registered by the set-piece kit or the season kit when it loads ([world.md](world.md) gotchas 15, 16); until then their names are unknown. |
+| `registerTextureSet`, `registerPropSprites` | `Textures.js`, `PropSprites.js` | Run-time additions (additive, harmless to repeat): a package's texture set (`textures/arid.js`, `textures/buildings.js`, checked against `textures/names.js`; since 2026-10-22 `textures/seasons.js`' two sets and `textures/evermereProps.js`; since 2026-10-28 `textures/sky.js`) and sprite kinds (`AridSprites.js`: `ARID_SPRITE_KINDS`; `SeasonSprites.js`: `SEASON_SPRITES`) — registered by the set-piece kit, the season kit or the sky kit when it loads ([world.md](world.md) gotchas 15, 16, 19); until then their names are unknown. |
 | `seasonTextures(kit)`, `seasonTreeTextures(kit)`, `SEASON_TREE_TEXTURE_NAMES`; `evermerePropTextures(kit)`, `EVERMERE_PROP_TEXTURE_NAMES`, `SHIP_BANDS` | `textures/seasons.js`, `textures/evermereProps.js` | *The Bells of Evermere*'s texture sets (§4.2), registered by the season kit; not exported by the barrel. |
+| `skyTextures(kit)`; `SKY_TEXTURE_NAMES`, `SKY_LAWN_TOPS` | `textures/sky.js`; `textures/names.js` | *(2026-10-28)* The sky city's 26 textures (§4.2; `sky_crystal_facet` since the look pass, the five plant textures since the materials-and-light pass, both 2026-10-29), registered by the sky kit; not exported by the barrel. `SKY_LAWN_TOPS` (`sky_lawn`, `sky_lawn_flowers`): the sky lawns' tile tops, which GroundDetail grows the sky meadow on (§6.3). |
 | `SEASON_SPRITES`, `SEASON_SPRITE_KINDS`, `SEASON_FAMILIES`, `SEASON_GROWTH`, `seasonFieldSteps`, `cropInstances`, `CROP_FIELDS`, `CROP_BUDGET` | `SeasonSprites.js` | The 28 season ground sprites (§6.2) and the tables GroundDetail grows them by; in the season kit's chunk. |
 | `loadCharacterKit`, `usesCharacterKit`, `levelUsesCharacterKit` (`CharacterSprites.js`); `createCharacterKit` (`CharacterKit.js`) | `CharacterSprites.js`, `CharacterKit.js` | *The Bells of Evermere*'s sprite parts — the hammer, the crown, the greathelm, a hood's fur rim, the shield's crests — a chunk of their own installed into `CharacterSprites` at run time (§5.1). |
 | `registerMonsterKind`, `monsterKind`, `MONSTER_KIT` (`MonsterSprites.js`); `registerFxModule` (`FxSprites.js`) | `MonsterSprites.js`, `FxSprites.js` | A lazy enemy pack's sheets and FX frames, registered at the start of `CombatSystem.load` before the sheets and the atlas are made (§5.5, §5.6). |
@@ -116,6 +117,12 @@ so texture creation does not run in a Worker as written.
   the foes' sheets `sandbox/foes_ev.art.json` (on `sandbox/index.html`), the cast's parts
   `sandbox/bellwarden.cast.json` (96 sheets against `bellwarden.cast.hashes.json`) and
   `bellwarden.art.json`.
+- The sky city's (2026-10-28): [`sandbox/sky_textures.html`](../../../sandbox/sky_textures.html) —
+  `?view=atlas` (every sky texture tiled, its emissive mask and normal map; `&group=marble|islands|glow`,
+  `&only=`, `&scale=`), `lit` (the sky kit's materials under the sky palette and, since 2026-10-29,
+  its post and dome look: the Neutral curve, `SKY_POST`'s grade, `SKY_DOME`), `scene` (a terrace at
+  the game's framing); `window.__skytex`; script `sky_textures.json` (every texture must be in one
+  of the page's groups).
 
 ```bash
 npm run check -- --page=sandbox/textures.html --query=view=atlas --out=tex_atlas --fps=0
@@ -335,6 +342,52 @@ and foliage are `PropTextureSet` textures ([world.md §1](world.md#1-responsibil
   `bell_lantern` (16², emissive), `clock_dial`.
 
 None of the 40 is in `TEXTURE_NAMES`: a level without the kit paints and downloads none of them.
+
+**The sky city's set** (2026-10-28, [SKY_CITY.md](../../contracts/SKY_CITY.md) §2, §4.6; the look
+pass repainted the marble, the rock, the glass and the floors' highlights and added a crystal facet,
+2026-10-29; the materials-and-light pass the same day added the plants' five, repainted the floors
+as slabs of differing tones, the gold as an amber metal, the walls' marble near neutral, the glass
+and the rock, [SKY_CITY.md §13](../../contracts/SKY_CITY.md#13-the-materials-and-light-pass)): the 26
+`SKY_TEXTURE_NAMES` of `textures/names.js`, painted by
+[`textures/sky.js`](../../../src/engine/pixel/textures/sky.js) `skyTextures(kit)` and registered by
+the sky kit (`SkyKitParts.js`, [world.md §4.7](world.md#47-the-sky-kit-the-sky-city)) — warm white
+marble panels with faint light joints, thin gold, royal-blue glass and cloth, cyan-white crystal,
+rose-beige rock shards. The file's header documents every UV layout for the builders.
+
+| Name | px | Role |
+| --- | --- | --- |
+| `sky_marble` | 64² | wall panels of polished marble (world UVs, 4 × 4 u): two 2 u courses, panels 22–42 px (1.4–2.6 u) long and one course a single 4 u panel, each a soft cloud of its own tone with a faint vein; the joints a 1 px light line over a polished bevel, no dark grout — walls read as marble, not masonry (32² ashlar in 0.5 u courses before the look pass) |
+| `sky_marble_smooth` | 32² | polished marble with soft veins (columns, trims, statues) |
+| `sky_paving` | 256² | a tile top, 16 × 16 u a repeat (64² before the materials-and-light pass): 64 slabs of 2 × 2 u, each of its own tone — `FLOOR_TONES` (bright, cream, warm, a rose, a greige; since the materials-and-light pass's third round, 2026-10-29, the rose a warm rose-peach and the greige `blendRamp(FLOOR_WARM, FLOOR_ROSE, 0.5)` — a grey-rose and `FLOOR`'s blend before read mauve against the cream) dealt from a 16-card deck by `dealTones` (no two side by side alike, the darker ones scattered; one seeded pass) —, a crisp 1 px darker joint (`FLOOR[3]`) with a lit arris inside and a shaded one before the next, a thin gold seam with a diamond boss every 4 u, two or three veins a slab at tint 0.7 (one or two at 0.45 before), soft clouds from one seamless 64² field read tiled — an eighth of each slab a whole step under its body since the third round —; the rng's draws change only after the deal, so the slabs lie as before |
+| `sky_plaza` | 128² | a tile top, 8 × 8 u: diamonds 2 u across, cream and pale blue-grey alternating, each of its own seeded tone (stable across the wrap), fine joints (`FLOOR[4]`: a darker one measured +14–17 % one-frame flicker on a walk at the play camera), a small gold star on every crossing |
+| `sky_inlay` | 128² | a tile top, 8 × 8 u: four 4 × 4 u panels in light tones, each framed by the bold gold band, its groove in its panel's tone, a thin gold line inside and a star in the middle. The floors paint from their own warm ramps (`FLOOR`, `FLOOR_WARM`, `FLOOR_ROSE`; the plaza's blue-greys `MARBLE_BLUE`); paving and plaza roll their highlights off above luma 226, so their brightest texel (a gold glint, (247, 233, 190)) is 3 % under its painted luma |
+| `sky_rock` | 32 × 64 | the islands' rock: upright shards of rose-grey taupe rock (since the materials-and-light pass's third round lit a lavender-grey `#ada1a2` … `#dbd2d1` over olive brown-black darks `#26241b` … `#4d493e`, re-tinted in linear light at the same luminance against the bounce's magenta — the rock's tone bands ΔE 6.98 → 4.13 —, `ROCK_COOL` and `ROCK_WARM` likewise; after its second round lit `#b0a19e` … `#dfd2cc`, warm brown-black darks; rose-beige `#c9b4a8` … `#dccbbd` before) between jagged near-vertical cracks, broken into 1–4 u shards by short slanting fractures, each a lit left and a shaded right face; no moss; world v = y / 4 (the TileMap's sides, the undersides' facets and the islets map it so; 32² strata at world v = y / 2 before the look pass) |
+| `sky_lip`, `sky_marble_lip` | 32 × 16 | lip bands (v = 1 at the top): grass and moss over the rock's shards (the same columns as `sky_rock`, so the rock below continues them; since the materials-and-light pass on the sky lawns' olive `LAWN` and `LEAF`); a cornice with dentils and a gold band (`sky_marble_lip`'s on rows 8–12 since the gilding pass — the crown, even gold, the dark lip; 9–11 before —, every new texel of it — rows 8, 11 and 12 — fully metal under the sheen's hue mask, the 13 white-gold glints of rows 9–10, `GOLD[8]`, still dielectric) |
+| `sky_gold`, `sky_gold_glow`† | 16² | gold metal — since the materials-and-light pass an amber metal (`GOLD` `#3e280b` … `#fff0c4`), each 8 px band a polished rim's profile (`BAND` [7, 7, 4, 2, 1, 5, 5, 3]: a bright upper edge, a dark amber reflection, the even mid gold, a dark lower edge; rows 0–1 and 5–6 flat for `goldSpire`'s reads), polished by the sky sheen —; glowing gold with a band of rune glyphs. Since the gilding pass the trims read one even row each (GoldTrim.js: `GOLD_MID_V` 0.65625, `sky_gold`'s row 5; `GOLD_PALE_V` 0.90625, its bright row 1, `#f5ce78`, for the needles' ribs; `GOLD_GLOW_V` 0.84375, `sky_gold_glow`'s row 2), never a texel boundary or a painted glint; Civic.js's `GOLD_BRIGHT_V` is row 9's centre, 0.40625 |
+| `sky_glass`†, `sky_window`†, `sky_cloth` | 16 × 32 | fit UV: a stained-glass lancet of pale diamond quarries lit from behind — deep blue toward the sides, a blue-white core —, leaded by light blue cames (its emissive mask coloured: each pane × 0.5–0.9; since the materials-and-light pass × 0.5–0.78, the panes' blue held back, `GLASS` `#567fb1` … `#a0bed2`, so they show the painting's (146, 191, 237) unclipped); a villa's lamplit window; a royal-blue banner with a gold compass star |
+| `sky_crystal`† | 16² | elongated crystal facets (grey mask: the material gives the hue) — the rock's crystals and the orbs, in world units |
+| `sky_crystal_facet`† | 16 × 32 | *(2026-10-29)* one facet of a floating crystal, mapped once per facet (u across it, v along the crystal): pale, low-contrast blue-white, a white core line down the middle, a lit and a deep bevel (neighbouring facets meet in a crisp ridge), two faint cleavage lines; grey mask (the core 1, the body 0.36–0.6) |
+| `sky_roof`, `sky_awning` | 32² | pale blue-grey fish-scale slates; a market stall's awning (blue and white stripes, a gold hem — `CLOTH_TEXTURES`) |
+| `sky_rune`\*† | 64² | fit UV: a golden magic circle in three bands, nothing painted at r 11.8–12.4 and 24.2–24.8 px, so the circle splits into counter-rotating annuli there |
+| `sky_moss`\*, `sky_flowers`\* | 16² | hanging moss and roots; a flower bed (leaves on v 0–0.3125, blooms above) |
+| `sky_cloud`\* | 64 × 32 | a cloud puff (unused by the shipped builders: the cloud sea has its own shader) |
+| `sky_cypress`\* | 32² | *(the materials-and-light pass)* the sky cypress's foliage shell (seamless, 2 × 2 u): rows of dense upward olive flames, lit on their upper right, six gaps (`CYPRESS_SHELL`) |
+| `sky_cypress_leaves`\* | 16 × 32 | one flame card of the sky cypress (fit UV, row 0 at the tip): staggered tufts on a dark olive body, lit down its right side, the 10 h sun's — the tufts' tips, shoulders and a heart texel catch the light (`CYPRESS_CARD`: neutral olive-black darks, yellow-olive tufts; since the materials-and-light pass's third round indices 3–6 `#3b3311` `#5b4f22` `#a88f46` `#dcc26a`, a little blue kept, and the sunlit edge two texels one step up — the one-texel rim two steps up before made a fifth of the cypresses' one-frame flicker) |
+| `sky_lawn`, `sky_lawn_flowers` | 64² | the sky lawns (tile tops, organic): the library's grass painter on the olive `LAWN` ramp (index-aligned with `grass_dark`'s; little straw), the second with small white, yellow, pink and blue flowers |
+| `sky_meadow` | 64² | the floating islets' lawn (world UVs): the same painter on `MEADOW`, a little lighter and warmer |
+
+(\* alpha cut-out, † emissive mask.) The marble's brightest texel is `#eee9de` (the floors', `#eee9e0` before the materials-and-light pass's third round; the
+walls' is `#ebeae0` since the materials-and-light pass, their marble near neutral; the floors'
+highlights stay 3 % under the knee), under the contract's `#eeeae2` ceiling, so sunlit marble
+stays just under the bloom knee; normal scales are low for the clean look (marble 0.25–0.35, floors
+0.3, rock 0.6). The package's Node check painted its 19 twice with the same colour and mask hashes
+(`sky_awning` and `sky_crystal_facet` came later); none is in `TEXTURE_NAMES`, so a level without
+the kit paints none. The sky sheen reads the marble and floor textures' gold as metal by its hue
+(linear blue under 0.55 × red: every marble and floor ramp entry stays under it, its linear chroma
+(r − b) / r ≤ 0.31 since the third round's rose floor body — keep it under ≈ 0.4, KNOWN_ISSUES SKY-31). The 256² paving and the 128² plaza and inlay
+paint in 22–29, 7.5–16 and 5.4–10 ms (Node, warm; `rampAt` memoizes the fractional ramp steps, one
+64² cloud field replaces a 256² one that cost 31 ms alone; the third round's extra veins and clouds within the noise); all 26 83–87 ms in the textures sandbox.
+The materials the builders share are `world/sky/materials.js` (`skyMaterials`).
 
 Default `normalScale` in `material()`:
 
@@ -873,6 +926,23 @@ plant every 0.3 u on its own stream, seed + 9157, at most `CROP_BUDGET` 24 000 p
 GroundDetail grows them like the arid ground (`growTile`), on a stream of its own (seed + 7351), and
 reaches them through the season kit's `SEASON_LAND`.
 
+### 6.3 Sky ground sprites (`SKY_SPRITE_KINDS`)
+
+Eight more kinds (2026-10-29, the sky city's materials-and-light pass;
+[SKY_CITY.md §13.3](../../contracts/SKY_CITY.md#133-the-interfaces-it-added)) in
+[`world/sky/Plants.js`](../../../src/engine/world/sky/Plants.js): `sky_tuft`, `sky_tall`,
+`sky_flower_red`, `sky_flower_yellow`, `sky_flower_white`, `sky_flower_blue`, `sky_bush`, `sky_fern`.
+Each is the library's sprite (`grass_tuft`, `grass_tall`, `flower_*`, `bush`, `fern`) painted with
+the kind's own seed, its greens and a poppy's red then swapped index by index for olive ramps and a
+coral (the library's `PALETTE.grass`, `leaves`, `green` and `red` ramps and the outlines its painters
+mix from their darkest tones); petals, straw and stones keep their colours. Like the arid and season
+kinds they stay **out of `PROP_SPRITE_KINDS`** — the base sprites are untouched, so the hashed
+baseline holds —: the sky kit's chunk registers them (`registerPropSprites`) as it runs. GroundDetail
+grows them on a sky lawn top (`SKY_LAWN_TOPS`) with the meadow's own places and random draws, into
+the fields `Foliage:sky-grass`, `Foliage:sky-flowers` and `Foliage:sky-shrubs` (with the library's
+`mushroom` and `rock_small` in the shrubs' strip; the tufts tinted `#f2ecd2` / `#c8c0a0` instead of
+the meadow's lime) — on Aurelis 551 tufts, 96 flowers and 15 shrubs.
+
 ---
 
 ## 7. Extension points
@@ -904,7 +974,9 @@ reaches them through the season kit's `SEASON_LAND`.
   it (the base must still fit 512²).
 - **New on-demand texture set:** a module under `pixel/textures/` exporting `<set>(kit) →
   { [name]: TexDef }`, added to the loop that builds `DEFS` in `Textures.js`; keep its names out of
-  `TEXTURE_NAMES` so no existing level paints more.
+  `TEXTURE_NAMES` so no existing level paints more. A set only one kit's levels use is registered
+  by that kit at run time instead (`registerTextureSet(set, NAMES)`, its names listed in
+  `textures/names.js`, as the sky kit does with `textures/sky.js`), so no other page downloads it.
 - **New arid ground sprite:** a builder registered in `BUILDERS` and `ARID_SPRITE_KINDS` (never
   `PROP_SPRITE_KINDS`, whose sheets are hashed). A season one goes into `SEASON_SPRITES`
   (`SeasonSprites.js`), registered by the season kit.
@@ -1007,3 +1079,53 @@ reaches them through the season kit's `SEASON_LAND`.
   were painted darker than the contract's values first and lightened where they went near-black at
   night (review EV-46: the wolf's fur, the crow's rime, the cantor's bell); a value step in their
   body ramps lifted the bodies themselves (2026-10-28, KNOWN_ISSUES EVM-05).
+- **The sky city (2026-10-28, [SKY_CITY.md](../../contracts/SKY_CITY.md) §4.6, a proof of
+  concept).** One more set registered at run time (`textures/sky.js` through `registerTextureSet`,
+  by the sky kit), so no other page paints it. The contract named 19 textures; `sky_awning` (a
+  market stall's awning) joined them at integration. Painted from screenshots in rounds: the
+  ashlar from grey brick to fine-jointed warm white, the rock three times (from brick courses to
+  strata with leaning fractures and moss), the gold into polished bands, round blooms for the
+  flowers, a hand-drawn compass star for the banner. Kept as known limits: the rock reads as
+  layered stone more than the painting's shards; the floors' gold seams are terrain materials
+  (no emissive), so they go dull at night.
+- **The sky city's look pass (2026-10-29, [SKY_CITY.md](../../contracts/SKY_CITY.md) §11).** Measured
+  against the painting: the rock repainted as upright shards (32 × 64, world v = y / 4; its
+  horizontal edges in texture space 52 % → 10 %), so the first known limit above is gone; the wall
+  marble as 64² polished panels with light joints (no dark grout); the glass as pale backlit panes
+  with light cames (the windows' median lightness 97 → 200 in the game, the painting's 204); the
+  floors' highlights rolled off 3 % (the white floors stay under the clip in the opened views);
+  `sky_crystal_facet` added for the floating crystals, mapped once per facet (21 textures). Only the
+  sky kit's chunk paints them; no other level's texture changed.
+- **The sky city's materials-and-light pass (2026-10-29, [SKY_CITY.md §13](../../contracts/SKY_CITY.md#13-the-materials-and-light-pass)).**
+  Retuned on screen against the painting's tone bands under the new light and the sky sheen: the
+  gold an amber metal with a polished rim profile (the painted gold alone: L p50 170 → 123, hue 40.7°
+  → 34.9°, the painting's 114 / 35°), the walls' marble near neutral and the floors on warm ramps of
+  their own, the glass's blue held back (the panes (162, 196, 254), clipping, → (144, 186, 243); the
+  painting (146, 191, 237)), the rock a rose-grey taupe (its tone bands ΔE 8.96 → 7.25 at the
+  vistas); the floors repainted as slabs of differing tones (256² and 128²; the floors' ΔE 7.36 →
+  3.97 at the vistas in a same-frame A/B); the plants' five on an olive palette (26 textures), and the
+  eight sky ground sprites (§6.3). Rejected after measurement: a strong neutralisation of the
+  marble (ΔE 3.82), darker floor albedos (the play camera lost its top band), a tone spread twice as
+  wide (a mauve checkerboard), a darker plaza joint (flicker). Only the sky kit's chunk paints them.
+  **Its third round** (the same day, on `fff2eb6`) retuned three ramps and two painters on same-frame
+  A/Bs, the live textures repainted with each variant: the floors' darker slabs warm rose instead of
+  mauve (`FLOOR_ROSE`'s body, the greige on `FLOOR_WARM`, `FLOOR_WARM`'s darks, `FLOOR`'s light end a
+  little yellower: in same-frame A/Bs the rose slabs' 175–200 band ΔE 5.0 → 1.8 at the play camera,
+  the floors' 2.95 → 2.71 at the vistas), the paving's deeper clouds and more veins (luma std + 0.3, |dx| + 0.03–0.09,
+  no new flicker); the cypress card's sunlit edge (two texels one step up instead of one two steps up:
+  −9 to −23 % one-frame flicker inside the cypresses on fixed-step walks); the rock ramps re-tinted
+  (olive darks, lavender lights). Rejected after measurement: narrowing the darker slabs' step by half
+  a ramp index (floor ΔE + 0.38–0.58), a darker shaded arris (+1.5–3.9 % flicker), stronger plaza and
+  inlay veins (≤ + 0.01 |dx|), the lawns a step lighter (they are 0.7 % of the Gardens' frame). The
+  sizes, formats and mip chains are as before: no program, draw call or GPU time.
+- **The sky city's gilding pass (2026-11-04 – 05, [SKY_CITY.md §14](../../contracts/SKY_CITY.md#14-the-gilding-pass)).**
+  Three changes in `textures/sky.js`, none to a texture's size or format: the marble lip's gold band
+  grew to rows 8–12 (its crown, even gold and dark lip; every new texel fully metal under the sheen's
+  hue mask, the marble rows at chroma ≤ 0.161, the 13 white-gold glint texels of rows 9–10 still
+  dielectric); `PANE_OPENINGS` (typedef `PaneOpening`: `sky_window`'s round head, `sky_glass`'s
+  pointed one, in canvas px) names the two painters' constants, so Civic.js's gold window surrounds
+  follow the painted openings — no texel changed by it (its package painted all 26 textures byte for
+  byte against part 1's); and the rock ramps (`ROCK`, `ROCK_COOL`, `ROCK_WARM`) × 1.09 in linear light (the
+  rock's band mismatch .257 → .219; `sky_rock` and the rock under `sky_lip`'s grass — its painter,
+  `grassLip`, starts from `sky_rock`'s `strata` —, both outside the hue mask). Only the sky kit's chunk
+  paints them.

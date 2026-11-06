@@ -80,9 +80,10 @@ The shipped levels (all in [`public/levels/`](../../public/levels/)):
 | `sample-hamlet.json` | Willowmere — A Hamlet by the Pond | 28 × 22 | 38 (3 villagers) | **generated** by [`tools/make-sample-hamlet.mjs`](../../tools/make-sample-hamlet.mjs) | `game.html?level=sample-hamlet` |
 | `gildhaven.json` | Gildhaven — Market Day on the River Gild (a walled river town) | 128 × 128 | 518 (68 villagers, 53 houses, 86 light descriptors) | **generated** by [`tools/make-gildhaven.mjs`](../../tools/make-gildhaven.mjs) | `game.html?level=gildhaven` |
 | `cinderwatch-pass.json` | Cinderwatch Pass — Where the Old Fires Wake (the **combat** level) | 96 × 120 | 283 (7 villagers, 24 enemy groups = 58 enemies, 6 chests, 3 waystones, 4 story events) | **generated** by [`tools/make-cinderwatch-pass.mjs`](../../tools/make-cinderwatch-pass.mjs) | `game.html?level=cinderwatch-pass` |
+| `aurelis.json` | Aurelis — The City Above the Clouds (the **sky city**, a proof of concept; not in the title's level row, English only) | 128 × 128 | 553 (46 villagers, 18 camera vistas) | **generated** by [`tools/make-aurelis.mjs`](../../tools/make-aurelis.mjs) | `game.html?level=aurelis` |
 
 Only Cinderwatch Pass has `enemy` objects, so it is the only level with combat
-([contracts/COMBAT.md](../contracts/COMBAT.md)); the other five stay peaceful and must not notice
+([contracts/COMBAT.md](../contracts/COMBAT.md)); the other six stay peaceful and must not notice
 the combat code at all (rule 14). It is balanced for a **party of four**: three of its villagers
 join the player's party by their talk scripts — Sister Ilse (a mystic, the healer) and Rook (a
 ranger) at the Waystone Camp, Sela (a warden) at the Crossroads Waystone
@@ -148,6 +149,30 @@ package: `thaw.js`, `seasons.js`, `props_ev.js`, `combat_ev.js`, `bellwarden.js`
 [Checks](../design/campaigns/bells-of-evermere.md#checks), every family with its query in
 [`CLAUDE.md`](../../CLAUDE.md) (the scripted checks), each helper's header for its details.
 
+The **sky city** *Aurelis — The City Above the Clouds* (`aurelis.json` above; build contract
+[contracts/SKY_CITY.md](../contracts/SKY_CITY.md), design page
+[design/levels/aurelis.md](../design/levels/aurelis.md)) is a proof of concept built in one pass on
+2026-10-28. It brought floating islands with stepped rock undersides over a void, a cloud sea with
+distant islands and peaks (`environment.sky`), the lazily loaded **sky kit** (the door
+[`src/engine/world/SkyKit.js`](../../src/engine/world/SkyKit.js) → `SkyKitParts.js` → the builders
+of `src/engine/world/sky/`, the textures of `pixel/textures/sky.js`) with 13 built object types
+owned by `skycity` in `Owners.js` (a cathedral, spires, pavilions, arcades, villas, halos, floating
+crystals, rune circles, light beams, statues, banners, planters, floating islets), the line styles
+`viaduct` (`bridge`) and `balustrade` (`fence`), falls into the void (`waterfall` `drop`), the sky
+palette ([`src/game/sky/SkyLook.js`](../../src/game/sky/SkyLook.js)) and **camera vistas** (the
+14th owned type, `vista`, a marker any level may use:
+[`src/game/CameraVistas.js`](../../src/game/CameraVistas.js) with the rig's `distanceScale` /
+`yawOffset`). Two passes on 2026-10-29 followed: the look pass (the sky level's own post look, a
+title camera with its own framing, faceted shard undersides, the cathedral as a forest of needles)
+and the materials-and-light pass (the gold and marble polished by a patched-Lambert sheen, the
+floors' screen-space reflections as a PostFX scene stage — the floors' reflectivity rides in the HDR
+scene target's alpha —, a bounce-dominant daylight, the sky city's own olive plants; the contract's
+§12 and §13), and on 2026-11-04 – 05 the gilding pass (about twice the gold in bold rim-normalled
+trims — `GoldTrim.js` —, the gold polished with two GGX lobes, the marble's crease and a warm bounce
+beside the gold keyed on a mark the gold writes into that same alpha; §14). Its checks:
+`sandbox/vista.json` and `sandbox/sky_gold.json` on the level, the pages `sandbox/sky_props.html`,
+`sky_world.html` and `sky_textures.html` (their queries in [`CLAUDE.md`](../../CLAUDE.md)).
+
 Per-level design notes: [design/levels/](../design/levels/). Feature overview:
 [features/FEATURES.md](../features/FEATURES.md).
 
@@ -167,6 +192,7 @@ Everyone reads the first row. Then pick the row for your task.
 | Combat (rules, enemies, boss, Cinderwatch Pass) | [contracts/COMBAT.md](../contracts/COMBAT.md) §1–4, §22 and the section of your area (binding; §27 lists what the code does differently) → [architecture/GAME.md §15](../architecture/GAME.md#15-combat-combat-levels-only) → the COMBAT-xx rows of [KNOWN_ISSUES.md](KNOWN_ISSUES.md#combat) → [TASK_PLAYBOOKS §19 / §20](TASK_PLAYBOOKS.md#19-add-an-enemy-kind) → [design/levels/cinderwatch-pass.md](../design/levels/cinderwatch-pass.md) |
 | Set pieces, Vanquish the Evil Dragon (arid world, burning houses, fire, the sky dragon, cinematic commands) | [contracts/DRAGON_CAMPAIGN.md](../contracts/DRAGON_CAMPAIGN.md) (as built: §10 deviations, §11 where each part is documented) → [design/ARID_LOOK.md](../design/ARID_LOOK.md) / [design/SIEGE_AND_FESTIVAL.md](../design/SIEGE_AND_FESTIVAL.md) / [COMBAT.md §29](../contracts/COMBAT.md#29-vanquish-the-evil-dragon) / [STORY_SCRIPT.md §9.2](../specs/STORY_SCRIPT.md#92-staging) for your part → [design/campaigns/vanquish-the-evil-dragon.md](../design/campaigns/vanquish-the-evil-dragon.md) (its checks) |
 | The Bells of Evermere (the thaw, seasons and the aurora, belfries, ships and monuments, its enemy pack and bosses, the bellwarden, its audio) | [contracts/EVERMERE_CAMPAIGN.md](../contracts/EVERMERE_CAMPAIGN.md) (§4 who owns which file, §5 formats, §7 interfaces, §8 invariants, §13 deviations) → [design/SEASONS_LOOK.md](../design/SEASONS_LOOK.md) / [COMBAT.md §30](../contracts/COMBAT.md#30-the-bells-of-evermere) / [modules/audio.md](../architecture/modules/audio.md) / [STORY_SCRIPT.md](../specs/STORY_SCRIPT.md) (`thaw`, `toll`, `time`) for your part → [design/campaigns/bells-of-evermere.md](../design/campaigns/bells-of-evermere.md) (the story as built, the levels, its checks, how to change it safely) → its rows of [KNOWN_ISSUES.md](KNOWN_ISSUES.md#the-bells-of-evermere) and its suites in [TESTING_AND_VERIFICATION §8.2.2](../development/TESTING_AND_VERIFICATION.md#822-the-bells-of-evermere) → the header of the module you touch (`ThawField.js`, `src/game/thaw/`, `SeasonKit.js`, `packs/evermere/`, `kits/bellwarden.js`, `EvermereAudio.js`) |
+| The sky city (floating islands and their undersides, the cloud sea, its architecture and magic, viaducts and falls into the void, the sky palette, camera vistas) | [contracts/SKY_CITY.md](../contracts/SKY_CITY.md) (§4 names and formats, §5 who owns which file, §6 interfaces, §7 invariants, §11 deviations, §13 the materials-and-light pass — the sheen and the floor reflections —, §14 the gilding pass — the gold trims, the polished gold, the crease, the warm bounce and the scene alpha's rule) → [modules/world.md §4.7](../architecture/modules/world.md#47-the-sky-kit-the-sky-city) (the kit as built) / [GAME.md §3.15](../architecture/GAME.md#315-the-sky-city-the-sky-look-and-camera-vistas) (the look and the vistas) / [OBJECT_CATALOG.md](../specs/OBJECT_CATALOG.md#the-sky-city-aurelis) (the types) for your part → [design/levels/aurelis.md](../design/levels/aurelis.md) (the level, how it was made, how to change it safely, known limits) → its rows of [KNOWN_ISSUES.md](KNOWN_ISSUES.md#the-sky-city--aurelis) → the header of the module you touch (`SkyKit.js`, `SkyKitParts.js`, `src/engine/world/sky/*.js`, `src/game/sky/SkyLook.js`, `CameraVistas.js`, `tools/make-aurelis.mjs`) |
 | Combat visual effects (spells, hits, glow, spell lights) | [design/COMBAT_VFX.md](../design/COMBAT_VFX.md) (constraints, tools, techniques, measured pitfalls, checklist) → [TASK_PLAYBOOKS §31](TASK_PLAYBOOKS.md#31-improve-or-add-a-combat-effect) (a hero's look: stage, hooks, lights, scenes, checks) → [modules/fx.md §9](../architecture/modules/fx.md#9-combat-batches-and-presets-combat-levels-only) → [COMBAT.md §10–§11](../contracts/COMBAT.md#10-sprites) → [`IceSpellFx.js`](../../src/game/party/IceSpellFx.js) (the worked example) and the other heroes' looks, [`HolySpellFx.js`](../../src/game/party/HolySpellFx.js), [`EarthSpellFx.js`](../../src/game/party/EarthSpellFx.js), [`SwordmasterFx.js`](../../src/game/combat/SwordmasterFx.js) → the COMBAT-27 – 29 and VQ-32 – 34 rows of [KNOWN_ISSUES.md](KNOWN_ISSUES.md#combat) |
 | Audio, Vanquish's music (scores, instruments, rendered percussion) | [architecture/modules/audio.md](../architecture/modules/audio.md) (§6.2 – 6.5 for Vanquish's music) → [TASK_PLAYBOOKS §30](TASK_PLAYBOOKS.md#30-change-a-vanquish-score-or-instrument) (a score or an instrument) or [§17](TASK_PLAYBOOKS.md#17-add-a-sound-effect) (a sound) → the VQ-06 and VQ-19 – VQ-24 rows of [KNOWN_ISSUES.md](KNOWN_ISSUES.md#set-pieces--vanquish-the-evil-dragon) |
 | Level editor | [architecture/EDITOR.md](../architecture/EDITOR.md) → [contracts/LEVEL_EDITOR.md](../contracts/LEVEL_EDITOR.md) §6–9 → [user/LEVEL_EDITOR_GUIDE.md](../user/LEVEL_EDITOR_GUIDE.md) → [specs/LEVEL_STORAGE_API.md](../specs/LEVEL_STORAGE_API.md) |
@@ -215,7 +241,9 @@ checking the code.
 │  │  ├─ world/       TileMap · Water · WaterShore + shoreWorker · Props (PropFactory) + props/* (Crags,
 │  │  │               SetPieces, FlameBatch, Belfry, Ships, Monuments, Smithy, SeasonTrees …) ·
 │  │  │               SpatialSplit · ShadowCasters · ThawField (the frozen year's shared state) ·
-│  │  │               SetPieceKit / SeasonKit (+ …Parts: the lazy kits)
+│  │  │               SetPieceKit / SeasonKit / SkyKit (+ …Parts: the lazy kits) · sky/* (the sky
+│  │  │               city's builders: islands, cloud sea, cathedral, spires, civic, decor, magic,
+│  │  │               viaduct, falls into the void, materials)
 │  │  ├─ level/       LevelFormat · ObjectCatalog · ObjectBuilder · LevelStorage · LevelMap · Owners ·
 │  │  │               types.d.ts (the level document's types; other folders have a types.d.ts too)
 │  │  ├─ i18n/        I18n (t(), languages) · ContentText (loc() / term()) · ContentKeys (text keys:
@@ -230,7 +258,8 @@ checking the code.
 │  │                 DebugControls · config · Climate · siege/strings · combat/* (+ SkyDragon, defs/*,
 │  │                 ai/<kind>, packs/ — the lazy enemy packs, packs/evermere/ —, kits/bellwarden,
 │  │                 BellwardenFx) · thaw/* (LevelStates · ThawKit · ThawFront · ThawFx · Frost) ·
-│  │                 season/SeasonLook · campaign/* (CampaignFormat · CampaignStorage ·
+│  │                 season/SeasonLook · sky/SkyLook (the sky palette) · CameraVistas (the
+│  │                 dynamic camera) · campaign/* (CampaignFormat · CampaignStorage ·
 │  │                 CampaignState · CampaignRuntime · StoryFormat) · story/* (StoryRunner ·
 │  │                 StoryState · storyUI · Effects) · party/*
 │  └─ editor/        the level editor: EditorApp · EditorState · textKeys (text keys through edits) ·
@@ -253,8 +282,10 @@ checking the code.
 │  │                             the festival; strict level checks, set-piece coverage)
 │  ├─ make-bells-of-evermere.mjs the second cinematic campaign's generator (the build tail; one module per
 │  │                             level in evermere/, shared parts in evermere/common.mjs)
-│  ├─ lib/levelgen.mjs           helpers shared by the Cinderwatch, Gildhaven, Vanquish and Evermere generators
-│  │                             (incl. `setpieceColliders` for the level checks)
+│  ├─ make-aurelis.mjs           the sky city's generator + validator (Aurelis, 128 × 128; coverage of `skycity`)
+│  ├─ lib/levelgen.mjs           helpers shared by the Cinderwatch, Gildhaven, Vanquish, Evermere and Aurelis
+│  │                             generators (incl. `setpieceColliders` and `skycityColliders` / `skycityVolumes`
+│  │                             for the level checks)
 │  ├─ lib/levelcheck.mjs         the level checks (checkLevel), shared by make-gildhaven and check-level
 │  ├─ check-level.mjs            the level checks on any level file (npm run level:check)
 │  ├─ test-story.mjs             the story system's self-test (npm run story:test)
@@ -270,6 +301,7 @@ checking the code.
 │  ├─ i18n-worklist.mjs          translators' worklists: write (JSON / PO), --merge, --prune, --init
 │  ├─ test-i18n.mjs              the content-text self-test (npm run i18n:test)
 │  ├─ test-text-keys.mjs         the text keys' self-test (npm run keys:test)
+│  ├─ test-governor.mjs          the resolution governor's self-test (npm run governor:test)
 │  └─ check-docs-links.mjs       docs link checker (npm run docs:check)
 ├─ sandbox/                      module test pages (*.html/*.js) + scripted checks (*.json);
 │                                /sandbox/ is a gallery page
@@ -351,7 +383,9 @@ apply them step by step.
 6. **Generated levels change only through their generator.** `starfall-vale.json` ←
    `node tools/make-starfall-vale.mjs`, `sample-hamlet.json` ← `node tools/make-sample-hamlet.mjs`,
    `cinderwatch-pass.json` ← `node tools/make-cinderwatch-pass.mjs` (its own `validate()` of 20
-   rules and a `coverage()` of every combat type, enemy kind and chest upgrade; `--check`); the
+   rules and a `coverage()` of every combat type, enemy kind and chest upgrade; `--check`),
+   `aurelis.json` ← `node tools/make-aurelis.mjs` (its `coverage()` covers every type `Owners.js`
+   gives `skycity`, which every other generator skips; `--check`); the
    campaigns' folders ← their generators, among them `make-vanquish-the-evil-dragon.mjs` (its
    `coverage()` covers every set piece: types flagged `setpiece: true`, `ENEMY_INFO[k].setpiece`
    kinds, `SETPIECE_BEHAVIOURS` — which Starfall's and Cinderwatch's coverage skip).
@@ -494,6 +528,19 @@ apply them step by step.
     its audio pack are dynamic chunks, and `node tools/check-chunks.mjs` also budgets game.html's
     whole static JavaScript; a frozen level's programs at load equal those after its toll
     ([EVERMERE_CAMPAIGN.md §8](../contracts/EVERMERE_CAMPAIGN.md#8-invariants-every-package)).
+    So does the sky city's: its kit (`SkyKit.js` → `SkyKitParts.js` with the builders of
+    `src/engine/world/sky/` — `GoldTrim.js` among them — and the sky textures; 254.50 kB, 96.55 kB
+    gzip since the street furniture, `Street.js`), the `Sheen` chunk it shares with the floor reflections (`Sheen.js`
+    + `CloudSea.js`, 42.32 kB) and the floor reflections' own (`FloorReflections.js` with
+    `GoldBounce.js`, 33.97 kB) are dynamic chunks — the kit and `Sheen` where `levelNeedsSkyKit`
+    holds, the reflections on a sky level —, and every other level builds and looks as before
+    (Emberfall 57 programs, Cinderwatch 63);
+    a kit's owner test compares by value (`ownerOf(…) === 'evermere'`, `=== SKY_OWNER`), never
+    `ownerOf`'s truthiness, since `OWNED` has two owners
+    ([SKY_CITY.md §7](../contracts/SKY_CITY.md#7-invariants-the-build-must-keep-them)). Since the sky
+    city, game.html's static JavaScript is over `check-chunks`' limit (1737.34 kB of 1696.39 kB
+    since the merge with master, 40.95 kB over: [KNOWN_ISSUES SKY-02](KNOWN_ISSUES.md#the-sky-city--aurelis)),
+    accepted for the proof of concept.
 
 ---
 
@@ -650,6 +697,10 @@ the package map and file ownership in its §4), a foundation in which every new 
 merged as each reported, an integration wave on the merged art, a seven-lens review triaged into
 findings and decisions, and a fix round by every owner
 ([CINEMATIC_CAMPAIGNS.md §3.11](CINEMATIC_CAMPAIGNS.md#311-a-second-campaign-on-the-same-plan-the-bells-of-evermere)).
+The sky city (2026-10-28) was a one-pass proof of concept on a smaller plan: eight read-only
+surveys, a contract with the file ownership ([contracts/SKY_CITY.md](../contracts/SKY_CITY.md) §5)
+and stand-ins for every kit function, eleven builders in one worktree by file ownership, then the
+lead's integration and polish from screenshots — no review round, as the brief asked.
 
 ---
 
@@ -699,7 +750,7 @@ findings and decisions, and a fix round by every owner
 | Key bindings | `DEFAULT_BINDINGS` in [`core/Input.js`](../../src/engine/core/Input.js); HUD legend `CONTROLS` in `Game.js`; editor shortcuts: command table in [`EditorApp.js`](../../src/editor/EditorApp.js) + each tool's `shortcut` |
 | Day palette | `DEFAULT_KEYFRAMES` in [`lighting/LightingSystem.js`](../../src/engine/lighting/LightingSystem.js) + `KEYFRAME_OVERRIDES` in [`game/config.js`](../../src/game/config.js) |
 | Game look (DOF, bloom, grade values) | `Game._tunePost` (the cinematic look of `?look=cinematic`: `CINEMATIC_LOOK` in [`game/CinematicLook.js`](../../src/game/CinematicLook.js), [design/CINEMATIC_LOOK.md](../design/CINEMATIC_LOOK.md)); weather offsets `WEATHER_PARAMS` in [`game/WeatherLook.js`](../../src/game/WeatherLook.js) (shared with the editor preview; blending in [`game/Weather.js`](../../src/game/Weather.js)) |
-| Camera framing | `CAMERA` in `game/config.js`; per level `environment.camera` / `highGround` / `titleCamera` |
+| Camera framing | `CAMERA` in `game/config.js`; per level `environment.camera` / `highGround` / `titleCamera`; by place the level's `vista` objects (camera vistas, below) |
 | Time-of-day presets (T key) | `TIME_PRESETS` in `game/Weather.js` |
 | Tile palette | `TILE_TYPES` in [`level/LevelFormat.js`](../../src/engine/level/LevelFormat.js) |
 | Object types, inspector fields | `OBJECT_TYPES` in [`level/ObjectCatalog.js`](../../src/engine/level/ObjectCatalog.js) |
@@ -727,7 +778,7 @@ findings and decisions, and a fix round by every owner
 | Harness | [`tools/check.mjs`](../../tools/check.mjs) (usage in its header) |
 | Type check | [`tsconfig.json`](../../tsconfig.json), [`tools/tsconfig.json`](../../tools/tsconfig.json), [`tools/typecheck.mjs`](../../tools/typecheck.mjs); rules and the list of contract types: [CONVENTIONS.md §3.1](../development/CONVENTIONS.md#31-the-type-check) |
 | Contract types | level document [`level/types.d.ts`](../../src/engine/level/types.d.ts) · `PropResult` in [`world/Props.js`](../../src/engine/world/Props.js) · combat [`combat/types.d.ts`](../../src/game/combat/types.d.ts) + `EnemyDef` in [`combat/defs.js`](../../src/game/combat/defs.js) · tools `Tool` / `PointerEv` in [`editor/tools/index.js`](../../src/editor/tools/index.js) · hooks `GameHooks` / `EditorHooks` / `LuminatiHooks` and [`src/globals.d.ts`](../../src/globals.d.ts) |
-| Scripted checks | `sandbox/*.actions.json`, `sandbox/editor_shell.*.json`, `sandbox/editor3d.*.actions.json`, `sandbox/editor_perf*.json`, `sandbox/combat.*.json` (combat; the fixture level in `sandbox/combat_fixture.js`, the play-through bot in `sandbox/combat_play.js` — deterministic in fixed step, compare its `summary` / `digest`), `sandbox/combat_audio.actions.json` (the combat audio QA), `sandbox/launcher.json` (the launcher: `--page=index.html --query= --fps=0`); Vanquish the Evil Dragon's `sandbox/vanquish.*.json`, `combat.vq*.json`, `brutes.*`, `swarm.*`, `dragon.*`, `party.vq.*`, `combat.hero*`, the heroes' looks `combat.sword*` / `party.holy*` / `party.ice*` / `party.earth*` and `vq_vfx.stack*`, `arid.*`, `siege.*`, `story.cine*`, `vq_audio.json` (and `vq_audio.compare.json`, `vq_lazy.json`), `fix_*.json` ([TESTING_AND_VERIFICATION.md](../development/TESTING_AND_VERIFICATION.md)); The Bells of Evermere's `evermere.*.json`, `thaw.*`, `frozen_year.smoke.json`, `seasons.*`, `props_ev.*`, `combat.ev.*`, `bellwarden.*`, `foes_ev.*`, `guardians.*`, `gullet.*`, `king.*`, `ev_audio.json`, `ev_lazy.json` (their queries in [`CLAUDE.md`](../../CLAUDE.md)); in Node `npm run vq:test`, `npm run ev:test` and `node tools/check-chunks.mjs` |
+| Scripted checks | `sandbox/*.actions.json`, `sandbox/editor_shell.*.json`, `sandbox/editor3d.*.actions.json`, `sandbox/editor_perf*.json`, `sandbox/combat.*.json` (combat; the fixture level in `sandbox/combat_fixture.js`, the play-through bot in `sandbox/combat_play.js` — deterministic in fixed step, compare its `summary` / `digest`), `sandbox/combat_audio.actions.json` (the combat audio QA), `sandbox/launcher.json` (the launcher: `--page=index.html --query= --fps=0`); Vanquish the Evil Dragon's `sandbox/vanquish.*.json`, `combat.vq*.json`, `brutes.*`, `swarm.*`, `dragon.*`, `party.vq.*`, `combat.hero*`, the heroes' looks `combat.sword*` / `party.holy*` / `party.ice*` / `party.earth*` and `vq_vfx.stack*`, `arid.*`, `siege.*`, `story.cine*`, `vq_audio.json` (and `vq_audio.compare.json`, `vq_lazy.json`), `fix_*.json` ([TESTING_AND_VERIFICATION.md](../development/TESTING_AND_VERIFICATION.md)); The Bells of Evermere's `evermere.*.json`, `thaw.*`, `frozen_year.smoke.json`, `seasons.*`, `props_ev.*`, `combat.ev.*`, `bellwarden.*`, `foes_ev.*`, `guardians.*`, `gullet.*`, `king.*`, `ev_audio.json`, `ev_lazy.json` (their queries in [`CLAUDE.md`](../../CLAUDE.md)); the sky city's `sandbox/vista.json` (the camera vistas on Aurelis) and `sky_textures.json`; in Node `npm run vq:test`, `npm run ev:test` and `node tools/check-chunks.mjs` |
 | Set pieces of Vanquish the Evil Dragon | the arid climate [`game/Climate.js`](../../src/game/Climate.js) (keyframes, dust) and [`pixel/textures/arid.js`](../../src/engine/pixel/textures/arid.js); crags [`world/props/Crags.js`](../../src/engine/world/props/Crags.js); fire / debris / garland [`world/props/SetPieces.js`](../../src/engine/world/props/SetPieces.js); the flame batch [`world/props/FlameBatch.js`](../../src/engine/world/props/FlameBatch.js) (`mergeFlames`, `World.flames`); damaged and burning houses [`world/props/House.js`](../../src/engine/world/props/House.js) + [`pixel/textures/buildings.js`](../../src/engine/pixel/textures/buildings.js); villagers' `panic` / `cower` / `dance` / `cheer` and barks `Npc.js` + [`game/siege/strings.js`](../../src/game/siege/strings.js); the festival sheet [`pixel/FestivalPoses.js`](../../src/engine/pixel/FestivalPoses.js) (`Game.posed`); the generator's set-piece colliders `setpieceColliders` in [`tools/lib/levelgen.mjs`](../../tools/lib/levelgen.mjs) |
 | The dragon | the sky dragon [`combat/SkyDragon.js`](../../src/game/combat/SkyDragon.js) (volleys, the escape, `DragonShadow`); Vorthrax's brain [`combat/ai/dragon.js`](../../src/game/combat/ai/dragon.js) (its header is the moves table), stats [`combat/defs/dragon.js`](../../src/game/combat/defs/dragon.js), sheet [`pixel/monsters/dragon.js`](../../src/engine/pixel/monsters/dragon.js), frames `pixel/fx/dragonFx.js`, bursts `fx/presets/dragon.js`; the other set-piece kinds the same way (`defs/brutes.js`, `defs/swarm.js`, `ai/<kind>.js`, `monsters/<kind>.js`) |
 | Cinematic story commands | `shot`: `CameraRig.setFraming` / `orbit` / `resetFraming` / `FRAMING_LIMITS` in [`core/CameraRig.js`](../../src/engine/core/CameraRig.js) and `StoryRunner`; `effect`: [`game/story/Effects.js`](../../src/game/story/Effects.js); `title` / `flash`: [`ui/TitleCard.js`](../../src/engine/ui/TitleCard.js), [`ui/ScreenFlash.js`](../../src/engine/ui/ScreenFlash.js) (z-order in `ui/story.css`); the end card [`ui/EndCard.js`](../../src/engine/ui/EndCard.js) |
@@ -740,7 +791,9 @@ findings and decisions, and a fix round by every owner
 | Evermere's foes and bosses | the pack registry [`combat/packs/index.js`](../../src/game/combat/packs/index.js) and its API [`packs/api.js`](../../src/game/combat/packs/api.js); [`packs/evermere/`](../../src/game/combat/packs/evermere/index.js) — one module per kind (its header is its moves table), `defs*.js`, `HushToll.js` (the Hush Bell's toll), `core.js` (the core's part, COMBAT.md §30); the sheets `pixel/monsters/<kind>.js`, frames `pixel/fx/ev*Fx.js`, presets `fx/presets/ev*.js`; fixtures `sandbox/combat_ev.js`, `foes_ev.js`, `guardians.js`, `gullet.js`, `king.js` |
 | The bellwarden (Linnet's kit) | `BELL_SKILLS` / `PLAYER_KIT_RULES` in [`combat/rules.js`](../../src/game/combat/rules.js); the kit [`combat/kits/bellwarden.js`](../../src/game/combat/kits/bellwarden.js) (`BELL_RULES`: the hammer combo, marks, Peal, Toll, Carillon); the look [`combat/BellwardenFx.js`](../../src/game/combat/BellwardenFx.js) + [`fx/SpectralBells.js`](../../src/engine/fx/SpectralBells.js); the cast's parts [`pixel/CharacterKit.js`](../../src/engine/pixel/CharacterKit.js); fixture [`sandbox/bellwarden.js`](../../sandbox/bellwarden.js) |
 | Evermere audio | the names (`EV_MUSIC_TRACKS`, `EV_SFX_NAMES`, `EV_AMBIENCE_LAYERS`) in [`audio/AudioSystem.js`](../../src/engine/audio/AudioSystem.js); the pack [`audio/EvermereAudio.js`](../../src/engine/audio/EvermereAudio.js) and [`audio/evermere/`](../../src/engine/audio/evermere/Scores.js) (Scores, Bells, Sounds); [modules/audio.md](../architecture/modules/audio.md); QA [`sandbox/ev_audio.js`](../../sandbox/ev_audio.js), `npm run ev:test` |
-| Which generator covers a name | [`level/Owners.js`](../../src/engine/level/Owners.js) (`OWNED`, `ownerOf`, `ownedElsewhere`) |
+| The sky city (floating islands, the cloud sea and distant scenery, its architecture and magic, viaducts, balustrades, falls into the void) | the door [`world/SkyKit.js`](../../src/engine/world/SkyKit.js) (`skyOf`, `levelNeedsSkyKit`, `loadSkyKit`, `needSkyKit`) and the kit [`world/SkyKitParts.js`](../../src/engine/world/SkyKitParts.js) (`assembleSkyKit`); the builders in [`world/sky/`](../../src/engine/world/sky/Islands.js) — `Islands.js` (the undersides), `FloatingIsles.js`, `CloudSea.js` + `SkyScenery.js` (the cloud sea, distant islands and peaks), `Cathedral.js`, `Spires.js` and `Gothic.js`, `Civic.js`, `Decor.js`, `Magic.js`, `Viaduct.js`, `SkyFall.js`, `materials.js` (`skyMaterials`, `SKY_GLOW`), `GoldTrim.js` (the gold trims: `goldStrip`, `goldPath`, `goldBar`, `goldBand`, `GOLD_EDGE`), `Sheen.js` (the sky sheen, `GOLD_MARK`), `FloorReflections.js` with `GoldBounce.js` (the scene stage: the reflections, the crease, the warm bounce); textures [`pixel/textures/sky.js`](../../src/engine/pixel/textures/sky.js) (`SKY_TEXTURE_NAMES` in `textures/names.js`); `normalizeSkyEnv` in [`level/LevelFormat.js`](../../src/engine/level/LevelFormat.js); the palette [`game/sky/SkyLook.js`](../../src/game/sky/SkyLook.js) (via `Climate.js`); `World.undersides`, `skyScene`, `_skyFall`; the level checks' `skycityColliders` / `skycityVolumes` in [`tools/lib/levelgen.mjs`](../../tools/lib/levelgen.mjs); fixtures `sandbox/sky_props.js`, `sky_world.js`, `sky_textures.js`, `sky_gold.js` (`window.SKYGOLD`, the gold check) |
+| Camera vistas (the dynamic camera) | [`game/CameraVistas.js`](../../src/game/CameraVistas.js) (`createCameraVistas`, `MAX_VISTAS`; made in `Game._applyLevel`, applied in `_updatePlayCamera`); `distanceScale`, `yawOffset`, `viewYaw`, `viewDistance` in [`core/CameraRig.js`](../../src/engine/core/CameraRig.js); the `vista` entry in `ObjectCatalog.js`; check `sandbox/vista.json` |
+| Which generator covers a name | [`level/Owners.js`](../../src/engine/level/Owners.js) (`OWNED` — two owners, `evermere` and `skycity` —, `ownerOf`, `ownedElsewhere`) |
 | Combat | [`src/game/combat/`](../../src/game/combat/CombatSystem.js) (`CombatSystem`, `PlayerCombat`, `Enemy` + `ai/*`, `rules.js`, `defs.js`, `Feel.js`), contract [contracts/COMBAT.md](../contracts/COMBAT.md), overview [GAME.md §15](../architecture/GAME.md#15-combat-combat-levels-only), hooks `window.__game.combat` ([AUTOMATION_API.md](../specs/AUTOMATION_API.md)) |
 | Game automation hooks | `Game._exposeGlobal` (`window.__game`), `exposeHook` in [`src/main.js`](../../src/main.js) (`window.__luminati`) |
 

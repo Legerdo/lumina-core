@@ -127,8 +127,10 @@ new PostFX(renderer, scene, camera, { samples = 4, dofScale = 0.5, maxTaps = 96 
 | `maxTaps` | `96` (min 48) | Upper bound for the gather tap count (buckets 48, 64, 96; see §5.1). The demo and editor pass **64**: 96 cost 0.06–0.26 ms more at 1080p (DOF 1.94–2.14 vs 1.88 ms) for no visible gain at their blur size. |
 
 PostFX **does not set** `renderer.toneMapping` / `toneMappingExposure` / `outputColorSpace`.
-`OutputPass` reads them, so the renderer must stay on `ACESFilmicToneMapping` with SRGB output
-(the `Engine` sets this). `LightingSystem` owns `toneMappingExposure`.
+`OutputPass` reads them: `renderer.toneMapping` is `ACESFilmicToneMapping` with SRGB output (the
+`Engine` sets this), except on a sky level — `NeutralToneMapping`, set by the game's
+`Climate.showSkyToneMapping` before the level builds and restored on any other level (2026-10-29,
+§10). `LightingSystem` owns `toneMappingExposure`.
 
 ### 3.2 `settings` (read live every frame)
 
@@ -184,6 +186,8 @@ renderer's own tone mapping. No DOF, bloom or grade.
 | `vignetteColor` *(extra)* | `[0.05, 0.025, 0.04]` | The vignette darkens *toward* this colour × the pixel (a warm brown), not grey. |
 | `grainSize` *(extra)* | `1` | Grain cell size in px. |
 | `dither` *(extra)* | `1` | 8×8 Bayer dither amplitude in 8-bit LSBs (against banding in the vignette). |
+| `highlightsWarm` *(extra)* | `0` | *(2026-10-29)* 0…1: how much a warm, saturated colour is spared the highlights tint (`uHighlightsWarm`: the tint × 1 − `highlightsWarm` · smoothstep(0.15, 0.4, (r − b) / r)); 0 — every colour takes it, the grade as before. A sky level sets 1 on the diorama look (the game's `Climate.showSkyGrade`: its cool lift spares the gold). Since 2026-11-04 the term sits behind a branch on the uniform (`if (uHighlightsWarm > 0.0)`: no program; the grade bit for bit at 0; a uniform branch need not skip work on ANGLE / D3D11 — KNOWN_ISSUES TOOL-30 —, and the term measured nothing either way: REN-15). |
+| `highlightsLift` *(extra)* | `1` | *(2026-11-04, the sky city's gilding pass)* × the highlights tint at its upload (`_updateGrade`; only when it is not 1, so the grade is bit for bit at 1). A sky level's game `Weather` writes it every frame on the diorama look (`levelLift`: the lift eased by the camera's view, 0.8 × at the plain camera) and puts it back to 1 with each world; the cinematic look never sets it. |
 
 **`settings.cinematic`** *(extra; a film look, off by default — [§5.6](#56-the-cinematic-stage))*
 
@@ -232,14 +236,16 @@ grain 0.02`.
 | `render(dt = 1/60)` | One frame: scene → DOF → bloom → OutputPass → grade → canvas. `dt` (clamped 0..0.25) drives autofocus and grain. It re-syncs to `renderer.getDrawingBufferSize()` every frame, so resize, pixel-ratio and `renderScale` changes need no call. |
 | `setSize(width, height, pixelRatio = renderer.getPixelRatio())` | CSS px × ratio (floored). Optional; it matches the Engine `'resize'` payload. |
 | `setFocus(distance, immediate = false)` | Autofocus target (non-finite values are ignored). `immediate` jumps (use it after teleports). With `autoFocus` off, the value is stored and `focusDistance` stays manual. |
-| `warmup()` | Compiles every PostFX program up front by drawing each pass once into the **kind of target it uses at runtime**. That covers all gather variants ≤ `maxTaps`, prefilter, tent, composite, the debug view and grade to the screen, the copy, bokeh sprites, and the bloom and OutputPass programs — and, only while `settings.cinematic.enabled` is true, the cinematic stage's four (the streak prefilter, blur and composite, the cinematic grade). |
+| `warmup()` | Compiles every PostFX program up front by drawing each pass once into the **kind of target it uses at runtime**. That covers all gather variants ≤ `maxTaps`, prefilter, tent, composite, the debug view and grade to the screen, the copy, bokeh sprites, and the bloom and OutputPass programs — and, only while `settings.cinematic.enabled` is true, the cinematic stage's four (the streak prefilter, blur and composite, the cinematic grade); last, while a scene stage is set, the stage's own (`stage.warmup(post)`). |
+| `setSceneStage(stage \| null)` / `sceneStage` | *(2026-10-29, additive)* A **scene stage**: a pass between the scene and the DOF that reads the scene target (colour, alpha, depth) and draws into a target of its own, which the DOF, the bloom and the output then read instead (§4). The typedef `SceneStage` is `{ name, beforeScene(post), render(post) → WebGLRenderTarget, warmup(post) }`: `beforeScene` runs inside the `scene` GPU timer before the scene pass, `render` after it with `autoClear` off, under the timer label `name`. PostFX never makes, warms beyond `warmup()` or disposes a stage — its owner does. With none (the default) the chain, its uniforms and targets are exactly as before; with `settings.enabled` false it does not run. The one stage is the sky city's floor reflections (`src/engine/world/sky/FloorReflections.js`, label `reflect`, set by the game on a sky level: [SKY_CITY.md §13.3](../../contracts/SKY_CITY.md#133-the-interfaces-it-added)). |
 | `depthTexture` | Resolved scene `DepthTexture` (valid after `render`). |
 | `sceneTarget` | The HDR scene `WebGLRenderTarget` (colour + depth). **Compile scene materials against it** (§6). |
 | `size` | `{ width, height, dofWidth, dofHeight }` in device px. |
 | `taps` | Current gather tap count. |
 | `sceneInfo` | `{ calls, triangles, points, lines }` of the last **scene pass (including the shadow pass)**. Use this, not `renderer.info`, which auto-resets on every post pass and would show ~1 call. |
-| `enableTimings(on = true)` | GPU stage timings via `EXT_disjoint_timer_query_webgl2`. Returns `false` if unsupported. |
-| `timings` / `timingsMin` | EMA ms and minimum ms per stage: `scene`, `dof`, `bloom`, `streaks` (the cinematic stage), `output`. |
+| `enableTimings(on = true)` | GPU stage timings via `EXT_disjoint_timer_query_webgl2`. Returns `false` if unsupported. Enabling starts `timings`, `timingsMin` and the window of `takeTimingsWindow` afresh. |
+| `timings` / `timingsMin` | EMA ms and minimum ms per stage: `scene`, `dof`, `bloom`, `streaks` (the cinematic stage), `output`, and a scene stage's `name` while one is set (`reflect` on a sky level). A label keeps its last values after its stage stops being drawn. |
+| `takeTimingsWindow()` | *(2026-10-30, additive)* The GPU ms of the frames timed since the last call (or since `enableTimings(true)`): each stage's **minimum** over them, summed — 0 without timer data — and a new window begun (`GpuTimer.window`, filled beside `results` and `min` as each query's result arrives; `timings` and `timingsMin` are not touched). A stage not drawn in the window adds nothing; one drawn in only some of its frames counts its minimum over those. The game's `ResolutionGovernor` reads it every 0.5 s: a stage's minimum is its own cost at the window's clock, where a mean also counts the frames whose query spanned another client's GPU work or an occasional wait for the CPU's commands — a wait in every frame (a stage bound by its draw submission) stays in the minimum, and so does nothing of a cost paid on only some frames (KNOWN_ISSUES REN-17, REN-19; [PERFORMANCE.md §3.9](../PERFORMANCE.md#39-resolutiongovernor), [GAME.md §11.2](../GAME.md#112-resolutiongovernor)). |
 | `samples`, `dofScale`, `maxTaps`, `renderer`, `scene`, `camera` | Public fields. Treat `samples` and `dofScale` as read-only: the scene target's MSAA is fixed at construction and `dofScale` is only re-read when the targets are reallocated. Build a new PostFX to change them (the sandbox's `rebuild`). |
 | `dispose()` | Frees every target, material, geometry, pass and timer query (the cinematic stage's too, when it was made). Five rebuild cycles leave texture, geometry and program counts unchanged. |
 
@@ -260,7 +266,7 @@ flowchart TD
   C --> BL
   CP --> BL["UnrealBloomPass (full-size, halves internally)<br/>custom soft-knee bright pass, additive into hdr"]
   Q -- "no, bloom off" --> O
-  BL --> O["OutputPass: ACES tone map (renderer.toneMapping,<br/>toneMappingExposure) + sRGB → ldrRT"]
+  BL --> O["OutputPass: ACES tone map (renderer.toneMapping — Neutral on a sky level,<br/>toneMappingExposure) + sRGB → ldrRT"]
   BL -.->|"cinematic, streaks > 0"| ST["Streaks ¼ res: prefilter of the bloom's bright pass<br/>→ 4 horizontal blurs (steps 1, 3, 9, 27) → composite"]
   ST -.->|tStreak| GR
   O --> GR["Grade → canvas (cinematic: its CINEMATIC variant)<br/>(if grade off, OutputPass draws to the canvas)"]
@@ -268,6 +274,15 @@ flowchart TD
 
 Passes are driven manually with a `FullScreenQuad` (no `EffectComposer`), so a disabled stage
 costs nothing.
+
+**A scene stage** (`setSceneStage`, §3.3; off unless set) runs between the scene render and the DOF
+test above: its `render` returns a target that stands in for `sceneRT` from there on — the DOF's
+prefilter and composite read it, the bloom blends straight into it (no copy: it is not
+multisampled), the output reads it. On a sky level the stage (the floor reflections) also reads the
+scene target's **alpha** as the floors' reflectivity mask, which the sky sheen's floors write only
+while the stage holds its switch on (`beforeScene` … the start of `render`) — since the gilding pass
+also the gold's mark (5), on which the stage's warm bounce keys; every pass to the screen writes
+alpha 1, so the mask never reaches the canvas.
 
 | Target | Size | Contents |
 | --- | --- | --- |
@@ -358,7 +373,7 @@ The order is:
 3. White balance (temperature, tint).
 4. Contrast.
 5. Saturation.
-6. Split toning.
+6. Split toning (shadows and highlights tints by luminance; the highlights tint × `highlightsLift` at its upload, 1 by default, and spared on warm, saturated colours by `highlightsWarm`, 0 by default).
 7. Vignette (aspect-aware, towards `vignetteColor`).
 8. Film grain (hash noise, weighted to the mid-tones, re-seeded 24×/s).
 9. 8×8 Bayer dither.
@@ -433,7 +448,7 @@ of the game's film look. Design, values, order of operations and cost:
 | `POST_COMMON_GLSL` | `PostCommon.js` | `pfxLuma`, `pfxNonFinite`, `pfxSafe`, `pfxBayer2/4/8`, `pfxIGN` (interleaved gradient noise), `pfxHash12`. |
 | `CopyShader` | `PostCommon.js` | `texelFetch` copy with `pfxSafe`. Uniform `tDiffuse`. |
 | `BloomBrightPassShader` | `BloomShaders.js` | Uniforms `tDiffuse`, `luminosityThreshold` (0.82), `smoothWidth` (0.35), `maxBrightness` (24). |
-| `GradeShader` | `GradeShader.js` | Uniforms `tDiffuse, uTexel, uAspect, uExposure, uContrast, uSaturation, uTemperature, uTint, uShadowsTint, uHighlightsTint, uVignette, uVignetteSoftness, uVignetteRoundness, uVignetteColor, uGrain, uGrainSize, uGrainSeed, uCA, uSharpen, uDither`; with `defines: { CINEMATIC: 1 }` also `uTealOrange, uFilmCurve, uBlack, uWhite, uGrainChroma, tStreak, uStreaks` ([§5.6](#56-the-cinematic-stage)). |
+| `GradeShader` | `GradeShader.js` | Uniforms `tDiffuse, uTexel, uAspect, uExposure, uContrast, uSaturation, uTemperature, uTint, uShadowsTint, uHighlightsTint, uHighlightsWarm, uVignette, uVignetteSoftness, uVignetteRoundness, uVignetteColor, uGrain, uGrainSize, uGrainSeed, uCA, uSharpen, uDither`; with `defines: { CINEMATIC: 1 }` also `uTealOrange, uFilmCurve, uBlack, uWhite, uGrainChroma, tStreak, uStreaks` ([§5.6](#56-the-cinematic-stage)). |
 | `createCocUniforms()` | `DofShaders.js` | Shared CoC uniforms `{ tDepth, uCamNear, uCamFar, uFocusDistance, uFocusRange, uNearScale, uFarScale, uMaxBlurPx, uTilt (vec3 strength, centre, width), uTiltFeather, uOrtho }`. |
 | `DOF_COC_GLSL` | `DofShaders.js` | `dofViewDepth(raw)`, `dofCoC(raw, uvY)` → signed full-res px. |
 | `DofPrefilterShader` | `DofShaders.js` | GLSL3 MRT prefilter. |
@@ -453,6 +468,9 @@ of the game's film look. Design, values, order of operations and cost:
 - **A custom pass:** build it from `FULLSCREEN_VERTEX` + `POST_COMMON_GLSL`, then either render
   it in your own render fn around `postfx.render`, or read `postfx.depthTexture` /
   `postfx.sceneTarget`.
+- **A pass inside the chain:** a scene stage (`setSceneStage`, §3.3), as the sky city's floor
+  reflections are: give it a timer `name`, compile its programs in its `warmup`, return its own
+  full-resolution HalfFloat target from `render`, and free it yourself.
 - **Orthographic cameras:** the CoC supports them (`uOrtho`). Tested in code only.
 - **Types:** two `@types/three` gaps are bridged by local casts in `PostFX.js` — `OutputPass.render`
   is called with the 3 arguments three.js reads (the types declare 5, `OutputPass3`), and
@@ -461,10 +479,31 @@ of the game's film look. Design, values, order of operations and cost:
 
 ## 9. Gotchas
 
-- `renderer.toneMapping` must stay ACES with SRGB output, and exposure belongs to LightingSystem.
+- `renderer.toneMapping` is ACES with SRGB output, except on a sky level: Neutral, set by
+  `Climate.showSkyToneMapping` before the level builds and restored on any other level — change it
+  nowhere else (the output pass's program follows it). Exposure belongs to LightingSystem.
 - `dofScale` 0.25 aliases. Keep 0.5.
 - Each size change **reallocates** every target. The demo's `ResolutionGovernor` changes
-  `renderScale` at most once per 3 s, and each step can hitch a few ms up to ~0.2 s.
+  `renderScale` at most once per 3 s, and each step can hitch a few ms up to ~0.2 s. Since
+  2026-10-30 it decides on `takeTimingsWindow()` — the window's per-stage minima, summed (a scene
+  stage's label too) — and steps down only while the frames are late with the GPU busy across them
+  (the median at least `busyShare` of the frame interval): the summed EMA `timings` it read before
+  showed 14–17 ms in the harness at 1600 × 900 while the minima summed to 6–8 ms (the GTX 1060
+  downclocks under the 60 fps cap), so it fell to 0.7 there from the second view on with the frames
+  on time (KNOWN_ISSUES REN-14, resolved). A GPU shared with another run, the CPU's work outside the
+  queries or a 30 Hz cadence make the frames late without stepping it (another client's work does not
+  lift a minimum, and our GPU idles much of the interval), but a probe's own GPU load or a CPU stall
+  inside a timed stage can (REN-17): measure per-pixel looks with it off (TOOL-30). A minimum hides a
+  cost paid on only some frames (REN-19).
+- On a sky level the scene target's alpha is not free: the floors write their reflectivity into it
+  during the scene pass (`1 − k`, ≤ 1), since the gilding pass the gold its mark 5 (`GOLD_MARK`; the
+  warm bounce keys on it), and the pools' mask adds 32 over the water's; the stage reads an alpha
+  below 1 as a floor's, 1 … 9 as nothing reflecting (the gold's mark too; an additive glow adds its
+  alpha² there) and 9 and over as a pool's (since 2026-10-29; before, every alpha above 1 was a
+  pool's, so glows read as pools). An effect drawn over a floor or the gold keeps the destination's
+  alpha (custom blending, the alpha factors Zero / One) or it fades the mirror (and erases the gold's
+  mark, with the bounce beside it), and nothing but the pools' mask may reach 9
+  (KNOWN_ISSUES SKY-25).
 - Near bokeh discs are drawn on top without occlusion by other near geometry (not visible in
   practice).
 - Upright sprites a few units behind focus keep sharp tops at 32° pitch. That is physically
@@ -516,3 +555,47 @@ of the game's film look. Design, values, order of operations and cost:
   KNOWN_ISSUES EVM-24) at an arrival and on a live change; Rimeholt's morning state uses it (0.6). The seasons package measured
   the snow against the look: lit snow's 95th-percentile scene value ≤ 0.89 with the lamps > 2.5
   ([SEASONS_LOOK.md §9](../../design/SEASONS_LOOK.md#9-snow-streaks-and-cost)).
+- **2026-10-29, the sky city's look pass** ([SKY_CITY.md](../../contracts/SKY_CITY.md) §11,
+  [GAME.md §3.15](../GAME.md#315-the-sky-city-the-sky-look-and-camera-vistas),
+  [SKY_CITY.md §12](../../contracts/SKY_CITY.md#12-the-look-pass)): nothing in this
+  module changed. A sky level shows three's `NeutralToneMapping` (near-linear to ≈ 0.76, then a
+  soft shoulder to a true white) instead of ACES, whose shoulder capped sunlit marble at a cream
+  ≈ 229; the game's `Climate.js` sets `renderer.toneMapping` before the level builds (so the
+  warm-up compiles the output pass's variant; on a page that opens on a sky level it replaces
+  ACES's: no program more) and gives the renderer's own back on any other level. On the diorama
+  look it also writes the grade's exposure 1.0, vignette 0.1, grain 0, chromatic aberration 0 and
+  split toning `[0.01, 0.005, 0]` / `[0.03, 0, 0.07]` over the page's (since the materials-and-light
+  pass `[0.012, 0.016, 0.022]` / `[0.022, 0.015, 0.026]`, since its third round the highlights
+  `[0.018, 0.024, 0.033]` with `highlightsWarm` 1), and gives them back exactly,
+  into the same tint arrays. The bloom keeps its 1.05 threshold: the keyframes' exposure, tuned
+  for the curve, makes the display's white.
+- **2026-10-29, the sky city's materials-and-light pass** ([SKY_CITY.md §13](../../contracts/SKY_CITY.md#13-the-materials-and-light-pass)):
+  the additive scene stage (`setSceneStage` / `sceneStage`, the `SceneStage` typedef; `_renderDof`
+  takes the stage's target as its source). The floor reflections run in it on a sky level: a
+  ½-res march and a full-res composite, 0.32–0.55 ms at the GTX 1060's boost clock at 1600 × 900
+  (0.39–0.66 under the harness's own load; budget 0.8), 2 of its 3 programs compiled by `warmup()`.
+  Without a stage the chain was checked unchanged: Emberfall's fingerprint and frozen frames as
+  before (within 2 LSB of `0654786`), 57 programs.
+- **2026-10-29, the materials-and-light pass's third round** ([SKY_CITY.md §13.2](../../contracts/SKY_CITY.md#132-what-each-package-changed)):
+  one gated grade term, `GradeShader`'s `uHighlightsWarm` (`settings.grade.highlightsWarm`,
+  an extra, default 0; `_updateGrade` writes it for the diorama and the cinematic grade) — the
+  highlights tint spared on warm, saturated colours by their warmth (r − b) / r, so a sky level's
+  cool lift no longer greys its gold, halos and rune circles. At 0 the grade computes what it did:
+  Emberfall's frozen frames within 1 LSB of a `fff2eb6` export and its output stage 0.221 / 0.222 ms
+  in both trees; no define and no program, so the term runs on every pixel — on Aurelis the output
+  stage read 0.21–0.23 ms at the boost clock against round 2's 0.17–0.18 (KNOWN_ISSUES REN-15). The
+  scene stage's interface did not change; the floor reflections behind it now read the far floor per
+  pixel and give the pools an alpha range of their own (32 over the water's), 0.32–0.65 ms at the
+  boost clock (the plain spot the dearest; budget 0.8).
+- **2026-11-04 – 05, the sky city's gilding pass** ([SKY_CITY.md §14](../../contracts/SKY_CITY.md#14-the-gilding-pass)):
+  the warm-spare term behind a branch on its uniform (`if (uHighlightsWarm > 0.0)`; REN-15 resolved:
+  the +0.05 ms it seemed to cost was the output stage's timer, which reads ≈ 0.17 or ≈ 0.22 ms run to
+  run on Aurelis in either tree), and one more grade extra, `highlightsLift` (default 1: × the highlights tint
+  at its upload, only when it is not 1). Both keep every other level's grade bit for bit. The scene
+  stage's interface did not change; behind it the floor reflections gained two terms in their
+  composite — the marble's crease and the gold's warm bounce (`GoldBounce.js`: two programs more,
+  compiled by the stage's `warmup()`) — and read the gold's mark from the scene alpha (5 during the
+  stage's scene pass; 1 … 9 still reflects nothing). The stage `reflect` costs +0.14 … +0.23 ms over
+  `523da2d`'s at the boost clock (0.51–0.78 ms in seven views; the gilding's QA, three alternations,
+  `timingsMin`), the crease 0.043–0.079 ms and the bounce 0.065–0.101 of it by stripping; the
+  output stage reads 0.17–0.18 ms in both trees.

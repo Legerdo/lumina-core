@@ -305,6 +305,56 @@ export interface LevelEnvironment
   states?: LevelState[];
   /** The aurora's strength at night, 0–1 (§5.2; absent: none). */
   aurora?: number;
+  /**
+   * A sky level (docs/contracts/SKY_CITY.md §4.4; absent: everything as before): present — a plain
+   * object, even `{}` — the islands' undersides, the cloud sea and the sky surroundings are built,
+   * the sky look applies and the sky kit loads (src/engine/world/SkyKit.js `skyOf`,
+   * `levelNeedsSkyKit`). `normalizeLevel` drops what is malformed and clamps numbers, with warnings.
+   */
+  sky?: LevelSky;
+}
+
+/**
+ * `environment.sky` (SKY_CITY.md §4.4): every field optional; the readers apply the defaults (none
+ * is written into a file).
+ */
+export interface LevelSky {
+  /** The sea of clouds below the islands. */
+  clouds?: {
+    /** Its world height (default −26). */
+    y?: number;
+    /** How much of it is cloud, 0–1 (default 0.6). */
+    cover?: number;
+    /** Drift speed multiplier (default 1). */
+    speed?: number;
+    /** The lit cloud colour `#rrggbb` (default `#ffffff`). */
+    color?: string;
+    /** The cloud shade `#rrggbb` (default `#aebde0`). */
+    shade?: string;
+  };
+  /** The islands' rocky undersides (stepped inverted terrain). */
+  underside?: {
+    /** Depth per unit of an island's size (default 1.4). */
+    scale?: number;
+    /** The deepest an underside reaches below the base, world units (default 40). */
+    max?: number;
+    /** Shape seed. */
+    seed?: number;
+    /** Hanging moss and roots (default true). */
+    moss?: boolean;
+    /** Crystals in the rock (default true). */
+    crystals?: boolean;
+  };
+  /** The TileMap's edge-face occlusion floor on this level, 0–1 (default 0.62; terrain's own 0.24). */
+  edgeAO?: number;
+  /** The share of the scene fog the cloud sea and the scenery take, 0–2 (default 0.45). */
+  haze?: number;
+  /** The sky dome's own sea of clouds, 0–1.5 (default 0.8; other levels 0.25). */
+  lowerClouds?: number;
+  /** Distant islands (at most `MAX_SKY_ISLANDS`, 32; x / z −400…528, may lie off the map). */
+  islands?: { x: number; z: number; y: number; r: number; seed?: number; spires?: number }[];
+  /** Peaks rising out of the clouds (at most `MAX_SKY_PEAKS`, 12; `h`: the top's world y). */
+  peaks?: { x: number; z: number; h: number; r: number; seed?: number }[];
 }
 
 /** `environment.frost` (EVERMERE_CAMPAIGN.md §5.2). */
@@ -406,7 +456,12 @@ export interface TitleTexts {
   credit?: string;
 }
 
-/** `environment.titleCamera`: centre, height, drift amplitudes and distance of the title camera. */
+/**
+ * `environment.titleCamera`: centre, height, drift amplitudes and distance of the title camera, and
+ * its optional own framing (`pitch`, `fov`, `lift`, `yaw`, `dof`; Game `_titleCamera`). Without the
+ * framing the title is the play camera's, drifting; with it (or a `distance` beyond the play
+ * camera's zoom range) the title shows its own look and play begins with a glide out of it.
+ */
 export interface TitleCamera {
   /** Drift centre x (default: the centre of the mid camera bounds). */
   x?: number;
@@ -418,8 +473,18 @@ export interface TitleCamera {
   driftX?: number;
   /** Drift amplitude along z (default min(5, ¼ of the bounds depth)). */
   driftZ?: number;
-  /** Camera distance (default from the map size, 22–35). */
+  /** Camera distance (default from the map size, 22–35; 8–80 — beyond the zoom range too). */
   distance?: number;
+  /** Pitch in degrees (8–80; default: the level's camera pitch). */
+  pitch?: number;
+  /** Field of view in degrees (16–70; default: the play camera's, 28). */
+  fov?: number;
+  /** The look-at point raised above the drift centre, world units (−5–30; default 0). */
+  lift?: number;
+  /** The yaw the drift swings ±18° round, degrees (−60–60; default 0: from the south). */
+  yaw?: number;
+  /** The depth of field's blur, × the game's (0–1.5; default 1). */
+  dof?: number;
 }
 
 /** One `environment.godRayAreas` entry (world units). */
@@ -522,7 +587,8 @@ export interface ObjectTypeDef {
   setpiece?: boolean;
   /**
    * The campaign that owns the type (`evermere`: belfry, ship, monument, smithy — src/engine/level/
-   * Owners.js, docs/contracts/EVERMERE_CAMPAIGN.md §5.3): only that campaign's generator covers it,
+   * Owners.js, docs/contracts/EVERMERE_CAMPAIGN.md §5.3; `skycity`: the sky city's types and the
+   * `vista` marker — docs/contracts/SKY_CITY.md §4.1): only that campaign's generator covers it,
    * every other generator's coverage skips it.
    */
   owner?: string;
@@ -852,6 +918,11 @@ export interface ObjectExtras {
       spacing?: number;
       /** Rails (2; 1 = one rail). */
       rails?: number;
+      /**
+       * 'balustrade': a white marble balustrade with gold caps (the sky kit's `buildBalustrade`, the
+       * fence's colliders; SKY_CITY.md §4.3); absent or '': the wooden fence.
+       */
+      style?: '' | 'balustrade';
     };
   };
   bridge: {
@@ -862,6 +933,13 @@ export interface ObjectExtras {
       postDepth?: number;
       /** Rail planks (on unless false; the posts and the edge colliders stay either way). */
       rails?: boolean;
+      /**
+       * 'viaduct': a white-and-gold multi-arch viaduct (the sky kit's `buildViaduct`, exactly the
+       * walk rects and rail colliders of the wooden bridge; SKY_CITY.md §4.3); absent or '': wooden.
+       */
+      style?: '' | 'viaduct';
+      /** How far a viaduct's piers hang below its deck, 0–60 (null / absent: the builder's ≈ 9). */
+      piers?: number | null;
     };
   };
   waterfall: {
@@ -869,6 +947,12 @@ export interface ObjectExtras {
     mist?: { count?: number; alpha?: number };
     /** false: no splash bursts or glints, not an audio anchor. */
     splash?: boolean;
+    /**
+     * A fall into the void (SKY_CITY.md §4.3): the curtain falls `drop` world units (1–120) from the
+     * water surface upstream (the sky kit's `buildSkyFall`; no pool, no splash at its foot). Null /
+     * absent: an ordinary fall onto the water below.
+     */
+    drop?: number | null;
   };
   npc: {
     /** Pages (strings or choice pages); ignored when `script` names a known script. */
@@ -1020,6 +1104,21 @@ export interface ObjectExtras {
     interval: [number, number];
     /** Where it flies off to when the story removes it. */
     leave: 'N' | 'S' | 'E' | 'W';
+  };
+  // the sky city's floating types (SKY_CITY.md §4.2, §6.4): an absolute world height, no default
+  // (absent or null: the ground + `opts.lift`)
+  halo: { opts: { /** Absolute world height (−80…80). */ y?: number | null } };
+  skyCrystal: { opts: { /** Absolute world height (−80…80). */ y?: number | null } };
+  runeCircle: { opts: { /** Absolute world height (−80…80). */ y?: number | null } };
+  lightBeam: { opts: { /** Absolute world height of the beam's base (−80…80). */ y?: number | null } };
+  floatingIsle: { opts: { /** Absolute world height of the islet's top (−80…80). */ y?: number | null } };
+  vista: {
+    /** The framing distance inside (8–90); null = the level's. */
+    distance: number | null;
+    /** The field of view inside (16–70°); null = 28. */
+    fov: number | null;
+    /** Only while the player stands above this world height; null = any. */
+    minY: number | null;
   };
 }
 

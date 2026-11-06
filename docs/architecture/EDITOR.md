@@ -142,7 +142,9 @@ sequenceDiagram
   (`loadCharacterKit`: the hammer, the crown, the greathelm, hood trims, crests), and every enemy
   pack with the editor's API (`loadEnemyPacks(Object.keys(ENEMY_PACKS), EDITOR_PACK_API)`: the
   packs' defs and sheets only — no brain, FX frame or preset), so any level opened or placed shows
-  them (2026-10-22).
+  them (2026-10-22); since 2026-10-28 also the sky city's sky kit (`loadSkyKit`: its thirteen
+  props, the viaduct and balustrade styles, the falls into the void, the islands' undersides, the
+  sky surroundings and the sky textures; [world.md §4.7](modules/world.md#47-the-sky-kit-the-sky-city)).
 - Startup queries (checked in this order): `?open=<name>` (project level), `?local=<slot>`
   (browser slot), `?new` (blank level, no restore prompt; `?new=room`: a new room, as File › New ›
   *Room (interior)* makes it). After `?open=` / `?local=` the restore
@@ -592,9 +594,9 @@ marker it moved (`PointerEv.cancelled` in `tools/index.js`; checked in both view
 | Camera | `cx, cz` (world point at the centre) and `scale` (CSS px per world unit, 3–128, default 20). `zoomPercent = round(scale / 16 × 100)` (100 % = 16 px per tile; the default is 125 %). Wheel zooms to the cursor (`exp(−dy × 0.0016)`); animated framing is a 260 ms ease-out cubic tween (instant with `prefers-reduced-motion`). |
 | Terrain cache | An offscreen canvas at **16 px per tile** (`TP`, the engine's texel density): real tile textures from the shared `TextureLibrary` (or flat tile colours when "Textured map" is off), shaded by height relative to the most common level, with drop shadows, contour / cliff lines and stairs arrows. After an edit **only the changed tile rect (± 1)** is repainted; undo / redo without a rect diff the rows against the last painted snapshot (`_diffRows`). Loads, resizes and legend / water-level changes repaint everything (~50 ms for 128 × 128). |
 | Water | One clip path per flow direction, shimmer pattern animated about every 66 ms while water is visible (not with reduced motion or a hidden tab). |
-| Objects | Drawn in layers (`LAYER`: regions, then particle areas / critters, lines, buildings, other props, trees, lights, NPCs and enemy groups), culled to the view (an enemy group by its home disc and boss arena), each as a footprint with its catalog glyph / colour; then the spawn marker, gold selection outlines and drag handles, the hover cell (or the 3D view's hover in cyan), the tool preview, labels and a tooltip. |
+| Objects | Drawn in layers (`LAYER`: regions, then particle areas / critters, lines, buildings, other props, trees, lights, NPCs and enemy groups), culled to the view (an enemy group by its home disc and boss arena), each as a footprint with its catalog glyph / colour; then the spawn marker, gold selection outlines and drag handles, the hover cell (or the 3D view's hover in cyan), the tool preview, labels and a tooltip. The sky city's (2026-10-28): a `vista` like a region — a sky-blue dash-dot rectangle, its `blend` band faint around it, its name and, zoomed in, its framing (`pitch 12° · dist 38 · lift 6 · fov 38°`) as the tag; the cathedral, arcades and villas by their footprints among the buildings; spires and pavilions as marble discs with gold rims (a pavilion's columns), halos as gold rings (a gyre's inner rings, a crown dashed), rune circles as translucent discs with a star, a beam as a glow, a crystal as a diamond, an islet as a translucent rock disc under the props; a viaduct white with gold edges, a balustrade white with gold posts; the sky props' glyph badges from zoom 6 up. |
 | Rendering | On demand: `requestRender()` schedules one rAF. While a transaction runs in the **3D** view the map renders at half rate. |
-| Hit testing | Topmost visible object in draw order; areas are picked by their edge or centre marker (critter groups by their ring; enemy groups by their ring, a start dot or the boss arena's edge), small point objects by radius, houses / stalls / benches / flower boxes by their rotated footprint, the rest by `hitTestObject`. Enemy-group hits are **graded** (since 2026-09-28, KNOWN_ISSUES ED-25): a click only *near* a group — its home ring, the arena edge, the 6 px around a start dot, or its centre while the ⚔ badge is not drawn (below zoom 7) — yields to a **point** prop right under the click (`_underPoint`: its own footprint, no tolerance; never a tree canopy, an area marker or a bridge / boardwalk / fence the ring crosses) or to another group's *exact* hit (its drawn badge, or a dot's coloured disc); otherwise the group is picked. From zoom 16 up the result is as before. Double-click inside an area selects it. |
+| Hit testing | Topmost visible object in draw order; areas are picked by their edge or centre marker (critter groups by their ring; enemy groups by their ring, a start dot or the boss arena's edge), small point objects by radius, houses / stalls / benches / flower boxes (and the sky city's cathedral, arcades and villas) by their rotated footprint, the rest by `hitTestObject`. Enemy-group hits are **graded** (since 2026-09-28, KNOWN_ISSUES ED-25): a click only *near* a group — its home ring, the arena edge, the 6 px around a start dot, or its centre while the ⚔ badge is not drawn (below zoom 7) — yields to a **point** prop right under the click (`_underPoint`: its own footprint, no tolerance; never a tree canopy, an area marker or a bridge / boardwalk / fence the ring crosses) or to another group's *exact* hit (its drawn badge, or a dot's coloured disc); otherwise the group is picked. From zoom 16 up the result is as before. Double-click inside an area selects it (`SelectTool.areaAt`: a region, exit, story event, particle area or, since 2026-10-28, a camera vista). |
 | Start dots | A dot where the game starts each animal of a critter group (`_critterSpots`) and each enemy of an enemy group (`_enemySpots`): `critterStartPoints` / `enemyStartPoints` with the 3D view's start tests — the app sets `critterTestSource` (`Viewport3D.critterStartTest({ lazy: true })`, since 2026-10-07, KNOWN_ISSUES ED-11) and `startTestSource` (`enemyStartTest(flier, { lazy: true })`) — so the dots avoid every prop's and villager's collider like the 3D preview and the game; without a 3D view, or while it is building a new document, the level-data test (`levelStartTest`: walkable tiles and bridge decks, minus the villagers', chests' and waystones' colliders). Cached per group until the level, the layout or the 3D placement test changes (`placementChanged`). |
 | Input | Left button → tool strokes (pointer capture; a `pointercancel`, a lost capture, a window blur, `setActive(false)` or a lost release — a mouse move without the button, or the same pointer pressed again, as in `Viewport3D` — ends the stroke with `cancelled: true` through `_endInterrupted`, [§5.3](#53-a-strokes-lifecycle)); a pan whose button was released unseen ends at the next move. Right / middle drag or Space + left drag → pan; a right click without a drag → `le-contextmenu`. Double-click (select tool) → `le-focus`. |
 | Events out | `le-zoom` (zoom label), `le-focus`, `le-contextmenu` (bubbling `CustomEvent`s the app listens to). |
@@ -627,7 +629,7 @@ distance })`, `frameLevel()`, `stats`, `busy`, `dispose()`; plus `focusSelection
 | Terrain | `TerrainPreview` | TileMap + Water, 16-tile chunks, shore worker, big-level cell batching ([§8.1](#81-terrainpreview)). |
 | Props | `ObjectPreview` + `PropBatcher` | One `LevelObjectBuilder` build per object, translation during drags, per-chunk static batching, the engine `LightPool` fixed at 12 lights ([§8.2](#82-objectpreview-and-propbatcher)). |
 | Actors & markers | `ActorPreview` | NPCs, critters and enemy groups as idle sprites at the game's start points (enemies with their home ring, boss arena and gate), the player start, particle-area boxes (+ particles with the atmosphere on), region rectangles and labels, `light` bulbs. |
-| Surroundings | `SceneryPreview` | Forest border + outer forest + outer ground from the game's `Scenery.js`, time-sliced. |
+| Surroundings | `SceneryPreview` | Forest border + outer forest + outer ground from the game's `Scenery.js`, time-sliced; on a sky level the islands' undersides and the sky surroundings from the sky kit instead ([§8.4](#84-scenerypreview-and-foliagepreview)). |
 | Foliage | `FoliagePreview` | The game's `GroundDetail` fields (atmosphere preview only). |
 | Feedback | `Overlays`, `GhostPreview`, `SelectionOutline`, `LabelLayer`, `GizmoKit`, `Drape.js` | Grid, hover, tool previews, the placement ghost, silhouette outlines, HTML labels, fat lines / fills, terrain-draped geometry. |
 | Optional stacks | `PostFX`, `Particles`, `GodRays` | Created on first use (`view.postfx`, `view.atmosphere`). |
@@ -662,7 +664,9 @@ while the view is active, the tab is visible and the terrain exists (`_updateRun
    `fogMul = clamp((0.2 × (game ? 0.55 : 1) / max(8, distance)) / fogDensity, 0.02, 1.2)`, times the
    weather's `fog` factor while the atmosphere preview is on; shadow extent
    `clamp(0.75 × distance, 18, 70)`; the lamps' and the pool's day intensity and the windows' day
-   glow (`applyLampDayGlow`, `applyEmissiveDay`); `lighting.update`; then the overcast colours
+   glow (`applyLampDayGlow`, `applyEmissiveDay` — with the sky flag on a sky level since 2026-10-29,
+   `!!skyOf(env)`, so a rain or snow preview keeps the magic's day glow as the game does);
+   `lighting.update`; then the overcast colours
    (`applyOvercast`), the lantern-glass level (`glassLevel`), wind (`applyWeatherWind`) and the grade
    (`EDIT_GRADE` temperature 0.04 / saturation 1.26 plus the weather's offsets, `applyWeatherGrade`).
 5. Point lights, right after the lighting update (the game's order): `props.refreshLights(level.objects)`
@@ -674,7 +678,8 @@ while the view is active, the tab is visible and the terrain exists (`_updateRun
    intensities, god-ray intensity = the weather's `rays` (the shafts are hidden at 0), the dust and
    the particle areas by preset (`areaEmitterIntensity`), and `snowCover` 1 in snow (0 whenever the
    atmosphere preview is off, so tiles stay readable).
-6. Subsystem updates (water animation, props, actors, ghost, particles, god rays), grid fade.
+6. Subsystem updates (water animation, props, a sky level's surroundings — `scenery.update(dt,
+   view)`, as `World.update` runs them in the game —, actors, ghost, particles, god rays), grid fade.
 
 **Render** (`engine.setRenderFn`):
 
@@ -758,9 +763,11 @@ prop. `sandbox/editor_perf*.json` verifies this after its stroke series.
 - `pickAt()` builds the `PointerEv`: terrain ray march (points beyond the map clamped to
   `OFF_MAP_MARGIN`), then region labels, actor sprites (hits up to 0.6 u behind the terrain hit
   still count), props (`ObjectPreview.pick`: bounding boxes, then mesh raycasts for houses,
-  windmills, stalls, wells, bridges, fences, waterfalls and trees; a prop must be 0.05 u closer
-  than an actor to win), region edges (tolerance from the camera distance). `pickRadius` is
-  7 CSS px converted to world units at the distance of the picked point (clamped 0.04–4).
+  windmills, stalls, wells, bridges, fences, waterfalls and trees — and the sky city's cathedral,
+  spires, arcades, villas, pavilions, light beams, halos and floating islets, which reach far above
+  or below their footprint (`PRECISE_PICK`); a prop must be 0.05 u closer than an actor to win),
+  region edges (tolerance from the camera distance). `pickRadius` is 7 CSS px converted to world
+  units at the distance of the picked point (clamped 0.04–4).
 
 ---
 
@@ -770,9 +777,11 @@ prop. `sandbox/editor_perf*.json` verifies this after its stroke series.
 
 - `sync(level)` diffs tile / height rows against a snapshot (works for strokes, undo / redo and
   loads alike). Full rebuild when size, name (it seeds the tint noise), water level or legend
-  changed; a new `Water` when `level.water` options changed; otherwise `TileMap.updateTiles(input,
-  rect)` updates heights, water surfaces and every query **at once** and returns the chunk keys to
-  re-bake.
+  changed — and, since 2026-10-28, the edges' occlusion (`edgeKey`: a sky level's `sky.edgeAO`, or
+  that it is one; a sky added or removed, or its `edgeAO` edited, rebuilds the TileMap with the
+  option `buildLevelTerrainSteps` derives from the level); a new `Water` when `level.water`
+  options changed; otherwise `TileMap.updateTiles(input, rect)` updates heights, water surfaces
+  and every query **at once** and returns the chunk keys to re-bake.
 - Chunks are 16 × 16 tiles (`EDIT_CHUNK_SIZE`); re-baked a row at a time
   (`TileMap.rebuildChunkSteps`) nearest the brush first; old chunk meshes stay visible until the
   new ones are complete.
@@ -908,8 +917,18 @@ frames with the batch on, off and enemies hidden, in three scenes) and the far-v
   `outerGroundSteps` (a generator) from [`src/game/Scenery.js`](../../src/game/Scenery.js) in
   slices of `FRAME_BUDGET_MS` (9 ms), at least 450 ms after it was scheduled and once editing is
   idle; rebuilt when the environment key (`border`, `outerScenery`, `interior`,
-  `scenery`, `forest`, size) changes — a room has none (`forestBorderOn` / `outerSceneryOn`) — or terrain near the map edge / on `T` tiles changes. The old
+  `scenery`, `forest`, the climate, the season, the sky, size) changes — a room has none (`forestBorderOn` / `outerSceneryOn`) — or terrain near the map edge / on `T` tiles changes. The old
   surroundings stay until the new ones are complete.
+- **A sky level** (`skyOf(env)`, 2026-10-28) has no forest and no outer ground: `_skySteps` runs the
+  sky kit's generators as `World` does — `undersideSteps` on the editor's own `TileMap` (its
+  terrain, so the undersides meet the preview's rims), then `skySurroundingSteps` (the cloud sea,
+  banks, wisps, the distant islands and peaks) — and swaps them in complete. Any terrain change
+  reschedules them (`touches` is true on a sky level: the undersides follow every outline and
+  height; the surroundings alone are ≈ 80 ms of slices on Aurelis — the whole rebuild's cost while
+  painting a big sky level was not measured), and `update(dt, view)` keeps the sea on the camera
+  every frame. A failure there is logged and clears the sky preview only (`available`
+  stays true for the forest of other levels). Without the kit (it failed to load) there are no
+  surroundings.
 - `FoliagePreview` calls the game's `buildGroundDetail` with the built props' colliders and house
   footprints, at least 600 ms after it was scheduled and 700 ms after the last edit (never during
   a camera drag or while exact prop builds are pending). Only with
@@ -1029,6 +1048,7 @@ The preview is trustworthy because it **calls the game's code** wherever it can:
 | Snow cover | `src/game/SnowCover.js` (`addSnowCover`, `addGroundSnowCover`, `ROOF_MATERIAL`, the shared `snowCover` uniform) |
 | A frozen level, a season (*The Bells of Evermere*, 2026-10-22) | `LevelLook.frostOf` (the snow cover with the atmosphere on is the frost's `cover`), the thaw kit's `previewFrost` (`src/game/thaw/ThawKit.js`, loaded the first time a frozen level is shown: the ice on the water, and the thaw field frozen — `active`, `frozen`, `melt` 0, no rings — so the props that read it show their frozen state; inactive again with the atmosphere off or on a level without a frost), `Climate.showLevelSky` (the climate's or the season's keyframes and the aurora in the sky), `LevelLook.seasonOf` in `SceneryPreview` (the border and outer scenery by season), the season kit's builders and ground growth (`SeasonKit.js`) |
 | The campaigns' enemy kinds | the lazy packs' defs and sheets through `EDITOR_PACK_API` (`src/game/combat/packs/editorApi.js`), so `ActorPreview` shows them like the shipped kinds |
+| A sky level (the sky city, 2026-10-28) | `skyOf` (`src/engine/world/SkyKit.js`, re-exported by `LevelLook.js`); the terrain's `edgeAO` from `buildLevelTerrainSteps`; the sky kit's `undersideSteps` / `skySurroundingSteps` (`SceneryPreview`, as `World` calls them); `LevelLook.forestBorderOn` / `outerSceneryOn` (no forest, no outer ground); `Climate.showLevelSky` (the sky palette `SKY_KEYFRAMES`, the dome's `lowerCloudsOf`, and since the look pass, 2026-10-29, the Neutral tone curve its keyframes' exposures are tuned for — `showSkyToneMapping` on the preview's renderer, the renderer's own given back for any other level — and the dome's look, `showSkyDome`) and `climateDust` (the gold motes: the dust is made again under the climate key `'sky'`); `WeatherLook.applyEmissiveDay(…, sky)` (the magic's day glow under an overcast preview) |
 | Level data rules | `LevelFormat` / `ObjectCatalog` (normalisation, validation, catalog fields) |
 
 **Deliberate differences** (the preview is an editing view):
@@ -1054,7 +1074,11 @@ The preview is trustworthy because it **calls the game's code** wherever it can:
   weather's grade offsets and the night desaturation every frame (grade temperature / saturation
   written by hand are overwritten); the DOF band is set per frame — the
   game's tilt-shift 0.42 and max blur 13 in game-camera mode, a wider band (0.26, 10, focus range
-  0.3 × distance) in edit mode.
+  0.3 × distance) in edit mode. A sky level (2026-10-29) shows the game's Neutral tone curve and
+  dome look but keeps the preview's own grade (`EDIT_GRADE`: vignette 0.45, grain 0.02, teal
+  shadows — not the game's sky grade) and no view exposure (`exposureMul` stays the weather's: the
+  preview's free camera has no vistas); without PostFX the direct render tone-maps every lit material with
+  the curve, so a sky level's first preview frame compiles their Neutral variants.
 - Point lights: the same engine `LightPool` and the same sanitised descriptor list as the game,
   so for the same focus, view and history the editor lights the same lamps (also exactly on a
   document load and when an edit crosses the 12-descriptor boundary), with the weather's
@@ -1144,6 +1168,17 @@ south gap, the god-ray layout, the foliage call arguments, the dust box and the 
   ≈ 1.5–4 s when the toggle changes; KNOWN_ISSUES EVM-25). What the preview does not show: the
   thaw itself (no rings — a frozen level's snow, ice and props stay frozen whatever its story),
   the frozen falls, the thaw patch's drained colour, the aurora's light and a level's `states`.
+  The sky city's (2026-10-28): the palette gained the category *Sky* and the marker *Camera vista*
+  from the catalog; the preview loads the sky kit at start (§3.1), builds a sky level's undersides
+  and surroundings (§8.4) and its terrain with the level's `edgeAO` (§8.1), and the 2D map draws
+  the sky types and vistas (§6); the inspector counts a cathedral's portal lamps among the level's
+  lights (`LIGHT_TYPES`). What the preview does not show: the camera vistas (no `Game` or
+  `CameraRig` there — the game-camera mode keeps the level's framing; they are seen in the
+  play-test). The look pass (2026-10-29) added the sky level's tone curve and dome look to the
+  preview (`showLevelSky`) and the sky flag to its overcast day glow (§10); the title camera's new
+  fields (`pitch`, `fov`, `lift`, `yaw`, `dof`) have no editor field — they are kept through every
+  edit like the old ones and seen on the game's title (the play-test starts with `autostart`, past
+  it).
 - Untracked levels in `public/levels/` that you did not create belong to whoever made them; never modify them.
 
 ---

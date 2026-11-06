@@ -81,6 +81,7 @@ export const GENERATED = Object.freeze({
   'public/levels/sample-hamlet.json': 'node tools/make-sample-hamlet.mjs',
   'public/levels/cinderwatch-pass.json': 'node tools/make-cinderwatch-pass.mjs',
   'public/levels/gildhaven.json': 'node tools/make-gildhaven.mjs',
+  'public/levels/aurelis.json': 'node tools/make-aurelis.mjs',
   'public/campaigns/ferrymans-lantern': 'node tools/make-ferrymans-lantern.mjs',
   'public/campaigns/emberfall-interiors': 'node tools/make-emberfall-interiors.mjs',
   'public/campaigns/vanquish-the-evil-dragon': 'node tools/make-vanquish-the-evil-dragon.mjs',

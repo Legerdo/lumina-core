@@ -8,7 +8,9 @@
  *   bare        no forest border / outer scenery / god rays / dust, frozen noon clock
  *   wetspawn    the spawn stands in a pond (the game moves the player ashore)
  *   stormnight  rain at night, 14 light sources (over the 12-light budget), every NPC action
- *   everything  one of every object type, every particle preset, dogs and cats
+ *   everything  one of every object type, every particle preset, dogs and cats (the sky city's
+ *               types at compact sizes, a viaduct, a balustrade, a fall into the void, a vista:
+ *               the game loads the sky kit for them — docs/contracts/SKY_CITY.md)
  *   hamlet      public/levels/sample-hamlet.json copied into browser storage
  *   moved       Emberfall with the merchant / birds / chickens / child moved (object-relative
  *               talk point, chase area, yard and bird spots follow them)
@@ -40,6 +42,7 @@ import {
 } from '../src/engine/level/LevelFormat.js';
 import { OBJECT_TYPES, EMITTER_PRESETS, CRITTER_KINDS } from '../src/engine/level/ObjectCatalog.js';
 import { saveLocalLevel, loadProjectLevel } from '../src/engine/level/LevelStorage.js';
+import { ownValue } from '../src/engine/utils/own.js';
 
 /** @import { ObjectType, TileDef } from '../src/engine/level/types.js' */
 
@@ -58,6 +61,20 @@ const fill = (level, i0, j0, i1, j1, ch, lvl) => {
  */
 export const HOSTILE_NAMES = ['constructor', '__proto__', 'toString', 'hasOwnProperty', 'valueOf',
   'isPrototypeOf', 'propertyIsEnumerable', 'toLocaleString', '__defineGetter__', '__lookupGetter__'];
+
+/** The sky city's big types at sizes that fit the `everything` case's 4-unit grid. */
+const COMPACT = {
+  cathedral: { opts: { width: 12, depth: 10, height: 14, spires: 2 } },
+  spire: { opts: { height: 8, radius: 1 } },
+  pavilion: { opts: { radius: 1.6, height: 4 } },
+  arcade: { opts: { length: 4, height: 3.5 } },
+  villa: { opts: { width: 3, depth: 3, height: 5 } },
+  halo: { opts: { radius: 1.2, lift: 3 } },
+  skyCrystal: { opts: { height: 1.6, lift: 1.5 } },
+  runeCircle: { opts: { radius: 1.5 } },
+  lightBeam: { opts: { radius: 0.5, height: 14 } },
+  floatingIsle: { opts: { radius: 1.6, depth: 3, lift: 2.5 } },
+};
 
 export const CASES = {
   tiny() {
@@ -110,13 +127,18 @@ export const CASES = {
     let z = 4;
     for (const [type, def] of Object.entries(OBJECT_TYPES)) {
       if (['fence', 'bridge', 'region', 'waterfall', 'npc', 'critters', 'emitter'].includes(type) || def.kind !== 'prop') continue;
-      addObject(L, /** @type {ObjectType} */ (type), x + 0.5, z + 0.5);
+      addObject(L, /** @type {ObjectType} */ (type), x + 0.5, z + 0.5, ownValue(COMPACT, type) ?? {});
       x += 4;
       if (x > 15) { x = 3; z += 4; }
     }
     addObject(L, 'fence', 23, 14, { x1: 28, z1: 14 });
     addObject(L, 'bridge', 17.5, 16, { x1: 21.5, z1: 16 });
     addObject(L, 'waterfall', 33, 10.5, { facing: 'S', width: 2 });
+    // the sky city's line styles, a fall into the void and a camera vista (SKY_CITY.md §4.3, §4.7)
+    addObject(L, 'fence', 23, 12, { x1: 28, z1: 12, opts: { style: 'balustrade' } });
+    addObject(L, 'bridge', 17.5, 6, { x1: 21.5, z1: 6, opts: { width: 3, arch: 0, style: 'viaduct', piers: 4 } });
+    addObject(L, 'waterfall', 36, 7, { facing: 'E', width: 1.5, drop: 6 });
+    addObject(L, 'vista', 0, 0, { name: 'The Heights', minX: 29, maxX: 37, minZ: 3, maxZ: 11, pitch: 22, lift: 2, fov: 34 });
     CRITTER_KINDS.forEach((kind, k) => addObject(L, 'critters', 24 + k * 3, 20, { kind, count: kind === 'cat' || kind === 'dog' ? 1 : 3, radius: 1.5 }));
     EMITTER_PRESETS.forEach((preset, k) => addObject(L, 'emitter', 23 + (k % 5) * 3, 24 + Math.floor(k / 5) * 3, { preset, size: [3, 2, 3], count: 12 }));
     addObject(L, 'npc', 12, 18, { name: 'Chaser', preset: 'child', behaviour: 'chase', dialogue: ['Catch me if you can!'] });

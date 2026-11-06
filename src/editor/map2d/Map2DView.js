@@ -40,7 +40,7 @@ const BG = '#0a0f1c';
 const GOLD = '#e2c17f';
 
 const ROOF_COLORS = { roof_red: '#a9503d', roof_blue: '#4d6a93', roof_thatch: '#bf9a58', roof_slate: '#5c6272', roof_terracotta: '#bc6036', roof_charred: '#3e342e' };
-const TREE_COLORS = { oak: '#3f8a43', autumn: '#cf7a30', pine: '#2c6a48', birch: '#8cbc55', juniper: '#4e7240', deadwood: '#957f5c', palm: '#62963e', cypress: '#2e5232' };
+const TREE_COLORS = { oak: '#3f8a43', autumn: '#cf7a30', pine: '#2c6a48', birch: '#8cbc55', juniper: '#4e7240', deadwood: '#957f5c', palm: '#62963e', cypress: '#2e5232', skycypress: '#5a5522' };
 /** A crag's colour by its stone (the set-piece `crag`, DRAGON_CAMPAIGN.md §5.3). */
 const STONE_COLORS = { sandstone: '#c99f66', redrock: '#ad5a3e', basalt: '#45434c' };
 const CLOTH_COLORS = { cloth_stripe: ['#d24b4b', '#efe6d2'], cloth_red: ['#b83a3a', '#9c2f2f'] };
@@ -49,10 +49,12 @@ const FALL_ANGLE = { S: 0, N: Math.PI, E: -Math.PI / 2, W: Math.PI / 2 };
 const FACING_ANGLE = { down: Math.PI / 2, up: -Math.PI / 2, left: Math.PI, right: 0 };
 const STAIR_ANGLE = { N: 0, E: Math.PI / 2, S: Math.PI, W: -Math.PI / 2 };
 const LIGHT_GLOW = { lamppost: 2.2, wallTorch: 1.7, campfire: 2.8 };
-const LAYER = { region: 0, exit: 0, event: 0, skyDragon: 0, emitter: 1, critters: 1, rug: 2, bridge: 2, fence: 2, garland: 2, waterfall: 2, ship: 2, house: 3, windmill: 3, well: 3, marketStall: 3, belfry: 3, tree: 5, npc: 7, enemy: 7, entrance: 7, marker: 7 };
-const AREA_TYPES = new Set(['region', 'exit', 'event', 'emitter', 'critters', 'enemy', 'skyDragon']);
+// (the sky city's, SKY_CITY.md §4.2: the vista an area, the floating islets and floor circles under
+// the buildings, the buildings with the houses)
+const LAYER = { region: 0, exit: 0, event: 0, skyDragon: 0, vista: 0, emitter: 1, critters: 1, floatingIsle: 1, rug: 2, bridge: 2, fence: 2, garland: 2, waterfall: 2, ship: 2, runeCircle: 2, house: 3, windmill: 3, well: 3, marketStall: 3, belfry: 3, cathedral: 3, spire: 3, pavilion: 3, arcade: 3, villa: 3, tree: 5, npc: 7, enemy: 7, entrance: 7, marker: 7 };
+const AREA_TYPES = new Set(['region', 'exit', 'event', 'emitter', 'critters', 'enemy', 'skyDragon', 'vista']);
 /** Point props picked by their rotated footprint (`footprint`; the interior furniture's too, `footRect`). */
-const FOOTPRINT_TYPES = new Set(['house', 'marketStall', 'bench', 'flowerbox', 'chest', 'bed', 'table', 'shelf', 'hearth', 'counter', 'rug', 'staircase', 'wardrobe', 'wallWindow', 'sacks']);
+const FOOTPRINT_TYPES = new Set(['house', 'marketStall', 'bench', 'flowerbox', 'chest', 'bed', 'table', 'shelf', 'hearth', 'counter', 'rug', 'staircase', 'wardrobe', 'wallWindow', 'sacks', 'cathedral', 'arcade', 'villa']);
 /** Map colours of the interior furniture's quilts and rugs (`opts.blanket`, `opts.color`). */
 const FURNITURE_COLORS = { red: '#c0453f', blue: '#3d5fb4', green: '#468a45', ochre: '#d9a92e', plum: '#77428f' };
 /** hitTest grades (see Map2DView._hitOne). */
@@ -1551,11 +1553,13 @@ export class Map2DView {
         ctx.lineWidth = 0.2;
         ctx.lineCap = 'round';
         ctx.beginPath(); ctx.moveTo(o.x0 + 0.08, o.z0 + 0.14); ctx.lineTo(o.x1 + 0.08, o.z1 + 0.14); ctx.stroke();
-        ctx.strokeStyle = '#a57344';
+        // (a marble balustrade, SKY_CITY.md §4.3: white rail, gold caps)
+        const marble = o.opts?.style === 'balustrade';
+        ctx.strokeStyle = marble ? '#ebe4d6' : '#a57344';
         ctx.lineWidth = 0.12;
         ctx.beginPath(); ctx.moveTo(o.x0, o.z0); ctx.lineTo(o.x1, o.z1); ctx.stroke();
         const n = Math.max(1, Math.round(len / 1.2));
-        ctx.fillStyle = '#5f3e22';
+        ctx.fillStyle = marble ? '#dcaa48' : '#5f3e22';
         for (let k = 0; k <= n; k++) {
           const t = k / n;
           const px = o.x0 + (o.x1 - o.x0) * t;
@@ -1570,16 +1574,18 @@ export class Map2DView {
         const w = o.opts?.width ?? 2;
         ctx.translate(o.x0, o.z0);
         ctx.rotate(Math.atan2(o.z1 - o.z0, o.x1 - o.x0));
+        // (a marble viaduct, SKY_CITY.md §4.3: white slabs, gold edges)
+        const marble = o.opts?.style === 'viaduct';
         ctx.fillStyle = 'rgba(0,0,0,0.4)';
         ctx.fillRect(0.15, -w / 2 + 0.3, len, w);
-        ctx.fillStyle = '#9d6d3e';
+        ctx.fillStyle = marble ? '#e6dfcf' : '#9d6d3e';
         ctx.fillRect(0, -w / 2, len, w);
-        ctx.strokeStyle = 'rgba(40,20,8,0.45)';
+        ctx.strokeStyle = marble ? 'rgba(120,110,96,0.4)' : 'rgba(40,20,8,0.45)';
         ctx.lineWidth = u;
         ctx.beginPath();
-        for (let k = 0.35; k < len; k += 0.35) { ctx.moveTo(k, -w / 2); ctx.lineTo(k, w / 2); }
+        for (let k = marble ? 1 : 0.35; k < len; k += marble ? 1 : 0.35) { ctx.moveTo(k, -w / 2); ctx.lineTo(k, w / 2); }
         ctx.stroke();
-        ctx.fillStyle = '#5f3e22';
+        ctx.fillStyle = marble ? '#dcaa48' : '#5f3e22';
         ctx.fillRect(0, -w / 2, len, 0.14);
         ctx.fillRect(0, w / 2 - 0.14, len, 0.14);
         ctx.strokeStyle = 'rgba(20,10,4,0.85)';
@@ -1742,6 +1748,22 @@ export class Map2DView {
         labels.push({ x: (o.minX + o.maxX) / 2, z: (o.minZ + o.maxZ) / 2, text: def.glyph, kind: 'glyph', color: def.color, size: 14, badge: true });
         return;
       }
+      case 'vista': {
+        // a camera vista (SKY_CITY.md §4.7): a sky-blue dashed rectangle, its blend band faint
+        // outside it, its name and framing as the tag
+        const bl = Math.max(0, Number(o.blend) || 0);
+        if (bl > 0) {
+          ctx.fillStyle = rgba(def.color, 0.035);
+          ctx.beginPath(); ctx.rect(o.minX - bl, o.minZ - bl, o.maxX - o.minX + bl * 2, o.maxZ - o.minZ + bl * 2); ctx.fill();
+        }
+        ctx.fillStyle = rgba(def.color, 0.08);
+        ctx.beginPath(); ctx.rect(o.minX, o.minZ, o.maxX - o.minX, o.maxZ - o.minZ); ctx.fill();
+        haloDash(ctx, u, rgba(def.color, 0.95), [4, 3, 10, 3], 1.6);
+        ctx.restore();
+        if (this.scale >= 9) labels.push({ x: o.minX, z: o.minZ, text: o.name || 'Vista', kind: 'region', sub: this.scale >= 30 ? vistaSub(o) : '', color: def.color });
+        labels.push({ x: (o.minX + o.maxX) / 2, z: (o.minZ + o.maxZ) / 2, text: def.glyph, kind: 'glyph', color: def.color, size: 14, badge: true });
+        return;
+      }
       case 'region': {
         ctx.fillStyle = rgba('#c9a45c', 0.07);
         ctx.beginPath(); ctx.rect(o.minX, o.minZ, o.maxX - o.minX, o.maxZ - o.minZ); ctx.fill();
@@ -1862,6 +1884,8 @@ export class Map2DView {
           ctx.strokeRect(-hw, -hd, hw * 2, hd * 2);
         } else if (OBJECT_TYPES[o.type].interior) {
           drawInterior(ctx, o, def, u);
+        } else if (SKY_ROUND.has(o.type)) {
+          drawSkyRound(ctx, o, def, hw, u);
         } else if (o.type === 'crateStack') {
           const sz = o.opts?.size ?? 0.85;
           const n = o.opts?.count ?? 3;
@@ -1907,6 +1931,8 @@ export class Map2DView {
         if (this.scale >= 18 && ['signpost'].includes(o.type)) labels.push({ x: o.x, z: o.z - 0.5, text: def.glyph, kind: 'glyph', color: def.color, size: 13 });
         // combat props (COMBAT.md §17): the catalog glyph on the box
         if (this.scale >= 9 && this.scale < 22 && (o.type === 'chest' || o.type === 'waystone')) labels.push({ x: o.x, z: o.z, text: def.glyph, kind: 'glyph', color: def.color, size: 14, badge: true });
+        // the sky city's (SKY_CITY.md §4.2): the glyph on its footprint, zoomed out too
+        else if (this.scale >= 6 && OBJECT_TYPES[o.type].owner === 'skycity') labels.push({ x: o.x, z: o.z, text: def.glyph, kind: 'glyph', color: def.color, size: 14, badge: true });
       }
     }
   }
@@ -2218,6 +2244,17 @@ function eventSub(o) {
   return parts.join(' · ');
 }
 
+/** A camera vista's framing, for its tag's second part (zoomed in): pitch, distance, lift, fov. */
+function vistaSub(o) {
+  const parts = [`pitch ${Number(o.pitch) || 32}°`];
+  if (Number.isFinite(o.distance)) parts.push(`dist ${o.distance}`);
+  if (Number(o.lift)) parts.push(`lift ${o.lift}`);
+  if (Number.isFinite(o.fov)) parts.push(`fov ${o.fov}°`);
+  if (Number(o.yaw)) parts.push(`yaw ${o.yaw}°`);
+  if (Number.isFinite(o.minY)) parts.push(`above ${o.minY}`);
+  return parts.join(' · ');
+}
+
 /** Canopy radius of a tree (world units). */
 function treeRadius(o) {
   const hgt = o.opts?.height ?? 4.5;
@@ -2370,6 +2407,108 @@ function drawInterior(ctx, o, def, u) {
   ctx.strokeRect(f.minX, f.minZ, w, d);
 }
 
+/**
+ * The sky city's round props (SKY_CITY.md §4.2), drawn by `drawSkyRound`: rings for what floats
+ * (a halo, a rune circle: the ground under them stays readable), discs for the towers, pavilions,
+ * islets and beams, a diamond for a crystal.
+ */
+const SKY_ROUND = new Set(['spire', 'pavilion', 'halo', 'runeCircle', 'lightBeam', 'floatingIsle', 'skyCrystal']);
+
+/**
+ * One of `SKY_ROUND` in its own frame (the context at its centre, turned), `r` its radius.
+ * @param {CanvasRenderingContext2D} ctx @param {LevelObject} o @param {{ color: string }} def
+ * @param {number} r @param {number} u one screen pixel in world units
+ */
+function drawSkyRound(ctx, o, def, r, u) {
+  const TAU = Math.PI * 2;
+  const disc = (rad, fill) => { ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(0, 0, rad, 0, TAU); ctx.fill(); };
+  const ring = (rad, w, col, dash = null) => {
+    ctx.strokeStyle = col;
+    ctx.lineWidth = w;
+    ctx.setLineDash(dash ?? []);
+    ctx.beginPath(); ctx.arc(0, 0, rad, 0, TAU); ctx.stroke();
+    ctx.setLineDash([]);
+  };
+  const dark = 'rgba(30,18,8,0.6)';
+  switch (o.type) {
+    case 'halo': {
+      // a thin gold ring (dashed: it floats), two inner ones for a gyre
+      ring(r, Math.max(0.12, 3.4 * u), dark);
+      ring(r, Math.max(0.07, 1.8 * u), def.color, o.opts?.kind === 'crown' ? [0.5, 0.25] : null);
+      if (o.opts?.kind === 'gyre') { ring(r * 0.76, Math.max(0.05, 1.3 * u), def.color); ring(r * 0.52, Math.max(0.05, 1.1 * u), def.color); }
+      return;
+    }
+    case 'runeCircle': {
+      disc(r, rgba(def.color, 0.13));
+      ring(r, Math.max(0.12, 3 * u), dark);
+      ring(r, Math.max(0.07, 1.7 * u), def.color);
+      ring(r * 0.68, Math.max(0.05, 1.2 * u), def.color, [0.35, 0.2]);
+      // a six-pointed star of chords
+      ctx.strokeStyle = rgba(def.color, 0.85);
+      ctx.lineWidth = Math.max(0.04, u);
+      ctx.beginPath();
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * TAU;
+        const b = a + (2 / 6) * TAU;
+        ctx.moveTo(Math.cos(a) * r * 0.68, Math.sin(a) * r * 0.68);
+        ctx.lineTo(Math.cos(b) * r * 0.68, Math.sin(b) * r * 0.68);
+      }
+      ctx.stroke();
+      return;
+    }
+    case 'lightBeam': {
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 1.6);
+      g.addColorStop(0, 'rgba(255,248,214,0.95)');
+      g.addColorStop(0.45, rgba(def.color, 0.55));
+      g.addColorStop(1, rgba(def.color, 0));
+      disc(r * 1.6, g);
+      ring(r, Math.max(0.05, 1.2 * u), rgba('#dcaa48', 0.9));
+      return;
+    }
+    case 'skyCrystal': {
+      const h = Math.max(0.35, r * 0.9);
+      ctx.fillStyle = 'rgba(0,0,0,0.3)';
+      ctx.beginPath(); ctx.moveTo(0.08, -h + 0.12); ctx.lineTo(h * 0.55 + 0.08, 0.12); ctx.lineTo(0.08, h + 0.12); ctx.lineTo(-h * 0.55 + 0.08, 0.12); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = def.color;
+      ctx.beginPath(); ctx.moveTo(0, -h); ctx.lineTo(h * 0.55, 0); ctx.lineTo(0, h); ctx.lineTo(-h * 0.55, 0); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#f2fbff';
+      ctx.beginPath(); ctx.moveTo(0, -h); ctx.lineTo(h * 0.2, -h * 0.1); ctx.lineTo(-h * 0.2, -h * 0.1); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#4f84cc';
+      ctx.lineWidth = Math.max(0.04, 1.2 * u);
+      ctx.beginPath(); ctx.moveTo(0, -h); ctx.lineTo(h * 0.55, 0); ctx.lineTo(0, h); ctx.lineTo(-h * 0.55, 0); ctx.closePath(); ctx.stroke();
+      return;
+    }
+    case 'floatingIsle': {
+      // rock seen from above, its green top: it floats over the void (translucent)
+      disc(r, 'rgba(0,0,0,0.25)');
+      disc(r * 0.97, rgba(def.color, 0.8));
+      disc(r * 0.74, rgba(o.opts?.kind === 'crystal' ? '#86c2f2' : o.opts?.kind === 'ruin' ? '#bdb6ac' : '#7ea04a', 0.85));
+      ring(r * 0.97, Math.max(0.06, 1.4 * u), 'rgba(40,34,28,0.85)', [0.6, 0.3]);
+      return;
+    }
+    default: {
+      // a spire or a pavilion: a marble disc, its shadow, a gold rim; a pavilion's columns
+      disc(r, 'rgba(0,0,0,0.32)');
+      ctx.save();
+      ctx.translate(-0.08, -0.14);
+      disc(r, def.color);
+      ring(r, Math.max(0.06, 1.4 * u), '#b0812f');
+      if (o.type === 'pavilion') {
+        const n = Math.max(6, Math.min(16, Math.round(r * 2.4)));
+        ctx.fillStyle = '#9a97a0';
+        for (let k = 0; k < n; k++) {
+          const a = (k / n) * TAU;
+          ctx.beginPath(); ctx.arc(Math.cos(a) * r * 0.82, Math.sin(a) * r * 0.82, Math.max(0.12, r * 0.07), 0, TAU); ctx.fill();
+        }
+      } else {
+        ring(r * 0.55, Math.max(0.05, u), 'rgba(176,129,47,0.8)');
+        disc(Math.max(0.12, r * 0.18), '#dcaa48');
+      }
+      ctx.restore();
+    }
+  }
+}
+
 /** Unrotated half extents of a point object's footprint. @param {LevelObject} o */
 function footprint(o) {
   const def = OBJECT_TYPES[o.type];
@@ -2383,6 +2522,12 @@ function footprint(o) {
     case 'signpost': return [0.45, 0.12];
     case 'chest': return [0.45, 0.3];
     case 'debris': { const s = 0.8 * (o.opts?.size ?? 1); return [s, s]; }
+    // the sky city's (SKY_CITY.md §4.2): the catalog's bounds before the rotation
+    case 'cathedral': case 'arcade': case 'villa': case 'spire': case 'pavilion': case 'floatingIsle':
+    case 'runeCircle': case 'halo': case 'lightBeam': case 'planter': {
+      const b = objectBounds({ ...o, rotation: 0 });
+      return [(b.maxX - b.minX) / 2, (b.maxZ - b.minZ) / 2];
+    }
     default: return [def.radius, def.radius];
   }
 }

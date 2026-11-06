@@ -25,9 +25,20 @@ import { StreakPrefilterShader, StreakBlurShader, StreakCompositeShader } from '
  */
 
 /**
+ * A scene stage (`PostFX.setSceneStage`): a pass between the scene and the DOF that reads the scene
+ * target (colour, alpha, depth) and draws into a target of its own, which the DOF, the bloom and the
+ * output read instead — the sky city's floor reflections (src/engine/world/sky/FloorReflections.js).
+ * `beforeScene` runs before the scene pass, `render` after it (GPU timer label: `name`), `warmup`
+ * from `PostFX.warmup`.
+ * @typedef {{ name: string, beforeScene(post: PostFX): void,
+ *   render(post: PostFX): THREE.WebGLRenderTarget, warmup(post: PostFX): void }} SceneStage
+ */
+
+/**
  * PostFX — the diorama post-processing stack.
  *
  *   scene ─► HalfFloat MSAA target (+ DepthTexture, resolved by blit)
+ *         ─► [a scene stage, `setSceneStage`: off unless set]
  *         ─► DOF (½ res): prefilter (MRT) → golden-angle bokeh gather → CoC-aware tent
  *                         → highlight sprites (crisp bokeh discs) → full-res composite
  *                           (the in-focus band keeps every pixel exact)
@@ -97,6 +108,8 @@ class GpuTimer {
     this.results = {};
     /** @type {Record<string, number>} minimum milliseconds per stage since enabled */
     this.min = {};
+    /** @type {Record<string, number>} minimum milliseconds per stage since the last PostFX.takeTimingsWindow() (or since enabled) */
+    this.window = {};
     this._pending = [];
     this._free = [];
     this._active = null;
@@ -130,6 +143,7 @@ class GpuTimer {
         const prev = this.results[e.label];
         this.results[e.label] = prev === undefined ? ms : prev * 0.9 + ms * 0.1;
         this.min[e.label] = Math.min(this.min[e.label] ?? Infinity, ms);
+        this.window[e.label] = Math.min(this.window[e.label] ?? Infinity, ms);
       }
       this._pending.shift();
       this._free.push(e);
@@ -171,7 +185,11 @@ export class PostFX {
      *  dof.tiltFeather (uv distance over which the tilt-shift term ramps in),
      *  dof.focusSpeed (autofocus rate, 1/s); bloom.warmth (warm tint of the wide bloom mips),
      *  bloom.knee (soft threshold width); grade.vignetteRoundness (0 = follows the screen
-     *  rectangle, 1 = circular), grade.vignetteColor, grade.grainSize (px), grade.dither (LSB).
+     *  rectangle, 1 = circular), grade.vignetteColor, grade.grainSize (px), grade.dither (LSB),
+     *  grade.highlightsWarm (0…1: how much a warm, saturated colour is spared the highlights tint —
+     *  GradeShader's uHighlightsWarm; 0 = every colour takes it), grade.highlightsLift (× the
+     *  highlights tint at its upload; 1 = the tint as set — a sky level's Weather eases it by the
+     *  camera's view).
      *  cinematic (the film look, off by default): enabled; streaks (anamorphic streak strength,
      *  0 = none), streakThreshold (bright-pass energy — above the bloom's threshold — below which
      *  nothing streaks), streakTint ([r, g, b] the lens coating's colour), streakTintMix (0 = the
@@ -229,6 +247,8 @@ export class PostFX {
         vignetteColor: [0.05, 0.025, 0.04],
         grainSize: 1,
         dither: 1,
+        highlightsWarm: 0,
+        highlightsLift: 1,
       },
       cinematic: {
         enabled: false,
@@ -300,6 +320,8 @@ export class PostFX {
      *   targets: THREE.WebGLRenderTarget[] }|null}
      */
     this._cine = null;
+    /** @type {SceneStage|null} the scene stage (`setSceneStage`), its owner's */
+    this._stage = null;
 
     // bokeh sprite points: one vertex per 2 × 2 block of the reduced-res target (sized in
     // _allocate; positions come from gl_VertexID)
@@ -356,6 +378,20 @@ export class PostFX {
     if (immediate && this.settings.dof.autoFocus) this.settings.dof.focusDistance = distance;
   }
 
+  /**
+   * Run a scene stage between the scene pass and the DOF (null: none, the chain as without it). Its
+   * owner makes, warms (`warmup` while it is set) and disposes it.
+   * @param {SceneStage|null} stage
+   */
+  setSceneStage(stage) {
+    this._stage = stage;
+  }
+
+  /** The scene stage (`setSceneStage`), or null. */
+  get sceneStage() {
+    return this._stage;
+  }
+
   /** Scene depth (resolved DepthTexture of the scene target, valid after `render`). */
   get depthTexture() {
     return this._depthTexture;
@@ -387,13 +423,31 @@ export class PostFX {
   }
 
   /**
+   * The GPU milliseconds of the frames timed since the last call (or since timings were enabled) —
+   * each stage's minimum over them, summed; 0 without timer data — and a new window begun. The
+   * resolution governor's reading: a stage's minimum is its own cost at the window's clock, where a
+   * mean also counts the frames whose query spanned another client's GPU work or an occasional wait
+   * for the CPU's commands (a wait in every frame stays in the minimum); a stage not drawn in the
+   * window (the streaks off, no scene stage) adds nothing. `timings` and `timingsMin` are not touched.
+   * @returns {number}
+   */
+  takeTimingsWindow() {
+    const W = this._timer.window;
+    let ms = 0;
+    for (const k in W) ms += W[k];
+    this._timer.window = {};
+    return ms;
+  }
+
+  /**
    * Enable/disable GPU stage timings (EXT_disjoint_timer_query_webgl2). Returns false when the
-   * extension is unavailable.
+   * extension is unavailable. Enabling starts `timings`, `timingsMin` and the window of
+   * `takeTimingsWindow` afresh.
    * @param {boolean} on
    */
   enableTimings(on = true) {
     this._timer.enabled = !!on && this._timer.supported;
-    if (this._timer.enabled) { this._timer.min = {}; this._timer.results = {}; }
+    if (this._timer.enabled) { this._timer.min = {}; this._timer.results = {}; this._timer.window = {}; }
     return this._timer.enabled;
   }
 
@@ -427,7 +481,9 @@ export class PostFX {
     timer.poll();
 
     // 1. scene → HDR multisampled target (depth resolved into the DepthTexture)
+    const stage = this._stage;
     timer.begin('scene');
+    if (stage) stage.beforeScene(this);
     renderer.setRenderTarget(this._sceneRT);
     if (!renderer.autoClear) renderer.clear();
     this._renderScene();
@@ -436,11 +492,18 @@ export class PostFX {
     const oldAutoClear = renderer.autoClear;
     renderer.autoClear = false;
 
-    let hdr = this._sceneRT;
+    // the scene stage (setSceneStage): its target stands in for the scene target from here on
+    let scene = this._sceneRT;
+    if (stage) {
+      timer.begin(stage.name);
+      scene = stage.render(this);
+      timer.end();
+    }
+    let hdr = scene;
     const debug = !!dof.debug;
     if (dof.enabled || debug) {
       timer.begin('dof');
-      this._renderDof(debug);
+      this._renderDof(debug, scene);
       timer.end();
       if (debug) {
         renderer.autoClear = oldAutoClear;
@@ -521,6 +584,8 @@ export class PostFX {
       this._renderStreaks();
       this._blit(this._cinematic().grade, null);
     }
+    // the scene stage's programs, while one is set
+    if (this._stage) this._stage.warmup(this);
     r.autoClear = oldAutoClear;
     r.setRenderTarget(oldTarget);
   }
@@ -718,7 +783,11 @@ export class PostFX {
     r.setClearColor(this._clearColor, alpha);
   }
 
-  _renderDof(debug) {
+  /**
+   * @param {boolean} debug the CoC view, straight to the screen
+   * @param {THREE.WebGLRenderTarget} [src] the scene's colour: its target, or a scene stage's
+   */
+  _renderDof(debug, src = this._sceneRT) {
     const d = this.settings.dof;
     /**
      * @type {THREE.PerspectiveCamera & { isOrthographicCamera?: boolean }} (an ortho camera works
@@ -762,7 +831,7 @@ export class PostFX {
 
     // 1. prefilter (MRT)
     const pu = this._prefilterMat.uniforms;
-    pu.tColor.value = this._sceneRT.texture;
+    pu.tColor.value = src.texture;
     pu.uBokehThreshold.value = Math.max(0.05, d.bokehThreshold ?? 1.5) / exposure;
     pu.uSprites.value = sprites ? 1 : 0;
     this._blit(this._prefilterMat, this._prefilterRT);
@@ -800,7 +869,7 @@ export class PostFX {
 
     // 5. composite (or debug view straight to the screen)
     const m = debug ? this._debugMat : this._compositeMat;
-    m.uniforms.tColor.value = this._sceneRT.texture;
+    m.uniforms.tColor.value = src.texture;
     m.uniforms.tBlur.value = this._tentRT.texture;
     m.uniforms.tColorCoc.value = colorCoc;
     m.uniforms.tNearBokeh.value = this._nearBokehRT.texture;
@@ -839,6 +908,9 @@ export class PostFX {
     u.uTint.value = g.tint;
     u.uShadowsTint.value.fromArray(g.shadowsTint);
     u.uHighlightsTint.value.fromArray(g.highlightsTint);
+    const lift = g.highlightsLift ?? 1;
+    if (lift !== 1) u.uHighlightsTint.value.multiplyScalar(lift);
+    u.uHighlightsWarm.value = g.highlightsWarm ?? 0;
     u.uVignette.value = g.vignette;
     u.uVignetteSoftness.value = g.vignetteSoftness;
     u.uVignetteRoundness.value = g.vignetteRoundness ?? 0.65;

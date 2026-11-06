@@ -9,6 +9,7 @@
 import { TextureLibrary } from '../engine/pixel/Textures.js';
 import { loadSetPieceKit } from '../engine/world/SetPieceKit.js';
 import { loadSeasonKit } from '../engine/world/SeasonKit.js';
+import { loadSkyKit } from '../engine/world/SkyKit.js';
 import { loadCharacterKit } from '../engine/pixel/CharacterSprites.js';
 import {
   createEmptyLevel, validateLevel, parseLevel, tileDef, getHeightLevel, LEVEL_FORMAT,
@@ -209,6 +210,9 @@ export class EditorApp {
       loadSeasonKit().catch((e) => console.error('[editor] the season kit could not load:', e)),
       // (and its characters' sprite parts: the hammer, the crown, the greathelm, fur rims, crests)
       loadCharacterKit().catch((e) => console.error('[editor] the character sprite kit could not load:', e)),
+      // (and the sky city's kit: its object types and line styles, the falls into the void, the
+      // islands' undersides and the sky surroundings, its textures — docs/contracts/SKY_CITY.md §6.6)
+      loadSkyKit().catch((e) => console.error('[editor] the sky kit could not load:', e)),
       // (and the enemy packs' kinds: their sheets and stats for the 3D preview)
       Promise.all([import('../game/combat/packs/index.js'), import('../game/combat/packs/editorApi.js')])
         .then(([p, a]) => p.loadEnemyPacks(Object.keys(p.ENEMY_PACKS), a.EDITOR_PACK_API))

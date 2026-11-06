@@ -293,11 +293,14 @@ export class Player {
   _groundKind() {
     const tm = this.tileMap;
     const p = this.position;
-    for (const r of tm.walkSurfaces) if (p.x >= r.minX && p.x <= r.maxX && p.z >= r.minZ && p.z <= r.maxZ) return 'wood';
+    // (a walk surface is a wooden deck — unless it says it is stone: a marble viaduct's, `ground`)
+    for (const r of tm.walkSurfaces) if (p.x >= r.minX && p.x <= r.maxX && p.z >= r.minZ && p.z <= r.maxZ) return /** @type {{ ground?: string }} */ (r).ground === 'stone' ? 'stone' : 'wood';
     const t = tm.tileAt(Math.floor(p.x), Math.floor(p.z));
     if (!t) return 'grass';
     const top = t.type.top;
     if (top === 'cobblestone' || top === 'stone_tiles' || top === 'moss_stone') return 'stone';
+    // (the sky city's marble floors: docs/contracts/SKY_CITY.md §4.5)
+    if (top === 'sky_paving' || top === 'sky_plaza' || top === 'sky_inlay') return 'stone';
     if (top === 'sand') return 'sand';
     return 'grass';
   }

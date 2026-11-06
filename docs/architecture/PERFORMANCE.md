@@ -488,6 +488,115 @@ list, TRIAGE §6).
   Pass and the Vanquish fixture fetch none of the enemy pack's or the bellwarden's modules
   (`sandbox/combat_ev.js` `notHere`).
 
+### 2.10 Aurelis, the sky city (128 × 128)
+
+The sky city's proof of concept ([design page](../design/levels/aurelis.md),
+[SKY_CITY.md](../contracts/SKY_CITY.md) §7), measured at integration on 2026-10-28, after its look
+pass and again after its materials-and-light pass on 2026-10-29 (§13.5 there) and its gilding pass
+on 2026-11-04 – 05 (§14.5 there) — the figures below are the final QA's of the materials-and-light
+pass's third round unless they say otherwise, the gilding's lines first in each row
+(`game.html?level=aurelis&autostart=1`, 1600 × 900 on the GTX 1060, the dev server, `--strict`: 0
+page errors, console errors, warnings and failed requests): 553 objects (412 at integration), 46
+villagers, the big-level path. The integration's packages built it in parallel on one shared GPU,
+so their GPU times are minima and noisy.
+
+| What | Value |
+| --- | --- |
+| Shader programs | Since the gilding pass 68 at load = 68 after the QA tour and after the title tour, `?look=cinematic` 72 = 72: the warm bounce's key and blur (the floor reflections now five: the march, the composite, the bounce's key and blur, the pools' mask); the gilding's gold, polish and mark added none. Before it 66 at load and 66 after the standard tour (the vistas, the plain spots, the establishing views, six hours, rain and clear again) and after the title tour (the glide, 22 spots, three hours); `?look=cinematic` 70 = 70. 59 = 59 after the look pass (63 = 63 under the cinematic look), 63 = 63 at integration. The sky kit's own: the surroundings' 4 (the cloud sea, its banks, the wisps, the distant world), the falls' 1, the magic's 3 (the glows, the beam's core and glow), `sky_rune`'s alpha-tested emissive Lambert and, since the materials-and-light pass, the sky sheen's 4 (the TileMap's stone, the library's stone, metal and emissive metal) and the floor reflections' 3 (the march, the composite, the pools' mask); everything else is the library's Lambert, the undersides' rock the terrain's own program. The sky post look adds none: the Neutral tone curve is set before the level builds, so the output pass's variant takes ACES's place. The debug paths (PostFX off, the DOF's and the stage's debug views, the ID passes) compile variants of their own: 96 (97 after the second round). The pass's third round added no program |
+| Scene draw calls (shadow pass included) | After the gilding pass −2 to +2 per view against `523da2d` on its QA's tour (its gold merged into the existing batches): the south-west establishing view 297, the title 296 (its drift 295), every view of the title tour ≤ 296, the QA's own golden-hour establishing framing 304, all as before. Before it, every vista and the title ≤ 300: the south-west establishing view 297, the title 296 (its drift 295), the south establishing view 294, the Arrival at dawn 293, settled at the spawn and the Arrival 292, the Pendant 288, Captain Ewan's 283, the Morning Span 280, the Grand Viaduct 266–278, the Court 207, the cathedral's front 174 (178 at night), the plain spots 106–279 (the Gardens' 120); golden hour 275–276 at the viaduct, rain 275 / 212 (viaduct / Court) — the sheen adds none, the pools' mask 1 where the water shows; the third round's are the second's in every view (the full list: [TESTING_AND_VERIFICATION §8.2.3](../development/TESTING_AND_VERIFICATION.md#823-the-sky-city--aurelis)). After the look pass: the title 296, the spawn and the Arrival 292, the Grand Viaduct 266–278, the Court 201, the front 172. At integration (twelve vistas, the grand ones at pitch 12–22 and fov 32–40): 96–302, the Grand Viaduct's 280–302; the look pass's first round opened the views and reached 322 at the title before its fixes (below) |
+| Triangles | After the gilding pass +0.43 % at the title (1,322,428 → 1,328,094: its geometry +0.26 %, the needles' ribs +2,496, half in the gold batch, half in the shadow casters) and +0.39 to +1.32 % in its QA tour's views, but for the Court's −2.2 % (with two calls fewer). 0.78–1.54 M after the look pass (0.67–1.2 M at integration); the sky cypresses' 6,214 in 3 merged meshes |
+| Lights | the 12 lamps, pooled (the lampposts, the cathedral's 2 portal lamps, the long viaducts' lamps, the tall obelisk crystals' lights; 12 lit at load and after the tour) + the 4 parked combat VFX lights |
+| Load | After the gilding pass 5.38–5.44 s, a mean of 5.41 s against 5.43 s for a `523da2d` export (its QA: 4 cold loads per tree, interleaved, Google Fonts; the world build 2.16 / 2.11 s; its first part had read 5.25 against 5.28 s). 5.18–5.67 s on the dev server in 13 runs after the materials-and-light pass (`__luminati.loadMs`; in one session 5.19 s against 4.85 s for a `0654786` export and 5.11 s for a `fff2eb6` one; 5.07–5.36 s after the second round, ≈ 5.0–5.3 s after the look pass, ≈ 5.9 s at integration) |
+| GPU | After the gilding pass (its QA: three alternations of `523da2d`, `c0a166d` — the geometry alone — and `ab9e2d7` in one quiet session, `timingsMin`, time frozen, the actors hidden, scale 1): at the boost clock (1911–1936 MHz) the frame 4.76–5.56 ms in the seven views (the title, the Grand Viaduct, the front, the Court, the plain spot (108, 56), eye level, the Arrival), +0.25 to +0.35 ms over `523da2d`'s (the geometry +0.03 … +0.16, the materials +0.09 … +0.27; the largest frame 5.60 ms); the stage `reflect` 0.51–0.78 ms (+0.14 … +0.23; the plain spot 0.783, SKY-36), the scene pass +0.03 … +0.08, the output +0.001 … +0.003 (0.17–0.18 ms in both trees: REN-15's +0.05 was the timer's state, not the term); by stripping the crease 0.043–0.079 ms and the bounce 0.065–0.101 (0.20–0.25 with the gate they share), the metal programs +0.016 … +0.066 over the geometry's alone; at matched harness clocks −0.28 … +0.70 ms (the card at 1.14–1.95 GHz from view to view: TOOL-30), every window ≤ 9.24 ms; at 1920 × 1080 (the harness clock, the governor off) every window ≤ 9.36 ms, each view's fastest 7.18–8.84 ms (at mixed clocks: TOOL-30), +0.14 … +0.58 at matched clocks. After the materials-and-light pass: `timingsMin`, time frozen, the governor off, scale 1: a frame 4.65–5.30 ms at the GTX 1060's boost clock in the six probed views (7.17–9.26 ms under the harness's own load, when the card idles at 1.1–1.6 GHz), +0.09 to +0.12 ms over round 2's in the same session and −0.17 to +0.05 over `0654786`'s; the sky sheen 0.30–0.38 ms (10–11 % of the scene pass), the floor reflections' stage `reflect` 0.32–0.65 ms (the plain spot (108, 56) the dearest: KNOWN_ISSUES SKY-36), DOF 1.14–1.21, bloom 0.27–0.29, output 0.21–0.23 (0.17–0.18 for round 2 in the same session: put then on the grade's new term, since found to be the output timer's two states, REN-15 resolved). At 1920 × 1080 (governor off) 8.59–9.22 ms a frame, the stage 0.53–1.21 (round 2 8.12–9.16 and 0.49–0.92). The resolution governor's own timer read 14–17 ms at 1600 × 900 under the harness's load and dropped the scale to 0.7 (as at `0654786`) until its fix of 2026-10-30 (KNOWN_ISSUES REN-14, resolved: its window-minimum reading is 6.0–10.7 ms in the 22 standard views, at 1.1–1.3 GHz, and it holds 1) |
+| Level checks | `npm run level:check -- aurelis`: 0 errors, 1 warning (17.6 % of the path tiles behind roofs from the default camera — a composition rule; the generator counts 9.2 %, leaving out the ground under buildings; 21.1 % / 9.5 % at integration) |
+
+- **Where the calls go** (the packages' measurements): the islands' undersides are exactly +3 in
+  every view (one mesh per material for the whole map, ≈ 37 k triangles since the look pass —
+  92 786 stepped —, no shadow), the sky surroundings 4 (the sea, the banks, the wisps, the distant
+  world; none in the shadow pass), a fall into the void 1, plus its mist emitter while it is near
+  the focus (the big-level particle cull), the magic's unmerged meshes 0–3 a prop (0 when still;
+  every aura and still glow card of the level in one batch), an orb statue's glow card 1, a
+  villager ≈ 2 (≈ 90 in a wide view: the largest single item); the architecture and decor merge
+  into the level's batches per material
+  ([world.md §4.7](modules/world.md#47-the-sky-kit-the-sky-city)). The densest views are the
+  title and the Arrival, which show the whole city: 4–8 calls under the budget.
+- **What the look pass cost and saved.** Opening the vistas (pitch 8–10, fov 52–58) put the whole
+  city in the widest views: 300–324 draw calls in its first round. The fixes brought every view
+  under 300 without dropping content from the frames: one mist emitter a fall instead of 1–3
+  (−2…−6 a vista: the particle cull already kept far ones off), every aura and still glow card in
+  one batch and a still crystal static (the magic's calls at the widest vistas 50–54 → 25–26), and
+  in the level fewer cypresses, lawns, banners and particle areas in the sightlines, `spin` 0 on
+  far crystals. The cathedral grew from 30.9 k to ≈ 48.2 k triangles (merged: no call); the
+  post look, the dome's look and the title glide cost no draw call or program.
+- **The cloud sea's GPU cost** (the cloud-sea package's measurement, on the shared GPU):
+  ≈ 0.6–1.0 ms at 1280 × 720 in a view mostly of void (the scene 2.46 ms with the sea hidden
+  against 3.1–3.5 ms shown), measured before it was trimmed with
+  distance-scaled steps (at most 20), two shadow samples and no march past 392 view depth. Per
+  pixel: up to 20 march steps of 2 noise fetches, 3 for the normal, 2 shadow evaluations and the
+  land mask.
+- **Not measured**: a tour's frame times and frame gaps alone on the GPU, and the dynamic-mesh
+  count against the contract's ≲ 40 (16 animated props after the look pass — 4 halos, 7 crystals
+  and 4 rune circles turning, 1 bobbing islet —, ≈ 36 at integration).
+- **What the materials-and-light pass cost** (2026-10-29). Round 1's sky sheen ran every branch and
+  an unrolled loop over the 16 point lights in every patched fragment — 1.9–3.0 ms of the scene
+  pass, 51–89 % over the pass without it, the loop alone 1.2–2.0 ms (a uniform branch does not skip it on ANGLE /
+  D3D11) —; round 2 compiled each kind's branch only where it is drawn (`SH_METAL`), took the lamps'
+  light from the Lambert sum, read the environment by R's world height and computed the two whites
+  in JS: 0.27–0.34 ms at the boost clock. The floor reflections' stage costs 0.32–0.55 ms (budget 0.8)
+  and one draw call where the water shows; the pools' mask ≈ 0.01 ms of the scene pass. Its third
+  round added no program or draw call and ≈ 0.1 ms a frame: the sheen's sub-pixel fallback and the
+  marble's lit sheen (0.30–0.38 ms), the stage's far floor and width test (0.32–0.65 ms; at the plain
+  spot the test ≈ 0.05 and the smooth reads ≈ 0.045 of it), the grade's warm-spare term (the
+  output stage read + 0.05 ms on Aurelis then, Emberfall's unchanged — the gilding pass's QA found
+  that to be the output timer's two states, not the term: KNOWN_ISSUES REN-15, resolved). Measure
+  them by stripping or toggling on frozen frames, at a known clock
+  ([TESTING_AND_VERIFICATION §8.2.3](../development/TESTING_AND_VERIFICATION.md#823-the-sky-city--aurelis),
+  KNOWN_ISSUES TOOL-30).
+- **What the gilding pass cost** (2026-11-04 – 05; its QA's quiet alternated A/B at the boost clock,
+  a `c0a166d` export splitting the geometry from the materials). About twice the gold in trims merged
+  into the existing gold batches: no program, light or batch for the geometry (−2 to +2 draw calls a
+  view), +0.03 … +0.16 ms a frame (the needles' ribs −0.01 … +0.02 ms of the scene pass by R's
+  one-job estimate, inside its ± 0.046 ms pair noise). The
+  polished gold is metal programs only (stripped, 0.041–0.117 ms, +0.016 … +0.066 over the same
+  geometry's under the materials pass's metal). The stage's two new terms are the cost that shows
+  (the stage alone, stripped and recompiled): the crease 0.043–0.079 ms (16 depth reads a pixel),
+  the bounce 0.065–0.101 (its key reads the scene alpha per 2 × 2 block at ½ resolution, then a
+  5-tap blur each way; part 2's colour key had cost 0.11–0.19 by D2's one-job estimate), 0.20–0.25
+  with the city-box gate and
+  the up-facing test they share, while the reflections' width test got cheaper (4 fetches instead of
+  16: the stage with both terms stripped 0.056 ms under `523da2d`'s at the plain spot). In all
+  0.25–0.35 ms a view at the boost clock, ≤ 0.70 ms at matched harness clocks and ≤ 0.58 ms at
+  1920 × 1080, against the 2–3 ms allowed for it; the stage `reflect` at the plain spot 0.783 ms
+  against its 0.8 budget (KNOWN_ISSUES SKY-36). Memory +0.52 MB (the bounce's two R8 ½-res targets
+  +0.69 MB, the geometry −0.15), load −0.02 s
+  ([SKY_CITY.md §14.5](../contracts/SKY_CITY.md#145-the-numbers)).
+- **Download** (a production build; `node tools/check-chunks.mjs`; since the gilding pass its QA's
+  build of `ab9e2d7`, 2026-11-05). The sky kit is lazy: `SkyKitParts`, **254.50 kB** since the
+  street furniture (2026-11-05, gzip 96.55 kB: +5.37 kB, `Street.js` — 254.10 / 96.43 kB before its lanterns' glass), 249.13 kB since the gilding pass (gzip 94.56 kB; +7.78 kB: GoldTrim.js, the builders' gold, the window surrounds and
+  the ribs, 5.90 of it in the first part), 241.35 kB before it (gzip 91.02 kB; 241.30 after the
+  materials-and-light pass's second round, 251.17 / 94.60 kB after the look pass, 230.43 / 86.07 kB
+  at integration), and the chunk it shares with the floor reflections, `Sheen` (`Sheen.js` +
+  `CloudSea.js`: 42.32 kB, gzip 15.45 kB, with the gilding's polished gold and mark; 37.35 / 13.83
+  before it, 35.02 after the second round), fetched only by a level that needs them
+  (`levelNeedsSkyKit`); the floor reflections' own chunk, `FloorReflections` (with `GoldBounce.js`:
+  33.97 kB, gzip 11.83 kB, with the crease and the bounce; 23.13 / 8.18 before them, 17.23 after the
+  second round), only by `Game._buildLevel` on a sky level (the lazy chunks' gzip node's zlib at its
+  default level). The game chunk is **372.14 kB** since the merge with master (2026-11-05; gzip 122.69 kB by
+  `check-chunks`; ≤ 382.31: within; 372.12 after the gilding pass, 371.59 after the resolution governor's fix, 371.15
+  after the third round, 370.87 after the second
+  round, 370.39 after the look pass, 365.13 at integration). game.html's static JavaScript is
+  **1737.34 kB** since the merge with master: **over** `check-chunks`' 1696.39 kB limit by 40.95 kB (1737.32 kB after the street furniture, 1736.65 kB after the gilding pass, 1735.82 kB after the
+  resolution governor's fix, 1735.18 kB after the third
+  round, 1734.39 kB after the second round, 1731.04 kB after the look pass, 1722.57 kB at
+  integration, 1694.32 kB before the sky city) — the names, formats and hooks
+  the game needs at once (the door `SkyKit.js`, the catalog's entries, `normalizeSkyEnv`, the
+  `PropFactory` dispatch, `CameraVistas.js`, `sky/SkyLook.js`'s keyframes, post look and light,
+  Climate's and Weather's sky paths, the lighting's haze, PostFX's stage hook and Game's wiring of
+  it, the grade's warm-spare uniform, the title glide, the sky meadow's names).
+  The overrun was accepted for the proof of concept
+  ([KNOWN_ISSUES SKY-02](../ai/KNOWN_ISSUES.md#the-sky-city--aurelis)), not budgeted:
+  `check-chunks` fails on it.
+
 ---
 
 ## 3. Performance architecture
@@ -671,10 +780,89 @@ the grid vs 1555 ms linear on a stress level (Emberfall 72 vs 296 ms).
 1. **Pixel budget.** When the window changes, `engine.maxPixelRatio` becomes
    `min(1.25, √(2.1 MP / (width × height)))`: a 2560 × 1440 window renders at ≈ 1930 × 1086 and
    is scaled up by the browser; ≤ 1080p is untouched.
-2. **Dynamic resolution** (needs `EXT_disjoint_timer_query_webgl2`): twice a second it sums the
-   PostFX stage timings; decisions use the **median of the last 5 samples**. After 4 slow medians
-   (> 13.5 ms, ≈ 2 s) `renderScale` drops by 0.1 (not below 0.7); after 20 fast ones (< 8.5 ms,
-   ≈ 10 s) it rises by 0.1; never two steps within 3 s (initial cooldown 2 s).
+2. **Dynamic resolution** (needs `EXT_disjoint_timer_query_webgl2`): every 0.5 s of real time
+   (`engine.time.realDelta`) it reads the window's GPU time — each PostFX stage's **minimum** over
+   the window, summed (`postfx.takeTimingsWindow()`; `gpuMs`, `state().gpuMs`) — and the window's
+   mean real frame interval (`frameMs`); decisions use the **median of the last 5 windows**
+   (`medianMs`). After 4 windows (≈ 2 s) whose median is slow (> `slowMs` 13.5 ms) **and** whose
+   frames are late (`frameMs` > `lateMs`, 1.1 × 1/60 s ≈ 18.3 ms) **with the GPU busy across them**
+   (the median ≥ `busyShare` 0.85 × `frameMs`) `renderScale` drops by 0.1 (not below 0.7); after 20
+   windows (≈ 10 s) whose median is fast (< `fastMs` 8.5 ms) or, projected to the next step's pixels
+   (× ((s + 0.1) / s)²), stays under `slowMs` — under 10.34 ms at 0.7, 10.67 at 0.8, 10.93 at 0.9 —
+   it rises by 0.1; never two steps within 3 s (initial cooldown 2 s). Handing it back (`manual` or
+   `enabled` on again) starts afresh: a new window, the samples and counts cleared, 3 s before the
+   first step. A campaign travel keeps its scale, counts and samples — harmless as measured: a
+   travel's frames can only lower a window's minimum, and from its third window on the new level the
+   median lies within that level's own readings ([GAME.md §11.2](GAME.md#112-resolutiongovernor)).
+
+**Why a minimum, late frames, a busy GPU and a projection** (2026-10-30,
+[GAME.md §11.2](GAME.md#112-resolutiongovernor), KNOWN_ISSUES REN-14, REN-16, REN-18). Until then it summed the stages' EMAs, a mean of the timer
+queries' spans. Under the 60 fps cap the GTX 1060 lowers its clock until the GPU is about half busy
+(1.1–1.6 GHz; the settled window minima 50–62 % of 16.67 ms), the scene stage's query spans the CPU's
+submission of its draw calls while the GPU waits for them, and other clients' work lands in some
+queries: at 1600 × 900 the EMA sum read 14–18 ms whatever the view cost (the frame ≈ 5.2 ms at the
+full clock), so 20 of 22 standard views of Aurelis, and Emberfall, sat at 0.7–0.9 with the frames on
+time and never climbed back. A stage's minimum is its own cost at the window's clock (a frame whose
+query spans another client's work or an occasional wait for the CPU reads long, the cheapest one
+does not), and a stage no longer drawn drops out; the late-frame gate keeps a downclocked GPU whose
+frames keep 60 fps at scale 1. The busy share keeps out late frames a lower resolution cannot
+shorten, where the same downclock lifts the reading over 13.5 ms with the GPU idle half the
+interval — the CPU's work outside the GPU's queries, a 30 Hz cadence (with the late-frame gate alone
+they had stepped Emberfall at 1080p to 0.9 and wandered 1 → 0.9 → 1): a GPU overload's late slow
+windows read 0.89–1.3 of their interval (median 0.97) with the synthetic test pass, those 0.17–0.56.
+Real content's margin is thinner: with the pixel budget lifted at 3840 × 2160 and no test pass,
+Emberfall at 21.2 ms read 0.83–1.07 (median 0.90; one window under 0.85 restarted the count, so its
+first step came at 5.27 s instead of the synthetic 3.1–3.3 s, then 0.8 on time) and Aurelis at
+18.8 ms 0.82 and 0.93–0.99 (one step, to 0.9, at 3.10–3.15 s). The gate's margin is also the
+driver's clock policy: a driver that kept an idle GPU 85 % busy or more at its lowest clock (some
+laptop or integrated-GPU governors) would let a 30 Hz cadence and the CPU's work outside the queries
+count again (REN-18, REN-17's outside case). On the way back the same downclock held a lower scale
+over `fastMs` once an overload was gone (8.4–10.77 ms on a quiet GPU about half busy): with the old
+up-step the climb stalled in 19 of 26 measured back phases at 1080p
+and 1 of 16 at 1600 × 900 (REN-16). The projection asks only that the next step would not cross the
+down-step's bar, so it climbs out of the downclock — whose medians came within 0.16 ms of the 0.9 bar
+in the measured climbs; a driver that kept the quiet GPU ≈ 64 % busy (≈ 10.7 ms at every scale)
+would hold the climb — and never into an overload. A step down needs a median ≥ `busyShare` ×
+`lateMs` ≈ 15.6 ms, a step up a next scale projected under 13.5 ms, so the two do not ping-pong
+unless the clock falls on a busy GPU: no measured climb stepped back, and a 30 Hz cadence no longer
+steps at all.
+
+**Limits.** A wait for the CPU inside a timed stage in every frame (a stage bound by its draw
+submission) reads as GPU time, busy share and all, so it still steps the scale down for nothing
+(REN-17) — an accepted limitation of the fix: the governor before it stepped on it too, and a
+CPU-aware gate, which would end it, is not built ([GAME.md §11.2](GAME.md#112-resolutiongovernor)); a GPU-bound frame the display holds for a whole extra vsync reads under the share and keeps
+its scale (REN-20); a cost paid on only some frames hides under the minimum (REN-19). It is reactive
+only: a GPU-bound 54.5–60 fps stays at 1. Another client's GPU work makes the frames late without
+lifting a minimum, and leaves our GPU's share low, so a shared GPU does not step it down by itself.
+
+**Measured** alone on the GTX 1060 (`sandbox/governor.json`; three batches on 2026-10-30, then two
+on the final code, that day and on 2026-11-04; Aurelis's 22 QA views and its title, Emberfall and
+Cinderwatch Pass, at 1600 × 900 and 1920 × 1080): with +0 and +3 ms of an extra full-screen pass no
+view stepped — the readings 4.4–11.6 ms unloaded at 1.0–1.96 GHz (where the EMA read 14–18 ms), up
+to 14.9 ms with +3 ms, the frames 16.67–17.7 ms on average (the headless compositor's cadence moves
+between sessions; one window in ≈ 3,700 at 18.34 ms in the first batches, just over `lateMs`, none
+on the final code). On the final code +20 ms stepped 1 → 0.9 in 3.05–3.22 s (the check asserts a
+first step within 6 s at both sizes, by the documented thresholds) and settled at 0.8 at
+1600 × 900 (by 6.1–6.3 s) and at the 0.7 floor at 1080p (by 9.25–9.34 s; its frames there still
+late, 17.8–19.2 ms); +12 ms stepped to 0.8 at 1080p and not at all at 1600 × 900, where its
+GPU-bound frames ran 17.7–18.2 ms on average, at or under `lateMs` (55–56.5 fps: on a 60 Hz
+display a frame shown twice every few vsyncs; never 4 late
+windows in a row: reactive only). Their late slow windows read 0.89–1.3 of the interval, so every
+one counted. With the load gone all 24 back phases came back to 1: 22.26–23.15 s from 0.8,
+33.45–34.11 s from 0.7, the rule's own pace — 13 of the 56 steps up counted medians over `fastMs`
+(up to 10.77 ms at 0.9 at 1080p, 0.16 ms under its bar; the driver down to 0.89 GHz), which the old
+up-step could not (it stalled in 19 of 26 such back phases at 1080p and 1 of 16 at 1600 × 900,
+REN-16). The busy share's probes, part of every run: 25 ms of CPU work a frame in an `update`
+listener (outside the queries; `GOV.cpu`, 30 s: the frames 26.9–28.6 ms, the reading up to 13.8 ms)
+and a 30 Hz cadence (`GOV.cadence(2)`, 45 s: the reading up to 20.2 ms, the median over 13.5 ms in
+175 windows of 7 of its 16 runs, all in the session whose driver dropped the idle card to 0.81–1.0
+GHz) never stepped — the GPU 0.17–0.56 of those intervals; the same CPU work inside the scene pass's
+query (`GOV.cpu(25, { inside: true })`, not in `governor.json`: its mesh compiles a program
+mid-game) still steps to the floor (on the final code 1 → 0.7 by 9.2–16.4 s — Aurelis at
+1600 × 900 by 9.21 and 13.2 s, Emberfall at 1080p by 13.81 and 16.36 s —, the frames 27–28 ms at the
+floor; REN-17); the render's CPU time
+(`beforeRender` → `afterRender`) stayed 2.3–2.4 ms at the median under a +20 ms GPU overload and
+read 27 ms with the stall inside — what a CPU-aware gate would compare.
 
 Each step reallocates the drawing buffer and all post targets — a hitch of a few ms, up to
 ~0.2 s on a busy GPU — hence the conservative rules. `manual = true` (the debug panel's render-scale
@@ -842,9 +1030,9 @@ A reusable measurement script (save it under `.check/`, which is gitignored, and
 | --- | --- | --- |
 | Scene draw calls / triangles | `__game.state().drawCalls`, `.triangles` (= `postfx.sceneInfo`) | Scene render including the shadow pass, excluding post passes — the number the budget refers to. |
 | Frame rate | `__game.state().fps` (`engine.time.fps`, smoothed), harness `fps` | |
-| GPU per stage | `__game.postfx.timings` (smoothed ms: `scene`, `dof`, `bloom`, `streaks` — the cinematic stage only —, `output`), `timingsMin` (minimum since enabled) | Needs `EXT_disjoint_timer_query_webgl2`; `enableTimings(true)` returns false without it. The game's governor already enables timings; calling `enableTimings(true)` again **resets** the minimums (do it after moving to a spot). `state().gpuMs` = the governor's last summed sample. |
+| GPU per stage | `__game.postfx.timings` (smoothed ms: `scene`, `dof`, `bloom`, `streaks` — the cinematic stage only —, `output`), `timingsMin` (minimum since enabled), `takeTimingsWindow()` (each stage's minimum since the last call, summed, and a new window begun: the governor's reading) | Needs `EXT_disjoint_timer_query_webgl2`; `enableTimings(true)` returns false without it. The game's governor already enables timings; calling `enableTimings(true)` again **resets** the minimums (do it after moving to a spot). `state().gpuMs` = the governor's last window (its stage minima, summed; before 2026-10-30 the summed EMAs, which read higher on the same frames — the minima 7 % below them on Aurelis, 45 % on Emberfall, 44 % on Cinderwatch Pass at 1080p, 0 % under a GPU overload). A script calling `takeTimingsWindow()` while the governor runs splits its window. |
 | Point lights | `state().pointLights` (the lamps' THREE lights: descriptors up to 12, else 12), `state().activeLights` (descriptors drawn right now), `state().vfxLights` (the 4 combat VFX lights beside them: `count`, `held`, `lit`); `__game.world.lightPool.pooled`, `.activeCount`, `.active`; `__game.world.stats.lightDescriptors` | |
-| Resolution | `state().renderScale`, `state().pixelRatio`; `__game.game.resolution` (`enabled`, `manual`, `medianMs`) | Turn the governor off for comparable numbers. |
+| Resolution | `state().renderScale`, `state().pixelRatio`; `__game.game.resolution` (`enabled`, `manual`, `gpuMs`, `medianMs`, `frameMs` — the last window's mean real frame interval —, `lateMs`, `busyShare`, `slowMs`, `fastMs`, `minScale`) | Turn the governor off for comparable numbers. `sandbox/governor.json` (helpers `governor_check.js`, `window.GOV`; alone on the GPU) checks it in the game; `npm run governor:test` its decision in Node. |
 | Loading | `__game.game.loadStats` (`engine`, `world`, `characters`, `map`, `compile` — wall ms; `shadowVariants` — the shadow primer's proxy count), `__game.world.stats.phases` (CPU ms per build step), `__game.world.stats.buildMs`, `window.__luminati.loadMs` (navigation → first gameplay frame) | |
 | World contents | `__game.world.stats` (`objects`, `colliders`, `pointLights`, `lightDescriptors`, `lightsPooled`, `batching`, `terrainMeshes`, `trees`, `foliage`) | |
 | Campaign travel | `state().campaign.stats` (`lastMs`: fade-out → fade-in, `lastBuildMs`: its `swapLevel`, `prepared`, `lastPrep`), `state().campaign.prep` (the level built ahead now: `state`, `cpuMs`, `slices`, `maxSliceMs`, `maxStepMs` / `maxStepAt`, `ms`), `__game.game.loadStats.lastSwap` | `sandbox/campaign.prepare.json` / `.big.json` with `sandbox/campaign_prepare.js` (`CP.travel`, `CP.walk` — a rAF gap probe —, `CP.summary()`); `__game.game.campaign.prepareAhead = false` for an A/B in one page ([§2.7](#27-campaign-travel)). |
@@ -882,6 +1070,7 @@ gets **0** ([TESTING_AND_VERIFICATION.md §9.4](../development/TESTING_AND_VERIF
 | Point-light cost | The 12 lights cost ≈ 1.25 ms of the scene pass even by day (nightOnly lights at low intensity still run the lighting loop). Since 2026-10-21 every lit program also loops over the 4 combat VFX lights (`VfxLights`, parked at intensity 0 while free) on every level. Measured 2026-10-21 on the GTX 1060 at 1600 × 900 (`postfx.enableTimings(true)`, one frozen frame with the 4 lights in the scene and taken out, four alternating runs each, the median of each run's minimum): scene pass +0.55 ms on Emberfall by day (4.75 against 4.20 ms, +13 %; whole frame 6.63 against 6.07 ms, +9 %), +0.42 ms at night (+11 %), Gildhaven +0.53 ms by day (+14 %) and +0.47 ms at night, a Wyrmspine wave-2 fight with the Blizzard's light on +0.25 ms (2.33 against 2.08 ms, +12 %; whole frame +6 %). So ≈ 0.4–0.55 ms of the 16.7 ms frame on every level, peaceful ones included — the price of the fixed 4 (fewer lights would cost proportionally less). The look does not move: the same frozen frame with and without them differs by at most 1 px by 1 level on Emberfall (the noise of drawing it twice), 0 px at night and on Gildhaven. *(2026-10-22)* Once all 4 VFX lights have been lit — four heroes' payoffs together do it in play —, the scene pass can stay ≈ 0.3 ms (≈ 12 %) slower for the rest of the level: lighting the 4 with no hero involved, 2.51 → 2.91 ms on master and 2.51 → 2.88 ms on `f8d8a14`, before the heroes' looks; after a four-hero fight the idle scene pass read 2.83–3.00 against 2.56–2.72 ms on the base. Intermittent (a run on `f8d8a14` rose only at the release, one on master not at all), with identical draw calls, triangles, programs and GL call stream: a driver-side state. Documented, not capped (whole frames ≈ 5.2 ms; a cap of 3 would refuse a hero's payoff light); 3 lit was not measured. |
 | The heroes' combat looks | Only on a level where the hero can fight (*Vanquish the Evil Dragon*'s three combat levels; [§3.11](#311-combat-combat-levels-only)): + 2 draw calls while the swordmaster's 3D swords stand, + 2 while the greatshield's spikes stand (each with its shadow), + 1 for his dome, + 1 for the FX batch's halo while a haloed quad lives (four heroes together: ≤ 179); programs Sunhallow 79, the Wyrmspine 75, compiled at load. The cast frame's CPU stays within master + 0.5 ms, each move's GPU within + 0.19 ms. The light at a hit frame lands on foes the core already flashes white and spreads that flash's bloom: the swordmaster's, the cleric's and the greatshield's flashes were lowered for it (they fade on the frame's own time, their flash part × 0.25 by day, none above 6; the ice mage's look predates the rule), but the foes' own hit flash stays the main white at hit frames (a core change offered, not made: [COMBAT_VFX.md §9.2](../design/COMBAT_VFX.md#92-open-items)). |
 | Resolution steps | Each governor step reallocates the buffers (few ms to ~0.2 s hitch). A no-reallocation design in PostFX was not done. |
+| A reactive governor | Since 2026-10-30 the governor steps down only while the frames are late (the window's mean interval over 18.3 ms) and the GPU is busy across them (the window minimum at least 0.85 of that interval): a GPU-bound 54.5–60 fps stays at scale 1 (Aurelis with a +12 ms test pass at 1600 × 900: the reading ≈ 17.2 ms, the frames 17.7–18.2 ms on average, no step), and it never lowers the scale for a frame rate above that on a high-refresh display. Late frames a lower resolution cannot shorten — the CPU's work outside the GPU's queries, a 30 Hz display or frame cap — no longer step it (KNOWN_ISSUES REN-17's outside case, REN-18), but a wait for the CPU inside a timed stage in every frame reads as GPU time and still does (REN-17, an accepted limitation: [GAME.md §11.2](GAME.md#112-resolutiongovernor)); a GPU-bound frame the display holds for a whole extra vsync keeps its scale (REN-20); a cost paid on only some frames hides under the window minimum (REN-19). Another client's GPU work makes the frames late without lifting the minimum, and leaves our GPU's share low, so a GPU shared with another app or harness run no longer steps it down by itself (pin it for look A/Bs all the same, TOOL-30: a probe's own load moves it). The price of the fix: on a quiet GPU every level renders at scale 1 where the old rule held 0.7–0.9 — ≈ +2.3 ms of GPU a frame at the full clock at 1600 × 900 on Aurelis (≈ +3.7–4 ms downclocked; the frames stay far under 16.7 ms), ≈ +60–70 MB of steady-state post targets, a warmer GPU (the old 0.7 was a de-facto power saver). |
 | Garbage | ≈ 105–161 KB of JS garbage per frame, ~45 % from three.js uniform uploads; no GC pauses observed. |
 | Title dismiss | One ~107 ms frame at the first key on the title screen (AudioContext creation), noted in the phase-2 verification. |
 | Editor on 128 × 128 | ~915 draw calls idle (flames, glow cards, sprites and actors cannot be batched); strokes p95 18–36 ms, worst 36–54 ms. |

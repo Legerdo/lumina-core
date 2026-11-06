@@ -22,7 +22,7 @@ import { SEASON_TEXTURE_NAMES } from '../pixel/textures/names.js';
  * import is dynamic; the scan reads plain data).
  */
 
-/** The tree kinds the kit builds (ObjectCatalog TREE_KINDS' last five; Owners.js). */
+/** The tree kinds the kit builds (the five season kinds of ObjectCatalog TREE_KINDS; Owners.js). */
 export const SEASON_TREE_KINDS = Object.freeze([...OWNED.evermere.treeKinds]);
 
 /** @typedef {typeof import('./SeasonKitParts.js').SEASON_KIT_PARTS} SeasonKitParts */
@@ -33,13 +33,16 @@ let parts = null;
 let job = null;
 
 const TEXTURES = new Set(SEASON_TEXTURE_NAMES);
+/** The owner whose names the kit builds (./Owners.js; another owner's names are another kit's). */
+const EVERMERE = 'evermere';
 const TILE_TEXTURE_KEYS = ['top', 'side', 'lip', 'riser'];
 
 /**
  * Does a level need the season kit? An `environment.season` or `environment.frost`, an object of a
- * type the campaigns own (`belfry`, `ship`, `monument`, `smithy`), a tree of an owned kind, a rock
- * or crag of an owned stone (`ice`, `snow`), a house with `icicles`, or a legend entry naming a
- * season texture (its top, side, lip or riser). Level data is untrusted: any shape.
+ * type The Bells of Evermere owns (`belfry`, `ship`, `monument`, `smithy`; another owner's types —
+ * the sky city's — are not this kit's), a tree of its kinds, a rock or crag of its stones (`ice`,
+ * `snow`), a house with `icicles`, or a legend entry naming a season texture (its top, side, lip or
+ * riser). Level data is untrusted: any shape.
  * @param {{ legend?: unknown, objects?: unknown, environment?: unknown }|null|undefined} level a
  *   level (normalised or not)
  * @returns {boolean}
@@ -53,7 +56,7 @@ export function levelNeedsSeasonKit(level) {
   if (Array.isArray(crops) && crops.length) return true;
   // (forest areas planting a season tree kind: Scenery.forestKindAreas)
   const areas = env && typeof env === 'object' && env.forest && typeof env.forest === 'object' ? /** @type {any} */ (env.forest).areas : null;
-  if (Array.isArray(areas) && areas.some((a) => a && typeof a.kinds === 'object' && a.kinds && Object.keys(a.kinds).some((k) => ownerOf('treeKinds', k)))) return true;
+  if (Array.isArray(areas) && areas.some((a) => a && typeof a.kinds === 'object' && a.kinds && Object.keys(a.kinds).some((k) => ownerOf('treeKinds', k) === EVERMERE))) return true;
   const legend = level.legend;
   if (legend && typeof legend === 'object') {
     for (const def of Object.values(legend)) {
@@ -64,11 +67,11 @@ export function levelNeedsSeasonKit(level) {
   const objects = Array.isArray(level.objects) ? level.objects : [];
   for (const o of objects) {
     if (!o || typeof o !== 'object') continue;
-    if (typeof o.type === 'string' && ownerOf('types', o.type)) return true;
+    if (typeof o.type === 'string' && ownerOf('types', o.type) === EVERMERE) return true;
     const opts = o.opts && typeof o.opts === 'object' ? o.opts : null;
     if (!opts) continue;
-    if (o.type === 'tree' && typeof opts.kind === 'string' && ownerOf('treeKinds', opts.kind)) return true;
-    if ((o.type === 'rock' || o.type === 'crag') && typeof opts.stone === 'string' && ownerOf('stones', opts.stone)) return true;
+    if (o.type === 'tree' && typeof opts.kind === 'string' && ownerOf('treeKinds', opts.kind) === EVERMERE) return true;
+    if ((o.type === 'rock' || o.type === 'crag') && typeof opts.stone === 'string' && ownerOf('stones', opts.stone) === EVERMERE) return true;
     if (o.type === 'house' && opts.icicles === true) return true;
   }
   return false;

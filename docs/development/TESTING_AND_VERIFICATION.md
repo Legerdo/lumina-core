@@ -48,6 +48,7 @@ before anything runs.
 | Story language | `npm run story:test` (Node self-tests, 713 + 409 assertions on 2026-10-17, ~10 s: the language, files and checks, then the runtime on a stub game) | story scripts and files, story and campaign checks, the story's party commands, conditions, presence, talk and saves (a stub party), the scripts' `#line:` keys, the set-piece commands (`shot`, `slowmo`, `flash`, `title`, `pose`, `effect`) on a stage with a real camera rig |
 | Vanquish scores | `npm run vq:test` (Node, ~1 s: the six score tracks built twice, 173 checks on the 13 sections — 169 before the score kit's additions for *The Bells of Evermere*, 2026-10-22 — the kinds, the holds and pedals, ranges, the low-interval and lane rules, lines at once, the modes, the character guard; [§8.3](#83-checks-outside-the-browser)) and `node tools/check-chunks.mjs` (the build's chunks: each campaign's audio dynamic-only and alone, the game chunk and game.html's whole static JavaScript within their budgets) | `src/engine/audio/vanquish/` (`ScoreKit.js`, `Scores.js`), what the game chunk imports |
 | Evermere scores | `npm run ev:test` (Node, < 1 s: *The Bells of Evermere*'s nine score tracks built twice, 385 checks on 24 sections — the kinds and the bells, the ranges, the holds and pedals where sections switch at a bar line, the low-interval and lane rules, lines at once, the moods as numbers, the motif; [§8.3](#83-checks-outside-the-browser)) | `src/engine/audio/evermere/` (`Scores.js`, `Bells.js`) and the score kit it shares with Vanquish |
+| Resolution governor | `npm run governor:test` (Node, < 1 s: the governor's decision on synthetic frames, 48 scenarios, the defaults asserted as literals); `sandbox/governor.json` in the game, alone on the GPU (every window judged by the documented thresholds written into the check: every standard view at scale 1 with +0 / +3 ms, the overload steps — +20 ms must step within 6 s at both sizes — and the climb back to 1, the timer window's per-stage minimum, CPU-bound frames and a 30 Hz cadence at 1, traces of every window) | `src/game/ResolutionGovernor.js`, PostFX's timer (`takeTimingsWindow`) |
 | Level checks | `npm run level:test` (Node self-test of `checkLevel` in story states on in-memory levels, ~125 assertions, ~1 s) | `tools/lib/levelcheck.mjs`, `src/engine/level/StoryStates.js`: overlaps and reachability per story state, comparisons read either way, whole-number values, groups and samples, the reused state work against checking every state from scratch; the villagers' sprite names (`specIssues`: the mirror `SPEC_NAMES` against the character sprites' own tables, read from their source; untrusted specs; the warning, also with strict, once for a villager there in some states) |
 | Level API | `npm run api:test` (Node self-test: a throwaway Vite server with only the level-API plugin on a temporary folder, then one under a sub-path; 42 checks, ~1 s) | `tools/vite-level-api.js`: status codes, bytes, names, origin check, campaign routes |
 | Languages | `npm run i18n:check` (every content table against the units and terms its readers show: untranslated, changed, orphans, texts with no key, markup errors, the UI glossary; one key with two Englishes and a table that is not version 3 are errors; the shipped tables pass `--strict --complete`: 0 errors, 0 warnings, 0 untranslated) and `npm run i18n:test` (Node self-test of the tables, lookup chain, extractor, checker, worklist, PO and the real data, 317 assertions, ~10 s) | `public/i18n/`, `ContentText.js`, `ContentStrings.js`, the string tables, `tools/check-i18n.mjs`, `tools/i18n-worklist.mjs` ([I18N.md](../specs/I18N.md)) |
@@ -544,6 +545,9 @@ module against raw three.js ([ARCHITECTURE.md §6](../../ARCHITECTURE.md)).
 | `sandbox/gullet.html` | Old Gullet's head and arms sheets and FX frames, zoomed on pale ice and dark water (`gullet_art.js`; the bay fixture is `gullet.js`'s) | `view=sheets` (default) · `head` · `arm` · `fx`; `zoom=` (2, 1–6); `poses=` (a comma list) (`window.__gulletArt`) |
 | `sandbox/king.html` | the Hushed King's sheet in its four direction rows and the king package's FX frames in their game tints (`king_sheet.js`; the fixtures are `king.js`'s) | `view=poses` (default) · `fx`; `zoom=` (3); `bg=` (`snow,ice,night`); `set=` (a comma list of poses) (`window.KING_SHEET`) |
 | `sandbox/ev_audio.html` | *The Bells of Evermere*'s audio QA and listening page: the nine tracks, the 36 sounds and the three layers rendered offline and measured ([audio.md §7](../architecture/modules/audio.md#7-testing-and-offline-rendering)) | `only=music` · `sfx` · `amb` (one part) · `cost` (the timing gates alone); any other value (`only=flow`) runs none of the parts, only what every run does — the sections asked for before the pack, the race, the flow, CombatMusic and the director (`window.__eva`) |
+| `sandbox/sky_textures.html` | the sky city's 26 textures (`pixel/textures/sky.js`, `SKY_TEXTURE_NAMES`) and its materials (`world/sky/materials.js`, [§8.2.3](#823-the-sky-city--aurelis)) | `view=atlas` (default: each texture tiled zoomed and at 1:1 with its emissive mask and normal map; `group=marble` · `islands` · `glow` · `plants`, `only=a,b`, `scale=`) · `lit` (every material of `skyMaterials` on a box, a cylinder and a sphere under the sky palette, the sheen's environment bound to the page's dome, PostFX as the game's under the sky level's post and dome look — `SKY_POST` with the plain camera's exposure and grade base, `SKY_DOME`; no floor reflections: the page sets no stage) · `scene` (a terrace over the void at the game's framing); `time=day` (10 h) · `night` (22.5) · `noon` · `golden` · `dusk` · `morning` or hours (`window.__skytex`: `ready`, `info()` — draw calls, programs, triangles, the painting time —, `frames(n)`, `setTime(h)`) |
+| `sandbox/sky_props.html` | the sky city's props in the game's own pipeline: a marble platform over the void built by `World` (the sky kit, the undersides, the cloud sea and scenery, batching, emissives, the light pool, particles) under the sky palette and post look (`SKY_POST` with an opened view's exposure, as a vista shows it) | `type=` one type the sky city owns, or `lamppost` / `signpost` (their gilded style, §15 of SKY_CITY.md; without it: a grid of every type and kind, the street furniture in its front row) · `kind=` (`opts.kind`; the cathedral's `roof`, the beam's `color`) · `opts=<json>` over the catalog's defaults · `view=front` · `high` · `low` · `top` · `under` · `far` · `game`, `yaw=` `dist=` `pitch=` · `hour=` (10) · `dof=` (× the blur) · `style=viaduct` · `balustrade` · `fall=1` (a fall into the void) · `clean=1` (`window.SKY`: `ready`, `items`, `frame(id, view)`, `rebuild(params)`, `setHour(h)`, `stats()`) |
+| `sandbox/sky_world.html` | a 72 × 60 sky level built in the page — three islands, two viaducts, every sky type and kind, two falls into the void, two vistas, `environment.sky` with distant islands and peaks — stored in the browser slot `skytest` and played in the game (`game.html?level=local:skytest&autostart=1`) | the page's own query goes on to the game (`?look=cinematic`, `&fixedstep=1`); `sandbox/sky_world.js` exports `skyWorldLevel()` and `SKY_WORLD_SPOTS` (named places for `__game.teleport`) |
 
 ### 8.2 Scripted suites
 
@@ -564,6 +568,7 @@ module against raw three.js ([ARCHITECTURE.md §6](../../ARCHITECTURE.md)).
 | `ui_art.json` | `--page=sandbox/ui_art.html --query= --fps=0 --width=1280 --height=720` (also `--lang=ja` / `zh`, `--width=1920 --height=1080`) | the pixel UI kit ([PIXEL_UI.md](../specs/PIXEL_UI.md)): every frame style, glyph, keycap, bar, icon, portrait, the logo of every shipped title and every type role, drawn at the page's `--px`; checks every painter case's hash (FNV-1a over size and RGBA) against the baseline `sandbox/ui_art.hashes.json` — recorded while the cases matched mockup G's own code; a changed or missing hash fails; after an intentional art change re-record it from `__uiArt.hashes()` in en, ja and zh, merged as its `comment` says; the portrait, sprite-crop and minimap cases read `public/levels/cinderwatch-pass.json` and the traveler preset, so a change to either means re-recording those cases —, the palette tokens, the Jersey aliases' widths, the scale table, `fitScale`, the shipped titles and `canLogo` (`?page=logo`, `?page=titles` for single sheets) — a failure throws a page error |
 | `ui.actions.json` | `--page=sandbox/ui.html` | title, banner, dialog, choices (ArrowDown then F picks answer 1: `results` `[1]`, the dialog closed), HUD, animations stopped after the title; toasts hit-tested over the banner and the dialog (UI-06), `DEFAULT_CONTROLS` with the world map and zoom keys (UI-07), drawn arrow keycaps (UI-03) — a failure throws a page error |
 | `game.look.json` | `--page=game.html --query=autostart=1 --wait=0 --fps=0 --strict` (it `goto`s its other pages; ≈ 40 s) | the page's post look ([CINEMATIC_LOOK.md](../design/CINEMATIC_LOOK.md); helpers `sandbox/game_look.js`, `window.LK`): Emberfall without `?look=` — `state().look` `diorama`, the stage off and never made, 57 programs; with `?look=cinematic` — every `CINEMATIC_LOOK` value in the settings (the grade's temperature and saturation in Weather's tuning), 61 programs at load (+ the stage's 4) and still 61 after a night by the lamps, the grade reading the streak target and adding it, the streak target holding light; *Emberfall — Open Doors* with it — a travel into the inn arrives and keeps the same PostFX, the same stage and the look. Also at `--width=1366 --height=768` (an odd half width: the streak prefilter's corner tap). A failed check is a console error and a page error |
+| `governor.json` | `--page=game.html "--query=level=aurelis&autostart=1" --wait=0 --fps=0 --strict` (also at `--width=1920 --height=1080`; Emberfall `--query=autostart=1`, Cinderwatch Pass `"--query=level=cinderwatch-pass&autostart=1"`, a title `--query=level=aurelis`): run it **alone** on the GPU (`nvidia-smi` ≈ 0 % first — another run's GPU work makes the frames late without stepping the governor, so the tours could not see a wrong step, and it moves the driver's clock, which sets the readings and the climb); its first step imports `/sandbox/governor_check.js` from the site root: no `--base`; ≈ 7–8 min on Aurelis (428–469 s), 3.4–5 min on the others (204–287 s) | the resolution governor in the game ([GAME.md §11.2](../architecture/GAME.md#112-resolutiongovernor), [PERFORMANCE.md §3.9](../architecture/PERFORMANCE.md#39-resolutiongovernor); helpers `sandbox/governor_check.js`, `window.GOV`): every window judged by the governor's documented defaults written into the check as literals (`RULE`: `slowMs` 13.5, `lateMs` 1.1 × 1000 / 60, `busyShare` 0.85, the 0.7 floor), never by its own fields — `ready()` fails when those differ, so a governor whose thresholds moved cannot pass by its own measure —; the scale still 1 after the load; `postfx.takeTimingsWindow()` (0 after `enableTimings(true)`, the window's stage minima summed and a new window begun, `timings` / `timingsMin` untouched, a stage that stops drawing gone from the next window while its EMA stays, and a window reads each stage's cheapest frame: with the pass alternating ≈ +0 / +6 ms frame by frame and each window closed by 0.3 s of the dear frames, `extra` must read under a quarter of the way from the cheap frame alone to the dear one — a mean or the last reading fails); every standard view — Aurelis's 22 QA views, another level's spawn at its own hour, noon and night, its golden-hour photo view and three villagers' spots, a title's title for 20 s — 6 s each from scale 1 with +0 and +3 ms of a full-screen ALU pass timed as the stage `extra` (per pixel: × 1.44 at 1080p): no step; +12 and +20 ms from scale 1 at the start view for 20 s: no sustained overload left above the floor (the last 6 windows — 3 s: the cooldown, the samples' refill and the count of 4 — all late, slow and busy without a step fail; frames that hover at `lateMs`, a GPU-bound 54.5–60 fps whose windows alternate around it, pass: reactive only), and +20 ms must step: a first step within 6 s of the load at both sizes on every page (the rule's own pace is its 6th window, 3.05–3.29 s measured; one window out of the count restarts it, ≈ 2 s more — 6 s allows that once); the load off: back to 1 within 50 s — a stall fails, with its last medians and their projections; 25 ms of CPU work a frame in an engine `update` listener for 30 s (`GOV.cpu(25)`: outside the GPU's queries, every window late, the GPU's share low) and a 30 Hz cadence for 45 s (`GOV.cadence(2)`: the engine stepped on every other animation frame, no load): no step — each probe fails if it did not make the frames late; one row per window (`GOV.trace(phase)`: the reading, its median, the frame interval, the scale; each probe begins its phase before it sets its load or moves the camera, so no phase's trace holds another's windows, and starts the governor afresh at its own start, `start` in its result, after 1.5 s at the start view). A failed check is a console error and a page error. Measured alone on the GPU on the final code (two batches, 2026-10-30 and 2026-11-04, all 16 runs exit 0 with `--strict`): no step in any tour (Aurelis 22 views, Emberfall and Cinderwatch 7 each, the title; both sizes; the readings 4.4–11.6 ms unloaded, 7.4–13.2 ms with +3 ms — ≤ 14.9 in the earlier batches —; the frames 16.67–17.7 ms on average, by the sitting's cadence); +20 ms → 0.8 at 1600 × 900 (by 6.1–6.3 s) and the 0.7 floor at 1080p (by 9.25–9.34 s, the frames there still late); +12 ms → 0.8 at 1080p (by 6.1–6.2 s), no step at 1600 × 900 (its frames 17.7–18.2 ms on average: at or under `lateMs`, never 4 late windows in a row); the late slow windows' busy share 0.89–1.3; back to 1 in all 24 back phases — 22.26–23.15 s from 0.8, 33.45–34.11 s from 0.7 (the rule's own pace) —, 13 of the 56 steps up through medians over `fastMs` (up to 10.77 ms on a downclocked GPU, 0.16 ms under the projection's bar: [KNOWN_ISSUES REN-16](../ai/KNOWN_ISSUES.md#resolved-2026-10-30); with the old up-step 19 of 26 such climbs had stalled); the CPU and 30 Hz probes never stepped (the GPU 0.17–0.50 and 0.18–0.56 of their intervals; the cadence's median over 13.5 ms in 175 windows, the CPU probe's in 8). With the check as it stands — the documented thresholds, the +20 ms step and the window's minimum asserted —, a third batch on 2026-11-04 (8 runs, all exit 0 with `--strict`): no step in any tour (1,867 windows, none late; the readings 4.6–8.4 ms unloaded, 7.7–12.9 ms with +3 ms; the frames 17.28–17.67 ms on average); +20 ms first stepped at 3.11–3.22 s, settled at 0.8 at 1600 × 900 (by 6.19–6.31 s) and at the 0.7 floor at 1080p (by 9.23–9.41 s); +12 ms stepped at 1080p on every page (0.9 at 3.06–3.17 s, 0.8 by 6.12–6.23 s) and nowhere at 1600 × 900 (its frames 17.70–17.77 ms on average); every late slow window the governor judged counted (123, at 0.91–1.03 of their interval); back to 1 in 22.9–23.12 s from 0.8 and 34.01–34.09 s from 0.7; `api()`'s alternating windows read the cheap frame (0.03–0.04 ms, the dear one 5.7–8.4 ms); the CPU and 30 Hz probes never stepped (the GPU 0.21–0.40 and 0.19–0.38 of their intervals). The pass is one test-only program, compiled by `ready()` (on a combat level `CombatSystem.programsAtLoad` is raised by it, so the watchdog of programs compiled mid-game stays quiet). |
 | `game.contextmenu.json` | `--page=game.html --query= --wait=4000 --fps=0 --strict` (≈ 20 s) | the browser's context menu stays shut in the game: real right clicks (puppeteer) on the title, the world (the canvas) and an open dialog window raise `contextmenu` events that are cancelled; one in a text field of the debug panel is not (its menu stays). A failed check is a console error and a page error |
 | `ui.cursor.json` | `--page=game.html --query=autostart=1 --fps=0 --strict` (also at `--width=1920 --height=1080` and `--width=1024 --height=768`; ≈ 15 s) | the mouse cursors ([PIXEL_UI.md §3](../specs/PIXEL_UI.md#3-the-root-uijs-f-core), D29): the page has `lu-cursors` and the 3D view's computed cursor is the gilt arrow (`image-set(…)`); the arrow's image is 10 × 16 cursor pixels of `cursorScale` device px; for px 2–5 at DPR 1–3 both cursors stay within 32 CSS px and use 1 … `px` device px a pixel; a dialog answer and the dialog window show the gauntlet, not the arrow. Headless screenshots draw no mouse cursor: the shot `01_cursors_over_the_game` paints both, magnified, over the game. A failed check is a console error and a page error |
 | `ui.choice.json` | `--page=sandbox/ui.html --query= --fps=0 --strict` (also `--lang=ja` / `zh`, at `--width=1280 --height=720`, `--width=1920 --height=1080` and `--width=1024 --height=768`; ≈ 1–2.5 min) | a dialog's mash-proof answers (DialogBox `choose`, `choiceQuiet`, `choiceReact`, `isChoiceReady`; [ui.md §3](../architecture/modules/ui.md#3-dialogbox)), helpers `sandbox/dialog_choice.js` (`window.DC`), real key events and real mouse clicks: Space every 120 ms through the typing and onto the answers for 2 s never picks; quiet → ready in ≈ `choiceQuiet` + `choiceReact`; armed answers ignore Space (the F keycap hops; a second Space restarts the hop) and Esc; a hover moves the cursor without arming; F inside the quiet restarts it, F / Enter after it pick the cursor's answer; an F within `choiceReact` (0.2 s) of arming picks nothing and locks the list again — look hidden, the quiet restarted — and it is ready ≥ 0.45 s later (`DC.react()`); answers that appear under a resting pointer keep the cursor on the first and F picks the first (`DC.restMeasure()`, a harness `move` onto `DC.restAt`, `DC.restOpen()`); ArrowDown while locked moves and arms (F picks index 1); ArrowUp wraps; a click on an answer picks it even locked; a window click picks nothing (locked: the quiet restarts; armed: the keycap hops) and pages on through text; a one-item list; a held window carrying a question; band, cursor and keycap hidden while locked and shown when armed (computed style); the keycap 11 × 11 at whole art px, inside the window, clear of every label. Shots `01_answers_locked`, `02_answers_armed`, `03_menu_locked`, `04_menu_armed_moved`. A failure is a console error and a page error. Its first step imports `/sandbox/dialog_choice.js` from the site root: run it without `--base` |
@@ -574,7 +579,7 @@ module against raw three.js ([ARCHITECTURE.md §6](../../ARCHITECTURE.md)).
 | `party_ui.shots.json` | `--page=sandbox/party_ui.html --query=combat=1 --fps=0` (also `--lang=ja` / `zh`, `--width=1280 --height=720` / `1920 × 1080` / `1024 × 768`) | shots of the party states: Sela's frame, the frame when down, the tactics panel |
 | `party_ui.timing.json` | `--page=sandbox/party_ui.html --query=combat=1 --fps=0` | report only: the tactics panel's open cost (first and later opens) and its input costs |
 | `party_ui.json` | `--page=sandbox/party_ui.html --query= --fps=0` and `--query=combat=1` (also at `--width=1280 --height=720`, `--width=1024 --height=768`, `--width=1920 --height=1080`, and the short windows `--width=1366 --height=640`, `--width=1280 --height=600`, `--width=1024 --height=600`; also `--lang=ja` / `zh`) | the party UI (docs/specs/PARTY.md §6): the tactics panel by keys and mouse (rows, cards, values, members, presets, the focused row scrolled into view where the body scrolls, every `onRule` a full valid rule, `setRule`, `open()` while open keeping the member and the row, Esc / a click outside / the game closing it, `onClose`, the four sounds, hostile and no members), the party frames (placement under the location plate or the vitals, clear of the controls legend — compact without MP bars on short or wide windows —, no DOM write without a change, list changes, `setVisible`, `setHudVisible`, the dialog dim; low HP, down, fighting on combat), the maps with no / an empty / a party (canvas hashes), `dispose`; a failed check throws a page error (exit 1) |
-| `launcher.json` | `--page=index.html --query= --fps=0` (dev server only: it reads the level API; also with `--base=project`) | the launcher ([`tools/vite-launcher.js`](../../tools/vite-launcher.js), the list written into `index.html`): its links against the level API's lists (`api/levels`, `api/campaigns`) — a Play (`game.html?level=`) and an Edit link (`editor.html?open=`) per file in `public/levels/`, a Play link (`game.html?campaign=`) per campaign and an Edit link (`editor.html?open=<c>/<level>`) per file in its `levels/` folder —, the editor links (`editor.html`, `?new`, `?new=room`) and the dev links (`sandbox/index.html`, `docs/index.html`), no link from the site root, no *Not listed* note; then a real click on Willowmere's Play opens it in the game (`game.html?level=sample-hamlet`) and one on a campaign level's Edit (`ferrymans-lantern/mill-cellar`) opens it in the editor — each link scrolled to at once (`behavior: 'instant'`), clicked only once it stands still (its place alike over three 50 ms reads) and is the element under the click's point (since 2026-10-28: a smooth scroll still ran ≈ 520 ms, so the old 300 ms wait clicked beside the link under `--base=project`). A failed check throws a page error (exit 1). Screenshots: the launcher, the game, the editor |
+| `launcher.json` | `--page=index.html --query= --fps=0` (dev server only: it reads the level API; also with `--base=project`) | the launcher ([`tools/vite-launcher.js`](../../tools/vite-launcher.js), the list written into `index.html`): its links against the level API's lists (`api/levels`, `api/campaigns`) — a Play (`game.html?level=`) and an Edit link (`editor.html?open=`) per file in `public/levels/`, a Play link (`game.html?campaign=`) per campaign and an Edit link (`editor.html?open=<c>/<level>`) per file in its `levels/` folder —, the editor links (`editor.html`, `?new`, `?new=room`) and the dev links (`sandbox/index.html`, `docs/INTRODUCTION.md`), no link from the site root, no *Not listed* note; then a real click on Willowmere's Play opens it in the game (`game.html?level=sample-hamlet`) and one on a campaign level's Edit (`ferrymans-lantern/mill-cellar`) opens it in the editor — each link scrolled to at once (`behavior: 'instant'`), clicked only once it stands still (its place alike over three 50 ms reads) and is the element under the click's point (since 2026-10-28: a smooth scroll still ran ≈ 520 ms, so the old 300 ms wait clicked beside the link under `--base=project`). A failed check throws a page error (exit 1). Screenshots: the launcher, the game, the editor |
 | `gallery.json` | `--page=sandbox/index.html --query= --fps=0` (also at `--width=375 --height=812`) | the sandbox gallery ([`sandbox/index.html`](../../sandbox/index.html), KNOWN_ISSUES TOOL-26): every card in a group, one card per page, each card's links to its own page only, no link from the site root, every link resolving to a page (status 200, HTML, not the dev server's fallback for a missing file — the launcher excepted, which is that fallback), no sideways scroll; shots of the top and the UI, Vanquish and Evermere groups. That every `sandbox/*.html` has a card is checked outside the page (the harness cannot list the folder): `comm -3 <(ls sandbox/*.html \| xargs -n1 basename \| grep -v '^index.html$' \| sort) <(grep -o 'href="\./[a-z_0-9]*\.html' sandbox/index.html \| sed 's/href="\.\///' \| sort -u)` prints nothing. A failure throws a page error |
 | `editor3d.actions.json`, `editor3d.audit.actions.json` | `--page=sandbox/editor3d.html --query=` | 3D viewport tour, stroke robustness |
 | `editor3d.real.actions.json` | `--page=sandbox/editor3d.html "--query=level=emberfall&realtools"` | the real tools on Emberfall |
@@ -635,7 +640,7 @@ module against raw three.js ([ARCHITECTURE.md §6](../../ARCHITECTURE.md)).
 | `editor_shell.story3.json` | `--page=editor.html --query=open=emberfall --fps=0` (saves nothing; opens Mill Road and Millbrook at dusk of the demo campaign) | KNOWN_ISSUES STORY-05 and STORY-06. The condition hint by the field's rule, in the words of *Check for problems* (`storyIssues`): `when: gold` / `Day` / `unless: weather` (a reserved word: a flag that can never be set), a text that does not parse, a flag name, `done:` of nothing, of a `once` block, of an event that is not `once`; an event's `if: gold` fine (the script rule); an exit's *Open only with story flag* is a condition field (`requires: gold`). A campaign level's story context (`storyCheckContext`): every level file's events (a variant's under its base level), the story files' events and `once` keys; nine `done:` keys on Mill Road where the hint and the check agree, the open level's events as edited (ev_ford deleted), a level file that cannot be read (stubbed 404: no events, no `done:` warnings, the hint follows the re-read by itself), *Check for problems* listing the warning, Millbrook at dusk checking as `millbrook`. A hidden object is never selected: a click, Ctrl / Shift + click on its dimmed outliner row (the status message), the group's Shift+click, Ctrl+A, `select()`, a click and Ctrl+click on its place in the 2D map, a box; an edit of `when` that hides the selected tree deselects it (status, inspector), undo / redo of that edit and of a delete taken while shown, the weather, a paste (not selected, said); the eye's drop message, double-click on a dimmed row (type shown again; story preview off; both), a tree placed while trees are hidden. A background event's tag `(background)` in 2D and 3D. Ends with the file's bytes. With the old code it exits 1 |
 | `editor_shell.story4.json` | `--page=editor.html --query=open=emberfall --fps=0` (writes only a browser slot, deleted again; opens Mill Road with `campaign.json`, `millbrook.json` and `story/main.json` stubbed) | the review fixes of the hidden-object rule, the condition hint and the campaign story context: undo / redo / a cancelled stroke that leave hidden objects out of the selection say so (`selectionFiltered`); the context menu's *Place Tree here* with trees hidden says why; *View › Show objects* / *Show markers* off hide as the 2D map does (a selected prop leaves, Ctrl+A takes only what the map shows and Delete removes none of the rest, the dimmed row, a click on a hidden prop's place, a double-click turning the switch on); the hint and *Check for problems* from one per-field function (a house — live — whose `when` reads a flag a villager sets: nothing; an entry-only type, while one is left — a chest today —, whose `when` / only `unless` does: a warning filed under that field —, a change event with a blank condition, the trigger changed); the hint's cost (getters count the reads of 60 villagers' scripts: none for a condition without `done:` keys, none per stroke frame, one read after an object edit inside the stroke); the outliner from the keyboard (Home, ↓, ← / →, Enter, Shift+Enter, Ctrl+Space, ← to the header, Enter on a dimmed row, F revealing it, ↓ from the filter, real key presses); a filtered group header's Shift+click; the "is hidden" message dropped once shown; a campaign level before its context arrives (no `done:` warning), a level saved since read again on open, a failed refresh keeping the context, an unreadable story file declaring nothing; Save As into a browser slot (the preview's `level` follows: deselected, said, views redrawn, Delete removes nothing) and into a campaign (its context read, the hint follows). Ends with the files' bytes. With the old code it exits 1 |
 | `editor_shell.travel.json` | `--page=editor.html --query=open=emberfall --fps=0` | exits and entrances placed, drawn in 2D and 3D, their inspector fields and story fields, *Check for problems* (duplicate names, an exit without a target), undo to the file's bytes |
-| `editor_shell.campaign.json` | `--page=editor.html --query=open=ferrymans-lantern/mill-road --fps=0` | a campaign level opened (`?open=<c>/<level>`), the Open dialog's campaign group, Save As into the campaign folder (a temporary level, deleted again), the play-test of a chapter variant inside its campaign (its welcome-home cutscene skipped until nothing runs) and the travel out of it to `mill-road`, asserted in play mode — a page error if it does not happen (since 2026-10-28: before, the cutscene held the player and the travel was never checked, [KNOWN_ISSUES TOOL-31](../ai/KNOWN_ISSUES.md#resolved-2026-10-28)) |
+| `editor_shell.campaign.json` | `--page=editor.html --query=open=ferrymans-lantern/mill-road --fps=0` | a campaign level opened (`?open=<c>/<level>`), the Open dialog's campaign group, Save As into the campaign folder (a temporary level, deleted again), the play-test of a chapter variant inside its campaign (its welcome-home cutscene skipped until nothing runs) and the travel out of it to `mill-road`, asserted in play mode — a page error if it does not happen (since 2026-10-28: before, the cutscene held the player and the travel was never checked, [KNOWN_ISSUES TOOL-38](../ai/KNOWN_ISSUES.md#resolved-2026-10-28)) |
 | `editor_shell.textkeys.json` | `--page=editor.html --query=open=emberfall --fps=0` (writes and deletes `public/levels/zz-textkeys-rt.json`, `zz-textkeys-a.json` and `zz-textkeys-b.json`; opens `ferrymans-lantern/millbrook-dusk` and `emberfall-interiors/emberfall` without saving) | the editor's text keys ([I18N.md §4.10](../specs/I18N.md); helpers `sandbox/editor_textkeys.js`, `window.K`; keys asserted exactly through `__editor.seedTextKeys`): a level from before keys (Emberfall without its keys and tags, saved under the temporary name), Level › *Assign text keys* (one undo step); the read-only key lines under each field (a dialogue behind *Text keys (n)*, closed; no key shown inside a field); edits — a page edited keeps its key, a page inserted gets a new one, swapped choices and swapped script lines keep theirs, a keyless text the edit left alone stays keyless —, keys an edit brings in (a pasted `#line:` tag, a patch writing another text's key: not kept), a duplicated page, a field cleared and retyped, an id rename; the subtitle's key; Edit › *Find by text key…* on a script line's tag; *Check for problems* with key lines; the round trip (opened and saved unchanged: the same bytes, read through the level API, KNOWN_ISSUES ED-29); copy-on-write in a campaign (millbrook-dusk's shared texts) and after a *Save As* (the file left keeps the keys; a text typed back takes the shared key back), *Assign* on a campaign's copy of a shipped level (Open Doors' Emberfall: 45 of 45 keys shared), the play-test's `&i18n=<origin>` after a Save As; `K.fails` empty at the end |
 | `editor_shell.interior.json` | `--page=editor.html --query=open=emberfall --fps=0` (saves `public/levels/zz-interior-test.json` and deletes it; ends with a play-test of the new room in the same tab) | rooms (`environment.interior`, [EDITOR.md §3.8](../architecture/EDITOR.md#38-rooms-interiors)): Emberfall's round trip, *Level settings › Environment* with Interior off (no dimmed rows, no offer; an unchanged *Apply* writes nothing, no undo step); outdoor rain as the comparison (rain particles, grey light, sky, scenery); Interior switched on (the *Weather* / *Map border* / *Outer scenery* / *God rays* rows dimmed, the room-look offer), *Use the room look* (border none, outer scenery and god rays off, clock stopped, minimap off, backdrop `#0d0b12`; Emberfall's camera with bounds left alone), *Apply* as one undo step (undo gives the file's bytes back, redo the room); the room with rain and with snow set: no precipitation, overcast or snow cover, no scenery or god rays, the sky hidden behind the backdrop (clear and fog colour `#0d0b12`), the inspector's room hint; Interior switched off in the dialog removes only the key (undo / redo); the flag alone on Emberfall (no border trees, outer scenery, god rays or rain; the sky kept); File › New › *Room (interior)* (its rows and defaults, the level equal to `createRoomLevel` — the mill cellar's walls —, valid, one room-worded edge warning and no "no villagers", the preview's backdrop, the game camera 20 / 38°), saved to the project folder, round-tripped, reopened and deleted; `?new=room`; the room in the game (play-test slot). A failed check throws a page error (exit 1). Screenshots `01`–`11`: the dialogs, outdoor rain, the room in rain, the flag alone, the new room in both cameras, the game |
 | `editor_shell.combat.json` | `--page=editor.html --query=open=cinderwatch-pass --fps=0` | round trip, enemy previews and their draw cost (the batch: `enemyCalls`, calls per sprite), place / edit / move / delete an enemy group, chest and waystone, boss-arena handles (the gate stays on a dragged edge: `gateGap` 0), Ctrl+R turning the arena and gate, the boss *Count* (field max 1, clamp on Kind → golem, hint and warning), the 2D-only dots against the 3D test (and a rock placed in 2D only), the 2D hit grades (the islet chest picked at zooms 3–36; all 212 dots pick their own group), the Combat setting, a browser-slot save (deleted again), the play-test; step 5: the batch's look (frozen frames batched / unbatched / enemies hidden in three scenes, ≤ 4 pixels off by more than 8) and the far-view cost (= enemies hidden) |
@@ -1093,6 +1098,337 @@ volleys harm the party only near him. Separately, on 2026-10-22 on a shared GPU,
 `dragon.lair.json`'s dive at the throne failed on master both before and after D4, and
 `vanquish.boss.json` failed only its music render-block timing. Re-run both alone.
 
+#### 8.2.3 The sky city — Aurelis
+
+The sky city's proof of concept (2026-10-28; the build contract
+[SKY_CITY.md](../contracts/SKY_CITY.md), the level [aurelis.md](../design/levels/aurelis.md)) was
+built without a review or a test round: its builders proved their parts with
+throwaway scripts that were not kept (the rig's bit-identity against the commit before, the vistas'
+unit test, the viaduct against `buildBridge`, the undersides' watertight and determinism tests —
+[KNOWN_ISSUES SKY-13](../ai/KNOWN_ISSUES.md#the-sky-city--aurelis)). Its look pass (2026-10-29:
+the sky level's post look, the title camera's own framing, the opened vistas;
+[SKY_CITY.md §12](../contracts/SKY_CITY.md#12-the-look-pass))
+was checked the same way by two QA rounds against `5e559b2` run in the same sitting: their probes
+lived in the gitignored `.check/` and are described below as *recommended checks*, not kept. So was
+its materials-and-light pass (2026-10-29: the sky sheen, the floor reflections, the sky city's own
+plants, a bounce-dominant daylight; [SKY_CITY.md §13](../contracts/SKY_CITY.md#13-the-materials-and-light-pass)):
+QA rounds against `0654786`, the first round's tree and, for its third round (on `fff2eb6`), round
+2's commit, their probes not kept either (below). Its gilding pass (2026-11-04 – 05: the gold doubled in
+bold trims, the polished gold, the marble's crease and warm bounce;
+[SKY_CITY.md §14](../contracts/SKY_CITY.md#14-the-gilding-pass))
+kept one of its checks, `sky_gold.json`, the gold's shares and widths against the painting's measured
+the same way; its deterministic walks and GPU runners were not kept (below). The
+repository has the suites and pages below and the generator's checks
+([§8.3](#83-checks-outside-the-browser)).
+
+- **Query.** **AU** stands for `--page=game.html "--query=level=aurelis&autostart=1"`; the level is
+  in `public/levels/` (the launcher lists it; it is not on the title's level row).
+- **Root imports.** `vista.json` imports `GlobalUniforms.js` by a root path: run it without
+  `--base` ([KNOWN_ISSUES TOOL-22](../ai/KNOWN_ISSUES.md#tooling-and-harness)).
+- **Nothing written to `public/`.** `sky_world.html` keeps its level in the browser slot `skytest`.
+- **Hooks.** `__game.game.vistas` (`info()`: each vista's weight and target, `held`, `weight`;
+  `snap()`; null on a level without `vista` markers), the rig's `distanceScale`, `yawOffset`,
+  `viewDistance` and `viewYaw`, `__game.state().camera.view` / `.yawOffset`, `__game.world.stats.sky`
+  (`{ undersideMeshes, sceneMeshes }`), `__game.world.undersides` / `.skyScene`; the sky look's live
+  values: `__game.weather.vistaWeight`, `.levelExposure`, `.levelGrade` and, since the
+  materials-and-light pass's third round, `.levelFill` and `.levelRain` and, since the gilding pass,
+  `.levelShade` and `.levelLift` (null off a sky level and under `?look=cinematic`),
+  `__game.postfx.settings.grade.highlightsWarm` (1 on a sky level's diorama look, 0 elsewhere) and
+  `.highlightsLift` (the gilding pass: the lift by the view on a sky level, 1 elsewhere), `__game.lighting.sky.horizonExponent` / `.cloudBand`,
+  `__game.engine.renderer.toneMapping` (7, Neutral, on a sky level; 4, ACES, elsewhere); since the
+  materials-and-light pass `__game.game.reflections` (null until a sky level; `.settings`, live —
+  `debug` 1 the reflections alone, 2 false colour, 3 the mask, 4 the far floor and the steep boost's
+  weight; `farTexel`, `steepWidth`, `along`, `across` since the third round; since the gilding pass
+  `crease`, `upFacing` and `bounce`, `debug` 5 the crease and 6 the bounce's key, `setCity(box)` and
+  the measurement hook `strip({ crease, bounce })`, which recompiles the composite without a term),
+  `__game.postfx.sceneStage` (the stage on a sky level, null elsewhere), its GPU timer `reflect` (`postfx.enableTimings(true)`,
+  `timingsMin.reflect`), `__game.lighting.haze` and `.shadowRadius.day` (null and 2.5 off a sky
+  level), and the sheen's live numbers through `sheenOf(material)` (import
+  `/src/engine/world/sky/Sheen.js`: a root path, so no `--base`; `SHEEN_MASK.value` is 0 outside the
+  stage's scene pass).
+
+| Suite / page | Run with | Checks |
+| --- | --- | --- |
+| `vista.json` | AU `--out=vista --wait=6000 --fps=0 --strict` (≈ 1–2 min) | the camera vistas on Aurelis (helpers in the script, `window.VI`): every `vista` marker read (`vistas.info().count`); at a spot outside every vista the camera is exactly the level's own framing (`distanceScale` 1, `yawOffset` 0, lift 0, the fov, `maxBlur`, `tiltCenter`, the fog start at the distance − 7); at a standable spot inside each of the eighteen the camera is the blend the data gives (pitch, view distance, lift, fov, yaw offset, blur, fog start), and for the first six a teleport snaps the weights to the data's; shots of the Grand Viaduct, the cathedral's front, the Court, a lookout and the western crystal islet; a walk north into the Grand Viaduct's vista with real key presses (W): no frame-to-frame jump (pitch ≤ 1°, view distance ≤ 0.5, lift ≤ 0.25, fov and yaw ≤ 0.6°, blur ≤ 0.3, fog start ≤ 0.5) and the vista's weight above 0.9 (it walks no span or landing: the held-key walk below does); a story framing inside a vista (`setFraming`, `resetFraming`) eases back to the vista's view (within 0.06 u) with its fov, lift and scale standing; photo mode holds the vistas still, leaving it eases back (no snap) and outside every vista returns exactly to the level's framing; then Emberfall: `game.vistas` null and the plain camera (scale 1, yaw offset 0, lift 0, fov 28, the fog start at its distance − 7, `viewDistance` = `distance`) |
+| `sky_gold.json` | AU `--out=sky-gold --wait=0 --fps=0 --width=1600 --height=900 --strict` (≈ 2 min, 125 s; `sky_gold.js`, `window.SKYGOLD`; root-path imports: no `--base`) | Aurelis's gold since the gilding pass, measured as the painting was (one gold mask on the architecture of an exact ID pass, bands by px/u from an exact depth pass: [SKY_CITY.md §14.1](../contracts/SKY_CITY.md#141-why)), the governor pinned at render scale 1 and time frozen at 10 h: programs at load = after its own 22-view tour (`SKYGOLD.TOUR`: the standard tour's views and hours without its rain and clear-again stops), ≤ 300 draw calls a view (the golden-hour establishing framing ≤ 306), 16 point lights, the canvas's alpha 255 over 6 frames; then at the standard views of [SKY_CITY.md §14.5](../contracts/SKY_CITY.md#145-the-numbers) — V the Grand Viaduct's vista (64, 84), F the cathedral's front (64, 38), C the Court (64, 52), L the Court at eye level (from (64, 57)), S and E the south and south-west establishing views (from (64, 104)), P the plain spot (108, 56), G the Gardens' plain camera (18, 57) — the one mask's shares and widths against `TARGETS`, of two kinds (settled by the gilding's QA, 2026-11-05). **The painting's targets**, which the gilded city meets, fail when missed: the mid band's walls at V, S and E 17.05–25.57 % (the painting's 21.31 ± 20 %), the near band's at P 14.80–22.20 % (18.50 ± 20 %), the median gold line ≥ 2 px and one-pixel lines ≤ 25 % at V, ≥ 3 px and ≤ 25 % at L, the Gardens ≤ 28 %, and the in-range side of each trade-off (the cathedral at the painting's scale ≥ 6.38 %, the mid band's walls ≤ 25.57 %, L's near band ≥ 14.80 %). **The accepted trade-offs** ([SKY_CITY.md §14.6](../contracts/SKY_CITY.md#146-what-stays-open); `trade` in `TARGETS`) are rows of the check's JSON `reported` (`view`, `set`, `what`, `measured`, `painting`, `meetsPainting`, `bound`, `src`, `trade`) with no console error, and fail only past a regression bound round `ab9e2d7`'s own value (`SKYGOLD.G3`: the mean of 3 runs, their spread ≤ 0.03 points on a share, 0.05 on the one-pixel share, 0 px on a median) ± `SKYGOLD.TOL` (a share 1 point, an over-cap share 1.5, the one-pixel share 2 points, a median 0.5 px: each ≥ 30 × that spread): the cathedral at the painting's scale (`cathedral13`) F ≤ 14.00 % and C ≤ 15.14 % (G3 12.50 / 13.64), the mid band's walls (`midW`) F ≥ 13.96, C ≥ 14.36 and L ≥ 13.37 % (14.96 / 15.36 / 14.37), L's near band ≤ 26.38 % (24.88), the whole frame's median line F ≥ 2.33 and C ≥ 1.50 px (2.83 / 2.00) and its one-pixel share F ≤ 29.35 and C ≤ 32.98 % (27.35 / 30.98). On `ab9e2d7` it exits 0 with the 10 trade-offs reported; on `523da2d` (the two files copied into an export) it fails 16 assertions, 9 of them these bounds. A failed check is a console error and a page error. *Shots*: the eight views |
+| `sky_textures.json` | `--page=sandbox/sky_textures.html --query= --out=sky_tex --fps=0 --strict` | *shots*: the 26 textures in four groups (`group=marble`, `islands`, `glow`, `plants`; a texture in no group is a console error, which fails `--strict` — it did when the plants' five arrived without a group), every material lit by day (10 h) and night (22.5 h) under the sky post and dome look, the sheen on the gold, marble and floors and its environment bound to the page's dome (`view=lit`; 25 programs since the materials-and-light pass, `shaderErrors` [], `paintMs` 84–86), the terrace scene by day and night (`view=scene`); `__skytex.info()` after each; passes `--strict` (0 console errors, the lit view's floors unclipped) |
+| `sky_props.html` | `--page=sandbox/sky_props.html "--query=type=<type>&view=front" --fps=0 --wait=2000 --strict` (the grid: `--query= --wait=6000`) | *shots*: one prop or the grid of every type and kind built by the game's `World` over the void, under the sky post look with an opened view's exposure (as a vista shows it); the panel (and `SKY.stats()`) gives the items, draw calls, triangles and programs; `rebuild(params)` and `frame(id, view)` for a scripted tour |
+| `sky_world.html` | `--page=sandbox/sky_world.html --query= --wait=9000 --strict` (it goes on to the game) | *shots*: the small sky level in the game — the spawn on the Arrival Terrace; tour it with `__game.teleport` at `SKY_WORLD_SPOTS` (import `/sandbox/sky_world.js`), `__game.setTime`, the vistas on its north viaduct and its lookout |
+| `game_levels.html?case=everything` | `--page=sandbox/game_levels.html --query=case=everything --wait=8000` | every object type on a small level, the sky types among them (at compact sizes), a viaduct, a balustrade, a fall into the void and a vista: the game loads the sky kit for them; only the case's intended warnings |
+
+**What must not change** (the contract's [§7](../contracts/SKY_CITY.md#7-invariants-the-build-must-keep-them);
+the builders, the integration and the look pass's QA ran it): every generator's `--check` (the eight
+before and Aurelis's); the round trip of every shipped level file (33, the campaigns' included), none
+of which needs the sky kit; the Emberfall fingerprint (57 programs, 12 lights, 230–233 draw calls —
+233 and 336 532 triangles on 2026-10-29, as at `5e559b2`; no sky kit fetched, `lowerClouds` 0.25,
+`edgeAO` 0.24, `game.vistas` null — `vista.json`'s last step); Cinderwatch 63 programs, Starfall 59;
+`game_levels.html?case=hostile` with its script; `npm run story:test` (the catalog's owners against
+`OWNED`), `level:test`, `keys:test`; `npm run i18n:keys` (0 problems: 51 files, 1 888 texts —
+Aurelis is not in the shipped tree; by name, `npm run i18n:keys -- public/levels/aurelis.json`: 138
+texts, all keyed) and `npm run i18n:check -- --strict --complete`; `npm run typecheck`. Since the look
+pass also: off a sky level the renderer's tone curve stays ACES and the grade the page's (a renderer
+or post settings object that never showed a sky level is never touched; after one, every field comes
+back exactly, into the same tint arrays — the QA's restore test), Weather's `levelGrade` and
+`levelExposure` are null, the dome's `horizonExponent` is 0.5 and its `cloudBand` 0 — Sky.js at
+those defaults rendered bit-identical to `5e559b2`'s shader (0 of 331 776 floats differ, 5 views
+at four hours, on Emberfall) —, and the world geometry of Emberfall, Cinderwatch, Willowmere,
+Brightwater, Starfall and Gildhaven hashed identical to `5e559b2`'s (every mesh's attributes, index,
+visibility, shadow flags and render order).
+Since the materials-and-light pass also: Emberfall and Cinderwatch fetch none of the sky chunks
+(`SkyKitParts`, `Sheen`, `FloorReflections`: read the resource list), `__game.postfx.sceneStage` and
+`game.reflections` stay null, `lighting.haze` null and `shadowRadius.day` 2.5, the TileMap's materials
+carry no `luminati:sky-sheen` key; Emberfall's frozen frames (time fixed; villagers, critters,
+particles and blobs hidden; 10 h twice, 17.2, 21.5, 6.5 h, the west side at 13 h, rain) against a
+`git archive` export of the commit before, run in the same sitting with `--fonts=google` on both,
+differ by at most 1–2 LSB (0 pixels over 2; one run's own noise ≤ 1 LSB); `sandbox/thaw.html?case=valley`
+plants only the tree kinds a frozen level may use (a census: 32 trees of 13 kinds, the same FNV hash
+as the commit before, 62 programs at load = after, no sky chunk). After its third round (whose grade
+term and weather bases are engine-wide, gated): `postfx.settings.grade.highlightsWarm` 0 and
+`weather.levelFill` / `levelRain` null off a sky level; Emberfall's fingerprint as round 2's and its
+frozen frames against a `fff2eb6` export within 1 LSB (0 pixels over 2) at 10 h twice, 21.5, 6.5 h,
+the west side and an instant rain — two noises shared by two runs of the same export left out
+([KNOWN_ISSUES TOOL-31](../ai/KNOWN_ISSUES.md#tooling-and-harness)) —, its output stage 0.221 / 0.222
+ms in both trees; Cinderwatch and the thaw valley as before.
+After the gilding pass (its grade lift and branch, Weather's two bases and Game's `setCity` line, all
+gated on a sky level; its QA against a `523da2d` export in the same sitting, the governor pinned at
+scale 1): `postfx.settings.grade.highlightsLift` 1 and `weather.levelShade` / `levelLift` null off a
+sky level and under `?look=cinematic`; in both trees Emberfall 57 programs, 231 draw calls and
+336,592 triangles, Cinderwatch Pass 63 programs, 171 / 172 draw calls and 611,902 / 611,904
+triangles (the villagers' wobble); the fingerprint script, with a first eval pinning the governor,
+gave the export's stats on Emberfall, sample-hamlet, brightwater-crossing, starfall-vale and
+Cinderwatch Pass in a first load, and their frozen frames' world geometry hashed alike, their frames
+at 10 h identical or within each tree's own load noise; the thaw valley 62 = 62, no sky module
+fetched but the static `SkyKit.js`; the editor 77 programs and no stage
+([SKY_CITY.md §14.4](../contracts/SKY_CITY.md#144-the-invariants-it-kept)).
+On Aurelis: programs at load = after a tour — 59 after the title, the glide, 22 vista spots and three
+hours (17.3, 21.5, 6.5) on 2026-10-29 after the look pass, 63 under `?look=cinematic` (63 = 63 at
+`5e559b2`); 66 = 66 after the materials-and-light pass (the standard tour and the title tour;
+`?look=cinematic` 70 = 70: the sheen's 4 programs and the floor reflections' 3; the third round added
+none); **68 = 68 after the gilding pass** (`?look=cinematic` 72 = 72: the warm bounce's key and
+blur) —, 12 pooled lamps lit (of 18 descriptors) + the 4 parked VFX lights, every vista and the title
+≤ 300 draw calls (the table below; KNOWN_ISSUES SKY-01), the canvas's alpha 255 on every path
+(below).
+`node tools/check-chunks.mjs` passes its game-chunk line and fails its static line since the sky
+city (accepted for the proof of concept: KNOWN_ISSUES SKY-02).
+
+**Draw calls on the look pass's final tree** (scene, shadow pass included; 1600 × 900, GTX 1060,
+the dev server, 2026-10-29; at 10 h unless the row gives an hour):
+
+| View | Draw calls | View | Draw calls |
+| --- | --- | --- | --- |
+| the title | 296 | the Cloister Terrace's lookout | 258 |
+| the title's drift | 295 | the Dawn landing | 253 |
+| settled at the spawn | 292 | the Lantern landing | 237 |
+| the Arrival Terrace | 292 | the Aster Viaduct | 215 |
+| the Pendant Lookout | 288 | the Athenaeum Viaduct | 202 |
+| Captain Ewan's lookout | 284 | the Court of Radiance | 201 |
+| the Morning Span | 281 | the South Lookout | 180 |
+| the Grand Viaduct, south end | 278 | the cathedral's front | 172 |
+| the Quay Span | 274 | the Morning Terrace's lookout | 137 |
+| the Grand Viaduct, middle | 266 | the Observatory | 134 |
+| the Arrival at dawn (6.5 h) | 293 | the Crystal Islets (west / east) | 81 / 85 |
+| the Grand Viaduct at golden hour (17.3 h) | 277 | a plain spot, (20, 55) | 125 |
+| the cathedral's front at night (21.5 h) | 176 | | |
+
+At `5e559b2` the same spots measured: the Grand Viaduct 295, the front 192, the Court 185, the spawn
+276, the Pendant 137 (its vista then looked down at the void).
+
+**After the materials-and-light pass** (its second round's QA, 2026-10-29; the sheen adds no draw call, the
+pools' mask one where the water is on screen): the south-west establishing view 297, the title 296
+(its drift 295), the south establishing view 294, the Arrival at dawn 293, settled at the spawn and
+the Arrival 292, the Pendant 288, Captain Ewan's 283, the Morning Span 280, a plain spot (40, 100)
+279, the Grand Viaduct 278 at its south end, 272 in the QA's view and 266 at its middle, the west side
+268, the Court 207, the front 174, the Gardens' plain camera 120, a plain spot (108, 56) 106; golden
+hour 275–276 at the viaduct and 176 at the front, night 267 / 208 / 178 (viaduct / Court / front),
+dusk 280, blue hour 273, dawn at the viaduct 272, rain 275 / 212 (viaduct / Court). Only the QA's
+own golden-hour establishing framing, which is neither a vista nor the title, reads 304 (305 at
+`0654786`). The third round's final QA read the same in every view (the title tour's 22 spots
+81–293).
+
+**After the gilding pass** (its final QA's tours against a `523da2d` export, 2026-11-05; the gold is
+merged into the existing batches): −2 to +2 a view — the Court 205 (207; 206 at night, 210 in rain),
+the front 175 (179 at night, 177 at golden hour), the plain spot (108, 56) 108, the west side 269, on
+the title tour 0 to +1 (the front 174, the Aster Viaduct 216, the Athenaeum 203, the Lantern landing
+239, the Quay Span 274, the Observatory 136, the eastern islet 87) —, the rest as before: the
+south-west establishing view 297, the title 296 (its drift 295), every view of the title tour ≤ 296,
+the QA's golden-hour establishing framing 304.
+
+**Recommended checks** (the look pass's QA probes; write them as action scripts of your own — `key`
+steps with `hold`, `eval` steps reading `__game` — run AU at 1600 × 900 with `--strict`, and compare
+each with the same script on the commit before, run in the same sitting):
+
+- **A held-key walk across every vista with a bridge.** From a spot inside each vista whose box or
+  blend band holds a bridge or a bridge's mouth, hold one direction key with real key presses
+  (`{ "key": "KeyD", "hold": 7000 }`) and read how far the player went; every walk keeps ≥ 95 % of
+  the same walk's distance on the commit before. The look pass's 18 walks (the spans both ways, the
+  four landings and their viaducts, the Grand Viaduct, the Court's way to it and its footbridges,
+  the islets' spans; e.g. from (37, 98) D for 7 s ≥ 20.9 u east, from (24.5, 93) W for 5 s ≥ 15.2 u
+  north) kept 99.7–100.6 % at 3.17–3.20 u/s at the second QA, drifting ≤ 1.1 u sideways under the
+  ±6° yaws. `vista.json` walks only from the Arrival onto the viaduct, so it missed the first
+  round's stalls at four bridge mouths ([KNOWN_ISSUES SKY-15](../ai/KNOWN_ISSUES.md#the-sky-city--aurelis)).
+- **The hidden-player check.** For each vista, settle the camera at a spot inside and take its
+  offset from the player; over every walkable point of the box, cast rays from that point plus the
+  offset to the player's points 0.9 and 1.6 u up (three's `Raycaster` on the scene) and count the
+  points where a mesh stands in between. At most 10 % of a box may hide the player; at the second
+  QA the worst was 7.9 % (the Lantern landing), most others ≤ 4.8 %, mostly behind villagers — who
+  wander, so the numbers move a few points between runs
+  ([SKY-16](../ai/KNOWN_ISSUES.md#the-sky-city--aurelis)).
+- **The glide.** A per-frame record of the title → play glide — the rig's pitch, `viewDistance` and
+  `viewYaw`, the fov, `lift`, the depth of field's `maxBlur` and `tiltCenter`, the exposure —: every
+  series moves one way only, with no jump between frames (at the second QA the pitch 8, the fov 52
+  and the blur 1.95 stayed constant and the view distance went 60 → 44 in ≤ 0.17 u a frame: 0
+  reversals in two runs).
+- **The look at its spots.** Image statistics (mean luminance, p99, the share ≥ 235 and ≥ 245,
+  saturation, corner-to-centre brightness) at the Grand Viaduct's vista from (64, 84) as played —
+  on the final tree 195.5 / 252.1 / 18.7 % / 6.8 % / 0.199 / 0.77 against the painting's 184.5 /
+  254.1 / 20.4 % / 11.5 % / 0.241 / 1.19 and `5e559b2`'s 172.1 / 237.3 / 2.6 % / 0.1 % / 0.216 /
+  0.54 —, the plain camera at (108, 56) (mean 208, 1.8 % ≥ 245, saturation 0.16), the floors in
+  the opened vistas at 10 h unclipped, and the same spots at golden hour, night and Midday (12.5 h:
+  [SKY-21](../ai/KNOWN_ISSUES.md#the-sky-city--aurelis)).
+
+**Recommended checks of the materials-and-light pass** (its QAs' probes; the same rules — scripts of
+your own, AU at 1600 × 900, `--strict`, compared with the commit before in the same sitting). Two
+traps first ([KNOWN_ISSUES TOOL-30](../ai/KNOWN_ISSUES.md#tooling-and-harness), [REN-14](../ai/KNOWN_ISSUES.md#resolved-2026-10-30)):
+the GTX 1060 idles at 1.1–1.6 GHz under the harness's 60 fps load and every pass reads ≈ 1.8 × slower
+than at its boost clock (≈ 1.92 GHz, held by an extra render a frame), so report the clock state and
+compare ratios; and the resolution governor dropped most of a run to render scale 0.7 until its fix
+of 2026-10-30, which blurs per-pixel looks — it now holds 1 on a quiet GPU, and another run sharing
+the GPU, a CPU-bound page or a slower cadence makes the frames late without stepping it, but a
+probe's own GPU load (an extra pass) or a CPU stall inside a timed stage can still move it
+(KNOWN_ISSUES REN-17), so for those looks still set `__game.game.resolution.enabled = false` and
+`__game.engine.renderScale = 1`.
+
+- **The sheen's cost, by program stripping.** Never by uniforms (a uniform branch costs as much on
+  ANGLE / D3D11). Recompile the patched materials without the code between `// sheen:begin` and
+  `// sheen:end` (wrap their `onBeforeCompile`, `needsUpdate`), freeze the time, the governor off,
+  scale 1, `postfx.enableTimings(true)`, and compare `timingsMin.scene` with and without it over 3–6
+  alternated rounds per view (the Grand Viaduct, the Court, the plain spot (108, 56), the Court at eye
+  level, the Arrival, the viaduct at night). After the third round: 0.30–0.38 ms at the boost clock
+  (10–11 % of the scene pass; 0.27–0.34 after the second), 0.53–0.78 ms in a slow harness-clock
+  state (budget ≈ 0.4, ceiling 0.6); the gold's programs 0.01–0.04, the stone's 0.25–0.34 (the
+  marble's lit sheen in them). At the boost clock the scene timer settles in one of two states,
+  ± 0.3–0.5 ms, whenever the programs change — the final QA resolved only the viaduct, the Court and
+  the Court at eye level —: alternate many times with the timer reset per variant, or time several
+  scene renders inside one timer, and report the medians of the per-pair differences
+  ([KNOWN_ISSUES TOOL-30](../ai/KNOWN_ISSUES.md#tooling-and-harness)).
+- **The stage's cost**: `timingsMin.reflect` on the same frozen frames — after the third round
+  0.32–0.65 ms at the boost clock (the plain spot (108, 56) the dearest, 0.648; 0.32–0.55 after the
+  second), 0.35–0.73 ms (REFLECT's) to 0.40–1.08 ms (the final QA's, at a median 1.25 GHz) at the
+  harness's clock, which moves between runs — compare within one sitting (budget 0.8); at 1920 ×
+  1080 0.53–1.21 (KNOWN_ISSUES SKY-36).
+- **The canvas's alpha.** Wrap the engine's render step and read the whole drawing buffer with
+  `gl.readPixels` right after real frames (4–6 a case: the context is `alpha: true`,
+  `premultipliedAlpha: true`, `preserveDrawingBuffer: false`), and screenshot over a pure green page
+  background: in play, with `postfx.settings.enabled = false` (the stage still set), the grade, DOF
+  and bloom off (the output pass to the screen), the stage's debug views 1–4, the CoC view, photo
+  mode (a real P), at night, at golden hour in rain, on the title and through its glide, under
+  `?look=cinematic`, and in the editor's preview (`editor.html?open=aurelis`). Every alpha is 255
+  and no pixel green.
+- **The mask.** The stage's debug view 3 with the DOF and bloom off: the rune circles' rings and
+  discs, the crystals' auras, the beam's foot and the obelisks' auras reflective (no black holes),
+  only the metal texels at 0; nothing magenta in the air (round 2's orbs were:
+  [SKY-24](../ai/KNOWN_ISSUES.md#resolved-2026-10-29)). The pools A/B: the same frozen frame with
+  `poolStrength` 1 and 0 at render scale 1, pixels changed by more than 6 counted outside the water
+  dilated 3 px — the water taken from the exact ID pass **and** the stage's own flag (scene alpha
+  ≥ 9: the ID pass misses water seen between balusters) —: 0 pixels in eight views by day and night
+  after the third round (max 1 LSB; 185–9,765 after the second), 783–27,171 water pixels changed.
+  The scene-alpha census: a proxy stage that reads the scene target on a real frame before the
+  stage's render — the pool flag (≥ 9) only on the water, additive glows under 3 (the statues' orbs
+  2 ≤ a < 3), 3 … 9 only at the pools' MSAA-blended edges; the stage's targets free of NaN, Inf,
+  negative values and values ≥ 64.
+- **Motion.** Real key walks (the Court at eye level from (64, 62) W, the Grand Viaduct from (64, 94)
+  W, the plain from (110, 56) A, the front façade, the Court at night; 3–6 s, 44 frames), each frame
+  drawn three times — everything on; the sheen (identity uniforms) and the stage off; the stage off —
+  and the one-frame luma spikes over 20 per Mpx per frame compared: the stage's own share ≤ +3 %
+  (after the third round ≤ 0 % on every day walk, the night Court +1.5–2.4 % at scale 1 and
+  +7.6–8.5 % at 0.7: [SKY-29](../ai/KNOWN_ISSUES.md#the-sky-city--aurelis)), the sheen's on the front
+  walk ≤ +10 % (+5.7–6.0 % at 0.7, +6.7–6.8 % at 0.85 on a scaled crop and +13.3–14.4 % on round 2's,
+  −5.0 % at 1: [SKY-26](../ai/KNOWN_ISSUES.md#the-sky-city--aurelis)). Run each walk at scale 1, 0.85
+  and 0.7, the crop scaled to the render scale (`drawingBufferWidth / 1600`: the crops are
+  drawing-buffer pixels). **The deterministic walk** (the third round's): `engine.manualStep` steps of
+  1/60 or 1/30 s with the walk key held through a synthetic `keydown` on the game's Input, every frame
+  drawn with each variant — the same frames for all, repeating to ± 0.3 % whatever the GPU load
+  (real-time walks vary ± 5 % on the shared GPU and move 0.12–7 u in their 44 frames); give its
+  motion per frame with the result, as a 1/60 s step moves half as far as a real walk's frame
+  ([TOOL-31](../ai/KNOWN_ISSUES.md#tooling-and-harness)). **A texture's motion A/B** (PLANTS'): the
+  live textures repainted in place by parameterised copies of the painters (with no parameters they
+  reproduce the shipped ones byte for byte), each frame of a deterministic walk drawn with every
+  set and once with the textures flat magenta for that frame's mask (the cypresses'), the spikes
+  counted inside the mask and over the crop.
+- **Against the painting** (the brief's reference image, not in the repository). Per material class on an
+  exact ID pass (each class's materials drawn in a flat colour on the same frame): the tone bands'
+  ΔE, the gold's hue, p50 and shares below L 100 and at L ≥ 200, the floors' luma std and mean |dx|,
+  the plants' hue and saturation, the cypresses' lit share; for the whole frame the luma EMD (the
+  sum over 256 one-unit bins of |CDF(frame) − CDF(painting)| on the Rec.601 luma of the 1600 × 900
+  frame), the mean luminance, the share at L ≥ 245 and the saturation, at the Grand Viaduct (no DOF),
+  the front, the Court, the title (no UI), play after the title, the establishing views, the plain
+  spots (108, 56) and (40, 100) and the Gardens (18, 57); then the hours (golden hour's and dawn's
+  p95, the nights' means, rain's mean at the viaduct and the Court). Tune on frozen frames with
+  uniform sets or repainted textures applied in the page, each frame drawn with every variant, and
+  confirm on the official tour; set the weather with `{ instant: true }` on a frozen frame and force
+  the render scale for per-view numbers (TOOL-31). The final numbers: [SKY_CITY.md
+  §13.5](../contracts/SKY_CITY.md#135-the-numbers).
+
+**Recommended checks of the gilding pass** (its packages' probes, not kept in the repository but for
+`sky_gold.json`; the same rules — AU at 1600 × 900, `--strict`, the governor pinned at render scale
+1, or 0.7 where a check says, against a `git archive` export of the commit before, run in the same
+sitting with `--fonts=google` on both and a `node_modules` junction in the export):
+
+- **The gold's share and widths.** `sky_gold.json` (above); offline, the same mask on the same
+  frames. The target was recalibrated: never the material-class pass's gold boxes (hue 18–52°,
+  saturation over 0.5: 61 % plants) or the painting's "metal arch" bands (its gold mixed with the peach
+  marble beside it), but the painting through the one mask — 15.29 % of the architecture, the mid
+  band's walls 21.31 %, the cathedral 7.98 %, its gold's p50 144.5, hue 31.5°, saturation 0.64
+  ([SKY_CITY.md §14.1](../contracts/SKY_CITY.md#141-why)).
+- **Motion: the deterministic walk** (a frozen-frame walk; the measuring script is not kept in the
+  repository): a 0.15 u teleport a frame with time frozen, the actors
+  hidden and every animated clock fixed or rewound ([KNOWN_ISSUES TOOL-31](../ai/KNOWN_ISSUES.md#tooling-and-harness)),
+  one-frame luma spikes over 20 per Mpx per frame on a crop scaled to the render scale, the export
+  and the tree alternated three times (every load reads the same to ≤ 0.003 %). The walks: the front
+  (crop 480, 60, 640 × 380), the Grand Viaduct (480, 430, 640 × 300) and the play camera from
+  (104, 56) toward +x (300, 100, 1000 × 600). The gates against the commit before the gilding: the
+  front and the viaduct ≤ +3 % at scale 1 and ≤ +10 % at 0.7, the play camera ≤ +5 / +8 %; each new
+  term on its own (in-page, its uniform at 0 against its value: the crease, the bounce, the glints)
+  ≤ +3 %. Part 3 read −2.05 / +2.65, −8.31 / −2.42 and +2.19 / +1.22 %. The metric scales with the
+  step (the front reads ≈ 12.8 k on a 0.15 u walk, ≈ 2.4 k on a 0.1 u one): compare walks of one step
+  and crop. The gilding's QA added the front at render scale 0.85 (+0.12 % against `523da2d`, 3
+  alternations; KNOWN_ISSUES SKY-26) and round 3's real-key night Court streak walk at 0.7 (21.5 h,
+  real key presses, 3 loads × 2 walks a tree, alternated; the stage's own share — the stage on
+  against off on the same frames — `523da2d` +6.75 %, `ab9e2d7` +9.81 %, where ≤ +3 % is aimed at).
+  That walk reads the stage as a whole; the deterministic night Court walk (the stage package's: the
+  Court at eye level at 21.5 h from (64, 62), framed yaw 0, pitch 7, distance 22, fov 46, lift 3,
+  46 frames of 0.15 u toward −z, the crop 480, 560, 640 × 300, every frame read again with the stage
+  off, a term set in-page) takes a term alone: on `ab9e2d7` the whole flicker under `523da2d`'s and
+  the crease's own share under 1 % ([SKY_CITY.md §14.5](../contracts/SKY_CITY.md#145-the-numbers);
+  KNOWN_ISSUES SKY-29, SKY-37). After a change to the stage's terms, run both night walks.
+- **The stage's terms' cost.** `__game.game.reflections.strip({ crease: true })`, `strip({ bounce:
+  true })` and `strip()` recompile the composite; compare `timingsMin.reflect` at the boost clock over
+  many alternations, time frozen, and report the medians of the per-pair differences. The gilding's
+  QA (the stage's passes in GPU queries of their own on the frame's scene target, 40 rotating rounds
+  at the boost clock): the crease 0.043–0.079 ms, the bounce 0.065–0.101, both with the gate they
+  share 0.200–0.251; on its alternated A/B (three holds, the `523da2d` export and the tree,
+  `nvidia-smi` logged) the
+  stage `reflect` +0.14 … +0.23 ms over `523da2d`'s and 0.783 ms at the plain spot (108, 56), its
+  0.8 budget (KNOWN_ISSUES SKY-36). Hold the boost clock (two extra post renders a frame), or compare
+  harness-clock windows only where the clock held within 15 MHz in both trees (TOOL-30).
+- **The gold untouched by the bounce.** On the exact ID gold eroded by 1 px, the frame with
+  `bounce.strength` 0 against the default: p50, hue and saturation within 0.4, 0.04° and 0.004 after
+  part 3 (its QA, at V, F, C, P, L, E, S, G and the title). Compare within one tree, never with
+  another tree's gold: part 2's colour-keyed bounce had tinted its own.
+- **The marble beside the gold** (the ID pass's marble within 2 px of its gold): saturation ≥ .14, a
+  warm share ≥ 20 % and a luma of 205–220 at V, F, C, P, L and the title; away from the gold (over
+  6 px) the saturation at most the commit before's + 0.02; the whites at L ≥ 240 at least its − 1.5
+  points; the tone bands' ΔE at most its + 0.15. Run them at render scale 0.7 too (pinned there,
+  the screenshot upscaled by the browser and read against the scale-1 maps, as E0's offline kit —
+  not kept in the repository — does),
+  against the commit before at 0.7: the gilding's QA found the near-gold luma 203 at F, C and P and
+  the whites 1.7–2.6 points under `523da2d`'s at V, F, C and L there, where scale 1 passes (a
+  trade-off accepted at the governor's floor: KNOWN_ISSUES SKY-45).
+- **The gold's mark.** The stage's debug view 6 (red: a pixel's own mark share — the gold 1, the
+  statues' orbs 0.25); the key's recall of the exact ID gold (90.5–99.5 % after part 3); a frame diff
+  of the floor class against the commit before, the gold's 2-px edge masked
+  ([SKY-38](../ai/KNOWN_ISSUES.md#the-sky-city--aurelis)); the canvas's alpha 255.
+
 ### 8.3 Checks outside the browser
 
 ```bash
@@ -1135,8 +1471,18 @@ node tools/make-vanquish-the-evil-dragon.mjs --check
 # then all 19 files byte for byte (≈ 20 s)
 node tools/make-bells-of-evermere.mjs --check
 
+# Aurelis, the sky city's level (tools/make-aurelis.mjs, < 1 s): the shared level checks with its
+# 14 routes and the sky level's rules (0 errors; one warning, 9.2 % of the path tiles behind roofs —
+# a composition rule; --strict makes it an error), its plan (islands apart, the void margin, every
+# viaduct's banks at level 12, every tree of a kind the sky city owns), coverage() of every type and
+# tree kind the sky city owns with each kind and colour, the bridge / fence / waterfall extensions,
+# opts.y, environment.sky's parts and the sky tile textures (the lawns' too), the text keys and
+# the round trip, then the file byte for byte
+node tools/make-aurelis.mjs --check
+
 # the same level checks on any level file — e.g. one made in the editor (read-only; exit 1 on errors)
 npm run level:check -- brightwater-crossing emberfall sample-hamlet
+npm run level:check -- aurelis   # 0 errors, 1 warning: 17.6 % of the path tiles behind roofs (it counts the paving under buildings too; the generator's own count 9.2 %) (2026-10-29, ≈ 1 s)
 
 # a whole campaign: every level file, the links between them and its story files
 npm run level:check -- --campaign=ferrymans-lantern
@@ -1179,6 +1525,43 @@ npm run vq:test
 # the full cadence on D; a table per section with its event hash (385 checks on 24 sections, 2026-10-22)
 npm run ev:test
 
+# the resolution governor's decision in Node (< 1 s; tools/test-governor.mjs, the real class through
+# stubs of the engine and of PostFX's takeTimingsWindow): 48 scenarios of synthetic frames — Aurelis's
+# stages at 1600 × 900 scaled by the render scale and the buffer, the driver's downclock, spikes, a
+# CPU wait a query spans, the real frame interval: the documented defaults asserted as literals (13.5 /
+# 8.5 / 0.85 / 1.1 × 1000/60 / 0.7 / 2.1e6; the scenarios are built on those literals, never on the
+# class's fields) and the constructor's options honoured; frames keeping 60 fps never step (a downclocked GPU,
+# many spikes, 1080p + 3 ms reading 16.6 ms, a GPU-bound 55 fps — reactive only —, one whose windows
+# alternate 17.9 / 18.5 ms around lateMs, never 4 late in a row, each window closed by a 25 ms frame: the
+# window's mean decides); +20 ms steps down within 4.5 s, then six windows apart,
+# until the frames keep time, 1080p + 12 ms to 0.8, 1080p + 30 ms to the floor, where it holds still
+# (nothing settled, the slow count running on), and it climbs back to 1 once the load goes — also
+# at 1080p out of a downclock that holds every lower scale at ≈ 9.7 ms, over fastMs (the projection,
+# KNOWN_ISSUES REN-16) —, never climbs into an overload (+12 ms at 0.8, projecting 20.1 ms), climbs to
+# the projection's edge without stepping back, stays just over it, and at the bar at 0.9 itself (10.935 ms)
+# a median of 10.88 ms climbs while one of 10.965 ms — under 11 ms, so only while fastMs is 8.5 — stays;
+# holds 0.9 under a load back every 6 s (never 20 counted windows in a row); a story's slow motion leaves the
+# windows in real time; a 30 Hz display whose GPU fills the interval steps once; the down-step's gate
+# at busyShare (0.86 of the interval steps, 0.84 does not; the measured low end 0.86 steps; one cheap
+# frame every third window does not reset the count: the median decides), and slowMs as the down-step's
+# own bar where the gate lets it show (a governor made with busyShare 0.7, late 18.6 ms frames: 13.4 ms
+# holds, 13.62 ms steps once); 4 windows without timer data mid-overload read gpuMs 0 and leave the median
+# and the count as they were (the first step at the 10th window, 4 late); one window's burst and a
+# 2.5 s one do not step, a 3.5 s one steps once; late frames the GPU is not busy across do not step
+# (CPU-bound outside the GPU's queries, also at 1080p under a downclock reading 14.5 ms; another app
+# holding the GPU; a 30 Hz cadence on a quiet GPU reading 15.7 / 18.3 ms, REN-18); a hand-back from
+# manual / disabled waits 3 s, discards the window held through the pause and, mid-window, resets the
+# window's timer and frames, the counts, the samples and the PostFX window; the slider's off-grid
+# scales handed back step to the floor (0.75 → 0.7) and to 1 (0.55 → 0.65 … 0.95 → 1; 0.95 reading
+# 11.6 ms climbs), never past them; from 0.7 three steps of exactly 22 windows each (2 refilling the
+# samples, 20 counted) back to 1, also with a +10 ms burst in every sixth window (the median decides);
+# a median straddling 10 ms climbs (the samples sort as numbers); fastMs alone at a script's 0.3 (8 ms
+# climbs to 0.4, 9 ms holds); three known limitations pinned as they behave (a CPU wait inside a query
+# in every frame steps down for nothing, REN-17, accepted; a GPU-bound frame held for a whole extra vsync
+# keeps its scale, REN-20; a load on every other frame hides, REN-19); manual, disabled and timer-less
+# never step; the pixel budget (exit 1 on a failure)
+npm run governor:test
+
 # the build's chunks around the campaigns' audio (≈ 1 min: builds with a manifest into
 # .check/chunks-<pid>/, removed unless --keep; --dist=<dir> reads a build made with --manifest): each
 # pack — VanquishAudio.js, EvermereAudio.js — a dynamic entry of its own chunk, imported statically by
@@ -1187,7 +1570,23 @@ npm run ev:test
 # chunk alone; the game chunk ≤ 382.31 kB (5f1528d's 367.31 + 15 kB since 2026-10-21) and, since
 # 2026-10-22 (review decision D2), game.html's whole static JavaScript ≤ 1671.39 kB (1ca3898) + 25 kB
 # — on 2026-10-28 the game chunk 358.77 kB after the fix round, the static JavaScript 12 files 1694.35 kB
-# (2.04 kB left); after the polish round 358.74 kB (118.30 kB gzip) and 1694.32 kB; on 2026-10-22 358.34 kB and 1693.92 kB; on 2026-10-21 the game chunk 371.31 kB, the Vanquish chunk 119.15 kB (41.90 kB gzip)
+# (2.04 kB left); after the polish round 358.74 kB (118.30 kB gzip) and 1694.32 kB; on 2026-10-22 358.34 kB and 1693.92 kB; on 2026-10-21 the game chunk 371.31 kB, the Vanquish chunk 119.15 kB (41.90 kB gzip).
+# Since the sky city (2026-10-28) the static line FAILS (exit 1): 1722.57 kB, 26.18 kB over its limit,
+# and since its look pass (2026-10-29) 1731.04 kB in 16 files, 34.64 kB over, since its
+# materials-and-light pass (the same day) 1734.39 kB, 38.00 kB over, and since its third round
+# 1735.18 kB in 15 files, 38.79 kB over, and since the resolution governor's fix (2026-10-30)
+# 1735.82 kB in 15 files, 39.43 kB over, since the gilding pass (2026-11-04 – 05) 1736.65 kB in
+# 15 files, 40.26 kB over, since its street furniture (2026-11-05) 1737.32 kB, 40.92 kB over, and since the merge with master 1737.34 kB, 40.95 kB over — accepted for that proof of concept, not a passing
+# budget (KNOWN_ISSUES SKY-02); the game chunk passes (372.14 kB, gzip 122.69 kB, since the merge with master; 372.12 kB since the gilding
+# pass; 371.59 kB, gzip 122.51 kB, after the governor's fix; 371.15 after the third round, 370.87
+# after the second round, 370.39 kB before the materials-and-light pass, 365.13 kB before the look
+# pass); the sky kit's own chunk (SkyKitParts) is 254.50 kB (96.55 kB gzip) since the street furniture,
+# 249.13 kB (94.56 kB gzip) since the gilding pass
+# (241.35 kB, 91.02 kB gzip, before it; 251.17 / 94.60 kB before Sheen.js and CloudSea.js moved to
+# the chunk it shares with the floor reflections, Sheen: 42.32 kB, 15.45 kB gzip since the gilding
+# pass, 37.35 / 13.83 kB before), the floor reflections' FloorReflections, GoldBounce.js in it,
+# 33.97 kB (11.83 kB gzip; 23.13 / 8.18 kB before the gilding pass, 17.23 / 6.36 kB after the
+# second round)
 node tools/check-chunks.mjs
 
 # the dev-server level API's self-test: a throwaway Vite server with only the plugin, on a temporary
@@ -1342,6 +1741,10 @@ timers, CPU timings and draw calls.
 
 - `postfx.enableTimings(true)` — starts (and resets) the timers; returns `false` if unsupported.
   In the game the resolution governor has already enabled them.
+- `postfx.takeTimingsWindow()` — each stage's minimum over the frames timed since the last call,
+  summed (0 without data), and a new window begun: the resolution governor's reading every 0.5 s
+  (`state().gpuMs`). A script calling it while the governor runs splits the governor's window —
+  pause the governor first (`__game.game.resolution.enabled = false`).
 - `postfx.timings` — smoothed milliseconds per stage: `scene` (includes the shadow pass), `dof`,
   `bloom`, `streaks` (the cinematic stage only), `output` (OutputPass + grade).
 - `postfx.timingsMin` — minimum per stage since the last `enableTimings(true)`. **Report the
@@ -1690,6 +2093,14 @@ requests (`--strict` makes the exit code say so: 0 only when all four are zero a
 - [ ] `sandbox/game_levels.html` cases run with only their intended warnings (`case=hostile` with
       its script: exit 0, 0 console errors).
 - [ ] After touching the dev-server level API (`tools/vite-level-api.js`): `npm run api:test` passes.
+- [ ] After touching the resolution governor (`ResolutionGovernor.js`) or PostFX's timer
+      (`GpuTimer`, `enableTimings`, `takeTimingsWindow`): `npm run governor:test` passes, and
+      `sandbox/governor.json` run **alone** on the GPU on Aurelis, Emberfall, Cinderwatch Pass and a
+      title at 1600 × 900 and 1920 × 1080 exits 0 with `--strict` (no step in any tour, +20 ms
+      stepping within 6 s, back to 1 after each overload, no step on CPU-bound frames or at 30 Hz);
+      after a change to its thresholds, `RULE` in `governor_check.js` and the literals in
+      `tools/test-governor.mjs` change with the docs; other levels' fingerprints with the governor
+      pinned off are unchanged.
 - [ ] After touching the launcher (`index.html`, `tools/vite-launcher.js`, `src/launcher/`), the
       level / campaign fields it lists or a page it links to: `sandbox/launcher.json` clean (also
       with `--base=project`).
@@ -1749,6 +2160,12 @@ requests (`--strict` makes the exit code say so: 0 only when all four are zero a
 - [ ] The audio: `npm run ev:test`, `ev_audio.json` with `--strict` alone on the GPU (`only=cost` alone on the machine), `ev_lazy.json`, `vq_lazy.json`, `npm run vq:test`, `node tools/check-chunks.mjs`.
 - [ ] Every other level and campaign unaffected: the list *What must not change* of [§8.2.2](#822-the-bells-of-evermere) (Emberfall 57 programs, Cinderwatch 63, Sunhallow 79, the Wyrmspine 75).
 
+**The sky city** (after touching Aurelis, its generator, or what was built for it — `SkyKit.js` / `SkyKitParts.js` and `src/engine/world/sky/` (the sheen, the floor reflections and the plants among them), the sky textures, `environment.sky` and `normalizeSkyEnv`, `OWNED.skycity`, the viaduct / balustrade / fall / sky-tree routes, the TileMap's `edgeAO`, `SkyLook.js` and the sky post look and light in `Climate.js` / `Weather.js` / `WeatherLook.js`, the lighting's haze, PostFX's scene stage, the sky meadow in `GroundDetail.js`, the dome's uniforms in `Sky.js`, `CameraVistas.js` and the rig's view extras, the title camera's framing and glide and the stage's wiring in `Game.js`; the suites: [§8.2.3](#823-the-sky-city--aurelis))
+- [ ] `node tools/make-aurelis.mjs --check` and `npm run level:check -- aurelis` (0 errors, its one warning); a type added to `OWNED.skycity` makes the generator's `coverage()` fail until Aurelis uses it; every other generator's `--check` unchanged.
+- [ ] `vista.json` with `--strict` after touching the vistas, the rig, the title camera or `Game._updatePlayCamera`; after moving a vista or placing anything near one, the held-key walks across every vista with a bridge and the hidden-player check (§8.2.3's recommended checks); the props gallery (`sky_props.html`) and `sky_textures.json` (`--strict`) for a builder, a material or a texture — screenshots read at 10 h and at night.
+- [ ] On Aurelis: programs at load = after a tour (68; `?look=cinematic` 72), every vista and the title ≤ 300 draw calls (the south-west establishing view, the title and the Arrival the widest), 12 lamps + 4 VFX lights; after a change to the sky look, the plain camera at (108, 56), the title's glide and the hours (Midday, golden hour, night); after a change to a sky material, a transparent effect over a floor or the post chain, the canvas's alpha (255 on every path) and the stage's mask view, and the sheen's or the stage's cost by program stripping against the budgets (≈ 0.4 / 0.8 ms; §8.2.3's recommended checks); after a change to the gold's geometry or shading, `sandbox/sky_gold.json` and the deterministic walks at 1 and 0.7 against the commit before, the governor pinned; a transparent effect over the gold keeps the destination's alpha (the gold's mark).
+- [ ] Every other level unaffected: the list *What must not change* of [§8.2.3](#823-the-sky-city--aurelis) (Emberfall 57 programs and its fingerprint, no sky chunk fetched, `game.vistas` null, no scene stage, no haze, the ACES curve and the page's grade, the dome's defaults; Cinderwatch 63; the thaw valley's trees); `node tools/check-chunks.mjs` read on both lines (the static one fails since the sky city, accepted for the proof of concept: KNOWN_ISSUES SKY-02).
+
 **UI and languages** (after touching `src/engine/ui/`, a string table, `public/i18n/`, the fonts or a text the game shows)
 - [ ] The component's sandbox suite — `ui.actions.json`, `ui.choice.json` (the dialog's answers), `ui.combat.actions.json`, `story_ui.json`, `party_ui.json`, `title_ui.json`, `map_ui.json`, `ui_art.json` — clean with `--strict` at 1280 × 720, 1920 × 1080 and 1024 × 768, in English and (where it does not compare English text) with `--lang=ja` and `--lang=zh`; the PNGs read against [PIXEL_UI.md](../specs/PIXEL_UI.md); after an intentional art change, `sandbox/ui_art.hashes.json` re-recorded from `__uiArt.hashes()` in en, ja and zh (merged, as its `comment` says).
 - [ ] After touching the title card (`TitleCard.js`), the screen flash (`ScreenFlash.js`), the end card, the skill bar's swordmaster slots or the tactics panel's class names: `story.cine.title.json`, `combat.hero.ui.json` and `party.vq.ui.json` in en, ja and zh at the three sizes, and `fix_director.green.json` (the title over the fader, the end card) ([§8.2.1](#821-vanquish-the-evil-dragon)).
@@ -1756,7 +2173,7 @@ requests (`--strict` makes the exit code say so: 0 only when all four are zero a
 - [ ] In the game: `combat.hud.tour.json` (combat UI), `story.journal.json` (story UI), `party_ui.shots.json` (party UI), and Emberfall / Cinderwatch Pass in the three languages and sizes ([§8.5](#85-languages-and-fonts)); no text over another, nothing clipped.
 - [ ] `npm run i18n:check -- --strict --complete` exits 0 (0 errors, 0 warnings, nothing untranslated), `npm run i18n:test` passes; a new UI string has its ja and zh entries.
 - [ ] After touching level, campaign or story text, the tables, `ContentKeys.js` / `ContentText.js` / `ContentStrings.js` or a display site: `npm run i18n:keys` (0 problems), `sandbox/i18n.tour.json` on the levels concerned and `sandbox/i18n.campaign.json`, each with `--lang=ja` and `--lang=zh`: 0 misses ([§8.5](#85-languages-and-fonts)). After changing a shipped level's text: the worklist for what is changed or untranslated ([TASK_PLAYBOOKS §26](../ai/TASK_PLAYBOOKS.md#26-translate-or-fix-content-text-with-the-worklist)). *Vanquish the Evil Dragon*'s text lives in its generator (`STORY_MAIN`, `STORY_TEXT`): regenerate, `--check`, then `npm run i18n:keys` and `npm run i18n:check`; its content tables (ja, zh) and its part of `i18n.campaign.json` exist since 2026-10-15.
-- [ ] After touching the text keys (`ContentKeys.js`, `TextKeys.js`, `src/editor/textKeys.js`, `ui/keyView.js`, `tools/i18n-keys.mjs`, a generator's `keyLevel`, `TEXT_KEY_FIELDS`): `npm run keys:test`, `npm run i18n:test`, `npm run story:test`, `npm run i18n:keys` (0 problems), the eight generators' `--check`, `editor_shell.textkeys.json` and `game_levels.hostile.json` clean, and `TextKeys.js` still only in the editor's chunk (`npx vite build --outDir <scratch> --emptyOutDir --manifest`, then read `<scratch>/.vite/manifest.json`).
+- [ ] After touching the text keys (`ContentKeys.js`, `TextKeys.js`, `src/editor/textKeys.js`, `ui/keyView.js`, `tools/i18n-keys.mjs`, a generator's `keyLevel`, `TEXT_KEY_FIELDS`): `npm run keys:test`, `npm run i18n:test`, `npm run story:test`, `npm run i18n:keys` (0 problems), the nine generators' `--check`, `editor_shell.textkeys.json` and `game_levels.hostile.json` clean, and `TextKeys.js` still only in the editor's chunk (`npx vite build --outDir <scratch> --emptyOutDir --manifest`, then read `<scratch>/.vite/manifest.json`).
 - [ ] The fonts: a run with `--fonts=google` requests only Jersey 10, Jersey 15, Tiny5 and the language's CJK set; `--fonts=google-fail` falls back (`__luminati.fonts.sources` all `local`).
 - [ ] The Emberfall fingerprint unchanged (the UI is DOM: draw calls and programs must not move; 57 programs).
 

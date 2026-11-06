@@ -1,5 +1,8 @@
-import { climateOf, seasonOf, auroraOf } from './LevelLook.js';
+import { climateOf, seasonOf, auroraOf, skyOf } from './LevelLook.js';
 import { setMapTint } from '../engine/ui/art/minimap.js';
+import { clamp } from '../engine/utils/math.js';
+import { Sky } from '../engine/lighting/Sky.js';
+import { SKY_KEYFRAMES, SKY_DUST, SKY_POST, SKY_DOME, SKY_LIGHT } from './sky/SkyLook.js';
 
 /**
  * Climate — what a level's climate (`environment.climate`, LevelLook.js `climateOf`;
@@ -28,9 +31,27 @@ import { setMapTint } from '../engine/ui/art/minimap.js';
  * own that `applyClimate` loads (`seasonReady`: its pending load, for the build to await); the
  * sky's aurora uniform is reset on every level applied.
  *
+ * A sky level (`environment.sky`, the sky city — docs/contracts/SKY_CITY.md §6.6, §6.7) shows the
+ * sky city's palette (`SKY_KEYFRAMES` of ./sky/SkyLook.js: deep blue zenith, pale luminous horizon,
+ * white-gold sun, a bright cool bounce off marble and clouds) whatever its climate or season, its
+ * camera dust (`SKY_DUST`: gold motes) and the sky dome's own sea of clouds below the horizon at
+ * `sky.lowerClouds` (0.8); every other level its own keyframes and the dome's 0.25 — set on every
+ * level applied, here and in the editor's preview, so the sky city's never stays for the next
+ * level of a campaign. Its post look (`SKY_POST`) goes the same way: the Neutral tone curve on the
+ * renderer (`showSkyToneMapping`; also in the editor's preview, whose keyframes are the same) and,
+ * on the diorama look, the grade's exposure, vignette, grain, chromatic aberration and split
+ * toning (`showSkyGrade`) — and the page's own back, exactly, on any other level (Weather.js takes
+ * the grade's temperature and saturation base and the exposure by the view itself); so does the
+ * dome's own look (`SKY_DOME`, `showSkyDome`: the horizon gradient's exponent; also in the
+ * editor's preview) and the light beyond the keyframes (`SKY_LIGHT`, `showSkyLight`: the day
+ * shadows' soft radius and the fog's lavender haze that keeps the hour, LightingSystem `setHaze`;
+ * also in the editor's preview — a lighting system that never showed a sky level is never touched).
+ *
  * @import { Game } from './Game.js'
  * @import { LevelEnvironment } from '../engine/level/types.js'
  * @import { LightingSystem, LightKeyframe } from '../engine/lighting/LightingSystem.js'
+ * @import { PostFX } from '../engine/render/PostFX.js'
+ * @import { WebGLRenderer } from 'three'
  */
 
 /**
@@ -88,16 +109,23 @@ export const ARID_KEYFRAMES = Object.freeze([
 ]);
 
 /**
+ * The camera dust's overrides (Particles `createEmitter` options on top of the 'dust' preset).
+ * @typedef {{ count?: number, size?: [number, number], color?: string, windInfluence?: number,
+ *   velocity?: [number, number, number], velocityVariance?: [number, number, number], hdr?: number,
+ *   alpha?: number, nightVisibility?: number }} ClimateDust
+ */
+
+/**
  * The camera dust's look for a climate (Particles `createEmitter` overrides on top of the 'dust'
- * preset, spread where the dust is made — World's atmosphere, the editor's preview): for 'arid'
- * more motes, a little larger, a warmer gold, drifting with the wind; for a level without a climate
+ * preset, spread where the dust is made — World's atmosphere, the editor's preview): on a sky level
+ * the sky city's (`SKY_DUST`, ./sky/SkyLook.js: a few gold motes drifting up); for 'arid' more
+ * motes, a little larger, a warmer gold, drifting with the wind; for a level without a climate
  * nothing (`{}`: the dust as before).
  * @param {Partial<LevelEnvironment>|null|undefined} env
- * @returns {{ count?: number, size?: [number, number], color?: string, windInfluence?: number,
- *   velocity?: [number, number, number], velocityVariance?: [number, number, number], hdr?: number,
- *   alpha?: number }}
+ * @returns {ClimateDust}
  */
 export function climateDust(env) {
+  if (skyOf(env) && SKY_DUST) return { ...SKY_DUST };
   if (climateOf(env) !== 'arid') return {};
   return {
     count: 190, size: [0.06, 0.14], color: '#ffd596', windInfluence: 0.45,
@@ -137,45 +165,196 @@ export function seasonReady() {
 }
 
 /**
- * Show a climate's sky on a lighting system: 'arid' → `ARID_KEYFRAMES`; a season (when its look is
- * loaded: `loadSeasonLook`) → its keyframes (SeasonLook `seasonKeyframes`, the own ones retouched
- * where the season needs it); null → the keyframes it had before the first climate (kept on first
- * use). Does nothing when that sky shows already — so a level without a climate or season never
- * touches a lighting system that never showed one. Shared by the game (`applyClimate`) and the
- * editor's 3D preview (`showLevelSky`).
+ * Show a climate's sky on a lighting system: a sky level (`sky`) → `SKY_KEYFRAMES` (the sky city's,
+ * ./sky/SkyLook.js — its climate and season aside); 'arid' → `ARID_KEYFRAMES`; a season (when its
+ * look is loaded: `loadSeasonLook`) → its keyframes (SeasonLook `seasonKeyframes`, the own ones
+ * retouched where the season needs it); null → the keyframes it had before the first climate (kept
+ * on first use). Does nothing when that sky shows already — so a level without a climate or season
+ * never touches a lighting system that never showed one. Shared by the game (`applyClimate`) and
+ * the editor's 3D preview (`showLevelSky`).
  * @param {LightingSystem} lighting
  * @param {'arid'|null} climate
  * @param {string|null} [season] the level's season (LevelLook.seasonOf); the climate wins
+ * @param {boolean} [sky] a sky level (LevelLook.skyOf): its palette wins over both
  * @returns {boolean} whether the keyframes changed
  */
-export function showClimateSky(lighting, climate, season = null) {
-  const key = climate ?? (season && SEASON ? season : null);
+export function showClimateSky(lighting, climate, season = null, sky = false) {
+  const key = sky ? 'sky' : climate ?? (season && SEASON ? season : null);
   const now = SHOWN.get(lighting) ?? null;
   if (now === key) return false;
   if (!OWN.has(lighting)) OWN.set(lighting, lighting.keyframes);
   const own = OWN.get(lighting);
   // (copies: the debug panel may tune the lighting's keyframes in place)
-  lighting.setKeyframes(key === 'arid' ? ARID_KEYFRAMES.map((k) => ({ ...k })) : key ? SEASON.seasonKeyframes(own, key) : own);
+  lighting.setKeyframes(key === 'sky' ? SKY_KEYFRAMES.map((k) => ({ ...k }))
+    : key === 'arid' ? ARID_KEYFRAMES.map((k) => ({ ...k })) : key ? SEASON.seasonKeyframes(own, key) : own);
   SHOWN.set(lighting, key);
   return true;
 }
 
+/** The sky dome's sea of clouds below the horizon on any level but a sky level (Sky `lowerClouds`). */
+const LOWER_CLOUDS = 0.25;
+
+/**
+ * How strongly the sky dome draws its own sea of clouds below the horizon (Sky `lowerClouds`) on a
+ * level: a sky level's `sky.lowerClouds` (0–1.5; 0.8 without one: the cloud sea's backstop far
+ * out, SKY_CITY.md §4.4), every other level 0.25 (the value the game and the editor always used).
+ * @param {Partial<LevelEnvironment>|null|undefined} env
+ * @returns {number}
+ */
+export function lowerCloudsOf(env) {
+  const sky = skyOf(env);
+  if (!sky) return LOWER_CLOUDS;
+  const v = sky.lowerClouds;
+  return typeof v === 'number' && Number.isFinite(v) ? clamp(v, 0, 1.5) : 0.8;
+}
+
+/** A renderer's own tone mapping while a sky level shows its curve (absent: the renderer's own shows). */
+const PAGE_TONE = new WeakMap();
+
+/**
+ * Show a sky level's tone curve (`SKY_POST.toneMapping`, Neutral: SkyLook.js) on a renderer, or give
+ * it back the curve it had before a sky level took it (the page's own: the Engine's ACES). A
+ * renderer that never showed a sky level is never touched — every other level renders as before.
+ * The program it costs is the output pass's variant (the game's warm-up compiles it: `applyClimate`
+ * runs before a level is built); in the editor's direct preview, every lit material's variant.
+ * @param {WebGLRenderer|null|undefined} renderer
+ * @param {boolean} sky a sky level (LevelLook.skyOf)
+ */
+export function showSkyToneMapping(renderer, sky) {
+  if (!renderer) return;
+  if (sky) {
+    if (!PAGE_TONE.has(renderer)) PAGE_TONE.set(renderer, renderer.toneMapping);
+    if (renderer.toneMapping !== SKY_POST.toneMapping) renderer.toneMapping = SKY_POST.toneMapping;
+  } else if (PAGE_TONE.has(renderer)) {
+    renderer.toneMapping = PAGE_TONE.get(renderer);
+    PAGE_TONE.delete(renderer);
+  }
+}
+
+/**
+ * The page's own values of the grade fields a sky level changes, per PostFX settings object while a
+ * sky level shows its grade (absent: the page's own show).
+ * @type {WeakMap<object, { exposure: number, vignette: number, grain: number, chromaticAberration: number, highlightsTint: number[], shadowsTint: number[], highlightsWarm: number }>}
+ */
+const PAGE_GRADE = new WeakMap();
+
+/**
+ * Show a sky level's grade (`SKY_POST.grade`: no exposure push after the tone curve, a faint
+ * vignette, no grain, no chromatic aberration, a cool highlight lift that spares the gold,
+ * near-neutral shadows) on a page's
+ * post settings, or give back the page's own values a sky level replaced — exactly, into the same
+ * arrays (the debug panel's sliders edit them in place). Only on the diorama look: with the
+ * cinematic stage on (`?look=cinematic`) the page's film grade stays. Settings that never showed a
+ * sky level are never touched. Called by `applyClimate` before a level is built (a combat level's
+ * CombatLook takes its baseline after it, and gives it back first).
+ * @param {PostFX['settings']} settings
+ * @param {boolean} sky a sky level (LevelLook.skyOf)
+ */
+export function showSkyGrade(settings, sky) {
+  const g = settings.grade;
+  const own = PAGE_GRADE.get(settings);
+  if (sky && !settings.cinematic?.enabled) {
+    if (!own) {
+      PAGE_GRADE.set(settings, {
+        exposure: g.exposure, vignette: g.vignette, grain: g.grain, chromaticAberration: g.chromaticAberration,
+        highlightsTint: [...g.highlightsTint], shadowsTint: [...g.shadowsTint], highlightsWarm: g.highlightsWarm,
+      });
+    }
+    putGrade(g, SKY_POST.grade);
+  } else if (own) {
+    putGrade(g, own);
+    PAGE_GRADE.delete(settings);
+  }
+}
+
+/**
+ * @param {PostFX['settings']['grade']} g
+ * @param {{ exposure: number, vignette: number, grain: number, chromaticAberration: number, highlightsTint: readonly number[], shadowsTint: readonly number[], highlightsWarm: number }} v
+ */
+function putGrade(g, v) {
+  g.exposure = v.exposure;
+  g.vignette = v.vignette;
+  g.grain = v.grain;
+  g.chromaticAberration = v.chromaticAberration;
+  g.highlightsWarm = v.highlightsWarm;
+  for (let i = 0; i < 3; i++) {
+    g.highlightsTint[i] = v.highlightsTint[i];
+    g.shadowsTint[i] = v.shadowsTint[i];
+  }
+}
+
+/**
+ * A lighting system's own day shadow radius and haze while a sky level shows its light (absent: its
+ * own show).
+ * @type {WeakMap<LightingSystem, { radius: number, haze: LightingSystem['haze'] }>}
+ */
+const PAGE_LIGHT = new WeakMap();
+
+/**
+ * Show a sky level's light beyond its keyframes (`SKY_LIGHT`, ./sky/SkyLook.js: the day shadows'
+ * soft radius, the fog's lavender haze that keeps the hour) on a lighting system, or give it back the
+ * radius and haze it had before a sky level took them — exactly. A lighting system that never showed
+ * a sky level is never touched, so every other level lights as before. Numbers and uniforms: no
+ * program. Shared by the game (`applyClimate`) and the editor's preview (`showLevelSky`, every frame:
+ * it does the work once per change).
+ * @param {LightingSystem} lighting
+ * @param {boolean} sky a sky level (LevelLook.skyOf)
+ */
+export function showSkyLight(lighting, sky) {
+  const own = PAGE_LIGHT.get(lighting);
+  if (sky) {
+    if (own) return;
+    PAGE_LIGHT.set(lighting, { radius: lighting.shadowRadius.day, haze: lighting.haze });
+    lighting.shadowRadius.day = SKY_LIGHT.shadowRadius;
+    lighting.setHaze(SKY_LIGHT.haze);
+  } else if (own) {
+    lighting.shadowRadius.day = own.radius;
+    // (the next update draws the fog from it again)
+    lighting.haze = own.haze;
+    PAGE_LIGHT.delete(lighting);
+  }
+}
+
+/**
+ * Show a sky level's dome look (`SKY_DOME`, ./sky/SkyLook.js: the horizon gradient's exponent, the
+ * day clouds' band) on a sky dome, or the dome's own (`Sky.HORIZON_EXPONENT`, no cloud band) on any
+ * other level — set on every level applied (`applyClimate`, `showLevelSky`), so a campaign's next
+ * level never keeps the sky city's. Uniforms: no program.
+ * @param {Sky} dome
+ * @param {boolean} sky a sky level (LevelLook.skyOf)
+ */
+export function showSkyDome(dome, sky) {
+  dome.horizonExponent = sky ? SKY_DOME.horizonExponent : Sky.HORIZON_EXPONENT;
+  dome.cloudBand = sky ? SKY_DOME.cloudBand : 0;
+}
+
 /**
  * The level's sky in the editor's 3D preview (every frame, before the lighting's update): its
- * climate or season (`showClimateSky`; the season's look loads on first use) and its aurora at the
- * hour shown (the sky only; the aurora's light is the game's).
+ * climate, season or sky palette (`showClimateSky`; the season's look loads on first use), a sky
+ * level's light beyond its keyframes (`showSkyLight`: the shadows' radius, the fog's haze), tone
+ * curve (`showSkyToneMapping`: its keyframes' exposures are the curve's) and dome look
+ * (`showSkyDome`), the dome's sea of clouds (`lowerCloudsOf`) and its aurora at the hour shown (the
+ * sky only; the aurora's light is the game's).
  * @param {LightingSystem} lighting
  * @param {Partial<LevelEnvironment>|null|undefined} env
  */
 export function showLevelSky(lighting, env) {
   const season = seasonOf(env);
   if (season && !SEASON) loadSeasonLook().catch(() => {});
-  showClimateSky(lighting, climateOf(env), season);
+  const sky = !!skyOf(env);
+  showClimateSky(lighting, climateOf(env), season, sky);
+  showSkyLight(lighting, sky);
+  showSkyToneMapping(lighting.renderer, sky);
+  showSkyDome(lighting.sky, sky);
+  lighting.sky.lowerClouds = lowerCloudsOf(env);
   lighting.sky.uniforms.uAurora.value = auroraOf(env) * lighting.nightFactor;
 }
 
 /**
- * Apply a level's climate to the running game (see the header): its sky on `game.lighting`; for a
+ * Apply a level's climate to the running game (see the header): its sky on `game.lighting` (a sky
+ * level's palette, its light beyond the keyframes — `showSkyLight` —, its dome look — `showSkyDome`
+ * — and the dome's sea of clouds, `lowerCloudsOf`) and a sky level's post look (its tone curve,
+ * `showSkyToneMapping`, and grade, `showSkyGrade` — the page's own back on any other level); for a
  * level with a season or an aurora the season's keyframes and `game.season` (the aurora's light)
  * once its look is loaded — `seasonReady` until then —, for any other no season and no aurora.
  * @param {Game} game
@@ -184,7 +363,13 @@ export function showLevelSky(lighting, env) {
  */
 export function applyClimate(game, env) {
   const season = seasonOf(env);
-  showClimateSky(game.lighting, climateOf(env), season);
+  const sky = !!skyOf(env);
+  showClimateSky(game.lighting, climateOf(env), season, sky);
+  showSkyLight(game.lighting, sky);
+  showSkyToneMapping(game.engine?.renderer, sky);
+  if (game.postfx) showSkyGrade(game.postfx.settings, sky);
+  showSkyDome(game.lighting.sky, sky);
+  game.lighting.sky.lowerClouds = lowerCloudsOf(env);
   game.season = null;
   game.lighting.sky.uniforms.uAurora.value = 0;
   // (the minimap's frozen palette is the season's, per level: its SeasonLight sets it again)
@@ -193,7 +378,7 @@ export function applyClimate(game, env) {
   const start = () => {
     // (another level applied meanwhile: its own call decides)
     if (game.env !== env) return;
-    showClimateSky(game.lighting, climateOf(env), season);
+    showClimateSky(game.lighting, climateOf(env), season, sky);
     game.season = SEASON.createSeason(game);
   };
   if (SEASON) start();
