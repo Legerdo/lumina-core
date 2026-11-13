@@ -19,6 +19,7 @@ import {
 import { buildChest, buildWaystone } from './props/CombatProps.js';
 import { needSetPieceKit } from './SetPieceKit.js';
 import { needSeasonKit, SEASON_TREE_KINDS } from './SeasonKit.js';
+import { needSkyKit, SKY_TREE_KINDS } from './SkyKit.js';
 import { ownerOf } from '../level/Owners.js';
 import {
   buildBed, buildTable, buildChair, buildShelf, buildHearth, buildCounter, buildRug, buildStaircase, buildWardrobe,
@@ -79,8 +80,9 @@ import {
  *   lookSpan?: { a: THREE.Vector3, b: THREE.Vector3 } }} [interact]
  *   interaction point, id `opts.id` or the kind ('house', 'well', …); `lookSpan` (houses): the door
  *   leaf's edges, a segment the player may face instead of `position` (Game._findInteractable)
- * @property {{ minX: number, maxX: number, minZ: number, maxZ: number, y: number }[]} [walkRects]
- *   bridges: walkable deck rects stepped along the arch, for TileMap.addWalkSurface
+ * @property {{ minX: number, maxX: number, minZ: number, maxZ: number, y: number, ground?: string }[]} [walkRects]
+ *   bridges: walkable deck rects stepped along the arch, for TileMap.addWalkSurface (`ground`:
+ *   'stone' on a marble viaduct's deck — the player's footsteps; else wood)
  * @property {THREE.Group} [sails] windmills: the turning sails (never merged)
  * @property {{ opened?: boolean, open?: (instant?: boolean) => boolean, attuned?: boolean,
  *   setAttuned?: (on: boolean) => boolean }} [controls]
@@ -178,13 +180,22 @@ export class PropFactory {
    * @returns {PropResult}
    */
   tree(x, y, z, { kind = 'oak', height = 4.5, seed, ...rest } = {}) {
-    // (The Bells of Evermere's kinds: the season kit's builders, ./SeasonKit.js)
+    // (The Bells of Evermere's kinds: the season kit's builders, ./SeasonKit.js; the sky city's
+    // olive sky cypress: the sky kit's, ./sky/Plants.js)
     if (SEASON_TREE_KINDS.includes(kind)) return needSeasonKit(`a "${kind}" tree`).buildSeasonTree(this, x, y, z, { kind, height, seed, ...rest });
+    if (SKY_TREE_KINDS.includes(kind)) return needSkyKit(`a "${kind}" tree`).buildSkyTree(this, x, y, z, { kind, height, seed, ...rest });
     return buildTree(this, x, y, z, { kind, height, seed, ...rest });
   }
 
-  /** Iron lamppost with a curled arm and hanging lantern (+ warm light). opts: { rotation, style:'arm'|'top', height } */
-  lamppost(x, y, z, opts = {}) { return buildLamppost(this, x, y, z, opts); }
+  /**
+   * Iron lamppost with a curled arm and hanging lantern (+ warm light). opts: { rotation,
+   * style:'arm'|'top'|'gilded', height }; 'gilded': the sky kit's marble column under a gold
+   * lantern, with the same collider and one light (docs/contracts/SKY_CITY.md §15).
+   */
+  lamppost(x, y, z, opts = {}) {
+    if (opts.style === 'gilded') return needSkyKit('a gilded lamppost').buildSkyLamppost(this, x, y, z, opts);
+    return buildLamppost(this, x, y, z, opts);
+  }
 
   /** Wall torch (bracket + animated flame + light). (x,y,z) = wall mount point; opts.rotation faces local +Z out. */
   wallTorch(x, y, z, opts = {}) { return buildWallTorch(this, x, y, z, opts); }
@@ -192,8 +203,15 @@ export class PropFactory {
   /** Campfire: stones, logs, animated flame, embers + smoke emitters, flickering light (day & night). */
   campfire(x, y, z, opts = {}) { return buildCampfire(this, x, y, z, opts); }
 
-  /** Straight fence run between two points (posts + rails), box colliders along the run. */
-  fence(x0, z0, x1, z1, y, opts = {}) { return buildFence(this, x0, z0, x1, z1, y, opts); }
+  /**
+   * Straight fence run between two points (posts + rails), box colliders along the run;
+   * `opts.style` 'balustrade': the sky kit's white marble balustrade with the same colliders
+   * (docs/contracts/SKY_CITY.md §4.3).
+   */
+  fence(x0, z0, x1, z1, y, opts = {}) {
+    if (opts.style === 'balustrade') return needSkyKit('a balustrade').buildBalustrade(this, x0, z0, x1, z1, y, opts);
+    return buildFence(this, x0, z0, x1, z1, y, opts);
+  }
 
   /** Stone well with a small roof, windlass, rope and bucket. */
   well(x, y, z, opts = {}) { return buildWell(this, x, y, z, opts); }
@@ -222,22 +240,34 @@ export class PropFactory {
   crateStack(x, y, z, opts = {}) { return buildCrateStack(this, x, y, z, opts); }
 
   /**
-   * Wooden plank bridge with a slight arch; returns `walkRects` at deck height.
+   * Wooden plank bridge with a slight arch; returns `walkRects` at deck height. `style` 'viaduct':
+   * the sky kit's white-and-gold multi-arch viaduct, with exactly the walk rects and rail colliders
+   * of the wooden bridge (docs/contracts/SKY_CITY.md §4.3); `piers`: how far its piers hang below
+   * the deck.
    * @param {number} x0
    * @param {number} z0
    * @param {number} x1
    * @param {number} z1
    * @param {number} y deck top height
-   * @param {{ width?: number, arch?: number, postDepth?: number, rails?: boolean, seed?: number,
-   *   id?: string }} [opts] width (2), arch (auto, ≤ 0.4), postDepth (1.4), rails (true)
+   * @param {{ width?: number, arch?: number, postDepth?: number, rails?: boolean, style?: string,
+   *   piers?: number|null, seed?: number, id?: string }} [opts] width (2), arch (auto, ≤ 0.4),
+   *   postDepth (1.4), rails (true), style ('' wooden | 'viaduct'), piers (the viaduct's ≈ 9)
    * @returns {PropResult}
    */
   bridge(x0, z0, x1, z1, y, { width = 2, ...rest } = {}) {
+    if (rest.style === 'viaduct') return needSkyKit('a viaduct').buildViaduct(this, x0, z0, x1, z1, y, { width, ...rest });
     return buildBridge(this, x0, z0, x1, z1, y, { width, ...rest });
   }
 
-  /** Signpost with arrow boards. opts: { rotation, boards } */
-  signpost(x, y, z, opts = {}) { return buildSignpost(this, x, y, z, opts); }
+  /**
+   * Signpost with arrow boards. opts: { rotation, boards, style }; style 'gilded': the sky kit's
+   * marble post with gold-framed blue enamel plaques, the same collider and interaction
+   * (docs/contracts/SKY_CITY.md §15).
+   */
+  signpost(x, y, z, opts = {}) {
+    if (opts.style === 'gilded') return needSkyKit('a gilded signpost').buildSkySignpost(this, x, y, z, opts);
+    return buildSignpost(this, x, y, z, opts);
+  }
 
   /**
    * Irregular low-poly mossy rock.
@@ -251,7 +281,7 @@ export class PropFactory {
    */
   rock(x, y, z, { size = 1, ...rest } = {}) {
     // (The Bells of Evermere's stones — `ice`, `snow` drifts: the season kit's, ./SeasonKit.js)
-    if (typeof rest.stone === 'string' && ownerOf('stones', rest.stone)) return needSeasonKit(`a rock of ${rest.stone}`).buildSeasonRock(this, x, y, z, { size, ...rest });
+    if (typeof rest.stone === 'string' && ownerOf('stones', rest.stone) === 'evermere') return needSeasonKit(`a rock of ${rest.stone}`).buildSeasonRock(this, x, y, z, { size, ...rest });
     return buildRock(this, x, y, z, { size, ...rest });
   }
 
@@ -313,7 +343,7 @@ export class PropFactory {
    */
   crag(x, y, z, opts = {}) {
     // (an `ice` crag — The Bells of Evermere's stone — from the season kit: Crags.js is in both)
-    if (typeof opts.stone === 'string' && ownerOf('stones', opts.stone)) return needSeasonKit('an ice crag').buildCrag(this, x, y, z, opts);
+    if (typeof opts.stone === 'string' && ownerOf('stones', opts.stone) === 'evermere') return needSeasonKit('an ice crag').buildCrag(this, x, y, z, opts);
     return needSetPieceKit('a crag').buildCrag(this, x, y, z, opts);
   }
 
@@ -440,6 +470,136 @@ export class PropFactory {
 
   /** The bell-founder's furniture: forge, anvil, bellows, mould, rack, bell blank. @returns {PropResult} */
   smithy(x, y, z, opts = {}) { return needSeasonKit('smithy furniture').buildSmithy(this, x, y, z, opts); }
+
+  // ---- the sky city's types (the catalog's `owner: 'skycity'` props, docs/contracts/SKY_CITY.md
+  // §4.2, §6.2): src/engine/world/sky/*.js — the sky kit's (./SkyKit.js), loaded for a level that
+  // has them; else these throw. (x, y, z): the footprint's centre on the ground (`baseY` over the
+  // void); fronts face local +Z. The floating types (halo, skyCrystal, runeCircle, lightBeam,
+  // floatingIsle) stand at `opts.y` when it is a number, else at y + `opts.lift` (§6.4).
+
+  /**
+   * A white-and-gold cathedral (nave, transepts, stained glass, spires); its central spire's apex at
+   * local (0, height, 0).
+   * @param {number} x @param {number} y ground height @param {number} z
+   * @param {{ width?: number, depth?: number, height?: number, spires?: number, roof?: string,
+   *   rotation?: number, seed?: number, id?: string }} [opts] width (22), depth (18), height (26),
+   *   spires (8), roof ('slate' | 'marble' | 'gold')
+   * @returns {PropResult}
+   */
+  cathedral(x, y, z, opts = {}) { return needSkyKit('a cathedral').buildCathedral(this, x, y, z, opts); }
+
+  /**
+   * A slender tower: a spire, a bell tower, an observatory or an obelisk; its apex at local
+   * (0, height, 0).
+   * @param {number} x @param {number} y ground height @param {number} z
+   * @param {{ kind?: string, height?: number, radius?: number, rotation?: number, seed?: number,
+   *   id?: string }} [opts] kind ('spire'), height (16), radius (1.6)
+   * @returns {PropResult}
+   */
+  spire(x, y, z, opts = {}) { return needSkyKit('a spire').buildSpire(this, x, y, z, opts); }
+
+  /**
+   * A round pavilion: a rotunda, a gazebo (open: column colliders) or a shrine.
+   * @param {number} x @param {number} y ground height @param {number} z
+   * @param {{ kind?: string, radius?: number, height?: number, rotation?: number, seed?: number,
+   *   id?: string }} [opts] kind ('rotunda'), radius (3), height (6)
+   * @returns {PropResult}
+   */
+  pavilion(x, y, z, opts = {}) { return needSkyKit('a pavilion').buildPavilion(this, x, y, z, opts); }
+
+  /**
+   * A colonnade, an arcade or a gate, running `length` along local X (centred), front +Z.
+   * @param {number} x @param {number} y ground height @param {number} z
+   * @param {{ kind?: string, length?: number, height?: number, depth?: number, rotation?: number,
+   *   seed?: number, id?: string }} [opts] kind ('colonnade'), length (12), height (5), depth (1.6)
+   * @returns {PropResult}
+   */
+  arcade(x, y, z, opts = {}) { return needSkyKit('an arcade').buildArcade(this, x, y, z, opts); }
+
+  /**
+   * A white house of the sky city: a tower, a hall or a domed villa; door on +Z.
+   * @param {number} x @param {number} y ground height @param {number} z
+   * @param {{ kind?: string, width?: number, depth?: number, height?: number, rotation?: number,
+   *   seed?: number, id?: string }} [opts] kind ('tower'), width (5), depth (5), height (8)
+   * @returns {PropResult}
+   */
+  villa(x, y, z, opts = {}) { return needSkyKit('a villa').buildVilla(this, x, y, z, opts); }
+
+  /**
+   * A floating golden ring: a ring, a gyre of nested rings, a crown of rune segments (animated).
+   * @param {number} x @param {number} y ground height @param {number} z
+   * @param {{ kind?: string, radius?: number, lift?: number, y?: number|null, tilt?: number,
+   *   spin?: number, seed?: number, id?: string }} [opts] kind ('ring'), radius (2.5), lift (6),
+   *   y (absolute height), tilt (0°), spin (0.25 rad/s)
+   * @returns {PropResult}
+   */
+  halo(x, y, z, opts = {}) { return needSkyKit('a halo').buildHalo(this, x, y, z, opts); }
+
+  /**
+   * A floating crystal that bobs and turns: an obelisk, a pendant (pointing down) or a cluster.
+   * @param {number} x @param {number} y ground height @param {number} z
+   * @param {{ kind?: string, height?: number, lift?: number, y?: number|null, spin?: number,
+   *   seed?: number, id?: string }} [opts] kind ('obelisk'), height (4), lift (2.5), y, spin (0.3)
+   * @returns {PropResult}
+   */
+  skyCrystal(x, y, z, opts = {}) { return needSkyKit('a sky crystal').buildSkyCrystal(this, x, y, z, opts); }
+
+  /**
+   * A glowing magic circle whose rings counter-rotate, on a floor or hovering.
+   * @param {number} x @param {number} y ground height @param {number} z
+   * @param {{ kind?: string, radius?: number, lift?: number, y?: number|null, tilt?: number,
+   *   spin?: number, seed?: number, id?: string }} [opts] kind ('sigil'), radius (4), lift (0.06),
+   *   y, tilt (0°), spin (0.1)
+   * @returns {PropResult}
+   */
+  runeCircle(x, y, z, opts = {}) { return needSkyKit('a rune circle').buildRuneCircle(this, x, y, z, opts); }
+
+  /**
+   * A vertical beam of light rising `height` from its base.
+   * @param {number} x @param {number} y ground height @param {number} z
+   * @param {{ radius?: number, height?: number, lift?: number, y?: number|null, color?: string,
+   *   seed?: number, id?: string }} [opts] radius (1.2), height (90), lift (0), y (the base's
+   *   absolute height), color ('gold' | 'white' | 'blue')
+   * @returns {PropResult}
+   */
+  lightBeam(x, y, z, opts = {}) { return needSkyKit('a light beam').buildLightBeam(this, x, y, z, opts); }
+
+  /**
+   * A marble statue of a robed figure on a plinth (included in `height`), facing +Z.
+   * @param {number} x @param {number} y ground height @param {number} z
+   * @param {{ kind?: string, height?: number, rotation?: number, seed?: number, id?: string }} [opts]
+   *   kind ('orb' | 'staff' | 'prayer'), height (3.2)
+   * @returns {PropResult}
+   */
+  skyStatue(x, y, z, opts = {}) { return needSkyKit('a statue').buildSkyStatue(this, x, y, z, opts); }
+
+  /**
+   * A banner with the gold compass-star: on a pole, a pair, or flat on a wall (back to local −Z).
+   * @param {number} x @param {number} y ground height @param {number} z
+   * @param {{ kind?: string, height?: number, color?: string, rotation?: number, seed?: number,
+   *   id?: string }} [opts] kind ('pole'), height (5), color ('blue' | 'white' | 'gold')
+   * @returns {PropResult}
+   */
+  skyBanner(x, y, z, opts = {}) { return needSkyKit('a banner').buildSkyBanner(this, x, y, z, opts); }
+
+  /**
+   * A marble planter of flowers (box, round, urn) or a fountain.
+   * @param {number} x @param {number} y ground height @param {number} z
+   * @param {{ kind?: string, width?: number, flowers?: string, rotation?: number, seed?: number,
+   *   id?: string }} [opts] kind ('box'), width (2), flowers ('red')
+   * @returns {PropResult}
+   */
+  planter(x, y, z, opts = {}) { return needSkyKit('a planter').buildPlanter(this, x, y, z, opts); }
+
+  /**
+   * A small floating island on a rocky inverted cone (decor: no collider), bobbing.
+   * @param {number} x @param {number} y ground height @param {number} z
+   * @param {{ kind?: string, radius?: number, depth?: number, lift?: number, y?: number|null,
+   *   bob?: number, fall?: boolean, seed?: number, id?: string }} [opts] kind ('grass'), radius (4),
+   *   depth (7), lift (−6), y (the top's absolute height), bob (0.3), fall (false)
+   * @returns {PropResult}
+   */
+  floatingIsle(x, y, z, opts = {}) { return needSkyKit('a floating islet').buildFloatingIsle(this, x, y, z, opts); }
 
   /** Dispose every geometry, material and texture this factory created (not the TextureLibrary's). */
   dispose() {

@@ -56,6 +56,15 @@ const nearestTurn = (a, ref) => a + Math.round((ref - a) / TAU) * TAU;
  * Camera position = focusPoint + (sin(yaw)·cos(pitch), sin(pitch), cos(yaw)·cos(pitch)) · distance
  * (yaw 0 = camera on the +Z side looking toward −Z).
  *
+ * **View extras** (a level's camera vistas, src/game/CameraVistas.js — docs/contracts/SKY_CITY.md
+ * §6.8): `yawOffset` (radians) is added to the yaw and `distanceScale` multiplies the distance
+ * where the camera is placed (`viewYaw`, `viewDistance`; the move basis, the billboards' yaw and
+ * `focusDistance` follow the camera so placed). The yaw and distance themselves stay the player's
+ * (Q / E, the zoom, their limits). With the defaults (0, 1) the rig computes exactly what it did
+ * without them. A framing's values are the view's own: the first `setFraming` / `orbit` folds the
+ * extras into the yaw and distance it starts from, `resetFraming` eases back to the saved view with
+ * them, `endFraming` hands them back — no jump at either end.
+ *
  * All smoothing uses frame-rate independent exponential damping. `update()` also writes
  * `globalUniforms.uCameraYaw` and `globalUniforms.uCameraPosition`.
  *
@@ -147,8 +156,22 @@ export class CameraRig {
     this.shakeFrequency = 14;
     this._basis = { forward: new THREE.Vector3(0, 0, -1), right: new THREE.Vector3(1, 0, 0) };
 
-    /** The look-at point raised above the focus point (world units): a framing's `lift`, else 0. */
+    /**
+     * The look-at point raised above the focus point (world units): a framing's `lift`, else 0 (or
+     * what a level's camera vistas set).
+     */
     this.lift = 0;
+    /**
+     * Multiplies the distance where the camera is placed (`viewDistance`; 1: none) — a level's
+     * camera vistas; the player's zoom (`distance`, `distanceTarget`) is scaled by it. Not while
+     * framed (a framing's distance is the view's own).
+     */
+    this.distanceScale = 1;
+    /**
+     * Radians added to the yaw where the camera is placed (`viewYaw`; 0: none) — a level's camera
+     * vistas; Q / E still turn `yaw` within its limits. Not while framed.
+     */
+    this.yawOffset = 0;
     /** Framing moves and the orbit advance by `dt × framingRate` (1; a story's slow motion: 1 / its time scale). */
     this.framingRate = 1;
     /**
@@ -327,9 +350,40 @@ export class CameraRig {
     return this;
   }
 
-  /** Camera → look-at point distance (the focus point raised by `lift`; for DOF autofocus). */
+  /**
+   * Camera → look-at point distance (the focus point raised by `lift`; for DOF autofocus) — measured
+   * from where the camera is placed, so `distanceScale` is in it.
+   */
   get focusDistance() {
     return this.camera.position.distanceTo(this._lookPoint);
+  }
+
+  /** The yaw the camera is placed at (radians): `yaw` + `yawOffset`; while framed, the framing's own. */
+  get viewYaw() {
+    return this._fr ? this.yaw : this._offsetYaw(this.yaw);
+  }
+
+  /** The distance the camera is placed at: `distance` × `distanceScale`; while framed, the framing's own. */
+  get viewDistance() {
+    return this._fr ? this.distance : this._scaleDistance(this.distance);
+  }
+
+  /**
+   * `yaw` turned by `yawOffset` — exactly `yaw` while the offset is 0 (or not finite).
+   * @param {number} yaw radians
+   */
+  _offsetYaw(yaw) {
+    const o = this.yawOffset;
+    return o === 0 || !Number.isFinite(o) ? yaw : yaw + o;
+  }
+
+  /**
+   * `d` scaled by `distanceScale` — exactly `d` while the scale is 1 (or not a positive finite number).
+   * @param {number} d
+   */
+  _scaleDistance(d) {
+    const s = this.distanceScale;
+    return s === 1 || !(s > 0) || !Number.isFinite(s) ? d : d * s;
   }
 
   // ---------------------------------------------------------------------------
@@ -407,7 +461,9 @@ export class CameraRig {
     if (!fr) return Promise.resolve();
     const s = fr.saved;
     const from = this._framingNow();
-    const to = { yaw: nearestTurn(s.yaw, from.yaw), pitch: s.pitch, distance: s.distance, fov: s.fov, lift: s.lift };
+    // (back to the view as it was: the saved yaw and distance with the view extras on them — the
+    // framing then ends where `endFraming` puts the camera)
+    const to = { yaw: nearestTurn(this._offsetYaw(s.yaw), from.yaw), pitch: s.pitch, distance: this._scaleDistance(s.distance), fov: s.fov, lift: s.lift };
     fr.orbit = 0;
     return this._moveFraming(fr, from, to, seconds, ease, true);
   }
@@ -450,6 +506,10 @@ export class CameraRig {
   _beginFraming() {
     if (this._fr) return this._fr;
     const saved = { yaw: this.yawTarget, pitch: this.pitchTarget, distance: this.distanceTarget, fov: this.camera.fov, lift: this.lift };
+    // (the framing starts from the view as it is: the view extras folded into the yaw and distance —
+    // a framing's values are the view's own; nothing changes with the extras at their defaults)
+    this.yaw = this.viewYaw;
+    this.distance = this.viewDistance;
     const now = this._framingNow();
     this._fr = { from: now, to: { ...now }, t: 0, dur: 0, ease: EASES.inOut, orbit: 0, resetting: false, waiters: [], saved };
     return this._fr;
@@ -533,8 +593,9 @@ export class CameraRig {
    * @returns {{forward: THREE.Vector3, right: THREE.Vector3}}
    */
   getMoveBasis(out = this._basis) {
-    const s = Math.sin(this.yaw);
-    const c = Math.cos(this.yaw);
+    const yaw = this.viewYaw;
+    const s = Math.sin(yaw);
+    const c = Math.cos(yaw);
     out.forward.set(-s, 0, -c);
     out.right.set(c, 0, -s);
     return out;
@@ -552,8 +613,9 @@ export class CameraRig {
    * @param {THREE.Vector3} [out]
    */
   toWorldDirection(x, y, out = new THREE.Vector3()) {
-    const s = Math.sin(this.yaw);
-    const c = Math.cos(this.yaw);
+    const yaw = this.viewYaw;
+    const s = Math.sin(yaw);
+    const c = Math.cos(yaw);
     return out.set(c * x - s * y, 0, -s * x - c * y);
   }
 
@@ -623,9 +685,12 @@ export class CameraRig {
     const cam = this.camera;
     const cp = Math.cos(this.pitch);
     const sp = Math.sin(this.pitch);
-    const sy = Math.sin(this.yaw);
-    const cy = Math.cos(this.yaw);
-    const d = this.distance;
+    // (where the camera is placed: the yaw turned by `yawOffset`, the distance scaled by
+    // `distanceScale` — a level's camera vistas; exactly the yaw and distance at their defaults)
+    const yaw = this.viewYaw;
+    const sy = Math.sin(yaw);
+    const cy = Math.cos(yaw);
+    const d = this.viewDistance;
     // (the look-at point: the focus raised by a framing's lift — the whole view rises with it)
     const f = this._lookPoint.set(this.focusPoint.x, this.focusPoint.y + this.lift, this.focusPoint.z);
     cam.position.set(f.x + sy * cp * d, f.y + sp * d, f.z + cy * cp * d);
@@ -655,7 +720,7 @@ export class CameraRig {
     if (roll !== 0) cam.rotateZ(roll);
     cam.updateMatrixWorld();
 
-    globalUniforms.uCameraYaw.value = this.yaw;
+    globalUniforms.uCameraYaw.value = yaw;
     globalUniforms.uCameraPosition.value.copy(cam.position);
   }
 }

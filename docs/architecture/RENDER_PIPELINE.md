@@ -64,7 +64,7 @@ flowchart LR
   SP --> CO["composite (full)<br/>→ hdrRT"]
   MS --> CO
   CO --> BL["UnrealBloomPass<br/>(soft-knee bright pass ½, 5 mips)"]
-  BL --> OUT["OutputPass<br/>ACES × exposure, sRGB → ldrRT"]
+  BL --> OUT["OutputPass<br/>ACES (a sky level: Neutral) × exposure, sRGB → ldrRT"]
   BL -.->|cinematic stage| ST["streaks ¼<br/>(from the bright pass)"]
   ST -.-> GR
   OUT --> GR["grade<br/>→ canvas<br/>(cinematic: its variant, + streaks)"]
@@ -84,7 +84,7 @@ frame.
 | --- | --- | --- |
 | Context | `antialias: false`, `powerPreference: 'high-performance'`, `stencil: false`, `preserveDrawingBuffer` only if requested | MSAA happens in PostFX's scene target, not on the canvas. |
 | Shadows | `shadowMap.enabled = true`, `shadowMap.type = PCFShadowMap` | three r186's `WebGLShadowMap` no longer supports `PCFSoftShadowMap` (it warns "has been removed" and falls back); `Engine` and `LightingSystem` map it to `PCFShadowMap` up front, so no warning. Softness comes from `shadow.radius`. (`ARCHITECTURE.md` §4.1 still says `PCFSoftShadowMap`.) |
-| Tone mapping | `ACESFilmicToneMapping`, `toneMappingExposure = 1` at start | Applied **once** by PostFX's `OutputPass`; `LightingSystem` owns the exposure from then on. |
+| Tone mapping | `ACESFilmicToneMapping`, `toneMappingExposure = 1` at start | Applied **once** by PostFX's `OutputPass`; `LightingSystem` owns the exposure from then on. `renderer.toneMapping` is ACES, except on a sky level: `NeutralToneMapping`, set by `Climate.showSkyToneMapping` before the level builds and restored on any other level (2026-10-29, [§8.4](#84-settings-defaults-and-the-tuned-values)). |
 | Output | `outputColorSpace = SRGBColorSpace` | |
 | Clear colour | `0x0b0e1a` (engine default; the editor uses `0x0d1018`) | Rarely visible: the sky dome covers the background. |
 | Camera | `PerspectiveCamera(28, aspect, 0.5, 400)` | The rig sets fov 28°, pitch 32°, distance 30 in the game ([`config.js`](../../src/game/config.js) `CAMERA`, overridable by `environment.camera`). |
@@ -92,8 +92,10 @@ frame.
 | Resize | `ResizeObserver` on a container (or window resize for a full-window canvas); `resizeThrottleMs` for splitter drags | Emits `'resize'` `{ width, height, pixelRatio }`. |
 
 The game adds a [`ResolutionGovernor`](../../src/game/ResolutionGovernor.js): it caps the drawing
-buffer at 2.1 MP by lowering `engine.maxPixelRatio` on big windows and steps `renderScale`
-between 0.7 and 1 on the median GPU time (details in [PERFORMANCE.md](PERFORMANCE.md#39-resolutiongovernor)).
+buffer at 2.1 MP by lowering `engine.maxPixelRatio` on big windows and steps `renderScale` between
+0.7 and 1 on the median GPU time (the post stages' window minima, `postfx.takeTimingsWindow()`),
+down only while the frames are late and the GPU busy across them, up while the next step's
+projected time stays under the down-step's bar (details in [PERFORMANCE.md](PERFORMANCE.md#39-resolutiongovernor)).
 
 ---
 
@@ -128,11 +130,20 @@ in [`constants.js`](../../src/engine/constants.js): `WATER 10`, `DECALS 20`, `GO
 | *Combat levels only:* enemies, boss, the player | `Sprite3D` with `combatFx` ([COMBAT.md §10.1](../contracts/COMBAT.md#101-sprite3d-option-combatfx-sprites)) | the sprite patch plus per-sprite `uFlash` / `uGlow` / `uHighlight`, key `luminati-sprite3d-lit-fx-v1` | opaque · 0 | as other sprites (bats cast no shadow) |
 | *Combat levels only:* telegraph markers | [`GroundMarkers`](../../src/engine/fx/GroundMarkers.js), one instanced mesh draped over a height texture | `ShaderMaterial`, transparent, no depth write, polygon offset (−2, −4), fog | transparent · 21 (`DECALS + 1`) | No |
 | *Combat levels only:* slashes, stars, pickups, projectiles, the ember wall | [`FxQuads`](../../src/engine/fx/FxQuads.js), one instanced mesh of atlas quads | `ShaderMaterial`, unlit, alpha-tested with a Bayer dither for fades, depth-writing (sharp in the DOF), HDR colours (bloom), fog | opaque · 0, one draw call | No |
+| *Sky levels only:* the islands' undersides | [`sky/Islands.js`](../../src/engine/world/sky/Islands.js) (the sky kit), one mesh per material for the map | the TileMap's own `sky_rock` terrain material (its patch, its program); the kit's `moss` (alpha-tested) and `crystal` (emissive) Lambert | opaque · 0 (moss 1) | Cast nothing; rock and moss receive |
+| *Sky levels only:* the cloud sea | [`sky/CloudSea.js`](../../src/engine/world/sky/CloudSea.js), one camera-following plane | `ShaderMaterial` (a ray-marched cumulus height field, fogged), **depth-writing** | opaque · 5e5 (after the city, before the sky dome), never frustum-culled | No |
+| *Sky levels only:* the distant islands and peaks, the cloud banks; the wisps | [`sky/SkyScenery.js`](../../src/engine/world/sky/SkyScenery.js), one mesh each; the wisps one instanced batch | `ShaderMaterial`s on the sea's palette and haze (the distant world vertex-coloured); the wisps transparent, no depth write | opaque · 3e5 / 4e5; transparent · 35 | No |
+| *Sky levels only:* falls into the void | [`sky/SkyFall.js`](../../src/engine/world/sky/SkyFall.js), one mesh a fall | `ShaderMaterial` `luminati:sky-fall` (the water's lighting, fogged), **depthWrite on** | transparent · 11 | Receive |
+| *Sky levels only:* halo auras and crystal glow cards; the light beam | [`sky/Magic.js`](../../src/engine/world/sky/Magic.js); every aura and every still glow card merged into the level's batches (one batch on Aurelis), a bobbing crystal's card per prop; the beam per prop | `luminati:sky-glow`: one `MeshBasicMaterial` per texture library running the glow's own shaders (`onBeforeCompile`, one program; each glow's values in the vertex attributes `aGlow` / `aShape` / `aTint`), additive, no depth write, single pass, × (1 − fog); the beam's core opaque and depth-writing, its glow additive (`luminati:sky-beam`) — screen-blended when drawn straight to the canvas, as the god rays; since 2026-10-29 `CustomBlending` on every target with the destination's alpha kept (the floors' mask, §8.2) | transparent · 40 (the material puts a merged batch there from its second frame); the core opaque · 0 | No |
+| *Sky levels only:* the pools' mask | [`sky/FloorReflections.js`](../../src/engine/world/sky/FloorReflections.js) `setWater`: a child mesh of the level's water sharing its geometry, visible only in the floor reflections' scene pass | `ShaderMaterial` `luminati:sky-reflect-pools`: the colour kept, a flag of 32 added to the scene target's alpha where the surface faces up (since 2026-10-29's third round of the materials-and-light pass; the water's reflectivity before), so the floor reflections tell a pool from a floor and from an additive glow (`CustomBlending`; polygon offset −1 / −1), no depth write | transparent · the water's + 0.5 | No |
 
 The sky is drawn **after** the opaque geometry with its fragments pinned to the far plane
 (`gl_Position.z = w × 0.99999`), so only uncovered pixels run its shader (≈ 0.01 ms instead of
 ≈ 0.6 ms at 1600 × 900). The catch: an opaque material that neither writes depth nor is
-transparent would be painted over by the sky — give such effects `transparent: true`.
+transparent would be painted over by the sky — give such effects `transparent: true`. A sky level's
+surroundings use the same order (2026-10-28): the distant world (3e5), the banks (4e5) and the
+cloud sea (5e5) draw after the city and before the dome, all writing depth, so the depth test
+skips the sea's ray march wherever the city covers it.
 
 ---
 
@@ -158,6 +169,7 @@ three.js, these chunk names are the first thing to check.
 | Fog start | [`src/game/AtmosphereFog.js`](../../src/game/AtmosphereFog.js) (game only) | **every** material using the standard fog chunks | global — extends `THREE.ShaderChunk.fog_pars_vertex`, replaces `fog_vertex` | `vFogDepth = max(0, −mvPosition.z − uFogStart.x)`: the diorama around the player stays crisp and saturated, the distance melts into the horizon colour. The start is the uniform `globalUniforms.uFogStart` = the level's camera distance − 7 (23 at the default 30), set per level by `Game._applyLevel` (`setFogStart`) — a campaign's levels each get their own, and a change compiles nothing. Built-in materials get the uniform through `THREE.ShaderLib`, the engine's fogged `ShaderMaterial`s reference it themselves (see [render.md §2](modules/render.md#2-globaluniforms) for why it is a `vec2` holding a `Float32Array`). Must be installed before the first material compiles (`Game.init` does it first). |
 | Player x-ray | [`src/game/Player.js`](../../src/game/Player.js) | the player's silhouette mesh | `emberfall-player-silhouette-v2` | Pulls each vertex 1.3 units toward the camera (only real occluders reveal it), pale tint from the texel luminance. It writes its own depth so the DOF keeps the hidden player sharp. `setSilhouetteEnabled` only toggles `colorWrite` / `depthWrite` — no recompile. |
 | Instanced blobs | [`BlobBatch.js`](../../src/engine/sprite/BlobBatch.js) | the big-level contact-shadow InstancedMesh | `luminati-blob-batch` | Per-instance opacity attribute (`aBlobAlpha`). |
+| Sky sheen (`addSheen`) | [`sky/Sheen.js`](../../src/engine/world/sky/Sheen.js) (the sky kit; game and editor preview) | *sky levels only:* the kit's gold, glowing gold, marble and floor materials (as `skyMaterials` makes them) and the TileMap's `sky_paving` / `sky_plaza` / `sky_inlay` / `sky_marble` / `sky_marble_lip` | `<previous key>\|luminati:sky-sheen` (stone), `…\|luminati:sky-sheen:metal` (gold, `SH_METAL`) — before the snow patch | After `aomap_fragment`: a normalised sun lobe and a Fresnel reflection of a procedural environment read from live uniforms (the dome's zenith and horizon, the sun, the night, the cloud colour); gold a metal with a warm studio, a view key light, the lamps' sheen, painted glints and a footprint cap; a hue mask for the gold inside the marble; after `opaque_fragment` the floors' reflectivity into the scene target's alpha while `SHEEN_MASK` is on (the floor reflections' scene pass only). Since the gilding pass (2026-11-04 – 05) the gold's sun light is two GGX lobes (a coat on its bright rows, a body on all of it), its rims' crown and lip take the studio from above and below, the coat's peaks on a rim go into HDR (kneed to 2.2: a polished rim may bloom), and the gold writes its mark (5) into that alpha too — the metal programs and the stone's gold texels off the floors' up-facing faces, opaque materials only ([SKY_CITY.md §14.3](../contracts/SKY_CITY.md#143-the-interfaces-it-added)). Four programs on Aurelis ([SKY_CITY.md §13.3](../contracts/SKY_CITY.md#133-the-interfaces-it-added)), the same four since the gilding. |
 
 Custom `ShaderMaterial`s (no patching): `Water` surface, waterfall sheet and pool, flame body and
 glow (`props/Flame.js`, billboarded to `uCameraYaw`), `Particles`, `GodRays`, `Sky`, and every
@@ -169,6 +181,20 @@ is a branch behind `uAurora` (0 elsewhere, the same program), the thaw and the i
 above (a frozen level only), the flame batch draws the braziers' cold fire with its own palette in
 the batch's program, and the combat's new pieces (`SpectralBells`, the pack's marker styles spliced
 into the one `GroundMarkers` program) exist only where they are used and are warmed at load.
+The sky city (2026-10-28) added none to such a level either: its custom shaders — the cloud sea, banks, wisps and distant
+world (`luminati:sky-cloud-sea`, `-cloud-bank`, `-cloud-wisp`, `luminati:sky-distant`), the falls
+into the void (`luminati:sky-fall`, one program for all), the magic's glows (`luminati:sky-glow`) and
+beam (`luminati:sky-beam`, two programs) — and its one new Lambert variant (`sky_rune`: alpha-tested
+with an emissive map) exist only on a level that loads the sky kit, are made while the world builds
+and compile in its warm-up; every other sky material is a library Lambert of an existing feature set
+(`world/sky/materials.js`). Its materials-and-light pass (2026-10-29) added, again only there, the sky
+sheen's four patched programs (above) and the floor reflections' three (`luminati:sky-reflect-march`
+and `-composite`, two full-screen passes in PostFX's scene stage, and `-pools`, the pools' mask
+drawn with the scene; [§8.2](#82-passes)), all compiled at load: Aurelis 66 programs at load = after.
+Its gilding pass (2026-11-04 – 05) added two more there, the gold's warm bounce's key and blur
+(`luminati:sky-bounce-key`, `-blur`: full-screen passes inside the scene stage, compiled by its
+`warmup`): Aurelis 68 at load = after (`?look=cinematic` 72); its gold, polish and crease are code in
+existing programs.
 
 ---
 
@@ -288,7 +314,12 @@ uses too — [§10](#10-how-the-editor-renders)): it blends per-weather multipli
 greys the fog, sun and hemisphere colours (and `uFogColor`, `uSunColor`) toward an overcast tint,
 fades god rays and particle areas, raises lamp and window day glow, calms the water at night and
 drives `snowCover` (builds over ~15 s of snowfall, melts in ~8 s). `T` glides time over 2 s
-between presets (dawn 6.5, midday 12.5, golden hour 17.2, dusk 18.9, night 22.5).
+between presets (dawn 6.5, midday 12.5, golden hour 17.2, dusk 18.9, night 22.5). On a sky level
+(2026-10-29) the grade's temperature and saturation start from the level's own base and the day
+exposure follows how open the camera's view is (`levelGrade`, `levelExposure`, `vistaWeight`), and
+since the materials-and-light pass's third round the sky fill (`hemi.color`, `levelFill`) too, under
+a high sun, while rain thickens the fog and lifts the exposure by its blend (`levelRain`:
+[GAME.md §9](GAME.md#9-weather--time-glides-and-weather-blending)).
 
 ---
 
@@ -302,11 +333,22 @@ between presets (dawn 6.5, midday 12.5, golden hour 17.2, dusk 18.9, night 22.5)
   1). The fog-start patch ([§4](#4-materials-and-shader-patches)) keeps the first `distance − 7`
   units fog-free (the level's camera distance; in a campaign each level's own — the `uFogStart`
   uniform is set on every travel). The editor has no fog-start patch; it sets density ≈ `0.2 / camera distance`
-  (× 0.55 in game-camera mode).
+  (× 0.55 in game-camera mode). On a sky level (2026-10-29) the fog colour is the horizon turned
+  toward a lavender haze at its own luminance, faded in with the sun's height (`LightingSystem.setHaze`,
+  `SKY_LIGHT.haze` through `Climate.showSkyLight`; [lighting.md §3.3](modules/lighting.md#33-methods)):
+  `uFogColor` follows, so the cloud sea and the far scenery fade into the same air; the dome keeps
+  its horizon. Without a haze (every other level) the fog colour is the horizon's, as before.
 - **Sky** (`Sky`, radius 180, follows the camera): gradient, HDR sun halo and pixel sun disc
   (`sunIntensity 9` so it blooms), pixel moon, twinkling stars at night, sun-tinted pixel clouds
-  and a "sea of clouds" haze below the horizon (`lowerClouds`, 0.25 in the game). At the default
-  camera mostly the horizon band is visible.
+  and a "sea of clouds" haze below the horizon (`lowerClouds`, 0.25 in the game; on a sky level
+  `environment.sky.lowerClouds`, 0.8 without one — the backstop behind the cloud sea far out, set
+  per level by `Climate.applyClimate`). At the default camera mostly the horizon band is visible. A
+  sky level also swaps the 24 h palette for the sky city's (`SKY_KEYFRAMES`,
+  [GAME.md §3.15](GAME.md#315-the-sky-city-the-sky-look-and-camera-vistas)): keyframes only, no
+  light or program changes; and since 2026-10-29 the dome's look (`SKY_DOME`, `Climate.showSkyDome`:
+  `horizonExponent` 0.28 — a narrow pale horizon under an azure that reaches down to ≈ 10° — and
+  `cloudBand` 0.7 — whiter, fuller day clouds 8–30° up), uniforms whose defaults draw the dome bit
+  for bit as before ([lighting.md §5](modules/lighting.md#5-sky)).
 - **God rays**: each shaft is one additive quad billboarded around its own axis, following the
   live sun azimuth with a steepened elevation (`steepness 0.45`), coloured by `uSunColor`, fading
   with `uNight`, fog, a high sun and camera proximity. The game uses `gain 0.2`; `Weather` scales
@@ -338,12 +380,14 @@ All are `HalfFloatType` RGBA with linear filtering (`makeTarget`).
 | `_ldrRT` | full | `OutputPass` result (tone-mapped sRGB), input of the grade |
 | UnrealBloomPass internals | bright pass ½; 5 blur mips ½ … 1/32 | Bright pass and separable blurs (three's `nMips = 5`) |
 | `PostFX.streak0` … `streak4` (`_cine.targets`) | ¼ | Cinematic stage only, made at its first use: the streak prefilter (then the composite the grade adds), the four horizontal blur levels |
+| the floor reflections' `_half`, `_out` (a scene stage's own) | ½ (NEAREST), full | Sky levels only (2026-10-29): the march's hit colour and weight; the composite — the scene with the floors' reflections —, which the DOF, the bloom and the output read in place of `sceneTarget` (≈ 14 MB at 1600 × 900; freed when the game leaves the sky level) |
 
 ### 8.2 Passes
 
 | # | Pass | Timer label | What happens |
 | --- | --- | --- | --- |
 | 1 | Scene | `scene` | `renderer.render(scene, camera)` into `sceneTarget` (the shadow pass runs inside it). Draw statistics of just this render are kept in `postfx.sceneInfo`. |
+| 1b | Scene stage (sky levels only; `setSceneStage`) | `reflect` | *2026-10-29.* The floor reflections ([SKY_CITY.md §13.3](../contracts/SKY_CITY.md#133-the-interfaces-it-added)): `beforeScene` (inside the `scene` timer) raises `SHEEN_MASK`, so the floors write `1 − reflectivity` (≤ 1) and the pools' mask adds 32 over the water's alpha during pass 1 (1 … 9: nothing reflects, an additive glow's alpha² adds there; 9 and over: a pool); then a ½-res march against the resolved depth (one ray per 1/16-u floor texel where a texel is at least 3 px on screen, from each pixel's own point on the far floor) and a full-res composite (the far floor read bilinearly, a near texel's coherence filter along the ray and across it, the hit in place of the sky sheen's environment, alpha 1) into the stage's own target, which every pass below reads instead of `sceneTarget`. 0.32–0.65 ms at 1600 × 900 on the GTX 1060's boost clock (0.32–0.55 before the pass's third round). *2026-11-04 – 05, the gilding pass* ([SKY_CITY.md §14.3](../contracts/SKY_CITY.md#143-the-interfaces-it-added)): during pass 1 the gold writes its mark, 5, into the alpha (still "nothing reflects"); after the march the gold's warm bounce keys on the mark at ½ resolution (one value per 2 × 2 block) and blurs it (two passes into R8 targets), and the composite adds the marble's crease (16 depth reads) and the bounce's warm tint beside the gold — off floors, pools and up-facing surfaces, inside the city's box (`setCity`), the bounce by day only. Five programs; +0.14 … +0.23 ms over `523da2d`'s at the boost clock, 0.51–0.78 ms in seven views (the gilding's QA: three alternations, `timingsMin`; the crease 0.043–0.079 and the bounce 0.065–0.101 by stripping). Off a sky level there is no stage and nothing changes. |
 | 2 | DOF prefilter (½, MRT) | `dof` | 2 × 2 layer-aware downsample; CoC from linear depth; highlight energy above `bokehThreshold / toneMappingExposure`, scaled by isolation (lone specks become bokeh balls, broad bright areas stay in the gather). |
 | 3 | Gather (½) | `dof` | Golden-angle spiral "scatter-as-gather" with 48, 64 or 96 taps — the smallest bucket ≥ 0.3 taps / px² of the blur disc, capped by `maxTaps`. Background layer limited by min(centre CoC, tap CoC) (sharp content never bleeds backwards); near layer with an opacity estimate so the foreground spills softly over focused content. |
 | 4 | Tent (½) | `dof` | 3 × 3 CoC-aware tent hides the sparse sampling pattern. |
@@ -351,14 +395,15 @@ All are `HalfFloatType` RGBA with linear filtering (`makeTarget`).
 | 6 | Composite (full) | `dof` | Full-res CoC; bilateral upsample of the blurred layer mixed over the untouched scene by a smooth function of the CoC — **in-focus pixels stay pixel-exact**; a 12-tap full-res disc blur for small CoCs (≈ 0.3–4 px) keeps the focus falloff gradual; near bokeh on top. |
 | 7 | Bloom | `bloom` | `UnrealBloomPass` with Luminati's bright pass swapped in (`BloomBrightPassShader`): subtractive quadratic soft knee (`knee`), NaN-scrubbed, clamped at `maxBrightness 24` so single hot pixels cannot flicker. Only energy above `threshold` blooms. `warmth` tints the wider mips warm. The result is blended additively back into the HDR buffer. If DOF is off, the resolved scene is first copied to `_hdrRT` (an MSAA buffer cannot be blended into after its resolve). |
 | 8 | Streaks (¼; cinematic stage only) | `streaks` | Only with `cinematic.enabled`, bloom running and `cinematic.streaks > 0`: from the bloom's bright pass, a ¼-res prefilter with a second threshold, four horizontal blurs and a composite; no full-resolution pass — the grade adds it ([CINEMATIC_LOOK.md §4.2](../design/CINEMATIC_LOOK.md#42-the-streaks)). |
-| 9 | Output | `output` | three's `OutputPass`: ACES tone mapping with `toneMappingExposure`, sRGB encode → `_ldrRT` (or straight to the canvas when the grade is off). |
-| 10 | Grade (display space) | `output` | Radial chromatic aberration + unsharp-mask sharpen → exposure multiply → white balance (temperature / tint, luma-preserving) → contrast around 0.5 → saturation → split toning (shadows / highlights tints by luminance) → aspect-aware elliptical vignette toward a warm brown → luminance-weighted film grain (pattern changes at 24 fps) → 8 × 8 ordered dither against banding → canvas. With the cinematic stage on, its `CINEMATIC` variant (its own program): + the streaks, orange & teal, a print curve, film grain instead of the pixel grain ([CINEMATIC_LOOK.md §4.3](../design/CINEMATIC_LOOK.md#43-the-cinematic-grade-variant)). |
+| 9 | Output | `output` | three's `OutputPass`: ACES tone mapping (on a sky level Neutral, [§2](#2-renderer-setup)) with `toneMappingExposure`, sRGB encode → `_ldrRT` (or straight to the canvas when the grade is off). |
+| 10 | Grade (display space) | `output` | Radial chromatic aberration + unsharp-mask sharpen → exposure multiply → white balance (temperature / tint, luma-preserving) → contrast around 0.5 → saturation → split toning (shadows / highlights tints by luminance; the highlights tint × `highlightsLift` at its upload, 1 by default, and spared on warm, saturated colours by `highlightsWarm`, 0 by default — a branch on the uniform, bit for bit at 0; no program of its own, and the term costs nothing measurable either way: KNOWN_ISSUES REN-15) → aspect-aware elliptical vignette toward a warm brown → luminance-weighted film grain (pattern changes at 24 fps) → 8 × 8 ordered dither against banding → canvas. With the cinematic stage on, its `CINEMATIC` variant (its own program): + the streaks, orange & teal, a print curve, film grain instead of the pixel grain ([CINEMATIC_LOOK.md §4.3](../design/CINEMATIC_LOOK.md#43-the-cinematic-grade-variant)). |
 
 Bokeh sprites (pass 5) take the cinematic stage's `bokehSquash` as upright ovals of the same
 energy while the stage is on, round discs otherwise. The stage's programs and targets are made on
 its first use, so a page without it compiles and allocates nothing more.
 
-`settings.enabled = false` renders the scene straight to the canvas (the renderer then tone-maps).
+`settings.enabled = false` renders the scene straight to the canvas (the renderer then tone-maps;
+no scene stage runs, so on a sky level the floors write no mask and the canvas's alpha stays 1).
 `dof.debug = true` draws the CoC view straight to the screen (near amber, far blue, in focus
 green, near spill magenta) and skips bloom and grade.
 
@@ -421,6 +466,8 @@ PostFX default.
 | `grade.vignetteColor` | [0.05, 0.025, 0.04] | default | [0.02, 0.025, 0.035] | default |
 | `grade.grain` / `grainSize` | 0.035 / 1 | 0.03 / 1 | 0.06 / 1.6 (film grain) | 0.02 |
 | `grade.chromaticAberration` / `sharpen` / `dither` | 0.0015 / 0.15 / 1 | defaults | 0.002 / defaults | defaults |
+| `grade.highlightsWarm` (2026-10-29) | 0 | default (a sky level: 1, below) | default | default |
+| `grade.highlightsLift` (2026-11-04) | 1 | default (a sky level: Weather's lift by the view, below) | default | default |
 | `cinematic.enabled` | false | false | **true** | false |
 | `cinematic.streaks` / `streakThreshold` | 1.0 / 1.0 | — | 2.2 (a level's `environment.cinematic.streaks` when it has one) / 1.0 (a level's `environment.cinematic.streakThreshold` when it has one) | — |
 | `cinematic.streakTint` / `streakTintMix` | [0.25, 0.5, 1.0] / 0.85 | — | defaults | — |
@@ -430,6 +477,28 @@ PostFX default.
 Why the game's bloom threshold is above 1: at 0.82 sunlit sprites, white hair and waterfall spray
 bloomed like lamps; at 1.05 only lantern glass, flames, glints and bokeh balls do. With the game's
 DOF values the gather uses 64 taps at 900–1080 px height (the budget cap).
+
+**A sky level's post look** (2026-10-29, the sky city's look pass; `SKY_POST` in
+[`sky/SkyLook.js`](../../src/game/sky/SkyLook.js),
+[GAME.md §3.15](GAME.md#315-the-sky-city-the-sky-look-and-camera-vistas)). `Climate.applyClimate`
+writes it before the level builds and gives the page's own values back, exactly, on any other
+level: the renderer's `NeutralToneMapping` on either look, and on the diorama look
+(`showSkyGrade`) `grade.exposure` 1.0, `vignette` 0.1, `grain` 0, `chromaticAberration` 0,
+`highlightsTint` `[0.0234, 0.0312, 0.0429]` (since the gilding pass, × 1.3; `[0.018, 0.024, 0.033]`
+since the materials-and-light pass's third round) with `highlightsWarm` 1 and `shadowsTint`
+`[0.022, 0.015, 0.026]` (since that third round; its second's highlights `[0.012, 0.016,
+0.022]` greyed the gold, and the look pass's `[0.01, 0.005, 0]` and `[0.03, 0, 0.07]` turned the
+plants' and the gold's darks purple); `Weather` takes the grade's
+temperature / saturation base 0 / 1.28 in an opened view (a vista at full weight, a title camera
+with its own look) and the page's 0.04 / 1.3 on the plain diorama camera under a high sun, whose
+day exposure it also lowers (× 0.81, its sky fill × 1.12 since the gilding pass, its highlight lift
+× 0.8 — `grade.highlightsLift`, Weather's `levelLift`; an opened view's × 0.965 and its sky fill
+× 0.9, those trims taken back where the camera faces the sun — `levelShade` —, under a high
+sun too). The bloom keeps 1.05: the keyframes' exposures, tuned for
+the Neutral curve (≈ 1.45 × the ACES look's by day — Neutral has no 1 / 0.6 pre-scale, and the
+grade's 1.03 moved into them), make the display's white, never brighter linear colours. With
+`?look=cinematic` the film grade stays over the Neutral curve, with no view exposure. The editor's
+preview takes the curve and keeps its own grade.
 
 Why the cinematic look's numbers: [CINEMATIC_LOOK.md §3](../design/CINEMATIC_LOOK.md#3-the-ingredients).
 
@@ -501,7 +570,15 @@ primed — Cinderwatch Pass has 63 programs at load and exactly 63 after a full 
 (`sandbox/combat.programs.json`; 67 = 67 with `?look=cinematic`, the stage's four). With the shadow primer (rule 8) every level's count at load equals
 the count after visiting every part of it: Emberfall 57, sample-hamlet 54, Brightwater 57, Starfall
 59 and Gildhaven 59 — also with its two spawn-side pines removed (`sandbox/gildhaven.shadows.json`;
-58 → 59 on the first walk into High Town without the primer). When you add a material that first
+58 → 59 on the first walk into High Town without the primer) — and the sky city's Aurelis 68 at
+load and after the title, the glide into play, the vistas, six hours and rain (2026-11-05, after
+its gilding pass; 66 = 66 after the materials-and-light pass, 59 = 59 after the look pass, 63 = 63
+at integration; the sky kit's
+shaders are made while the world builds, the sheen's are patched on before the scene compile, the
+floor reflections' pools' mask is in the scene when it compiles and its four passes — the march,
+the composite, the bounce's key and blur — compile in `postfx.warmup()`, and the Neutral output pass
+is set before it all,
+[PERFORMANCE.md §2.10](PERFORMANCE.md#210-aurelis-the-sky-city-128--128)). When you add a material that first
 appears mid-game, create it (or a twin with the same parameters) during `init`, or prime it the way
 the burst pools are primed; a new shadow caster kind present at load is primed automatically.
 
@@ -538,7 +615,11 @@ time from the level or the sun slider) and, optionally, the same `PostFX`. Diffe
   `SnowCover` patch from creation, so a weather switch compiles nothing. A frozen level
   (`environment.frost`) shows its frost's snow cover and, through the thaw kit loaded on first use,
   its iced water with the atmosphere on (`_previewFrost`); the sky shows the level's climate or
-  season keyframes and its aurora (`showLevelSky`), not the aurora's light.
+  season keyframes and its aurora (`showLevelSky`), not the aurora's light. A sky level shows the
+  sky palette under its Neutral tone curve (on the direct render too: every lit material then
+  compiles its Neutral variant) and the dome's look, with the preview's own grade and no view
+  exposure; its magic keeps its day glow under an overcast preview, as in the game
+  (`applyEmissiveDay(…, sky)`, 2026-10-29).
 - **No fog-start patch**; the fog density follows the view
   (`fogMul` so that density ≈ `0.2 / camera distance`, × 0.55 in game-camera mode, × the weather's
   fog factor with the atmosphere on); the

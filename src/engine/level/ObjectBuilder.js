@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { PropFactory } from '../world/Props.js';
 import { TileMap } from '../world/TileMap.js';
 import { Water, createWaterfall, waterfallDir } from '../world/Water.js';
+import { needSkyKit, skyOf } from '../world/SkyKit.js';
 import { OBJECT_TYPES } from './ObjectCatalog.js';
 import { toTileMapInput } from './LevelFormat.js';
 import { runSteps } from '../utils/steps.js';
@@ -61,7 +62,7 @@ import { runSteps } from '../utils/steps.js';
 const unbuilt = new Set();
 
 /** Point-light priority by object type (lower = kept first when over the light budget). */
-export const LIGHT_PRIORITY = { campfire: 0, hearth: 0, fire: 0, smithy: 0, wallTorch: 1, light: 1, monument: 1, lamppost: 2, belfry: 2, house: 3 };
+export const LIGHT_PRIORITY = { campfire: 0, hearth: 0, fire: 0, smithy: 0, wallTorch: 1, light: 1, monument: 1, lamppost: 2, belfry: 2, cathedral: 2, house: 3 };
 
 export class LevelObjectBuilder {
   /** @param {{ textures: TextureLibrary, seed?: number, factory?: PropFactory }} opts */
@@ -133,7 +134,22 @@ export class LevelObjectBuilder {
       // The Bells of Evermere's (the season kit: props/Belfry.js, Monuments.js, Smithy.js)
       case 'belfry':
       case 'monument':
-      case 'smithy': {
+      case 'smithy':
+      // the sky city's (the sky kit: world/sky/*.js — SKY_CITY.md §6.2; y over the void is the
+      // map's base: the floating types take `opts.y` / `opts.lift`, §6.4)
+      case 'cathedral':
+      case 'spire':
+      case 'pavilion':
+      case 'arcade':
+      case 'villa':
+      case 'halo':
+      case 'skyCrystal':
+      case 'runeCircle':
+      case 'lightBeam':
+      case 'skyStatue':
+      case 'skyBanner':
+      case 'planter':
+      case 'floatingIsle': {
         if (obj.type === 'house' && !opts.upperWall) delete opts.upperWall;
         // (each type calls its own method with its own opts — a correlation TS cannot follow)
         res = /** @type {(x: number, y: number, z: number, opts: object) => PropResult} */ (f[obj.type])(obj.x, h(obj.x, obj.z), obj.z, opts);
@@ -170,7 +186,9 @@ export class LevelObjectBuilder {
         // on the wall face: the floor height sampled just in front of it (local +Z, into the room)
         const gx = obj.x + Math.sin(rotation) * 0.6;
         const gz = obj.z + Math.cos(rotation) * 0.6;
-        res = f.wallWindow(obj.x, h(gx, gz), obj.z, opts);
+        // (`opts` is typed from every object type's opts, e.g. a planter's `flowers` colour; it
+        // holds this window's)
+        res = f.wallWindow(obj.x, h(gx, gz), obj.z, /** @type {Parameters<PropFactory['wallWindow']>[3]} */ (opts));
         break;
       }
       case 'light': {
@@ -209,6 +227,26 @@ export class LevelObjectBuilder {
         break;
       }
       case 'waterfall': {
+        if (Number.isFinite(obj.drop)) {
+          // a fall into the void (SKY_CITY.md §4.3): the sky kit's curtain, `drop` units below the
+          // water surface upstream (as buildWaterfall samples it) — no pool, no splash at its foot
+          const top = waterfallTop(tileMap, obj);
+          const drop = Math.min(120, Math.max(1, obj.drop));
+          const seed = Number.isFinite(obj.seed) ? obj.seed : Number.isFinite(obj.opts?.seed) ? obj.opts.seed : undefined;
+          const sky = needSkyKit('a fall into the void').buildSkyFall(f, obj.x, obj.z, top, drop, { width: obj.width ?? 2, facing: obj.facing ?? 'S', seed, id: obj.id });
+          res = {
+            object: sky.object,
+            colliders: sky.colliders ?? [],
+            emissives: sky.emissives ?? [],
+            lights: [],
+            emitters: sky.emitters ?? [],
+            update: sky.update,
+            dispose: () => { sky.dispose?.(); sky.object.removeFromParent(); },
+            waterfall: sky,
+          };
+          anchor = new THREE.Vector3(obj.x, top - drop, obj.z);
+          break;
+        }
         const fall = buildWaterfall(tileMap, obj);
         res = {
           object: fall.object,
@@ -298,6 +336,20 @@ export function bridgeDeckHeight(tileMap, obj) {
 }
 
 /**
+ * The upper surface of a waterfall: the water (or ground) half a tile upstream of (x, z) — where
+ * `buildWaterfall` and a fall into the void (`drop`) start.
+ * @param {GroundSampler} tileMap
+ * @param {{ x: number, z: number, facing?: string }} obj a waterfall object
+ * @returns {number}
+ */
+export function waterfallTop(tileMap, obj) {
+  const [fx, fz] = waterfallDir(obj.facing);
+  const x = obj.x - fx * 0.5 + 0.01;
+  const z = obj.z - fz * 0.5 + 0.01;
+  return tileMap.getWaterSurface(x, z) ?? tileMap.getHeight(x, z);
+}
+
+/**
  * Build a waterfall from a level object: the top / bottom surfaces are sampled from the water
  * (or ground) half a tile upstream and downstream of (x, z).
  * @param {GroundSampler} tileMap
@@ -307,13 +359,16 @@ export function bridgeDeckHeight(tileMap, obj) {
 export function buildWaterfall(tileMap, obj) {
   const [fx, fz] = waterfallDir(obj.facing);
   const surf = (x, z) => tileMap.getWaterSurface(x, z) ?? tileMap.getHeight(x, z);
-  const top = surf(obj.x - fx * 0.5 + 0.01, obj.z - fz * 0.5 + 0.01);
+  const top = waterfallTop(tileMap, obj);
   const bottom = surf(obj.x + fx * 0.5 + 0.01, obj.z + fz * 0.5 + 0.01);
   const fall = /** @type {BuiltWaterfall} */ (createWaterfall({ x: obj.x, z: obj.z, width: obj.width ?? 2, top, bottom: Math.min(bottom, top - 0.05), facing: obj.facing ?? 'S' }));
   fall.top = top;
   fall.bottom = bottom;
   return fall;
 }
+
+/** The TileMap's edge-face occlusion floor on a sky level without `sky.edgeAO` (SKY_CITY.md §4.4). */
+export const SKY_EDGE_AO = 0.62;
 
 /**
  * Build the terrain of a level: TileMap (+ Water mesh when the level has water tiles).
@@ -338,7 +393,12 @@ export function buildLevelTerrain(level, opts) {
  * @returns {Generator<undefined, ReturnType<typeof buildLevelTerrain>>}
  */
 export function* buildLevelTerrainSteps(level, { textures, chunkSize = 32, tileMapOptions = {}, deferShore = false }) {
-  const tileMap = new TileMap(toTileMapInput(level), { textures, chunkSize, ...tileMapOptions, deferBuild: true });
+  // (a sky level's island edges: the edge faces' occlusion floor, `sky.edgeAO` — SKY_CITY.md §4.4,
+  // §6.6; derived from the level itself, so the game's terrain and the editor's agree; every other
+  // level: TileMap's own)
+  const sky = skyOf(level.environment);
+  const skyTerrain = sky ? { edgeAO: Number.isFinite(sky.edgeAO) ? Math.min(1, Math.max(0, sky.edgeAO)) : SKY_EDGE_AO } : null;
+  const tileMap = new TileMap(toTileMapInput(level), { textures, chunkSize, ...skyTerrain, ...tileMapOptions, deferBuild: true });
   yield* tileMap.buildSteps();
   const group = new THREE.Group();
   group.name = `terrain:${level.name}`;

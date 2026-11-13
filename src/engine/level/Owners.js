@@ -4,7 +4,9 @@
 // tree kind) is covered by that campaign's generator only: every other generator's `coverage()`
 // skips it (`ownerOf(family, name)` is an owner and not its own), so adding names here never
 // changes another generator's output. `setpiece` keeps meaning "runs the ambient step"; `owner`
-// decides which generator covers a name (EVERMERE_CAMPAIGN.md §5.8).
+// decides which generator covers a name (EVERMERE_CAMPAIGN.md §5.8). An owner decides coverage
+// only: code that routes a name to a kit asks for its owner by value (`ownerOf(…) === 'evermere'`:
+// the season kit), never for any owner.
 
 /**
  * @typedef {'types' | 'kinds' | 'effects' | 'weathers' | 'stones' | 'treeKinds' | 'behaviours'} OwnedFamily
@@ -22,6 +24,19 @@ export const OWNED = Object.freeze({
     stones: ['ice', 'snow'],
     treeKinds: ['blossom', 'maple', 'goldbirch', 'snowpine', 'bare'],
     behaviours: ['still'],
+  }),
+  // the sky city, Aurelis (docs/contracts/SKY_CITY.md §4.1): its object types — built by the sky
+  // kit (src/engine/world/SkyKit.js) — and the `vista` camera marker, its tree kind (the olive sky
+  // cypress: src/engine/world/sky/Plants.js); covered by tools/make-aurelis.mjs alone
+  skycity: Object.freeze({
+    types: ['cathedral', 'spire', 'pavilion', 'arcade', 'villa', 'halo', 'skyCrystal', 'runeCircle', 'lightBeam',
+      'skyStatue', 'skyBanner', 'planter', 'floatingIsle', 'vista'],
+    kinds: [],
+    effects: [],
+    weathers: [],
+    stones: [],
+    treeKinds: ['skycypress'],
+    behaviours: [],
   }),
 });
 

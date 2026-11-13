@@ -92,7 +92,7 @@ export function levelNeedsSetPieceKit(level) {
     if (!o || typeof o !== 'object') continue;
     const type = o.type;
     // (a crag of a campaign's stone — The Bells of Evermere's `ice` — is the season kit's)
-    const ownStone = type === 'crag' && o.opts && typeof o.opts === 'object' && typeof o.opts.stone === 'string' && ownerOf('stones', o.opts.stone);
+    const ownStone = type === 'crag' && o.opts && typeof o.opts === 'object' && typeof o.opts.stone === 'string' && ownerOf('stones', o.opts.stone) === 'evermere';
     if (!ownStone && isSetpieceType(type) && isOwnKey(OBJECT_TYPES, type) && OBJECT_TYPES[type].kind === 'prop') return true;
     if (type === 'house' && siegeHouse(o.opts)) return true;
     if (mentionsKit(o)) return true;

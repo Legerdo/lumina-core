@@ -243,7 +243,9 @@ A custom character gets none of these extras ([§16](#16-custom-legend-character
 `getHeightLevel(level, i, j)` / `setHeightLevel(level, i, j, lvl)` read and write one tile.
 
 The TileMap builds the diorama down to a base below the lowest tile, so the map reads as a
-floating chunk; map edges and void tiles show cliff faces down to that base.
+floating chunk; map edges and void tiles show cliff faces down to that base. Void tiles do not count
+as the lowest tile (their height character is ignored), and the ground height over them is the base.
+On a sky level the islands' undersides hang from that base ([§9.5](#95-environmentsky-the-sky-city)).
 
 ### 6.2 Walkability (the rules the game moves by)
 
@@ -330,7 +332,11 @@ custom `e` flows east with `[0.45, 0]`), `0` gives still water (`o`). Tiles with
 Water tiles only make flat surfaces. A drop between two water surfaces is dressed with a
 `waterfall` **object** placed on the edge between the higher and the lower water tile; a crossing
 is a `bridge` **object** whose deck is walkable. Both are specified in
-[OBJECT_CATALOG.md](OBJECT_CATALOG.md#waterfall).
+[OBJECT_CATALOG.md](OBJECT_CATALOG.md#waterfall). The sky city's two optional fields extend them: a
+`waterfall` with a `drop` placed on the edge between the last water tile and the void pours `drop`
+world units from the water surface upstream into the void (no water below, no pool), and a `bridge`
+with `opts.style: "viaduct"` spans the void between two islands, its deck walkable as a wooden
+bridge's ([§9.5](#95-environmentsky-the-sky-city), [OBJECT_CATALOG.md](OBJECT_CATALOG.md#bridge)).
 
 ## 9. Environment
 
@@ -359,7 +365,7 @@ values field by field (the column "Invalid values" says how).
 | Field | Shape | Default when absent | Meaning |
 | --- | --- | --- | --- |
 | `title` | `{ title?, subtitle?, prompt?, credit? }` | title = `name` in capitals; subtitle = `subtitle` or `"A Luminati 2.5D Level"`; prompt = `"Press any key"`; credit = `"Luminati 2.5D Pixel-Art Engine · three.js"` | Title-screen texts. An empty `title` or `prompt` falls back to the default; an empty `subtitle` or `credit` stays empty. |
-| `titleCamera` | `{ x?, z?, y?, driftX?, driftZ?, distance? }` | centre of the mid camera bounds; `y` = the most common walkable ground height + 0.5; `driftX` = min(7, ¼ of the bounds width); `driftZ` = min(5, ¼ of the bounds depth); `distance` = clamp(min(35, max(22, 0.8 × max(width, depth))), 8, 80) | The slow drifting camera behind the title screen: centre, height, drift amplitudes and distance. |
+| `titleCamera` | `{ x?, z?, y?, driftX?, driftZ?, distance?, pitch?, fov?, lift?, yaw?, dof? }` | centre of the mid camera bounds; `y` = the most common walkable ground height + 0.5; `driftX` = min(7, ¼ of the bounds width); `driftZ` = min(5, ¼ of the bounds depth); `distance` = clamp(min(35, max(22, 0.8 × max(width, depth))), 8, 80); `pitch` the level's camera pitch; `fov` 28 (the play camera's); `lift` 0; `yaw` 0; `dof` 1 | The slow drifting camera behind the title screen: centre, height, drift amplitudes and distance. *Additive, 2026-10-29* (the sky city's look pass): an optional framing of its own — `pitch` 8–80°, `fov` 16–70°, `lift` −5…30 u (the look-at point raised above the centre), `yaw` −60…60° (the yaw the drift swings ±18° round), `dof` 0–1.5 (× the depth of field's blur) —, clamped by the game (`Game._titleCamera`; `normalizeLevel` passes them through, and a value that does not read as a finite number counts as absent). With any of them — and then a `distance` outside the play camera's zoom range is honoured: the rig's range widens to `distance` ± 3 while the title shows (before, the range cut it: KNOWN_ISSUES GAME-26) —, the title shows its own look (`_showTitleLook`), and play begins with a 2.6 s glide (a half cosine) from the title's view into the play camera's at the spawn, its camera vistas at their full weight from the first frame (`_beginTitleGlide`, `CameraVistas.snap`): every value moves one way, Q / E and the zoom wait, a story's camera taking over ends it. Play that begins on a cut (a story's opening on black) or on another level than the title's (a campaign's new journey) gets the play camera back at once. Without these fields the title is the play camera's, drifting, as before: a `distance` alone stays within the zoom range (the hub of *The Bells of Evermere*, `evermere` and `evermere-spring`, asks for 44 over its 18–42 and stands at 42, as it always did). Of the shipped levels only Aurelis has the framing — distance 58, pitch 8, fov 52, lift 14, yaw −10, dof 0.15: the panorama over the Arrival Terrace, gliding into its vista. |
 | `godRayAreas` | `[{ minX, maxX, minZ, maxZ, y?, count?, seed? }]` | one area over the walkable ground: the walkable extent shrunk by 1, `y` = the most common walkable height, `count` = clamp(round(area / 90), 1, 6), `seed` 7 | World-space rects the god-ray shafts stand in. `count` is rounded and clamped to 0–12 (default 3); `y` defaults to 0; `seed` to 7. An area with `count` 0 or an empty rect is skipped; an empty array means automatic. Ignored when `godRays` is `false`. |
 | `foliage` | `{ seed?, flowerAreas?, shrubAreas?, cropAreas? }` | seed 2024; default flower colours; bush / fern chance 0.05 | Ground-foliage zones in **tile** coordinates (tile `(i, j)` is inside when `minX ≤ i < maxX` and `minZ ≤ j < maxZ`; the first matching zone wins). `flowerAreas: [{ minX, maxX, minZ, maxZ, palette }]` — `palette` is a list of flower frames (0 red, 1 yellow, 2 white, 3 blue; repeat a frame to weight it; default `[1, 2, 3, 1, 2]`). `shrubAreas: [{ minX, maxX, minZ, maxZ, chance }]` — bush / fern chance per grass tile. Malformed zones are dropped. `cropAreas: [{ x, z, w, h, kind }]` (*The Bells of Evermere*, additive; absent by default and never written): crop fields in **world** units — the rect from (`x`, `z`), `w` wide and `h` deep, `kind` `wheat` or `stubble` (`CROP_KINDS`): rows every 0.5 u, a plant every 0.3 u (jittered) on walkable dry ground off the props, all the wheat of a level one instanced field (one draw call, casting shadows), all the stubble another (with stooks); each area clipped to the map, at most 24,000 plants a level (`CROP_BUDGET`; [SEASONS_LOOK.md §5.1](../design/SEASONS_LOOK.md#51-crops-foliagecropareas)). Crop areas load the season kit. `normalizeLevel` keeps an area only when it is an object with `x` and `z` on the map (0–128), `w` and `h` from 0.001 to 128 and a known `kind`, and keeps at most 32 (a hostile 1e6-tile area would plant crops forever): the others are dropped with a warning each, and a `cropAreas` that is no array is dropped whole. |
 | `scenery` | `{ southGap? }` | `southGap` 5 | Open ground, in world units, south of the map before the outer forest starts (the camera looks north, so tall trees just past the south edge would hide the player). Emberfall uses `0`, Starfall Vale `10`. |
@@ -377,6 +383,7 @@ values field by field (the column "Invalid values" says how).
 | `frost` | `{ until, cover?, at?, ice?, falls?, patches? }` | absent: never frozen | *The Bells of Evermere* (§5.2; the frozen year). The level is **frozen** while the story condition `until` (the flag rule: one bare name is a flag, [CAMPAIGN_FORMAT.md §5](CAMPAIGN_FORMAT.md#5-story-flags-conditions-chapters)) does not hold — a level without a story is always frozen: the frost's snow (`cover`, 0.2–1, default 1) on every up-facing lit surface — terrain, outer ground, ground growth, roofs, tree crowns, rocks, crags, props — and every surface drained ≈ 35 % toward a cool luminance (the thaw patch, `src/game/thaw/ThawKit.js`, a chunk only such a level downloads); its water **iced** on every frozen level (pale teal, cracks, snow specks, no motion — through the one water program's uniforms); the props that read the thaw field (`src/engine/world/ThawField.js`) held still: windmill sails stopped, ships listed in an ice collar, `house` icicles, the `citadel` belfry's ice, snow drifts. `ice: true` also lays walk surfaces on the iced water (pieces of at most 8 × 8 tiles) while it is frozen, so the player walks on it — the level checks walk on it in the story states where the frost holds; `falls: true` freezes the waterfalls (still sheets, no mist, spray or roar; they break when the front reaches them). `at: [x, z]` (a point on the map, 0–128): where a `thaw` starts by default (absent: the level's middle). `patches: [{ when, at: [x, z], r }]` (≤ 3, `MAX_FROST_PATCHES`; `r` 0.5–64): local thaws in force while their `when` holds, growing in ≈ 1.4 s when it comes to hold (the Blossomwood's wayside chimes, Amberfield's mills). **The release**: when `until` comes to hold the level thaws — staged by a running `thaw` front ([STORY_SCRIPT.md §5](STORY_SCRIPT.md#5-commands)), held while a cutscene runs until a `thaw` starts or the run ends, else as a whole in ≈ 8 s through the same zones — and from then on it is built thawed (every arrival, Continue, travel, a level built ahead or attached again). On a frozen level the objects whose `when` / `unless` read a name of `until` make one story group per 8 × 8 u cell, so a front's switch walks with it. Applied by `src/game/thaw/LevelStates.js` (`game.thaw`, a chunk loaded for the first level with a frost or states). **Validation**: a value that is no object or has no non-empty `until` is dropped whole; a `cover` out of range, an `at` that is no point on the map, an `ice` / `falls` that is no boolean, a `patches` that is no array — each dropped with a warning; a patch without a `when`, a point on the map or an `r` in range, and every patch after the third, dropped one by one. Never written by default. |
 | `states` | `[{ when, time?, weather?, soundtrack?, aurora?, streaks?, cover? }]` (≤ 8, `MAX_LEVEL_STATES`) | absent: none | *The Bells of Evermere* (§5.2). Overrides of the level's environment while each `when` holds (the flag rule), in order — the last holding state wins per field: `time` (0–24; the hour, on a fixed-hour level too), `weather` (`LEVEL_WEATHERS`), `soundtrack` (the parts as the level's, merged per part), `aurora` (0–1), `streaks` (0–4: the cinematic look's `cinematic.streaks`), `cover` (0–1: the snow the level keeps while the state holds — a thawed level's soft snow; Rimeholt's and the Bell Court's 0.35 once they thaw). Evaluated only where a story runs (a campaign, a level with a story); the result is `game.envNow` (a frozen copy: the level data is never changed; `game.on('env', fn)`), which the music, the aurora and the cinematic look's streaks read (a state's `streaks` lands in `envNow.cinematic`; on a page with the cinematic look `applyStateLook` writes it, with the level's `streakThreshold`, at an arrival and on a live change — src/game/CinematicLook.js; Rimeholt's morning state sets 0.6). At every arrival and Continue the hour and the weather are set at once; on a live story change the weather blends (≈ 3 s; with a `thaw` front running, when the front comes within 10 u of the camera's focus) and the hour glides: over a running front's run; while a story run holds the player, over ≈ 1.5 s once the run ends; else over ≈ 2 s at once (`time <h> <s>` glides it on its own). **Validation**: an entry that is no object or has no non-empty `when` is dropped, and every entry after the eighth; a key of an entry with a bad value (`time` out of 0–24, an unknown `weather`, a `soundtrack` that is no object of non-empty names, `aurora` / `cover` out of 0–1, `streaks` out of 0–4) is dropped from it — each with a warning; a `states` that is no array is dropped whole. Never written by default. |
 | `aurora` | number 0–1 | absent: none (0) | *The Bells of Evermere* (§5.2; [SEASONS_LOOK.md §8](../design/SEASONS_LOOK.md#8-the-aurora)). The aurora's strength at night: × the night factor it pulls the hemisphere fill, the fog colour (the ice reflects it) and the moonlight toward a hue drifting between green and violet (64 s and 41 s periods), eased over ≈ 3 s when a state changes it (`game.season`, `SeasonLight`); and a band in the sky shader (`uAurora`, 0 on every other level), low over the northern horizon — seen only in low, lifted shots. No light is added. Loads the season's look. Rimeholt uses 0.75, the Bell Court 0.85 (0 in their dawn states). Any other value is dropped with a warning. Never written by default. |
+| `sky` | `{ clouds?, underside?, edgeAO?, haze?, lowerClouds?, islands?, peaks? }` | absent: not a sky level | The sky city (additive, 2026-10-28; [SKY_CITY.md](../contracts/SKY_CITY.md) §4.4). Present — a plain object, even `{}` — the level is a **sky level**: islands floating over the void on rocky undersides, a sea of clouds far below, cumulus, distant islands and peaks, the sky city's palette, post look and gold dust, no forest border and no outer ground. Every field, its default, its validation and what loads the sky kit: [§9.5](#95-environmentsky-the-sky-city). Never written by default. |
 
 ### 9.3 Camera
 
@@ -420,6 +427,88 @@ and god rays off, the backdrop `#0d0b12` unless the level has one, minimap off, 
 and the camera 20 / 38° while it is automatic) — applied with the rest of the dialog as one undo
 step. The other optional fields have no dialog field and are kept as they are.
 
+### 9.5 `environment.sky` (the sky city)
+
+*Additive, 2026-10-28* — the proof of concept *Aurelis* ([SKY_CITY.md](../contracts/SKY_CITY.md)
+§4.4; [../design/levels/aurelis.md](../design/levels/aurelis.md)). Present — a plain object, even
+`{}` — it makes the level a **sky level**: islands floating over the void. Absent, everything is as
+before. Every field is optional, and **no default is ever written** into a file: the readers apply
+them (one reader of the object, `skyOf(env)` in
+[`src/engine/world/SkyKit.js`](../../src/engine/world/SkyKit.js), re-exported by
+`src/game/LevelLook.js`).
+
+| Field | Shape | Default (applied by the readers) | Meaning |
+| --- | --- | --- | --- |
+| `clouds` | `{ y?, cover?, speed?, color?, shade? }` | `y` −26, `cover` 0.6, `speed` 1, `color` `#ffffff`, `shade` `#aebde0` | The sea of clouds far below (`sky/CloudSea.js`): the top of its 8-u slab at world `y`, how much of it is cloud (0–1; it also caps the cumulus beyond the map: at most 17 towers and 6 great heaps at 0.6, fewer below it, the towers up to 21 above), its drift × the wind, its lit colour and its shade (by day the sea is high-key: its shade bands light, its hollows lavender; Aurelis `#dfe4f2`). |
+| `underside` | `{ scale?, max?, seed?, moss?, crystals? }` | `scale` 1.4, `max` 40, `seed` 0, `moss` true, `crystals` true | The islands' rocky undersides (`sky/Islands.js`): a faceted inverted cone under every 4-connected island — big planar facets of shard rock (a tilted plane per cell of a seeded Voronoi; stepped terrain before 2026-10-29), radial buttresses, long downward spikes —, `scale` u deeper per unit inward from the void, capped softly at `max` u below the base; `seed` mixed with the terrain's; hanging moss under grassy rims, glowing crystals set into the facets. |
+| `edgeAO` | number 0–1 | 0.62 (any other level: the terrain's own 0.24) | The occlusion floor of the terrain's edge faces at the base (the TileMap's `edgeAO` option; `buildLevelTerrainSteps` takes it from the level, so the game and the editor agree): the island rock runs on into its underside from a mid tone instead of a dark band. |
+| `haze` | number 0–2 | 0.45 | The share of the scene fog the cloud sea and the scenery take. |
+| `lowerClouds` | number 0–1.5 | 0.8 (any other level: 0.25) | The sky dome's own sea of clouds below the horizon (`Climate.lowerCloudsOf`, set on every level applied). |
+| `islands` | `[{ x, z, y, r, seed?, spires? }]`, at most 32 (`MAX_SKY_ISLANDS`) | none; an entry's `seed` its index + 1, `spires` 3 | Distant islands of the scenery (`sky/SkyScenery.js`), in world units, usually off the map: `y` the top's height, `r` its radius; 24 sides — with spires a white marble terrace to a thin dark rim of cypress over a white lip under a gold coping, with none a muted lawn —, a jagged cone of warm rock shards with spikes, white halls, shafted spires with gold collars and needles (the scenery builds `r` 1–80 and at most 12 spires), threads of falls into the clouds; lit warm with a lavender shade. |
+| `peaks` | `[{ x, z, h, r, seed? }]`, at most 12 (`MAX_SKY_PEAKS`) | none; `seed` the index + 1 | Snowy peaks rising out of the clouds: `h` the top's world height, `r` the radius at their foot. |
+
+**What the game builds** (`World`; the editor's 3D preview the same,
+[LEVEL_EDITOR.md §6](../contracts/LEVEL_EDITOR.md#6-editor-architecture--editorhtml-srceditor)): after
+the terrain the islands' undersides from the base (`baseY`) down, watertight with the terrain's edge
+faces (one mesh per material for the whole map, no shadow); where the outer ground would be, the sky
+surroundings — the cloud sea (one camera-following plane ray-marched through the slab), banks of
+cloud round the islands' tips and the feet of the falls, cumulus beyond the map's edge to the north
+and on the flanks (towers with crowns at `baseY` + 10…40, great heaps at + 60…120 that rise into
+the top of an opened view), drifting wisps, the distant islands and peaks: at most four meshes, none
+in the shadow pass, all fading into the fog from ≈ 300 u of view depth. The cumulus keeps clear of a
+`cathedral` as the level's `vista` markers pitched 25° or less and a title camera pitched as low see
+it, so moving a cathedral, such a vista or the title camera moves the clouds (no field of their
+own). There is no forest border and no outer ground whatever `border` and `outerScenery` say
+(`LevelLook.forestBorderOn` / `outerSceneryOn`; write `border: "none"` and `outerScenery: false` all
+the same). The light is the sky city's palette (`SKY_KEYFRAMES` of
+[`src/game/sky/SkyLook.js`](../../src/game/sky/SkyLook.js): a deep azure zenith reaching down to
+≈ 10° over a pale, part-grey horizon by day that is also the fog's colour, a white-gold sun, a
+bright cool bounce off the marble and the clouds, fog about a third under the game's, a deep starry
+blue night), its post look (`SKY_POST`: the Neutral tone curve instead of ACES; on the diorama look
+a faint vignette, no grain or chromatic aberration, a cool highlight lift that spares the gold and
+near-neutral shadows, and by day an exposure and a sky fill that follow how open the camera's view
+is — × 0.97 and a fill × 0.9 in a vista at its full weight and on a title with its own look, × 0.81
+for the plain diorama camera, both faded in as the sun climbs from 27° to 46° —, and rain with a
+thicker veil and more light) and its dome's (`SKY_DOME`: a narrow pale horizon band, whiter and
+fuller clouds 8–30° up by day; [SKY_CITY.md §6.7](../contracts/SKY_CITY.md#67-the-look-srcgameskyskylookjs-c))
+whatever the level's `climate` or `season`, and the camera dust a few gold motes drifting up
+(`SKY_DUST`); a campaign's next level gets its own sky and the page's post look back, exactly.
+Aurelis also sets `fogScale` 0.45, `godRays: false` and a fixed hour (`clock: false`, `timeOfDay`
+10).
+
+**The void.** The islands are the level's land tiles; the void is the built-in ` ` (space,
+`{ "void": true }`, [§5](#5-built-in-tile-types-tile_types)): nothing is built there and nobody walks
+there but on a bridge deck. Its height character is ignored, and the ground the engine reports over it is the base
+(`TileMap.getHeight` → `baseY`, unless a bridge deck spans it), so a prop placed there stands far below
+the islands: the floating types take an `opts.y`
+([OBJECT_CATALOG.md](OBJECT_CATALOG.md#the-sky-city-aurelis)). Aurelis writes its void at level 12
+(its bridged level), which the level checks read as the ground under a viaduct deck. Falls pour off
+the islands' edges into the void and viaducts span it ([§8.4](#84-waterfalls-and-bridges)); the
+islands' ground and edges wear the sky textures of the level's own legend characters
+([§16](#16-custom-legend-characters)).
+
+**What loads the sky kit** (`levelNeedsSkyKit(level)`, for data of any shape): an `environment.sky`;
+an object of a type the sky city owns, except `vista`; a legend entry whose `top`, `side`, `lip` or
+`riser` is a sky texture (`SKY_TEXTURE_NAMES`); a `bridge` with `opts.style: "viaduct"`; a `fence`
+with `opts.style: "balustrade"`; a `marketStall` whose `opts.cloth` is a sky texture (`sky_awning`);
+a `waterfall` with a finite `drop`. The kit is one dynamic chunk (`SkyKitParts.js`: the builders, the
+undersides, the surroundings, the textures), loaded by `World.buildSteps` before the textures and the
+terrain and by the editor at start; a level with none of these reasons never downloads it. A sky
+texture named anywhere else (a house's `wall`) does not load it and draws the magenta fallback.
+
+**Validation** (`normalizeSkyEnv`, run by `normalizeLevel`): well-formed data is kept as it is (the
+same object, no default added) and the rest is repaired with a warning each
+([§12](#12-normalisation-loading)). A `sky` that is no plain object is dropped whole. A number out of
+its range is clamped: `edgeAO` 0–1, `haze` 0–2, `lowerClouds` 0–1.5; `clouds.y` −200…100, `cover`
+0–1, `speed` 0–10; `underside.scale` 0.1–4, `max` 0–160; an island's `x` / `z` −400…528, `y`
+−200…100, `r` 0.5–200, `spires` 0–64; a peak's `x` / `z` −400…528, `h` −100…300, `r` 1–400; every
+`seed` ±1e9. A value of the wrong kind is dropped: a non-number, a colour that is not `#rrggbb`, a
+`moss` / `crystals` that is no boolean, a `clouds` / `underside` that is no object, an `islands` /
+`peaks` that is no array. An island without finite `x`, `z`, `y`, `r` or a peak without finite `x`,
+`z`, `h`, `r` is dropped, and so is every island after the 32nd and every peak after the 12th. Other
+keys are kept. `shiftLevelContent` moves the islands' and peaks' `x` / `z` with the content
+([§17](#17-resizing-and-shifting)). No Level settings field: the editor keeps the object as it is.
+
 ## 10. Spawn (player start)
 
 ```json
@@ -450,7 +539,7 @@ from `OBJECT_TYPES`. There are three shapes:
 | --- | --- | --- |
 | point | `{ id, type, x, z, rotation?, opts?, …fields }` | every type except the ones below |
 | line | `{ id, type, x0, z0, x1, z1, opts?, …fields }` | `fence`, `bridge`, `garland` |
-| rect | `{ id, type, minX, maxX, minZ, maxZ, …fields }` | `region`, `exit`, `event`, `skyDragon` |
+| rect | `{ id, type, minX, maxX, minZ, maxZ, …fields }` | `region`, `exit`, `event`, `skyDragon`, `vista` |
 
 - `opts` is passed straight to the matching `PropFactory` method
   ([`src/engine/world/Props.js`](../../src/engine/world/Props.js)), so a file may set builder
@@ -480,6 +569,15 @@ from `OBJECT_TYPES`. There are three shapes:
   catalog), built for *Vanquish the Evil Dragon*, are ordinary objects too; `skyDragon` is also a
   combat type (its fields top-level, no `opts`), and an `enemy` group's set-piece `besiege` is a
   **world** point, not relative ([OBJECT_CATALOG.md](OBJECT_CATALOG.md#set-pieces-vanquish-the-evil-dragon)).
+- The sky city's types (`owner: 'skycity'` in the catalog; the props of category **Sky**) are
+  ordinary objects too. The floating ones (`halo`, `skyCrystal`, `runeCircle`, `lightBeam`,
+  `floatingIsle`) stand at `opts.y` — an absolute world height, optional, no default — when it is
+  set, else at the ground + `opts.lift` (over the void the ground is the base far below the islands,
+  [§9.5](#95-environmentsky-the-sky-city)). The camera marker `vista` is a rect with top-level fields
+  (`name`, `pitch` 8–80°, `distance` 8–90 or `null` for the level's, `lift` −5…30, `fov` 16–70° or
+  `null` for 28°, `yaw` −60…60°, `blend` 0–30, `dof` 0–1.5, `minY` or `null`): while the player is in
+  it the play camera takes its framing; it builds nothing and works on any level
+  ([OBJECT_CATALOG.md](OBJECT_CATALOG.md#vista)).
 - Any object may carry the optional story conditions `when` and `unless` (story flag names; never
   written by default): in a campaign the object exists only while `when` is set and is gone once
   `unless` is set — live for the `LIVE_STORY_TYPES` (villagers, the props that stand alone, the
@@ -518,6 +616,7 @@ returns `{ level, warnings }`. Every loader (game, editor, storage, generators) 
 | the level's `textKeys` with a malformed key, an unknown field, or a key of a title line `environment.title` does not hold as a string (a blank `subtitle` keeps its key) | the entry dropped | `textKeys: N malformed or unknown text key(s) dropped (…).` |
 | a text key of lower-case hex digits (an object's or the level's) | written in upper case | `Object "id": N text key(s) of lower-case digits written in upper case.` / `textKeys: N text key(s) …` |
 | a value of *The Bells of Evermere*'s environment fields the game cannot use — `season`, `aurora`, `frost`, `states`, `cinematic.streakThreshold`, `foliage.cropAreas` ([§9.2](#92-optional-fields)) | dropped from a fresh copy (`normalizeSeasonEnv`): the whole field when it has the wrong shape, else the bad keys and entries one by one | `environment.<path> <value> dropped.` (e.g. `environment.frost.patches[3] {…} dropped.`, `environment.states[0].time 30 dropped.`) |
+| a value of `environment.sky` the game cannot use ([§9.5](#95-environmentsky-the-sky-city)) | in a fresh copy (`normalizeSkyEnv`): a number out of its range clamped; a value of the wrong kind, a list entry without its finite position and size and every entry past the cap dropped; a `sky` that is no plain object dropped whole | `environment.sky.<path> <value> clamped to <n>.` / `environment.sky.<path> <value> dropped.` (e.g. `environment.sky.haze 5 clamped to 2.`, `environment.sky.clouds.color red dropped.`, `environment.sky.islands[0] {"x":1,"z":2} dropped.`) |
 
 **Repairs without a warning:**
 
@@ -594,6 +693,11 @@ Who acts on it:
   **`tools/make-cinderwatch-pass.mjs`** adds the combat rules (enemy start spots, homes away from
   the spawn, boar runs, archer sightlines, the boss arena, occlusion of every fight at three camera
   yaws); see [../design/levels/cinderwatch-pass.md](../design/levels/cinderwatch-pass.md).
+  **`tools/make-aurelis.mjs`** (the sky city) runs the shared level checks, whose sky rules apply on
+  a level with `environment.sky` (a bridge may span the void instead of water, a fall with a `drop`
+  over the void needs water above and across its lip, the floating props and anything with an
+  `opts.y` may hang over the void), plus its own plan, routes and coverage; see
+  [../design/levels/aurelis.md](../design/levels/aurelis.md).
 
 ## 14. Serialisation (byte-stable writing)
 
@@ -640,7 +744,8 @@ Rules:
 **Byte stability.** For any file that `serializeLevel` wrote, `serializeLevel(parseLevel(text).level) === text`.
 Opening a level in the editor and saving it unchanged leaves `git diff` empty. All six shipped
 levels (`emberfall`, `starfall-vale`, `brightwater-crossing`, `sample-hamlet`, `cinderwatch-pass`,
-`gildhaven`) round-trip byte-identically with zero warnings, their text keys included. A file
+`gildhaven`) round-trip byte-identically with zero warnings, their text keys included, and so does
+the generated sky city `aurelis` (its `environment.sky` too). A file
 written by hand in another layout is rewritten into this layout on its first save.
 
 Quick check from the repository root (Node 20+ reads the ES modules directly):
@@ -718,6 +823,39 @@ the **top texture**, not by the character (`SEASON_GROWTH`,
 [SEASONS_LOOK.md §5](../design/SEASONS_LOOK.md#5-ground-growth)). A level that names none never
 loads the kit.
 
+The sky city's islands ([§9.5](#95-environmentsky-the-sky-city)) wear the sky kit's twenty-six
+textures (`SKY_TEXTURE_NAMES` in `src/engine/pixel/textures/names.js`; painted by
+`src/engine/pixel/textures/sky.js`). Those made for tiles: the tops `sky_paving` (marble slabs with
+gold seams), `sky_plaza` (a diamond pattern with gold stars) and `sky_inlay` (marble with a gold
+inlay band) — the paving's and the plaza's highlights rolled off, so the white floors stay under
+the clip in the opened views —; the sides `sky_rock` (upright rose-beige rock shards, 32 × 64 with
+world v = y / 4, which the undersides' facets continue) and `sky_marble` (large polished panels with
+faint light joints); the lips `sky_lip` (grass and moss over the rock's shards) and `sky_marble_lip`
+(a cornice with a gold band); `sky_marble` as a stair riser. *Aurelis* defines each marble ground
+twice — rock-sided where it meets the void, marble-sided inside (terraces, canal walls) — and
+redefines the built-in grass, stairs and water characters with sky textures; its lawn characters
+(`g` and `G` on the sky city's olive lawn `sky_lawn`, `f` on `sky_lawn_flowers` — the Gardens of
+Aster's beds, its only lawns; the built-in grass tops until 2026-10-29) set `fringe` and `overhang`
+false, so no grass spills onto the marble and no grassy brim hangs over a rim:
+
+```json
+"g": {"top":"sky_lawn","side":"sky_rock","lip":"sky_lip","walkable":true,"fringe":false,"overhang":false},
+"M": {"top":"sky_paving","side":"sky_rock","lip":"sky_marble_lip"},
+"N": {"top":"sky_paving","side":"sky_marble","lip":"sky_marble_lip"},
+"^": {"top":"sky_paving","side":"sky_marble","riser":"sky_marble","stairs":"N","walkable":true},
+"~": {"top":"sky_paving","side":"sky_rock","lip":"sky_marble_lip","water":true,"walkable":false},
+" ": {"void":true}
+```
+
+A legend that names a sky texture (as `top`, `side`, `lip` or `riser`) loads the sky kit, which
+registers the textures and the tops' map colours (`sky_paving` `#e6dfd0`, `sky_plaza` `#ece6d8`,
+`sky_inlay` `#e4cd8c`) and minimap classes. The marble tops are neither organic (no quarter turns)
+nor grass nor fringe receivers; the player's footsteps on them are stone, and the level checks count
+them as streets. The sky lawns (`sky_lawn`, `sky_lawn_flowers`; 2026-10-29) are: the kit registers
+them as organic and grass tops (turned per tile like the built-in grass), with the map colours
+`#6a6438` / `#77703f`, and on a grassy character (`g G f`) the ground detail grows the sky kit's
+olive meadow on them instead of the green one.
+
 How custom characters behave:
 
 - Terrain, water, walkability and stairs follow the definition exactly like built-in tiles.
@@ -745,7 +883,8 @@ moves, in place, every absolute position with the content:
 - the spawn; every object's `x`/`z`, `x0`…`z1` and rect corners; the legacy absolute `bounds`,
   `spots` and `talkPoint` of NPCs and critters;
 - `environment.camera.bounds` (single rect or near / mid / far), `godRayAreas`,
-  `foliage.flowerAreas`, `foliage.shrubAreas`, `forest.areas` and `titleCamera.x` / `.z`.
+  `foliage.flowerAreas`, `foliage.shrubAreas`, `forest.areas`, `titleCamera.x` / `.z` and a sky
+  level's distant `sky.islands` and `sky.peaks` (`x` / `z`).
 
 Relative fields (`talkOffset`, `area`, `spotOffsets`) need no change. Shifted values are rounded
 to 1e-6, so growing a level and shrinking it back is an exact identity. Objects that end up
@@ -876,8 +1015,9 @@ launcher, `index.html`, lists it with Play and Edit links), or from a page conso
   the file is written.
 - Generated levels: re-run the generator instead of hand-editing its output
   (`node tools/make-starfall-vale.mjs`, `node tools/make-sample-hamlet.mjs`,
-  `node tools/make-cinderwatch-pass.mjs`, `node tools/make-gildhaven.mjs`). A generator keys its
-  output itself and fails on any text-key problem.
+  `node tools/make-cinderwatch-pass.mjs`, `node tools/make-gildhaven.mjs`,
+  `node tools/make-aurelis.mjs`). A generator keys its output itself and fails on any text-key
+  problem.
 - Text keys: never write `textKeys` or `#line:` tags by hand. After a hand edit of a level's
   texts, run `npm run i18n:keys -- --check <file>` (`--assign` gives new texts their keys,
   `--fix` splits a key whose copies now differ), then `npm run i18n:check` for lines that need a

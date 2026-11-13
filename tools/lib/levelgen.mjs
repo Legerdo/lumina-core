@@ -421,6 +421,11 @@ export function createPlacer(g) {
       case 'crag': case 'fire': case 'debris': case 'garland': return setpieceColliders(o) ?? [];
       // The Bells of Evermere's (EVERMERE_CAMPAIGN.md §5.3): the builders' own colliders (evermereColliders)
       case 'belfry': case 'monument': case 'smithy': case 'ship': return evermereColliders(o) ?? [];
+      // the sky city's (SKY_CITY.md §4.2, §6.5): the builders' own colliders (skycityColliders); the
+      // floating types have none
+      case 'cathedral': case 'spire': case 'pavilion': case 'arcade': case 'villa': case 'skyStatue': case 'skyBanner':
+      case 'planter': case 'halo': case 'skyCrystal': case 'runeCircle': case 'lightBeam': case 'floatingIsle':
+        return skycityColliders(o) ?? [];
       default: {
         // interior furniture: its footprint (rugs and wall windows have no collider)
         const r = interiorFootprint(o);
@@ -481,21 +486,22 @@ export function createPlacer(g) {
    * @param {number} x
    * @param {number} z
    * @param {'E'|'W'|'N'|'S'|'top'} [arm]
-   * @param {{ id?: string }} [o]
+   * @param {{ id?: string, style?: 'gilded' }} [o] style: the sky kit's gilded lamppost (its lantern on top)
    */
-  P.lamp = (x, z, arm = 'top', { id } = {}) => {
+  P.lamp = (x, z, arm = 'top', { id, style } = {}) => {
     const r = { E: 0, W: Math.PI, S: -Math.PI / 2, N: Math.PI / 2, top: 0 }[arm];
     P.lampZones.push({ x, z });
-    return P.add('lamppost', { id, x, z, rotation: r3(r), opts: { style: arm === 'top' ? 'top' : 'arm' } });
+    return P.add('lamppost', { id, x, z, rotation: r3(r), opts: { style: style ?? (arm === 'top' ? 'top' : 'arm') } });
   };
   /**
    * A signpost (`text`: its pages).
    * @param {number} x
    * @param {number} z
    * @param {string|string[]} text
-   * @param {{ rotation?: number, boards?: number, speaker?: string, id?: string }} [o]
+   * @param {{ rotation?: number, boards?: number, speaker?: string, id?: string, style?: 'gilded' }} [o]
+   *   style: the sky kit's gilded signpost
    */
-  P.sign = (x, z, text, { rotation = 0, boards = 2, speaker = 'Signpost', id } = {}) => P.add('signpost', { id, x, z, rotation, speaker, text: [].concat(text), opts: { boards } });
+  P.sign = (x, z, text, { rotation = 0, boards = 2, speaker = 'Signpost', id, style } = {}) => P.add('signpost', { id, x, z, rotation, speaker, text: [].concat(text), opts: style ? { boards, style } : { boards } });
   P.bench = (x, z, rotation = S_, length = 1.8, back = true) => P.add('bench', { x, z, rotation: r3(rotation), opts: { length, back } });
   /**
    * A barrel (`rotation`: default a hash of the position).
@@ -510,7 +516,8 @@ export function createPlacer(g) {
   P.rock = (x, z, size = 1) => P.add('rock', { x, z, opts: { size: r2(size), seed: P.nextSeed() } });
   P.hay = (x, z, size = 1) => P.add('haystack', { x, z, opts: { size } });
   P.tree = (kind, x, z, height, { collider = true } = {}) => P.add('tree', { x, z, collider, opts: { kind, height: r2(height), seed: P.nextSeed() } });
-  P.fence = (x0, z0, x1, z1) => P.add('fence', { x0, z0, x1, z1, opts: {} });
+  /** A fence (`opts`: its optional fields, e.g. the sky city's `style: 'balustrade'`). */
+  P.fence = (x0, z0, x1, z1, opts = {}) => P.add('fence', { x0, z0, x1, z1, opts: { ...opts } });
   /**
    * A wall torch (a lamp zone: no scattered crown near it).
    * @param {number} x
@@ -532,9 +539,12 @@ export function createPlacer(g) {
   P.well = (id, x, z, text, roof = 'wood_planks') => { P.keepClear(x, z, 2.2, `well ${id}`); return P.add('well', { id, x, z, rotation: 0, text: [].concat(text), opts: { roof } }); };
   P.emit = (preset, x, z, size, count, dy = 1.2, extra = {}) => P.add('emitter', { x, z, preset, size, count, dy, ...extra });
   P.critters = (id, kind, x, z, count, radius, extra = {}) => P.add('critters', { id, x, z, kind, count, radius, ...extra });
-  /** Bridge between two banks (deck height given explicitly: the bank level). */
-  P.bridge = (id, x0, z0, x1, z1, w, deckY, arch = 0.25, { pier = false, name = id } = {}) => {
-    const o = P.add('bridge', { id, x0, z0, x1, z1, deckY, opts: { width: w, arch } });
+  /**
+   * Bridge between two banks (deck height given explicitly: the bank level); `opts`: its optional
+   * fields after width and arch (the sky city's `style: 'viaduct'`, `piers`).
+   */
+  P.bridge = (id, x0, z0, x1, z1, w, deckY, arch = 0.25, { pier = false, name = id, opts = {} } = {}) => {
+    const o = P.add('bridge', { id, x0, z0, x1, z1, deckY, opts: { width: w, arch, ...opts } });
     P.BRIDGES.push({ o, pier, name });
     P.keepClear(x0, z0, 1.6, `bridge end ${id}`);
     P.keepClear(x1, z1, 1.6, `bridge end ${id}`);
@@ -859,12 +869,19 @@ export function createWalkModel(g, P, level, { starts = null, reuse = null } = {
  * flattened ellipsoid; pine: cone tiers from 0.19 H to the top, base radius 0.34 H).
  */
 const CROWN_KINDS = { oak: [0.44, 0.8], autumn: [0.43, 0.78], birch: [0.3, 1.25] };
-export function crownOf(t, groundY) {
+/**
+ * The crowns of a sky level (the level checks pass it there — levelcheck.mjs): the slender cypress
+ * of props/AridTrees.js (radius ≈ 0.1 H up its whole height) and the sky kit's sky cypress, its
+ * port (world/sky/Plants.js: the same profile), instead of the oak every unknown kind is drawn as.
+ */
+export const SKY_CROWN_KINDS = Object.freeze({ ...CROWN_KINDS, cypress: [0.1, 4.2], skycypress: [0.1, 4.2] });
+/** @param {any} t @param {(x: number, z: number) => number} groundY @param {Record<string, number[]>} [kinds] */
+export function crownOf(t, groundY, kinds = CROWN_KINDS) {
   const H = t.opts?.height ?? 4.5;
   const kind = t.opts?.kind ?? 'oak';
   const y = groundY(t.x, t.z);
   if (kind === 'pine') return { t, pine: true, x: t.x, z: t.z, y, H, R: 0.9 * H * 0.34 };
-  const [k, flat] = CROWN_KINDS[kind] ?? CROWN_KINDS.oak;
+  const [k, flat] = kinds[kind] ?? CROWN_KINDS.oak;
   const birch = kind === 'birch';
   const Rc = H * k;
   const rx = birch ? Rc * 0.78 : Rc;
@@ -912,6 +929,8 @@ export function roofsOf(objects, groundY) {
       ? { o, minX: o.x - 1.25, maxX: o.x + 1.25, minZ: o.z - 0.9, maxZ: o.z + 0.9, y0: y + 1.85, y1: y + 2.65 }
       : { o, minX: o.x - 1.65, maxX: o.x + 1.65, minZ: o.z - 1.65, maxZ: o.z + 1.65, y0: y, y1: y + (o.opts?.height ?? 6) + 1 };
   });
+  // (the sky city's buildings: their solid volumes as boxes — skycityVolumes)
+  for (const o of objects) for (const v of skycityVolumes(o, groundY)) tall.push(v);
   const roofAt = (px, py, pz, skip = null) => {
     for (const b of tall) {
       if (b.o !== skip && px > b.minX && px < b.maxX && pz > b.minZ && pz < b.maxZ && py > b.y0 && py < b.y1) return b.o;
@@ -940,12 +959,14 @@ export function roofsOf(objects, groundY) {
  * `cover(x, z, { yaw, pitch, h0, h1, y0 })` → { share, by: Map(owner → rays stopped), terrain }.
  * `forestTop(i, j)` (optional): the height of the trees on forest tile (i, j) above its ground (0 =
  * no trees; default `forest.top` everywhere) — e.g. `scatterForestTop` below.
+ * `crownKinds` (optional): the crown shapes by tree kind (`SKY_CROWN_KINDS` on a sky level).
  * @param {{ g: ReturnType<typeof createGrid>, objects: LevelObject[],
  *           groundY: (x: number, z: number) => number, forest?: { base: number, top: number },
- *           forestTop?: (i:number, j:number) => number, maxDist?: number, step?: number }} o
+ *           forestTop?: (i:number, j:number) => number, maxDist?: number, step?: number,
+ *           crownKinds?: Record<string, number[]> }} o
  */
-export function createOcclusion({ g, objects, groundY, forest = { base: 1.2, top: 6.2 }, forestTop = null, maxDist = 26, step = 0.2 }) {
-  let crowns = objects.filter((o) => o.type === 'tree').map((t) => crownOf(t, groundY));
+export function createOcclusion({ g, objects, groundY, forest = { base: 1.2, top: 6.2 }, forestTop = null, maxDist = 26, step = 0.2, crownKinds = CROWN_KINDS }) {
+  let crowns = objects.filter((o) => o.type === 'tree').map((t) => crownOf(t, groundY, crownKinds));
   const { roofAt } = roofsOf(objects, groundY);
   const DEG = Math.PI / 180;
   const terrainTop = (x, z) => {
@@ -1006,7 +1027,7 @@ export function createOcclusion({ g, objects, groundY, forest = { base: 1.2, top
   return {
     cover,
     /** Refresh the crown list (after trees were added or removed). */
-    refresh: () => { crowns = objects.filter((o) => o.type === 'tree').map((t) => crownOf(t, groundY)); },
+    refresh: () => { crowns = objects.filter((o) => o.type === 'tree').map((t) => crownOf(t, groundY, crownKinds)); },
     get crowns() { return crowns; },
     removeTree: (t) => { crowns = crowns.filter((c) => c.t !== t); },
   };
@@ -1476,4 +1497,179 @@ export function shipWalkRects(o, waterY) {
   const x0 = wOut - 0.05;
   for (let k = 0; k < n; k++) local.push([x0 + (n * 0.5 * k) / n, x0 + (n * 0.5 * (k + 1)) / n, H.plank - 0.36, H.plank + 0.36, p.G - (drop * (k + 0.5)) / n + 0.06]);
   return local.map(([x0r, x1r, z0r, z1r, y]) => ({ ...rotBox(o.x, o.z, a, x0r, x1r, z0r, z1r), y: waterY + y }));
+}
+
+// =============================================================================================
+// The sky city's props (docs/contracts/SKY_CITY.md §4.2, §6.5; Aurelis): their colliders and their
+// solid volumes (the view-ray occluders of `roofsOf`) as the builders make them (src/engine/world/
+// sky/Cathedral.js, Spires.js, Civic.js, Decor.js — keep these in step with them). The floating
+// types (halo, skyCrystal, runeCircle, lightBeam, floatingIsle) have neither.
+// =============================================================================================
+
+/** A number of a sky prop's opts (untrusted: the builders' `optNum`). */
+const skyNum = (v, d, lo, hi) => clamp(Number.isFinite(v) ? v : d, lo, hi);
+
+/**
+ * The colliders of a sky city prop (circles, boxes; world space), [] for a floating type; null for
+ * any other type.
+ * @param {any} o
+ * @returns {Array<object>|null}
+ */
+export function skycityColliders(o) {
+  const op = o.opts ?? {};
+  const a = o.rotation ?? 0;
+  const circ = (lx, lz, r) => { const [dx, dz] = rot(lx, lz, a); return { c: 'circle', x: o.x + dx, z: o.z + dz, r }; };
+  switch (o.type) {
+    case 'cathedral': {
+      // a Latin cross (sky/Cathedral.js): the wings with their aisles across the whole width, the
+      // entrance arm and its towers to the front, the choir and apse behind (the corners between
+      // the arms are open ground)
+      const w = skyNum(op.width, 22, 12, 36); const d = skyNum(op.depth, 18, 10, 32);
+      const hw = w / 2; const hd = d / 2;
+      const Wn = clamp(d * 0.31, 4.2, 9); const Wa = clamp(d * 0.165, 1.6, 4.4);
+      const zA = Wn / 2 + Wa; const Wt = clamp(Math.min(Wn, w * 0.29), 4.2, 9.5); const hwE = hw - 0.25;
+      const Tw = clamp(Math.min(Wa + 0.5, (hwE - Wt / 2) * 0.44), 2.2, 4.4); const xT = Wt / 2 + Tw;
+      const b = (x0, x1, z0, z1) => rotBox(o.x, o.z, a, x0, x1, z0, z1);
+      // the turrets standing on the ground (`cathedralFootprint`'s circles, at their largest): the
+      // wings' front corners from 2 spires, their back corners from 8, the apse's radiating
+      // buttresses from 24, the back flank from 32, one behind the apse for an odd count
+      const n = Math.round(skyNum(op.spires, 8, 0, 32)); const pairs = Math.floor(n / 2);
+      const rA = Wt / 2; const zB = -(hd - 0.25); const zAc = zB + rA; const wingLen = hwE - xT;
+      const ground = [];
+      if (pairs >= 1) ground.push([hwE - 0.12, zA - 0.12]);
+      if (pairs >= 4) ground.push([hwE - 0.12, -zA + 0.12]);
+      if (pairs >= 12) ground.push([Math.SQRT1_2 * (rA + 0.55), zAc - Math.SQRT1_2 * (rA + 0.55)]);
+      if (pairs >= 16) ground.push([xT + wingLen * 0.3, -(zA + 0.4)]);
+      const turrets = ground.flatMap(([x, z]) => [circ(-x, z, 0.84), circ(x, z, 0.84)]);
+      if (n % 2) turrets.push(circ(0, zB - 0.35, 0.84));
+      return [
+        b(-hwE - 0.15, 0, -zA - 1, zA + 1), b(0, hwE + 0.15, -zA - 1, zA + 1),
+        b(-xT - 0.65, Wt / 2, zA, hd - 0.4 + 0.65), b(-Wt / 2, xT + 0.65, zA, hd - 0.4 + 0.65),
+        b(-Wt / 2 - 0.25, Wt / 2 + 0.25, -(hd - 0.25) - 0.7, -zA),
+        ...turrets,
+      ];
+    }
+    case 'spire': {
+      // the foot by kind (sky/Spires.js `spireFootprint`; the needle spire's narrow plinth 1.15 × R)
+      const R = skyNum(op.radius, 1.6, 0.6, 4);
+      // (level data is untrusted: the kind compared, never looked up — `constructor` is no kind)
+      const foot = op.kind === 'belltower' ? R * 0.9 + 0.5 : op.kind === 'observatory' ? R * 1.34 : op.kind === 'obelisk' ? R * 1.1 + 0.8 : R * 1.15;
+      return [circ(0, 0, foot)];
+    }
+    case 'pavilion': {
+      const R = skyNum(op.radius, 3, 1.5, 8);
+      if (op.kind === 'shrine') return [circ(0, 0, R)];
+      // (the open pavilions: their columns on a ring; one walks inside)
+      const n = op.kind === 'gazebo' ? 6 : 8;
+      const cr = clamp(R * 0.09, 0.2, 0.45);
+      const out = [];
+      for (let k = 0; k < n; k++) { const t = ((k + 0.5) / n) * Math.PI * 2; out.push(circ(Math.cos(t) * (R - cr), Math.sin(t) * (R - cr), cr)); }
+      return out;
+    }
+    case 'arcade': {
+      const L = skyNum(op.length, 12, 3, 40); const dep = skyNum(op.depth, 1.6, 0.8, 6);
+      if (op.kind === 'gate') {
+        // one grand arch: its two piers, the opening between them walkable
+        const pw = clamp(L * 0.2, 0.8, 3);
+        return [-1, 1].map((s) => rotBox(o.x, o.z, a, s < 0 ? -L / 2 : L / 2 - pw, s < 0 ? -L / 2 + pw : L / 2, -dep / 2, dep / 2));
+      }
+      if (op.kind === 'colonnade') {
+        // sky/Civic.js `colonnade`: a row of columns (two when deep) over the span L − 1.1
+        const H = skyNum(op.height, 5, 2.5, 12);
+        const r = clamp((H - clamp(0.2 * H, 0.75, 2.4) - 0.3) / 15.5, 0.14, 0.55);
+        const span = L - 1.1;
+        const n = Math.max(2, Math.round(span / clamp(7.8 * r, 1.2, 4)) + 1);
+        const rows = dep >= 2.8 ? [dep / 2 - 0.55, -(dep / 2 - 0.55)] : [0];
+        return rows.flatMap((rz) => Array.from({ length: n }, (_, k) => circ(-span / 2 + (k * span) / (n - 1), rz, r * 1.25 + 0.05)));
+      }
+      // an arcade's piers along local X, about 2 u apart
+      const n = Math.max(2, Math.round(L / 2) + 1);
+      const r = 0.4;
+      const out = [];
+      for (let k = 0; k < n; k++) out.push(circ(-L / 2 + r + ((L - 2 * r) * k) / (n - 1), 0, r));
+      return out;
+    }
+    case 'villa': {
+      const w = skyNum(op.width, 5, 3, 14); const d = skyNum(op.depth, 5, 3, 14);
+      return [rotBox(o.x, o.z, a, -w / 2, w / 2, -d / 2, d / 2)];
+    }
+    // (sky/Decor.js: the plinth's circle, 0.66 × height / 3.2)
+    case 'skyStatue': return [circ(0, 0, 0.66 * (skyNum(op.height, 3.2, 1.5, 12) / 3.2))];
+    case 'skyBanner': {
+      if (op.kind === 'wall') return [];
+      if (op.kind === 'pair') return [circ(-0.9, 0, 0.14), circ(0.9, 0, 0.14)];
+      return [circ(0, 0, 0.14)];
+    }
+    case 'planter': {
+      // sky/Decor.js: a box's square (a trough 1.4 deep when wider than 2.4), a round planter's
+      // rim, an urn's foot, a fountain's basin
+      const w = skyNum(op.width, 2, 0.8, 6);
+      if (op.kind === 'round') return [circ(0, 0, w / 2 + 0.08)];
+      if (op.kind === 'urn') return [circ(0, 0, 0.4 * w)];
+      if (op.kind === 'fountain') return [circ(0, 0, w / 2 + 0.12)];
+      const hz = (w <= 2.4 ? w : 1.4) / 2;
+      return [rotBox(o.x, o.z, a, -w / 2 - 0.06, w / 2 + 0.06, -hz - 0.06, hz + 0.06)];
+    }
+    case 'halo': case 'skyCrystal': case 'runeCircle': case 'lightBeam': case 'floatingIsle': return [];
+    default: return null;
+  }
+}
+
+/**
+ * The solid volumes of a sky city building as world boxes `{ o, minX, maxX, minZ, maxZ, y0, y1 }`
+ * (`roofsOf`'s `tall`: a view ray stops inside one): the cathedral's body, towers and lantern,
+ * a spire, a villa, a pavilion's roof (the open ones' columns let the view through), an arcade's
+ * entablature; [] for anything else.
+ * @param {any} o
+ * @param {(x: number, z: number) => number} groundY
+ */
+export function skycityVolumes(o, groundY) {
+  const op = o.opts ?? {};
+  const a = o.rotation ?? 0;
+  const box = (x0, x1, z0, z1, y0, y1) => ({ o, ...rotBox(o.x, o.z, a, x0, x1, z0, z1), y0, y1 });
+  switch (o.type) {
+    case 'cathedral': {
+      // sky/Cathedral.js `cathedralPlan`: the wings to the nave's ridge, the entrance arm to its
+      // eaves and the twin towers to their belfries, the choir and the apse to the eaves, the lantern
+      // over the crossing to its top (the needles let the view through); the body keeps near human
+      // scale — the eaves at 0.22 × the height, at least 9 u, never above 0.36 × it
+      const y = groundY(o.x, o.z);
+      const w = skyNum(op.width, 22, 12, 36); const d = skyNum(op.depth, 18, 10, 32); const h = skyNum(op.height, 26, 12, 64);
+      const hd = d / 2;
+      const Wn = clamp(d * 0.31, 4.2, 9); const Wa = clamp(d * 0.165, 1.6, 4.4);
+      const zA = Wn / 2 + Wa; const Wt = clamp(Math.min(Wn, w * 0.29), 4.2, 9.5); const hwE = w / 2 - 0.25;
+      const Tw = clamp(Math.min(Wa + 0.5, (hwE - Wt / 2) * 0.44), 2.2, 4.4); const xT = Wt / 2 + Tw; const zT = hd - 0.4;
+      const He = Math.min(h * 0.36, clamp(h * 0.22, 9, 16));
+      const ridge = He + Math.min((Wn / 2) * Math.tan((58 * Math.PI) / 180), h - 2.2 - He);
+      const rL = (Math.min(Wn, Wt) / 2) * 0.94;
+      const Hl = Math.min(h - Math.max(3, h * 0.27), Math.max(h * 0.5, ridge + 1.8, He + 4.6));
+      const y3 = He + 0.3 + Math.max(2.4, (Tw - 0.34) * 1.05);
+      return [
+        box(-hwE, hwE, -zA, zA, y, y + ridge),
+        box(-Wt / 2, Wt / 2, zA, hd - 0.9, y, y + He),
+        box(-xT, -Wt / 2, zT - Tw, zT, y, y + y3), box(Wt / 2, xT, zT - Tw, zT, y, y + y3),
+        box(-Wt / 2, Wt / 2, -(hd - 0.25), -zA, y, y + He),
+        box(-rL, rL, -rL, rL, y, y + Hl),
+      ];
+    }
+    case 'spire': {
+      const y = groundY(o.x, o.z); const r = skyNum(op.radius, 1.6, 0.6, 4);
+      return [box(-r, r, -r, r, y, y + skyNum(op.height, 16, 4, 60))];
+    }
+    case 'villa': {
+      const y = groundY(o.x, o.z);
+      const w = skyNum(op.width, 5, 3, 14); const d = skyNum(op.depth, 5, 3, 14);
+      return [box(-w / 2, w / 2, -d / 2, d / 2, y, y + skyNum(op.height, 8, 4, 18))];
+    }
+    case 'pavilion': {
+      const y = groundY(o.x, o.z); const R = skyNum(op.radius, 3, 1.5, 8); const h = skyNum(op.height, 6, 3, 14);
+      return [box(-R, R, -R, R, op.kind === 'shrine' ? y : y + h * 0.62, y + h)];
+    }
+    case 'arcade': {
+      const y = groundY(o.x, o.z);
+      const L = skyNum(op.length, 12, 3, 40); const dep = skyNum(op.depth, 1.6, 0.8, 6); const h = skyNum(op.height, 5, 2.5, 12);
+      return [box(-L / 2, L / 2, -dep / 2, dep / 2, y + h * (op.kind === 'gate' ? 0.62 : 0.74), y + h)];
+    }
+    default: return [];
+  }
 }

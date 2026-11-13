@@ -6,6 +6,7 @@ import { RNG, fbm2 } from '../engine/utils/math.js';
 import { kdSplitSteps } from '../engine/world/SpatialSplit.js';
 import { runSteps } from '../engine/utils/steps.js';
 import { seasonKit } from '../engine/world/SeasonKit.js';
+import { SKY_LAWN_TOPS } from '../engine/pixel/textures/names.js';
 
 /** @import { TileMap } from '../engine/world/TileMap.js' */
 
@@ -17,7 +18,9 @@ import { seasonKit } from '../engine/world/SeasonKit.js';
  * the season tops of The Bells of Evermere (the season kit's `SEASON_LAND.growth`, by top;
  * docs/design/SEASONS_LOOK.md §5) young grass and spring flowers, russet grass and leaf piles, dune
  * grass and thrift, winter tufts — and the crops of `cropAreas` (`SEASON_LAND.fields`): its tables
- * and placement live in the kit's chunk, so a level without it carries none of them.
+ * and placement live in the kit's chunk, so a level without it carries none of them. On the sky
+ * city's lawns (`SKY_LAWN_TOPS`) the meadow grows as on grass — the same places and random draws —
+ * in the sky kit's olive sprites (`SKY_STRIPS`, src/engine/world/sky/Plants.js) instead.
  *
  * Several PropSprites kinds of similar size are packed into one horizontal atlas strip so a whole
  * family (e.g. four flower colours) is a single Foliage with per-instance frames.
@@ -82,6 +85,21 @@ const ARID_THICKET = { tufts: 2, tall: 0.55, shrub: 0.5, odds: [0.45, 0.1, 0.4, 
 /** Dry-grass tints: straw, sun-bleached, a touch of green. */
 const ARID_TINTS = ['#ffffff', '#ffffff', '#f4e6c8', '#e4ecc0'];
 
+/** The sky city's lawn tops (src/engine/pixel/textures/names.js). */
+const SKY_LAWNS = new Set(SKY_LAWN_TOPS);
+/**
+ * The sky lawns' meadow (Aurelis, docs/contracts/SKY_CITY.md §2): the grass meadow's strips with the
+ * sky kit's olive kinds in the same frames (registered by its chunk — src/engine/world/sky/
+ * Plants.js —, which every level with a sky lawn loads); the tufts' light tint a warm cream instead
+ * of the meadow's lime one.
+ */
+const SKY_STRIPS = Object.freeze({
+  grass: ['sky_tuft', 'sky_tall'],
+  flowers: ['sky_flower_red', 'sky_flower_yellow', 'sky_flower_white', 'sky_flower_blue'],
+  shrubs: ['sky_bush', 'sky_fern', 'mushroom', 'rock_small'],
+});
+const SKY_TINTS = Object.freeze({ light: '#f2ecd2', forest: '#c8c0a0' });
+
 /**
  * Build every foliage field for the map.
  * @param {{ tileMap: TileMap, isFree: (x:number, z:number) => boolean, seed?: number,
@@ -128,6 +146,10 @@ export function* groundDetailSteps({ tileMap, isFree, seed = 2024, houses = [], 
   const flowers = [];
   const reeds = [];
   const shrubs = [];
+  // (the meadow on the sky lawns: the same placement, the sky kit's sprites — SKY_STRIPS)
+  const skyGrass = [];
+  const skyFlowers = [];
+  const skyShrubs = [];
 
   const inClearing = (x, z) => {
     for (let k = 0; k < clearings.length; k++) {
@@ -232,6 +254,11 @@ export function* groundDetailSteps({ tileMap, isFree, seed = 2024, houses = [], 
     }
     const forest = ch === 'T';
     if (GRASSY.has(ch) || forest) {
+      // (a sky lawn: the same meadow in the sky kit's sprites)
+      const sky = SKY_LAWNS.has(top);
+      const grassAt = sky ? skyGrass : grass;
+      const flowersAt = sky ? skyFlowers : flowers;
+      const shrubsAt = sky ? skyShrubs : shrubs;
       // meadow clumps: fbm mask controls tall grass / flower density so fields read as patches
       const clump = fbm2(i * 0.23, j * 0.23, { seed: seed + 1, octaves: 3 });
       const nTuft = forest ? 2 : 3 + (clump > 0.55 ? 2 : 0);
@@ -241,9 +268,9 @@ export function* groundDetailSteps({ tileMap, isFree, seed = 2024, houses = [], 
         if (!forest && !isFree(x, z)) continue;
         const tall = clump > 0.58 && rng.chance(0.45);
         const scale = rng.range(0.7, 1.05);
-        const tint = rng.chance(0.25) ? '#e2f2a8' : forest ? '#b8c8a0' : '#ffffff';
+        const tint = rng.chance(0.25) ? (sky ? SKY_TINTS.light : '#e2f2a8') : forest ? (sky ? SKY_TINTS.forest : '#b8c8a0') : '#ffffff';
         const open = !forest && inClearing(x, z);
-        grass.push({ x, y, z, scale: open ? scale * 0.75 : scale, frame: tall && !open ? 1 : 0, tint });
+        grassAt.push({ x, y, z, scale: open ? scale * 0.75 : scale, frame: tall && !open ? 1 : 0, tint });
       }
       // flowers: dense on flowery tiles, sprinkled elsewhere
       const nFlower = forest ? 0 : ch === 'f' ? 3 : clump > 0.6 ? 1 : rng.chance(0.25) ? 1 : 0;
@@ -254,7 +281,7 @@ export function* groundDetailSteps({ tileMap, isFree, seed = 2024, houses = [], 
         if (!isFree(x, z)) continue;
         const scale = rng.range(0.75, 1.0);
         const frame = palette[rng.int(0, palette.length - 1)];
-        if (!inClearing(x, z)) flowers.push({ x, y, z, scale, frame });
+        if (!inClearing(x, z)) flowersAt.push({ x, y, z, scale, frame });
       }
       // shrubs: bushes / ferns in the forest border, along cliff bases and the grove; mushrooms in shade
       const shrubChance = forest ? 0.55 : zone(shrubAreas, i, j)?.chance ?? 0.05;
@@ -265,13 +292,13 @@ export function* groundDetailSteps({ tileMap, isFree, seed = 2024, houses = [], 
           const r = rng.next();
           const frame = r < 0.45 ? 0 : r < 0.85 ? 1 : 2;
           const scale = rng.range(0.8, 1.2);
-          if (forest || !inClearing(x, z)) shrubs.push({ x, y, z, scale, frame });
+          if (forest || !inClearing(x, z)) shrubsAt.push({ x, y, z, scale, frame });
         }
       }
       if (!forest && rng.chance(0.035)) {
         const x = i + rng.next();
         const z = j + rng.next();
-        if (isFree(x, z)) shrubs.push({ x, y, z, scale: rng.range(0.8, 1.1), frame: 3 });
+        if (isFree(x, z)) shrubsAt.push({ x, y, z, scale: rng.range(0.8, 1.1), frame: 3 });
       }
     } else if (ch === 's') {
       // reeds on sand banks next to water, pebbles elsewhere on the sand
@@ -317,7 +344,7 @@ export function* groundDetailSteps({ tileMap, isFree, seed = 2024, houses = [], 
   const accent = (x, z, frame, scale) => {
     const t = grassyAt(x, z);
     if (!t || !isFree(x, z) || inClearing(x, z)) return false;
-    shrubs.push({ x, y: t.h, z, scale, frame });
+    (SKY_LAWNS.has(t.type.top) ? skyShrubs : shrubs).push({ x, y: t.h, z, scale, frame });
     return true;
   };
   for (const b of houses) {
@@ -379,6 +406,18 @@ export function* groundDetailSteps({ tileMap, isFree, seed = 2024, houses = [], 
   const shrubFields = yield* add('Foliage:shrubs', shrubStrip, shrubs, { wind: 0.5, rootDarken: 0.25 });
   for (const sh of shrubFields) sh.castShadow = true;
 
+  // the sky lawns' meadow: its strips are painted only when a level has a sky lawn
+  /** @type {THREE.Texture[]} */
+  const skyStrips = [];
+  /** @param {string[]} kinds */
+  const skyStrip = (kinds) => { const s = makeSpriteStrip(kinds.map((kind) => ({ kind }))); skyStrips.push(s.texture); return s; };
+  if (skyGrass.length) yield* add('Foliage:sky-grass', skyStrip(SKY_STRIPS.grass), skyGrass, { wind: 1.0 });
+  if (skyFlowers.length) yield* add('Foliage:sky-flowers', skyStrip(SKY_STRIPS.flowers), skyFlowers, { wind: 1.1 });
+  if (skyShrubs.length) {
+    const made = yield* add('Foliage:sky-shrubs', skyStrip(SKY_STRIPS.shrubs), skyShrubs, { wind: 0.5, rootDarken: 0.25 });
+    for (const sh of made) sh.castShadow = true;
+  }
+
   // the arid fields: their strips are painted only when a level has arid ground
   const aridStrips = [];
   /** @param {{kind: string}[]} kinds */
@@ -400,7 +439,7 @@ export function* groundDetailSteps({ tileMap, isFree, seed = 2024, houses = [], 
   return {
     fields,
     object: group,
-    stats: { grass: grass.length, flowers: flowers.length, reeds: reeds.length + arid.reeds.length, shrubs: shrubs.length, ...aridStats, ...seasonStats },
+    stats: { grass: grass.length + skyGrass.length, flowers: flowers.length + skyFlowers.length, reeds: reeds.length + arid.reeds.length, shrubs: shrubs.length + skyShrubs.length, ...aridStats, ...seasonStats },
     dispose() {
       for (const f of fields) f.dispose();
       grassStrip.texture.dispose();
@@ -408,6 +447,7 @@ export function* groundDetailSteps({ tileMap, isFree, seed = 2024, houses = [], 
       shrubStrip.texture.dispose();
       reedSprite.dispose();
       for (const t of aridStrips) t.dispose();
+      for (const t of skyStrips) t.dispose();
     },
   };
 }

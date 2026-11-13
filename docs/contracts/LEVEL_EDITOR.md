@@ -63,7 +63,8 @@ A level is plain JSON (`format: "luminati-level"`, `version: 1`):
   inBounds, charToLevel, levelToChar, levelToWorld, toTileMapInput, addObject, generateObjectId,
   levelStats, TILE_TYPES, TILE_BY_CHAR, defaultLegend, DEFAULT_ENVIRONMENT, MAX_LEVEL` (additions:
   `SPAWN_ID`, `onBridgeDeck(level, x, z)`, `isWalkablePoint(level, x, z)` — a walkable tile or a
-  bridge deck, the rule the game walks by).
+  bridge deck, the rule the game walks by; the sky city's `MAX_SKY_ISLANDS` (32) and
+  `MAX_SKY_PEAKS` (12), the caps `normalizeLevel` keeps of `environment.sky`'s lists).
 - `normalizeLevel` throws "Not a Luminati level" for JSON with neither `format` nor `tiles` / `heights`
   (a `package.json` never opens as a blank map). Duplicate object ids and the reserved id `'spawn'`
   (`SPAWN_ID`, the editor's selection token of the player start) are renamed **with a warning**.
@@ -100,7 +101,7 @@ A level is plain JSON (`format: "luminati-level"`, `version: 1`):
 | field | meaning |
 | --- | --- |
 | `title` `{ title?, subtitle?, prompt?, credit? }` | title-screen texts (default: the level name in capitals, `subtitle`, "Press any key", the engine credit) |
-| `titleCamera` `{ x?, z?, y?, driftX?, driftZ?, distance? }` | title-screen camera drift centre, height, drift amplitudes and distance (default: the middle of the playable area) |
+| `titleCamera` `{ x?, z?, y?, driftX?, driftZ?, distance?, pitch?, fov?, lift?, yaw?, dof? }` | title-screen camera drift centre, height, drift amplitudes and distance (default: the middle of the playable area); *additive, 2026-10-29* (the sky city's look pass): an optional framing of its own — `pitch`, `fov`, `lift`, `yaw` (the drift's centre), `dof` (× the blur) — that the title shows and play glides out of; with it a `distance` outside the play camera's zoom range is honoured too (alone it stays clamped) ([LEVEL_FORMAT.md §9.2](../specs/LEVEL_FORMAT.md#92-optional-fields)). No Level settings or inspector field; kept when editing |
 | `godRayAreas` `[{ minX, maxX, minZ, maxZ, y?, count?, seed? }]` | world rects the god-ray shafts fall into (`count` 0–12, default 3; `y` default 0; `seed` default 7); default: one area over the walkable ground |
 | `foliage` `{ seed?, flowerAreas?: [{ minX, maxX, minZ, maxZ, palette: number[] }], shrubAreas?: [{ minX, maxX, minZ, maxZ, chance }] }` | ground-foliage seed (default 2024) and zones in **tile** coordinates (tile (i, j) is inside when minX ≤ i < maxX and minZ ≤ j < maxZ; first match wins): flower colours (frames 0 red, 1 yellow, 2 white, 3 blue) and bush / fern chance (default 0.05) |
 | `scenery` `{ southGap? }` | open ground (world units) south of the map before the outer forest (default 5; Emberfall 0) |
@@ -112,10 +113,12 @@ A level is plain JSON (`format: "luminati-level"`, `version: 1`):
 | `backdrop` | `"void"` or `"#rrggbb"`: an interior's surround instead of the sky (*added 2026-10-07*; absent = the sky). Level settings › Environment › *Backdrop* writes it only when changed and removes it again for the sky. |
 | `cinematic` `{ streaks?, streakThreshold? }` | the cinematic look's lens-streak strength on this level, 0–4 (*added 2026-10-15*; never written by default; absent = the look's 2.2), read only on a page with the cinematic look (`applyLevelLook`; the Vanquish festival: 0.27); `streakThreshold` 1.2–3 (*The Bells of Evermere*, 2026-10-22; absent = the look's 1.0): the streaks' threshold, so sunlit snow does not streak. No inspector field; kept when editing. The set-piece fields `climate`, `respawn`, `soundtrack`: [LEVEL_FORMAT.md §9.2](../specs/LEVEL_FORMAT.md#92-optional-fields). |
 | `season`, `frost`, `states`, `aurora`, `foliage.cropAreas` | *The Bells of Evermere* (*added 2026-10-22*; never written by default; validated by `normalizeLevel`, a bad value dropped with a warning — [LEVEL_FORMAT.md §9.2](../specs/LEVEL_FORMAT.md#92-optional-fields)): the look under the frost (`spring` / `summer` / `autumn` / `winter`), the frozen year (`{ until, cover?, at?, ice?, falls?, patches? }`: frozen while the story condition `until` does not hold), the environment's overrides by story condition (≤ 8 `{ when, time?, weather?, soundtrack?, aurora?, streaks?, cover? }`), the aurora's strength at night (0–1) and crop fields (≤ 32 `{ x, z, w, h, kind: 'wheat' \| 'stubble' }`, world units). No Level settings or inspector field; kept when editing. The 3D preview shows the season's scenery and sky keyframes (`SceneryPreview`, `showLevelSky`), the aurora's band in the sky at the preview's hour (not its light), the ground growth and crops (`FoliagePreview`, the game's `GroundDetail`), and — with the atmosphere preview on — a frozen level frozen: the frost's snow cover, its water iced and its props frozen (`Viewport3D._previewFrost`: the thaw kit's chunk loaded the first time a frozen level is shown, its `previewFrost` setting the thaw field frozen — icicles, snow drifts, ice on belfries and crags, the ships' ice collars, the windmills still; inactive again with the atmosphere off; no rings, no thaw, no frozen falls; `states` are not applied). Level settings › Environment › *Weather* and the inspector's level weather offer *Frost* (`frost`: a clear, cold sky over settled snow). |
+| `sky` | the sky city (*added 2026-10-28*; never written by default; validated by `normalizeLevel` — a number out of range clamped, a value of the wrong kind dropped, with a warning each — [LEVEL_FORMAT.md §9.5](../specs/LEVEL_FORMAT.md#95-environmentsky-the-sky-city)): `{ clouds?, underside?, edgeAO?, haze?, lowerClouds?, islands? (≤ 32), peaks? (≤ 12) }`. Present — even `{}` — the level is a **sky level**: the islands' rocky undersides, a sea of clouds far below and distant islands and peaks instead of the forest border and the outer ground, the sky city's palette and dust; the readers apply the defaults. No Level settings or inspector field; kept when editing. The 3D preview shows it (§6, *The sky city in the editor*). |
 
 `LevelFormat.resizeLevel` / `shiftLevelContent` move every absolute position with the content:
 spawn, objects (including the legacy absolute `bounds` / `spots` / `talkPoint`), camera bounds,
-god-ray, foliage and forest areas and the title camera. Shifted values are rounded to 1e-6, so growing and
+god-ray, foliage and forest areas, the title camera and a sky level's distant islands and peaks
+(`sky.islands`, `sky.peaks`). Shifted values are rounded to 1e-6, so growing and
 shrinking back is an exact identity.
 
 ## 2. Object catalog — `src/engine/level/ObjectCatalog.js` (written, use it)
@@ -126,7 +129,9 @@ glyph, color, radius, rotatable?, snap?, help?, combat?, campaign?, story?, inte
 campaign and story markers; `setpiece: true` Vanquish the Evil Dragon's set pieces; `owner` the
 campaign that owns the type — `'evermere'`, additive 2026-10-22: only that campaign's generator
 covers it (`src/engine/level/Owners.js`, which also lists the enemy kinds, effects, weathers,
-stones, tree kinds and villager behaviours it owns); `interior: true` the furniture of rooms — additive, 2026-10-07; the entry
+stones, tree kinds and villager behaviours it owns); `'skycity'`, additive 2026-10-28: the sky
+city's types, covered by the level Aurelis's generator alone (`tools/make-aurelis.mjs`; an owner
+decides coverage only); `interior: true` the furniture of rooms — additive, 2026-10-07; the entry
 shape is `ObjectTypeDef` in `level/types.d.ts`, checked with `@satisfies`, and the level object types
 are derived from the entries). Types:
 
@@ -144,6 +149,7 @@ are derived from the entries). Types:
 | Combat (`combat: true`) | `enemy` (actor: a group of hostile creatures, the training dummies or the boss), `chest` (prop), `waystone` (prop, checkpoint) — [COMBAT.md §14](COMBAT.md#14-level-data) |
 | Campaign (`campaign: true`) | `exit` (rect: `to`, `entrance`, `mode` walk / use, `label`, `requires`, `locked`), `entrance` (marker: `name`, `facing`) — markers that build nothing; only a campaign reads them ([CAMPAIGN_FORMAT.md](../specs/CAMPAIGN_FORMAT.md)) |
 | *The Bells of Evermere* (`owner: 'evermere'`, *added 2026-10-22*) | `belfry` (Buildings), `ship` (Water), `monument` (Props), `smithy` (Interior, also `interior: true`) — built by the season kit; their fields and kinds: [OBJECT_CATALOG.md § The Bells of Evermere](../specs/OBJECT_CATALOG.md#the-bells-of-evermere) |
+| Sky (`owner: 'skycity'`, *added 2026-10-28*) | `cathedral`, `spire`, `pavilion`, `arcade`, `villa`, `halo`, `skyCrystal`, `runeCircle`, `lightBeam`, `skyStatue`, `skyBanner`, `planter`, `floatingIsle` — props built by the sky kit (`src/engine/world/SkyKit.js`) — and `vista` (in Markers: a rect, the camera's framing inside it; builds nothing); their fields and kinds: [OBJECT_CATALOG.md § The sky city](../specs/OBJECT_CATALOG.md#the-sky-city-aurelis) |
 
 The player start is `level.spawn` (editors show it as `SPAWN_MARKER`). `fields` is the inspector
 schema (`key` = dotted path, `type` ∈ number | int | angle | bool | select | text | textarea | lines |
@@ -174,7 +180,49 @@ stands to use a staircase's exit; additions for *The Bells of Evermere*, 2026-10
 `SHIP_KINDS`, `MONUMENT_KINDS`, `BRAZIER_FIRES`, `SMITHY_KINDS`, `ROCK_STONES` (`CRAG_STONES` and
 `snow`), `CRAG_STONES` gains `ice`, `TREE_KINDS` the five season kinds, `NPC_BEHAVIOURS` `still`,
 `ENEMY_KINDS` / `ENEMY_INFO` the campaign's eight kinds with `owner`, the house field
-`opts.icicles`).
+`opts.icicles`; additions for the sky city, 2026-10-28: `OBJECT_CATEGORIES` gains `'Sky'` last,
+`CATHEDRAL_ROOFS`, `SPIRE_KINDS`, `PAVILION_KINDS`, `ARCADE_KINDS`, `VILLA_KINDS`, `HALO_KINDS`,
+`CRYSTAL_KINDS`, `RUNE_KINDS`, `BEAM_COLORS`, `STATUE_KINDS`, `BANNER_KINDS`, `BANNER_COLORS`,
+`PLANTER_KINDS`, `FLOWER_COLORS`, `ISLE_KINDS`, `CLOTH_TEXTURES` gains `sky_awning`, and
+`objectBounds` sizes the sky props by their footprint — width × depth (cathedral, villa) or
+length × depth (arcade), turned by the rotation; the radius (spire, pavilion, islet, rune circle,
+halo, beam); the width (planter); additions for the sky city's materials-and-light pass,
+2026-10-29: `TREE_KINDS` gains `skycypress` last — the sky city's olive cypress, owned by `skycity`
+(`OWNED.skycity.treeKinds`) and built by the sky kit, which a level planting it loads; the tree
+inspector's kind select offers it).
+
+Sky types (`owner: 'skycity'`; defaults in file order): `cathedral { rotation 0, opts { width 22,
+depth 18, height 26, spires 8, roof 'slate', seed 1 } }` (snap 1), `spire { rotation 0, opts { kind
+'spire', height 16, radius 1.6, seed 1 } }`, `pavilion { rotation 0, opts { kind 'rotunda', radius 3,
+height 6, seed 1 } }`, `arcade { rotation 0, opts { kind 'colonnade', length 12, height 5, depth 1.6,
+seed 1 } }`, `villa { rotation 0, opts { kind 'tower', width 5, depth 5, height 8, seed 1 } }` (snap
+0.5 each), `halo { opts { kind 'ring', radius 2.5, lift 6, tilt 0, spin 0.25, seed 1 } }`,
+`skyCrystal { opts { kind 'obelisk', height 4, lift 2.5, spin 0.3, seed 1 } }`, `runeCircle { opts
+{ kind 'sigil', radius 4, lift 0.06, tilt 0, spin 0.1, seed 1 } }`, `lightBeam { opts { radius 1.2,
+height 90, lift 0, color 'gold', seed 1 } }`, `floatingIsle { opts { kind 'grass', radius 4, depth 7,
+lift -6, bob 0.3, fall false, seed 1 } }` (the floating types: not rotatable; each also takes the
+optional `opts.y`, nullable −80…80 with no default — an absolute world height; blank: the ground +
+`lift`), `skyStatue { rotation 0, opts { kind 'orb', height 3.2, seed 1 } }`, `skyBanner { rotation
+0, opts { kind 'pole', height 5, color 'blue', seed 1 } }`, `planter { rotation 0, opts { kind 'box',
+width 2, flowers 'red', seed 1 } }` (snap 0.25 each); `vista { name '', pitch 32, distance null, lift
+0, fov null, yaw 0, blend 4, dof 1, minY null }` (rect; `distance`, `fov`, `minY` nullable). (x, z)
+is the footprint's centre on the ground and the front faces +Z. No new type carries an `i18n`
+field. A cathedral's two portal lanterns are night lights (`LIGHT_PRIORITY.cathedral` 2). Since the
+look pass (2026-10-29; [SKY_CITY.md §12](SKY_CITY.md#12-the-look-pass)) the cathedral's *Central
+spire height* takes 12–64 and its *Tall spires* 0–32, the spire's *Height* 4–60 (were 40, 16 and 40;
+defaults unchanged), and their help says how the massing follows: the nave's eaves at 0.22 × the
+height (at least 9), the lantern at about half of it, the towers' tips at 0.79 × it, the secondary
+spires' tips from 0.45 to 0.92 × it in pairs; a needle spire reads as a needle at a radius of
+0.6–0.8 and a height of 18–40. A magic prop (`halo`, `skyCrystal`, `runeCircle`) with `spin` 0
+stands still — a crystal does not bob — and merges into the batches like the level's still props.
+Additions to existing types (optional, no defaults, absent from files that do not use them):
+`fence` `opts.style` (`''` *Wooden* or `'balustrade'` *Marble balustrade*), `bridge` `opts.style`
+(`''` or `'viaduct'` *Marble viaduct*) and `opts.piers` (nullable 0–60: how far a viaduct's piers
+hang below its deck, blank ≈ 9), `waterfall` `drop` (nullable 1–120: a fall into the void); the
+bridge inspector's *Width* now reaches 6 (was 3.5 — an inspector range only, no data changes). A
+balustrade, a viaduct, a fall into the void, a sky type (not `vista`), a sky texture in the legend
+and a market stall under `sky_awning` make a level load the sky kit (`levelNeedsSkyKit`; so does an
+`environment.sky`).
 
 Interior types (`interior: true`; defaults in file order; every one rotatable, snap 0.25):
 `bed { rotation 0, opts { width 1.2, length 2.2, blanket 'red' } }`, `table { rotation 0, opts
@@ -223,6 +271,10 @@ set). Markup `{word}` renders gold.
 | emitter | `params: { … }` | extra `Particles.createEmitter` config (it cannot override `preset`, the box or `count`) — *correction 2026-10-07, following the code (KNOWN_ISSUES GAME-20, DOC-13): a `params.rate` still changes the particle count, because `Particles` derives `count = ceil(rate × mean life)` from it (except for the precipitation presets `rain` / `snow`)* |
 | region | `banner` (inspector) | arrival banner subtitle shown once when the player first enters (blank = none) |
 | waterfall | `mist: { count?, alpha? }`, `splash` | spray particles (default 8 per unit of width, alpha 0.07); `splash: false` = no splash sound / ambience anchor |
+| waterfall | `drop` (inspector, *added 2026-10-28*) | a fall into the void (the sky city): the curtain falls `drop` units (1–120) from the water surface upstream, no pool and no splash; its roar stays, at the lip |
+| bridge | `opts.style`, `opts.piers` (inspector, *added 2026-10-28*) | `'viaduct'`: the sky kit's white-and-gold multi-arch viaduct with exactly the wooden bridge's walk rects (`ground: 'stone'`) and rail colliders; `piers`: how far its piers hang below the deck |
+| fence | `opts.style` (inspector, *added 2026-10-28*) | `'balustrade'`: the sky kit's marble balustrade with the fence's colliders |
+| halo, skyCrystal, runeCircle, lightBeam, floatingIsle | `opts.y` (inspector) | an absolute world height (−80…80); absent / null: the ground + `opts.lift` (over the void the map's base) |
 | well | `sfx` | sound played when examined (default `splash`) |
 | enemy | `spotOffsets: [[dx, dz], …]` | exact start spots, **relative** to x / z (the first creatures take them) |
 | enemy | `area: { minX, maxX, minZ, maxZ }` | scatter rect **relative** to x / z instead of the home-radius square |
@@ -277,10 +329,16 @@ preview draw them.
   the set pieces' `fire` 0 — and any descriptor with `fire: true`, a burning house's, a brazier's —;
   *The Bells of Evermere*'s `smithy` 0 — the forge —, `monument` 1 (its one light, a brazier's, is a
   fire: 0), `belfry` 2 — the lighthouse, a chamber lamp; a `ship` is built at the water surface
-  where there is water),
+  where there is water; the sky city's `cathedral` 2 — its portal lanterns; a viaduct's lamps and a
+  tall obelisk crystal take the default 3),
   `bridgeDeckHeight(tileMap, obj)` (the bank height, never below the highest water
   surface under the span + 0.1; with no bank at either end, the water surface + 0.3), `buildWaterfall(tileMap, obj)`,
-  `computeCameraBounds(level, margin)`.
+  `computeCameraBounds(level, margin)`; additions for the sky city (2026-10-28): `waterfallTop(tileMap,
+  obj)` (the water surface half a tile upstream, where `buildWaterfall` starts — and a fall into the
+  void: `build` hands a waterfall with a finite `drop`, clamped to 1–120, to the sky kit's
+  `buildSkyFall`), `SKY_EDGE_AO` (0.62); `buildLevelTerrain*` pass the TileMap's `edgeAO` option
+  only on a sky level (`sky.edgeAO`, clamped 0–1, else `SKY_EDGE_AO`; every other level keeps the
+  TileMap's 0.24), so the game's terrain and the editor's agree.
 - The engine budget is **12 point lights**, all created before the first frame (changing the
   light count recompiles every shader). A level may have any number of light descriptors: the
   game hands them to `LightPool` (`src/engine/lighting/LightPool.js`). With ≤ 12 descriptors each
@@ -384,6 +442,13 @@ preview draw them.
   shows two custom legend chars: `e` (a river flowing east, `flow: [0.45, 0]`) and `:` (the road
   beyond the border: a dirt path that is not walkable). Edit the generator and re-run it rather
   than hand-editing the JSON (or copy the JSON to a new name to continue in the editor).
+  `public/levels/aurelis.json` (128 × 128, 553 objects; *added 2026-10-28*, the look pass and the
+  materials-and-light pass 2026-10-29: its trees `skycypress`, its lawns `sky_lawn` /
+  `sky_lawn_flowers`) is the sky city *Aurelis — The City Above the Clouds*, a proof of concept generated by
+  `tools/make-aurelis.mjs` (`--check` verifies the committed file byte for byte; [design
+  page](../design/levels/aurelis.md)): islands over the void on `environment.sky`, every sky type,
+  marble viaducts and balustrades, eighteen falls into the void, eighteen camera vistas and a title
+  camera with its own framing; its `coverage()` requires every name the sky city owns.
 - `game.html` (no query) loads Emberfall from that file; `?level=…` loads any other level.
   Loading errors are shown on the loading screen (never a blank page).
 - *Added 2026-10-11:* `index.html` is the launcher, a plain page listing every project
@@ -514,12 +579,70 @@ EditorState.
 opens, `EditorApp.start` loads — in parallel with the 3D preview's module — the set-piece kit
 (Vanquish's), the **season kit** (`loadSeasonKit`: the Evermere types, tree kinds, stones and
 season textures), the **character kit** (`loadCharacterKit`: the hammer, the crown, the greathelm,
-fur rims, crests) and **every enemy pack** (`loadEnemyPacks` with `EDITOR_PACK_API`: their defs and
-sheets for the enemy preview; brains, FX frames and presets are ignored), so the editor places and
-previews every type and kind on any level (a kit that fails to load is logged; the rest open). The
+fur rims, crests), **every enemy pack** (`loadEnemyPacks` with `EDITOR_PACK_API`: their defs and
+sheets for the enemy preview; brains, FX frames and presets are ignored) and — the sky city,
+2026-10-28 — the **sky kit** (`loadSkyKit`: the sky types' builders, the viaduct, the balustrade and
+the fall into the void, the islands' undersides, the sky surroundings, the sky textures), so the
+editor places and previews every type and kind on any level (a kit that fails to load is logged;
+the rest open). The
 2D map draws a `ship` in the layer of the line props and waterfalls (2) and a `belfry` in the
 buildings' (3); the painted maps (`LevelMap.js`, `LEVEL_MAP_TYPES`) draw a ship's hull and a
 belfry's slate square, and colour the `ice` stone and the five season tree kinds.
+
+**The sky city in the editor** (additions, 2026-10-28; [SKY_CITY.md](SKY_CITY.md) §4–§6):
+- The object palette's **Sky** group (last) holds the thirteen sky props; the `vista` sits in
+  Markers and is placed like a region, by dragging its rectangle. The inspector shows their catalog
+  fields (the *Camera vista* card: name, pitch, distance, look-at lift, field of view, yaw offset,
+  blend band, depth-of-field blur, only above height); the level card's light count includes
+  cathedrals (`LIGHT_TYPES`).
+- **2D map** (`Map2DView`): a vista is drawn like a region — a sky-blue dash-dot rectangle, its
+  `blend` band a faint fill round it, its name as the tag from zoom 9 (and its framing — pitch,
+  distance, lift, fov, yaw, minimum height — under it from zoom 30), the ⌖ badge at its centre —
+  and picked like one: by its edge or its badge with a click, a double-click inside selects it
+  (`SelectTool.areaAt`; layer 0). The cathedral, arcades and villas are footprint boxes in their
+  catalog colour (picked by the turned footprint); spires and pavilions marble discs with a gold rim
+  (a pavilion's ring of columns); halos thin gold rings (a gyre's inner rings, a crown dashed); rune
+  circles a translucent gold disc with rings and a six-pointed star; beams a soft glow; crystals a
+  diamond; islets a translucent rock disc with a top by kind; statues, banners and planters plain
+  boxes in their colour; from zoom 6 each carries its glyph badge. Layers: islets 1, rune circles 2,
+  the buildings 3 with the houses. A viaduct is drawn white with gold edges, a balustrade white with
+  gold posts. The painted maps draw none of the sky types.
+- **3D preview**: the cathedral, spires, arcades, villas, pavilions, beams, halos and islets are
+  picked by a real mesh hit (`PRECISE_PICK`: they reach far above or below their footprint). On a sky
+  level `SceneryPreview` builds, instead of the forest border and the outer ground, the islands'
+  undersides on the editor's own terrain and the sky surroundings (the kit's `undersideSteps` and
+  `skySurroundingSteps`, as `World` calls them), swapped in complete; they are rebuilt once editing
+  pauses after any terrain change (every change touches the undersides) or a change of the sky
+  (`envKey` holds it), follow the view every frame (`SceneryPreview.update`), and a failure clears
+  the sky preview only (logged). The terrain is rebuilt in full when a sky is added or removed or its
+  `edgeAO` changes (`TerrainPreview`'s snapshot `edgeKey`: the edge occlusion is a TileMap option).
+  `showLevelSky` gives the preview the sky palette and the dome's sea of clouds (`lowerCloudsOf`),
+  the atmosphere's dust the gold motes. The preview draws no vista and has no game camera, so a
+  vista's framing shows only in play: play-test it.
+- **The look pass in the preview** (2026-10-29; [SKY_CITY.md §12](SKY_CITY.md#12-the-look-pass)):
+  `showLevelSky` also gives a sky level its tone curve — Neutral, which its keyframes are tuned for
+  (`showSkyToneMapping`; the renderer's own back on any other level), so on a sky level's first
+  frame the direct-to-canvas materials compile their Neutral variants (`editor.html?open=aurelis`:
+  0 errors, ≈ 70 programs) — and the dome's own look (`showSkyDome`: a narrow pale horizon, fuller
+  day clouds). The editor keeps its own grade (`EDIT_GRADE`) and has no view exposure. With the
+  atmosphere preview's rain or snow the magic keeps its day glow on a sky level, as in the game
+  (`applyEmissiveDay`'s sky flag). The magic's auras and still glow cards batch per chunk with the
+  props (their material is a built-in one, `luminati:sky-glow`). The sky surroundings' cumulus
+  heaps and towers are placed from the level's vistas, title camera and cathedrals, but the scenery
+  preview's `envKey` holds none of them: after moving one they stay where they were until the next
+  environment or terrain change (the game builds them from the level as it is).
+- **The materials-and-light pass in the preview** (2026-10-29; [SKY_CITY.md §13](SKY_CITY.md#13-the-materials-and-light-pass)):
+  the sky kit's gold, marble and floor materials wear the sky sheen as they are made, and
+  `TerrainPreview._snowPatch` polishes the TileMap's sky floors and marble after every rebuild,
+  before its snow patch, its environment bound to the preview's dome and the level's cloud colour
+  (`addSkySheen`; `editor.html?open=aurelis`: 11 patched materials, 3 of them metal, the mask 0);
+  `showLevelSky` gives a sky level its light beyond the keyframes (`showSkyLight`: the day shadows'
+  radius, the fog's haze). The preview has no PostFX scene stage, so its floors show the sheen's
+  environment, never a reflection: play-test to see the mirror (KNOWN_ISSUES SKY-29). The sky
+  lawns (`sky_lawn`, `sky_lawn_flowers`) are olive on the 2D map (their texture's average colour)
+  and on the painted maps (`#6a6438`, `#77703f`, registered by the kit), and the foliage preview
+  grows the sky meadow on them; the tree kind `skycypress` is drawn `#5a5522` on the 2D map
+  (`#4e4a1c` on the painted maps).
 
 ### Viewport3D contract (`src/editor/viewport3d/Viewport3D.js`)
 
@@ -633,8 +756,9 @@ flat ground past the foot of the flight, when the stroke began a tile or two bel
 stroke is re-planned from the heights at its start as it grows (still one undo step), and the
 status bar says how many tiles are missing when it does not reach the ground yet.
 The Place tool remembers the rotation per object type (turning a house does not turn the next
-lamppost). A double-click inside a region / particle area selects it (a single click picks areas
-by their edge or name tag, so box selection inside big regions keeps working).
+lamppost). A double-click inside a region / particle area (an exit, a story event, a camera vista
+too) selects it (a single click picks areas by their edge or name tag, so box selection inside big
+regions keeps working).
 Selection: click, shift = add, ctrl = toggle, box select by dragging empty space; drag to move
 (snap to 0.5, Alt = free); line endpoints and region corners have drag handles; Delete removes;
 Ctrl+D duplicates; R / Shift+R rotates ±15° (Ctrl = 90°); arrow keys nudge. A click on empty
@@ -739,7 +863,9 @@ with `reset: true` on a document load), so it ranks, culls and crossfades exactl
 - Once editing pauses (250 ms): props are re-batched, the scenery (forest border + outer ground)
   and — with the atmosphere preview — the ground foliage rebuild, the scenery in time slices
   (`SceneryPreview.step`, `Scenery.outerGroundSteps`); the old version stays until the new one is
-  complete.
+  complete. On a sky level that step is the islands' undersides and the sky surroundings, rebuilt
+  after every terrain change in slices (the surroundings measured ≈ 80–100 ms of work on Aurelis,
+  the undersides ≈ 150 ms in Node); their cost while painting a sky level has not been measured.
 - Replaced builds (terrain, water, props, ghosts, ground-foliage fields) are freed one frame
   later, after their replacement rendered: shader programs they share are never dropped and
   recompiled. At start /

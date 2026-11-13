@@ -34,9 +34,10 @@ import { cleanTextKeysOf } from '../i18n/ContentKeys.js';
 // mountain of Vanquish the Evil Dragon, docs/contracts/DRAGON_CAMPAIGN.md §5.3)
 export const WALL_TEXTURES = ['timber_frame', 'plaster', 'brick', 'stone_brick', 'log_wall', 'wood_planks', 'wood_planks_dark', 'adobe', 'sandstone_brick', 'whitewash', 'charred_wall'];
 export const ROOF_TEXTURES = ['roof_red', 'roof_blue', 'roof_thatch', 'roof_slate', 'roof_terracotta', 'roof_charred'];
-// (the last five: The Bells of Evermere's, owned in ./Owners.js — EVERMERE_CAMPAIGN.md §5.3)
-export const TREE_KINDS = ['oak', 'autumn', 'pine', 'birch', 'juniper', 'deadwood', 'palm', 'cypress', 'blossom', 'maple', 'goldbirch', 'snowpine', 'bare'];
-export const CLOTH_TEXTURES = ['cloth_stripe', 'cloth_red'];
+// (then five of The Bells of Evermere's and the last, the sky city's sky cypress — both owned in
+// ./Owners.js: EVERMERE_CAMPAIGN.md §5.3, SKY_CITY.md §4.1)
+export const TREE_KINDS = ['oak', 'autumn', 'pine', 'birch', 'juniper', 'deadwood', 'palm', 'cypress', 'blossom', 'maple', 'goldbirch', 'snowpine', 'bare', 'skycypress'];
+export const CLOTH_TEXTURES = ['cloth_stripe', 'cloth_red', 'sky_awning'];
 export const FACINGS = ['down', 'left', 'right', 'up'];
 export const CARDINALS = ['N', 'S', 'E', 'W'];
 export const CHARACTER_PRESET_NAMES = [
@@ -113,9 +114,10 @@ export const EVENT_TRIGGERS = [
 
 /**
  * Editor palette categories, in display order ('Interior': the furniture of rooms, `interior: true`;
- * 'Combat': the combat-only types, COMBAT.md §14).
+ * 'Combat': the combat-only types, COMBAT.md §14; 'Sky': the sky city's architecture and magic,
+ * docs/contracts/SKY_CITY.md §4.2).
  */
-export const OBJECT_CATEGORIES = ['Buildings', 'Nature', 'Lights', 'Props', 'Interior', 'Structures', 'Water', 'Characters', 'Markers', 'Combat'];
+export const OBJECT_CATEGORIES = ['Buildings', 'Nature', 'Lights', 'Props', 'Interior', 'Structures', 'Water', 'Characters', 'Markers', 'Combat', 'Sky'];
 
 /** Quilt colours of a `bed` (`opts.blanket`; the texture `quilt_<colour>`, props/Furniture.js BLANKETS). */
 export const BLANKET_COLORS = ['red', 'blue', 'green', 'ochre', 'plum'];
@@ -205,6 +207,40 @@ export const SMITHY_KINDS = ['forge', 'anvil', 'bellows', 'mould', 'rack', 'bell
 /** `garland` kinds (`opts.kind`): pennants, lanterns (glow at night) or both. */
 export const GARLAND_KINDS = ['pennants', 'lanterns', 'both'];
 
+// ---- the sky city's types (Aurelis; docs/contracts/SKY_CITY.md §4.2): `owner: 'skycity'`, built by
+// the sky kit (src/engine/world/SkyKit.js), covered by tools/make-aurelis.mjs alone
+
+/** A `cathedral`'s roof (`opts.roof`): pale blue-grey slates, white marble or gold. */
+export const CATHEDRAL_ROOFS = ['slate', 'marble', 'gold'];
+/** `spire` kinds (`opts.kind`). */
+export const SPIRE_KINDS = ['spire', 'belltower', 'observatory', 'obelisk'];
+/** `pavilion` kinds (`opts.kind`): one walks inside a rotunda or a gazebo. */
+export const PAVILION_KINDS = ['rotunda', 'gazebo', 'shrine'];
+/** `arcade` kinds (`opts.kind`): a gate is one grand pointed arch one walks through. */
+export const ARCADE_KINDS = ['colonnade', 'arcade', 'gate'];
+/** `villa` kinds (`opts.kind`). */
+export const VILLA_KINDS = ['tower', 'hall', 'domed'];
+/** `halo` kinds (`opts.kind`): one ring, 2–3 nested rings turning on different axes, a crown of rune segments. */
+export const HALO_KINDS = ['ring', 'gyre', 'crown'];
+/** `skyCrystal` kinds (`opts.kind`): a pendant points down (it hangs under an island). */
+export const CRYSTAL_KINDS = ['obelisk', 'pendant', 'cluster'];
+/** `runeCircle` kinds (`opts.kind`). */
+export const RUNE_KINDS = ['sigil', 'ring', 'star'];
+/** A `lightBeam`'s colour (`opts.color`). */
+export const BEAM_COLORS = ['gold', 'white', 'blue'];
+/** `skyStatue` kinds (`opts.kind`): a robed figure holding a glowing orb, a staff, or praying. */
+export const STATUE_KINDS = ['orb', 'staff', 'prayer'];
+/** `skyBanner` kinds (`opts.kind`): on a pole, a pair of poles, flat on a wall. */
+export const BANNER_KINDS = ['pole', 'wall', 'pair'];
+/** A `skyBanner`'s cloth (`opts.color`). */
+export const BANNER_COLORS = ['blue', 'white', 'gold'];
+/** `planter` kinds (`opts.kind`). */
+export const PLANTER_KINDS = ['box', 'round', 'urn', 'fountain'];
+/** A `planter`'s flowers (`opts.flowers`). */
+export const FLOWER_COLORS = ['red', 'white', 'blue', 'gold', 'green'];
+/** `floatingIsle` kinds (`opts.kind`). */
+export const ISLE_KINDS = ['grass', 'garden', 'shrine', 'ruin', 'crystal'];
+
 /** @type {FieldDef} */
 const ROT = { key: 'rotation', label: 'Rotation', type: 'angle', step: 15 };
 /** @param {any[]} options @returns {FieldDef} */
@@ -213,6 +249,16 @@ const KIND = (options) => ({ key: 'opts.kind', label: 'Kind', type: 'select', op
 const SEED = { key: 'opts.seed', label: 'Variation seed', type: 'int', min: 0, max: 9999 };
 /** @type {FieldDef} */
 const TEXT = { key: 'text', label: 'Text when examined', type: 'lines', i18n: true, help: 'One paragraph per dialog page. {word} is shown in gold.' };
+// (the sky city's floating types: halo, skyCrystal, runeCircle, lightBeam, floatingIsle —
+// SKY_CITY.md §6.4: their height is `opts.y` when set, else the ground + `opts.lift`)
+/** @type {FieldDef} */
+const LIFT = { key: 'opts.lift', label: 'Lift above the ground', type: 'number', min: -60, max: 60, step: 0.25, help: 'Height above the ground (over the void the ground is the map\'s base, far below the islands: set Height instead).' };
+/** @type {FieldDef} */
+const ALTITUDE = { key: 'opts.y', label: 'Height, world units (blank = ground + lift)', type: 'number', min: -80, max: 80, step: 0.25, nullable: true, help: 'An absolute world height (height level × 0.5); blank = the ground + Lift.' };
+/** @type {FieldDef} */
+const TILT = { key: 'opts.tilt', label: 'Tilt (degrees from flat)', type: 'number', min: 0, max: 90, step: 1 };
+/** @type {FieldDef} */
+const SPIN = { key: 'opts.spin', label: 'Spin (radians per second)', type: 'number', min: -2, max: 2, step: 0.05, help: '0 holds it still: it then merges into the level\'s batches, no draw call of its own (a crystal stops bobbing too).' };
 
 /**
  * Checked with `satisfies`, not typed as a Record: each entry keeps its literal placement and the
@@ -270,7 +316,7 @@ export const OBJECT_TYPES = {
     defaults: { rotation: 0, opts: { cloth: 'cloth_stripe', width: 3 } },
     fields: [
       ROT,
-      { key: 'opts.cloth', label: 'Awning', type: 'select', options: CLOTH_TEXTURES },
+      { key: 'opts.cloth', label: 'Awning', type: 'select', options: CLOTH_TEXTURES, help: 'sky_awning: blue-and-white stripes of the sky city (a sky kit texture), over a blue counter skirt.' },
       { key: 'opts.width', label: 'Width', type: 'number', min: 2, max: 4, step: 0.25 },
       { key: 'opts.crates', label: 'Side crates', type: 'select', options: [{ value: '', label: '(by seed)' }, 'left', 'right', 'none'] },
       SEED,
@@ -338,7 +384,7 @@ export const OBJECT_TYPES = {
     label: 'Lamppost', category: 'Lights', placement: 'point', kind: 'prop', glyph: '☀', color: '#ffc46b', radius: 0.3, rotatable: true,
     help: 'A street lantern; a real light while near the camera (the game shares 12 point lights).',
     defaults: { rotation: 0, opts: { style: 'arm' } },
-    fields: [ROT, { key: 'opts.style', label: 'Style', type: 'select', options: ['arm', 'top'] }],
+    fields: [ROT, { key: 'opts.style', label: 'Style', type: 'select', options: [{ value: 'arm', label: 'Arm' }, { value: 'top', label: 'Top' }, { value: 'gilded', label: 'Gilded (marble and gold)' }], help: 'Gilded: a white marble column under a glowing gold lantern (the sky kit); the same collider and light.' }],
   },
   wallTorch: {
     label: 'Wall torch', category: 'Lights', placement: 'point', kind: 'prop', glyph: '♨', color: '#ff8a3d', radius: 0.25, rotatable: true,
@@ -407,7 +453,7 @@ export const OBJECT_TYPES = {
   signpost: {
     label: 'Signpost', category: 'Props', placement: 'point', kind: 'prop', glyph: '⚑', color: '#c9a45c', radius: 0.3, rotatable: true,
     defaults: { rotation: 0, speaker: 'Signpost', text: ['↑ Somewhere nice'], opts: { boards: 2 } },
-    fields: [ROT, { key: 'opts.boards', label: 'Boards', type: 'int', min: 1, max: 3 }, { key: 'speaker', label: 'Speaker', type: 'text', i18n: true }, { ...TEXT, label: 'Sign text' }],
+    fields: [ROT, { key: 'opts.boards', label: 'Boards', type: 'int', min: 1, max: 3 }, { key: 'opts.style', label: 'Style', type: 'select', options: [{ value: '', label: 'Wooden' }, { value: 'gilded', label: 'Gilded (marble and gold)' }], help: 'Gilded: a marble post with gold-framed blue enamel plaques under a gold compass star (the sky kit); the same collider and text.' }, { key: 'speaker', label: 'Speaker', type: 'text', i18n: true }, { ...TEXT, label: 'Sign text' }],
   },
   debris: {
     label: 'Debris', category: 'Props', placement: 'point', kind: 'prop', setpiece: true, glyph: '▚', color: '#8a6a4a', radius: 0.8, rotatable: true,
@@ -579,16 +625,22 @@ export const OBJECT_TYPES = {
     label: 'Fence', category: 'Structures', placement: 'line', kind: 'prop', glyph: '╪', color: '#8e6038', radius: 0.2,
     help: 'Click the start point, then the end point.',
     defaults: { opts: {} },
-    fields: [],
+    fields: [
+      // (the sky city's, SKY_CITY.md §4.3; no default: absent from every file that does not use it)
+      { key: 'opts.style', label: 'Style', type: 'select', options: [{ value: '', label: 'Wooden' }, { value: 'balustrade', label: 'Marble balustrade' }], help: 'Marble balustrade: white marble balusters with gold caps (the sky kit); the same colliders.' },
+    ],
   },
   bridge: {
     label: 'Bridge', category: 'Structures', placement: 'line', kind: 'prop', glyph: '═', color: '#a0703f', radius: 1,
     help: 'Click one bank, then the other. The deck is walkable over water.',
     defaults: { deckY: null, opts: { width: 2, arch: 0.25 } },
     fields: [
-      { key: 'opts.width', label: 'Width', type: 'number', min: 1.2, max: 3.5, step: 0.1 },
+      { key: 'opts.width', label: 'Width', type: 'number', min: 1.2, max: 6, step: 0.1 },
       { key: 'opts.arch', label: 'Arch', type: 'number', min: 0, max: 0.6, step: 0.02 },
       { key: 'deckY', label: 'Deck height, world units (blank = auto)', type: 'number', min: -2, max: 20, step: 0.05, nullable: true, help: 'World height = height level × 0.5. Blank: the height of the banks.' },
+      // (the sky city's, SKY_CITY.md §4.3; no defaults: absent from every file that does not use them)
+      { key: 'opts.style', label: 'Style', type: 'select', options: [{ value: '', label: 'Wooden' }, { value: 'viaduct', label: 'Marble viaduct' }], help: 'Marble viaduct: white-and-gold arches on piers hanging over the void (the sky kit); the same walkable deck. Arch 0 keeps the deck flat.' },
+      { key: 'opts.piers', label: 'Piers below the deck (viaduct)', type: 'number', min: 0, max: 60, step: 0.5, nullable: true, help: 'How far the viaduct\'s piers hang below its deck (blank: about 9).' },
     ],
   },
   garland: {
@@ -611,6 +663,8 @@ export const OBJECT_TYPES = {
     fields: [
       { key: 'width', label: 'Width', type: 'number', min: 1, max: 6, step: 0.5 },
       { key: 'facing', label: 'Falls toward', type: 'select', options: CARDINALS },
+      // (the sky city's, SKY_CITY.md §4.3; no default: absent from every file that does not use it)
+      { key: 'drop', label: 'Drop into the void (blank = to the water below)', type: 'number', min: 1, max: 120, step: 0.5, nullable: true, help: 'A fall off an island\'s edge: the curtain falls this many units from the water surface upstream and fades into the clouds (no pool, no splash; the sky kit).' },
     ],
   },
   ship: {
@@ -794,6 +848,198 @@ export const OBJECT_TYPES = {
       { key: 'power', label: 'Fireball power', type: 'number', min: 0, max: 6, step: 0.1 },
       { key: 'leave', label: 'Leaves toward', type: 'select', options: CARDINALS },
       { key: 'ambient', label: 'Flies in cutscenes (harmless)', type: 'bool', help: 'While a story scene holds the player, it keeps flying and its fireballs fall without hurting anyone.' },
+    ],
+  },
+
+  // ------------------------------------------------------------------ Sky (the sky city, Aurelis)
+  // `owner: 'skycity'` (./Owners.js): covered by tools/make-aurelis.mjs alone; built by the sky kit
+  // (src/engine/world/SkyKit.js — docs/contracts/SKY_CITY.md §4.2, §6). Fronts face local +Z. The
+  // floating types (halo, skyCrystal, runeCircle, lightBeam, floatingIsle) stand at `opts.y` when it
+  // is set, else at the ground + `opts.lift` (§6.4).
+  cathedral: {
+    label: 'Cathedral', category: 'Sky', placement: 'point', kind: 'prop', owner: 'skycity', glyph: '✝', color: '#f4efe4', radius: 9, rotatable: true, snap: 1,
+    help: 'A white-and-gold cathedral: nave and transepts, blue stained glass, a central spire (its apex at Height above the ground), tall secondary spires and pinnacles; every needle gold-banded with a gilded tip. The walls keep near human scale (the eaves at 0.22 × Height, at least 9 units) and the spires take the rest: a tall cathedral is a forest of needles over a low body. Width runs along local X, Depth along local Z; the portal and the rose window face local +Z. Blocks the player.',
+    defaults: { rotation: 0, opts: { width: 22, depth: 18, height: 26, spires: 8, roof: 'slate', seed: 1 } },
+    fields: [
+      ROT,
+      { key: 'opts.width', label: 'Width', type: 'number', min: 12, max: 36, step: 0.5 },
+      { key: 'opts.depth', label: 'Depth', type: 'number', min: 10, max: 32, step: 0.5 },
+      { key: 'opts.height', label: 'Central spire height', type: 'number', min: 12, max: 64, step: 0.5, help: 'The central spire\'s apex above the ground (halos and beams sit on it). The nave\'s eaves stand at 0.22 × this (at least 9 units), the lantern at about half of it, the twin towers\' tips at 0.79 × it.' },
+      { key: 'opts.spires', label: 'Tall spires', type: 'int', min: 0, max: 32, help: 'Secondary spires besides the central one, in pairs round the roofs (pinnacles are extra); their tips spread from 0.45 to 0.92 × Height, short pairs in front, tall ones behind.' },
+      { key: 'opts.roof', label: 'Roof', type: 'select', options: [{ value: 'slate', label: 'Pale slate' }, { value: 'marble', label: 'White marble' }, { value: 'gold', label: 'Gold' }] },
+      SEED,
+    ],
+  },
+  spire: {
+    label: 'Spire / tower', category: 'Sky', placement: 'point', kind: 'prop', owner: 'skycity', glyph: '↟', color: '#ebe4d6', radius: 2, rotatable: true, snap: 0.5,
+    help: 'A slender white tower with gold bands: a needle spire, a bell tower, an observatory or an obelisk. Its apex stands Height above the ground. A needle spire\'s needle starts under half its height; at a radius of 0.6–0.8 and a height of 18–40 it reads as a needle. Blocks the player.',
+    defaults: { rotation: 0, opts: { kind: 'spire', height: 16, radius: 1.6, seed: 1 } },
+    fields: [
+      ROT,
+      KIND(SPIRE_KINDS),
+      { key: 'opts.height', label: 'Height', type: 'number', min: 4, max: 60, step: 0.5 },
+      { key: 'opts.radius', label: 'Radius', type: 'number', min: 0.6, max: 4, step: 0.1 },
+      SEED,
+    ],
+  },
+  pavilion: {
+    label: 'Pavilion', category: 'Sky', placement: 'point', kind: 'prop', owner: 'skycity', glyph: '⌓', color: '#d9d1c3', radius: 3, rotatable: true, snap: 0.5,
+    help: 'A round marble pavilion: a domed rotunda or an open gazebo (columns block the player; one walks inside), or a closed shrine.',
+    defaults: { rotation: 0, opts: { kind: 'rotunda', radius: 3, height: 6, seed: 1 } },
+    fields: [
+      ROT,
+      KIND(PAVILION_KINDS),
+      { key: 'opts.radius', label: 'Radius', type: 'number', min: 1.5, max: 8, step: 0.25 },
+      { key: 'opts.height', label: 'Height', type: 'number', min: 3, max: 14, step: 0.25, help: 'Height of the eaves (the cornice / entablature); domes, roofs, spires and finials rise above it.' },
+      SEED,
+    ],
+  },
+  arcade: {
+    label: 'Colonnade / arcade / gate', category: 'Sky', placement: 'point', kind: 'prop', owner: 'skycity', glyph: '⋒', color: '#e6dfcf', radius: 4, rotatable: true, snap: 0.5,
+    help: 'A colonnade, an arcade of pointed arches or one grand gate (walk through it), running Length along local X; the front faces local +Z. Its columns block the player.',
+    defaults: { rotation: 0, opts: { kind: 'colonnade', length: 12, height: 5, depth: 1.6, seed: 1 } },
+    fields: [
+      ROT,
+      KIND(ARCADE_KINDS),
+      { key: 'opts.length', label: 'Length', type: 'number', min: 3, max: 40, step: 0.5 },
+      { key: 'opts.height', label: 'Height', type: 'number', min: 2.5, max: 12, step: 0.25, help: 'Height of the eaves (the cornice / entablature); a gate grows taller when its pointed arch needs it.' },
+      { key: 'opts.depth', label: 'Depth', type: 'number', min: 0.8, max: 6, step: 0.1 },
+      SEED,
+    ],
+  },
+  villa: {
+    label: 'Villa', category: 'Sky', placement: 'point', kind: 'prop', owner: 'skycity', glyph: '⊡', color: '#efe8da', radius: 3, rotatable: true, snap: 0.5,
+    help: 'A white house of the sky city: a tower, a hall or a domed villa; the door faces local +Z, the windows glow at night. Blocks the player.',
+    defaults: { rotation: 0, opts: { kind: 'tower', width: 5, depth: 5, height: 8, seed: 1 } },
+    fields: [
+      ROT,
+      KIND(VILLA_KINDS),
+      { key: 'opts.width', label: 'Width', type: 'number', min: 3, max: 14, step: 0.5 },
+      { key: 'opts.depth', label: 'Depth', type: 'number', min: 3, max: 14, step: 0.5 },
+      { key: 'opts.height', label: 'Height', type: 'number', min: 4, max: 18, step: 0.5, help: 'Height of the eaves (the cornice / entablature); domes, roofs, spires and finials rise above it.' },
+      SEED,
+    ],
+  },
+  halo: {
+    label: 'Halo ring', category: 'Sky', placement: 'point', kind: 'prop', owner: 'skycity', glyph: '○', color: '#f4d27a', radius: 2,
+    help: 'A thin golden ring floating in the air: one ring, a gyre of nested rings turning on different axes, or a crown of rune segments. Round a spire: set Height to its apex minus a little.',
+    defaults: { opts: { kind: 'ring', radius: 2.5, lift: 6, tilt: 0, spin: 0.25, seed: 1 } },
+    fields: [
+      KIND(HALO_KINDS),
+      { key: 'opts.radius', label: 'Radius', type: 'number', min: 0.5, max: 24, step: 0.25 },
+      LIFT,
+      ALTITUDE,
+      TILT,
+      SPIN,
+      SEED,
+    ],
+  },
+  skyCrystal: {
+    label: 'Floating crystal', category: 'Sky', placement: 'point', kind: 'prop', owner: 'skycity', glyph: '◇', color: '#86c2f2', radius: 1,
+    help: 'A glowing crystal floating in the air, bobbing and turning: an obelisk with gold bands, a pendant pointing down (hang it under an island) or a cluster.',
+    defaults: { opts: { kind: 'obelisk', height: 4, lift: 2.5, spin: 0.3, seed: 1 } },
+    fields: [
+      KIND(CRYSTAL_KINDS),
+      { key: 'opts.height', label: 'Size (height)', type: 'number', min: 0.5, max: 30, step: 0.25 },
+      LIFT,
+      ALTITUDE,
+      SPIN,
+      SEED,
+    ],
+  },
+  runeCircle: {
+    label: 'Rune circle', category: 'Sky', placement: 'point', kind: 'prop', owner: 'skycity', glyph: '⊛', color: '#dcaa48', radius: 4,
+    help: 'A glowing golden magic circle whose rings counter-rotate: inlaid in a floor (Lift 0.06) or hovering in the air (under an island: set Height).',
+    defaults: { opts: { kind: 'sigil', radius: 4, lift: 0.06, tilt: 0, spin: 0.1, seed: 1 } },
+    fields: [
+      KIND(RUNE_KINDS),
+      { key: 'opts.radius', label: 'Radius', type: 'number', min: 0.5, max: 40, step: 0.25 },
+      LIFT,
+      ALTITUDE,
+      TILT,
+      SPIN,
+      SEED,
+    ],
+  },
+  lightBeam: {
+    label: 'Light beam', category: 'Sky', placement: 'point', kind: 'prop', owner: 'skycity', glyph: '⇡', color: '#fff2b8', radius: 1,
+    help: 'A vertical beam of light rising Height units from its base (a spire\'s apex: set the base Height there).',
+    defaults: { opts: { radius: 1.2, height: 90, lift: 0, color: 'gold', seed: 1 } },
+    fields: [
+      { key: 'opts.radius', label: 'Radius', type: 'number', min: 0.2, max: 8, step: 0.1 },
+      { key: 'opts.height', label: 'Height', type: 'number', min: 5, max: 200, step: 1 },
+      LIFT,
+      ALTITUDE,
+      { key: 'opts.color', label: 'Colour', type: 'select', options: BEAM_COLORS },
+      SEED,
+    ],
+  },
+  skyStatue: {
+    label: 'Statue (sky city)', category: 'Sky', placement: 'point', kind: 'prop', owner: 'skycity', glyph: '♙', color: '#bdb6ac', radius: 0.9, rotatable: true, snap: 0.25,
+    help: 'A marble statue of a robed figure on a plinth (Height includes the plinth), facing local +Z: holding a glowing orb, holding a staff, or praying.',
+    defaults: { rotation: 0, opts: { kind: 'orb', height: 3.2, seed: 1 } },
+    fields: [
+      ROT,
+      KIND(STATUE_KINDS),
+      { key: 'opts.height', label: 'Height', type: 'number', min: 1.5, max: 12, step: 0.1 },
+      SEED,
+    ],
+  },
+  skyBanner: {
+    label: 'Banner (sky city)', category: 'Sky', placement: 'point', kind: 'prop', owner: 'skycity', glyph: '⚐', color: '#3555ad', radius: 0.4, rotatable: true, snap: 0.25,
+    help: 'A banner with a gold compass-star: on a pole, a pair of poles, or flat on a wall (its back to local −Z: place it on the wall face).',
+    defaults: { rotation: 0, opts: { kind: 'pole', height: 5, color: 'blue', seed: 1 } },
+    fields: [
+      ROT,
+      KIND(BANNER_KINDS),
+      { key: 'opts.height', label: 'Height', type: 'number', min: 1.5, max: 14, step: 0.25 },
+      { key: 'opts.color', label: 'Cloth', type: 'select', options: BANNER_COLORS },
+      SEED,
+    ],
+  },
+  planter: {
+    label: 'Planter / fountain', category: 'Sky', placement: 'point', kind: 'prop', owner: 'skycity', glyph: '⚘', color: '#7ea04a', radius: 0.9, rotatable: true, snap: 0.25,
+    help: 'A marble planter of flowers (a box, a round planter, an urn) or a fountain. A cypress is a Tree (kind cypress) placed in a box or round planter.',
+    defaults: { rotation: 0, opts: { kind: 'box', width: 2, flowers: 'red', seed: 1 } },
+    fields: [
+      ROT,
+      KIND(PLANTER_KINDS),
+      { key: 'opts.width', label: 'Width', type: 'number', min: 0.8, max: 6, step: 0.1 },
+      { key: 'opts.flowers', label: 'Flowers', type: 'select', options: FLOWER_COLORS },
+      SEED,
+    ],
+  },
+  floatingIsle: {
+    label: 'Floating islet', category: 'Sky', placement: 'point', kind: 'prop', owner: 'skycity', glyph: '◒', color: '#958c7d', radius: 4,
+    help: 'A small island floating in the void on a rocky inverted cone (decor: no collider, never walkable); it bobs, and with Waterfall a thin fall trickles off it.',
+    defaults: { opts: { kind: 'grass', radius: 4, depth: 7, lift: -6, bob: 0.3, fall: false, seed: 1 } },
+    fields: [
+      KIND(ISLE_KINDS),
+      { key: 'opts.radius', label: 'Radius', type: 'number', min: 1, max: 24, step: 0.25 },
+      { key: 'opts.depth', label: 'Rock depth', type: 'number', min: 1, max: 40, step: 0.5 },
+      LIFT,
+      ALTITUDE,
+      { key: 'opts.bob', label: 'Bob (units)', type: 'number', min: 0, max: 2, step: 0.05 },
+      { key: 'opts.fall', label: 'Waterfall', type: 'bool' },
+      SEED,
+    ],
+  },
+  // a camera vista (SKY_CITY.md §4.7; src/game/CameraVistas.js): any level may use it — the owner
+  // only decides which generator covers it
+  vista: {
+    label: 'Camera vista', category: 'Markers', placement: 'rect', kind: 'marker', owner: 'skycity', glyph: '⌖', color: '#9fd0ff', radius: 0,
+    help: 'Drag a rectangle: while the player is inside, the camera takes this framing (pitch, distance, a look-at point raised by Lift, field of view, yaw), fading out across Blend outside it. Overlapping vistas blend.',
+    defaults: { name: '', pitch: 32, distance: null, lift: 0, fov: null, yaw: 0, blend: 4, dof: 1, minY: null },
+    fields: [
+      { key: 'name', label: 'Name (editor label)', type: 'text' },
+      { key: 'pitch', label: 'Pitch (degrees)', type: 'number', min: 8, max: 80, step: 1 },
+      { key: 'distance', label: 'Distance (blank = the level\'s)', type: 'number', min: 8, max: 90, step: 0.5, nullable: true, help: 'The framing distance inside; the player\'s zoom still scales it.' },
+      { key: 'lift', label: 'Look-at lift', type: 'number', min: -5, max: 30, step: 0.25, help: 'Raises the point the camera looks at above the player: more of what stands up shows.' },
+      { key: 'fov', label: 'Field of view (blank = 28°)', type: 'number', min: 16, max: 70, step: 1, nullable: true },
+      { key: 'yaw', label: 'Yaw offset (degrees)', type: 'number', min: -60, max: 60, step: 1, help: 'Added to the camera yaw inside (Q / E still turn).' },
+      { key: 'blend', label: 'Blend band (units)', type: 'number', min: 0, max: 30, step: 0.5, help: 'The band outside the rectangle across which the vista fades out.' },
+      { key: 'dof', label: 'Depth-of-field blur', type: 'number', min: 0, max: 1.5, step: 0.05, help: 'Scales the blur inside (0.5 = crisper far views).' },
+      { key: 'minY', label: 'Only above height, world units (blank = any)', type: 'number', min: -40, max: 60, step: 0.1, nullable: true },
     ],
   },
 };
@@ -1021,6 +1267,17 @@ export function objectBounds(obj) {
   else if (obj.type === 'crag') { hw = hd = optNum(obj.opts?.width, 2.5, 0.8, 14) / 2; }
   else if (obj.type === 'fire') { hw = hd = Math.max(0.3, optNum(obj.opts?.size, 1.5, 0.3, 6) * 0.5); }
   else if (obj.type === 'debris') { hw = hd = Math.max(0.3, optNum(obj.opts?.size, 1, 0.3, 8) * 0.8); }
+  // (the sky city's, SKY_CITY.md §4.2: the footprints the builders take, the defaults' ranges)
+  else if (obj.type === 'cathedral') { hw = optNum(obj.opts?.width, 22, 12, 36) / 2; hd = optNum(obj.opts?.depth, 18, 10, 32) / 2; }
+  else if (obj.type === 'arcade') { hw = optNum(obj.opts?.length, 12, 3, 40) / 2; hd = Math.max(0.5, optNum(obj.opts?.depth, 1.6, 0.8, 6) / 2); }
+  else if (obj.type === 'villa') { hw = optNum(obj.opts?.width, 5, 3, 14) / 2; hd = optNum(obj.opts?.depth, 5, 3, 14) / 2; }
+  else if (obj.type === 'spire') { hw = hd = optNum(obj.opts?.radius, 1.6, 0.6, 4); }
+  else if (obj.type === 'pavilion') { hw = hd = optNum(obj.opts?.radius, 3, 1.5, 8); }
+  else if (obj.type === 'floatingIsle') { hw = hd = optNum(obj.opts?.radius, 4, 1, 24); }
+  else if (obj.type === 'runeCircle') { hw = hd = optNum(obj.opts?.radius, 4, 0.5, 40); }
+  else if (obj.type === 'halo') { hw = hd = optNum(obj.opts?.radius, 2.5, 0.5, 24); }
+  else if (obj.type === 'lightBeam') { hw = hd = optNum(obj.opts?.radius, 1.2, 0.2, 8); }
+  else if (obj.type === 'planter') { hw = hd = Math.max(0.4, optNum(obj.opts?.width, 2, 0.8, 6) / 2); }
   const rot = obj.type === 'waterfall' ? (obj.facing === 'E' || obj.facing === 'W' ? Math.PI / 2 : 0) : (obj.rotation ?? 0);
   const c = Math.abs(Math.cos(rot));
   const s = Math.abs(Math.sin(rot));

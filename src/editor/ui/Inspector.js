@@ -47,7 +47,8 @@ import { selectLine } from './scriptEditor.js';
  * @import { TextRow } from '../textKeys.js'
  */
 
-const LIGHT_TYPES = new Set(['lamppost', 'wallTorch', 'campfire', 'light']);
+// (a cathedral's portal lamps: SKY_CITY.md §6.5)
+const LIGHT_TYPES = new Set(['lamppost', 'wallTorch', 'campfire', 'light', 'cathedral']);
 const WEATHER = [{ value: 'clear', label: 'Clear' }, { value: 'rain', label: 'Rain' }, { value: 'snow', label: 'Snow' }, { value: 'frost', label: 'Frost' }];
 
 /** Number of objects that request a point light (a hearth while its fire burns, `opts.lit`). */

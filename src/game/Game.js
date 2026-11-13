@@ -21,8 +21,9 @@ import { ResolutionGovernor } from './ResolutionGovernor.js';
 import { buildDebugControls } from './DebugControls.js';
 import { conversationFor } from './dialogue.js';
 import { installFogStart, setFogStart } from './AtmosphereFog.js';
-import { cameraFraming, isInterior, soundtrackOf } from './LevelLook.js';
+import { cameraFraming, isInterior, skyOf, soundtrackOf } from './LevelLook.js';
 import { applyClimate, seasonReady } from './Climate.js';
+import { createCameraVistas } from './CameraVistas.js';
 import { needsFestival, loadFestival } from './siege/festival.js';
 import { applyCinematicLook, applyLevelLook, applyStateLook } from './CinematicLook.js';
 import { SHIPPED_LEVELS } from './levels.js';
@@ -181,6 +182,11 @@ const WARM_FRAMES = 5;
  * programs are compiled and were drawn before, so no warm-up — a frame or two to settle the view.
  */
 const KEPT_FRAMES = 2;
+/**
+ * Seconds of the glide out of a title camera's own look into play (`_beginTitleGlide`: the title's
+ * view blended over the play camera's, eased out on a half cosine).
+ */
+const TITLE_GLIDE = 2.6;
 
 const wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
 const finite = (v, d) => (Number.isFinite(Number(v)) && v !== null && v !== '' ? Number(v) : d);
@@ -366,6 +372,13 @@ export class Game {
      * @type {typeof import('./thaw/LevelStates.js')|null}
      */
     this.thaw = null;
+    /**
+     * The sky city's floor reflections (src/engine/world/sky/FloorReflections.js, a chunk of its
+     * own): PostFX's scene stage on a sky level, made by `_buildLevel` for the first one and kept
+     * for the page — null until then (no other level loads it).
+     * @type {import('../engine/world/sky/FloorReflections.js').FloorReflections|null}
+     */
+    this.reflections = null;
     this._applyLevel(level);
     /** 'loading' | 'title' | 'play' | 'travel' (a campaign switching levels behind the fader) */
     this.mode = 'loading';
@@ -432,6 +445,10 @@ export class Game {
    * @param {Level} level
    */
   _applyLevel(level) {
+    // the level left's camera vistas first: they give back what they changed (the fog start, the
+    // depth of field's blur, the rig's framing extras) before this level sets its own
+    this.vistas?.dispose();
+    this.vistas = null;
     this.level = level;
     /** @type {Partial<LevelEnvironment>} ({} without one) */
     this.env = level.environment ?? {};
@@ -470,6 +487,12 @@ export class Game {
     this.levelStates = null;
     this._cine = { t: 0, target: new THREE.Vector3(), ...this._titleCamera() };
     this._cine.target.set(this._cine.x, this._cine.y, this._cine.z + Math.sin(1) * this._cine.driftZ);
+    /**
+     * The level's camera vistas (its `vista` markers, docs/contracts/SKY_CITY.md §4.7, §6.8:
+     * ./CameraVistas.js), eased in by `_updatePlayCamera` — null on a level without any.
+     * @type {ReturnType<typeof createCameraVistas>}
+     */
+    this.vistas = createCameraVistas(this, level);
   }
 
   /**
@@ -508,13 +531,27 @@ export class Game {
     return out;
   }
 
-  /** Title-screen drift: environment.titleCamera, else around the middle of the playable area. */
+  /**
+   * Title-screen drift: environment.titleCamera, else around the middle of the playable area. Its
+   * optional framing — `pitch` (degrees, 8–80), `fov` (degrees, 16–70), `lift` (the look-at point
+   * raised, −5–30 u), `dof` (× the depth of field's blur, 0–1.5), each null when not given — is the
+   * title's own look (`_showTitleLook`), with which a `distance` beyond the play camera's zoom range
+   * is honoured too; `yaw` (degrees, −60–60; 0 without one) is the centre the drift swings round.
+   * Without them the title is the play camera's, drifting, as ever (a `distance` alone stays within
+   * the zoom range: KNOWN_ISSUES GAME-26).
+   */
   _titleCamera() {
     const t = this.env.titleCamera ?? {};
     const mid = this.cameraBounds.mid;
     const cx = (mid.minX + mid.maxX) / 2;
     const cz = (mid.minZ + mid.maxZ) / 2;
     const size = Math.max(this.level.width, this.level.depth);
+    /** @param {unknown} v @param {number} lo @param {number} hi @returns {number|null} */
+    const opt = (v, lo, hi) => {
+      const n = finite(v, null);
+      return n === null ? null : clamp(n, lo, hi);
+    };
+    const pitch = opt(t.pitch, 8, 80);
     return {
       x: finite(t.x, cx),
       z: finite(t.z, cz),
@@ -522,6 +559,11 @@ export class Game {
       driftX: finite(t.driftX, Math.min(7, (mid.maxX - mid.minX) * 0.25)),
       driftZ: finite(t.driftZ, Math.min(5, (mid.maxZ - mid.minZ) * 0.25)),
       distance: clamp(finite(t.distance, Math.min(35, Math.max(22, size * 0.8))), 8, 80),
+      yaw: (opt(t.yaw, -60, 60) ?? 0) * DEG2RAD,
+      pitch: pitch === null ? null : pitch * DEG2RAD,
+      fov: opt(t.fov, 16, 70),
+      lift: opt(t.lift, -5, 30),
+      dof: opt(t.dof, 0, 1.5),
     };
   }
 
@@ -737,6 +779,8 @@ export class Game {
     // (Japanese and Chinese: the glyphs of the level's names and the game's lines load while the
     // world builds; awaited before the HUD below)
     const glyphs = this._glyphsFor();
+    // (a sky level's floor reflections: their chunk loads while the world builds)
+    const reflections = skyOf(this.env) && !this.reflections ? import('../engine/world/sky/FloorReflections.js') : null;
     // ---- world ----
     if (kept) {
       // set aside when the player left it (CAMPAIGN_FORMAT.md §6.3): back into the running game —
@@ -768,6 +812,15 @@ export class Game {
     if (B) this.lighting.setShadowDepthRange(B.shadowUp, B.shadowDown);
     else if (this.campaign) this.lighting.setShadowDepthRange(); // (the default again after a big level)
     this.loadStats.world = Math.round(performance.now() - t0);
+    // a sky level's floors mirror the city: PostFX's scene stage (SKY_CITY.md §13.3), compiled by
+    // init's `postfx.warmup()` or a travel's warm frames; `_detachLevel` takes it off
+    if (skyOf(this.env)) {
+      if (reflections) this.reflections = new (await reflections).FloorReflections();
+      this.postfx.setSceneStage(this.reflections);
+      // (and its pools: their mask draws with the scene, compiled with it below)
+      this.reflections.setWater(this.world.water);
+      this.reflections.setCity({ x0: this.tileMap.bounds.minX - 6, x1: this.tileMap.bounds.maxX + 6, z0: this.tileMap.bounds.minZ - 6, z1: this.tileMap.bounds.maxZ + 6, yMin: -8 });
+    }
     // the world's shader programs start compiling now (in parallel, KHR_parallel_shader_compile)
     // while the villagers, weather and UI are set up; the compile below only adds theirs
     const earlyCompile = this._compileScene();
@@ -1272,6 +1325,12 @@ export class Game {
     // (the combat VFX lights stay — the count never changes —, parked and free for the next level)
     this.vfxLights?.releaseAll();
     if (old.world) old.world.vfxLights = null;
+    // a sky level's floor reflections: off, their targets freed, the pools' mask off the water (the
+    // next sky level sets them again)
+    if (this.reflections) {
+      this.postfx.setSceneStage(null);
+      this.reflections.release();
+    }
     return old;
   }
 
@@ -1499,6 +1558,8 @@ export class Game {
     const rig = this.rig;
     rig.setTarget(this._cine.target);
     rig.distanceTarget = this._cine.distance;
+    // (the title camera's own framing, when the level gives one: `_showTitleLook`)
+    this._showTitleLook();
     rig.snap();
     this.ui.title.onDismiss = () => this.audio.unlock();
     // a campaign: its title, Continue / New journey when a saved game exists (and the language row)
@@ -1536,6 +1597,237 @@ export class Game {
       return;
     }
     this.enterGameplay({ instant: false });
+  }
+
+  /**
+   * The title camera's own look (`environment.titleCamera`'s `pitch`, `fov`, `lift`, `dof` and,
+   * with any of them, a `distance` beyond the play camera's zoom range: `_titleCamera`), shown while
+   * the title is up —
+   * the pitch held by `_updateCinematic` — and glided out of when play begins (`enterGameplay`,
+   * `_titleGlide`). `_titleLook` keeps what it changed: the fov, the lift and the depth of field's
+   * blur of the play camera (given back exactly), and the level it belongs to. A title without
+   * any of them changes nothing (null).
+   */
+  _showTitleLook() {
+    const c = this._cine;
+    const rig = this.rig;
+    const S = this.postfx.settings.dof;
+    // (only a title with a framing of its own: a `distance` alone outside the zoom range stays clamped
+    // by it, as it always was — The Bells of Evermere's hub sets 44 over its 42 — so no other level's
+    // title changes)
+    if (c.pitch === null && c.fov === null && c.lift === null && c.dof === null) return;
+    const outside = c.distance > rig.maxDistance || c.distance < rig.minDistance;
+    /**
+     * The title camera's own look while it shows, or null (see `_showTitleLook`).
+     * @type {{ level: Level, base: { fov: number, lift: number, blur: number } }|null}
+     */
+    this._titleLook = { level: this.level, base: { fov: rig.camera.fov, lift: rig.lift, blur: S.maxBlur } };
+    // (a distance beyond the zoom range: the rig's range takes it and the drift's ±3 while the title
+    // shows — KNOWN_ISSUES GAME-26 —, the level's own again at play)
+    if (outside) {
+      rig.minDistance = Math.min(rig.minDistance, c.distance - 3);
+      rig.maxDistance = Math.max(rig.maxDistance, c.distance + 3);
+    }
+    if (c.pitch !== null) rig.pitchTarget = c.pitch;
+    if (c.fov !== null) rig.fov = c.fov;
+    if (c.lift !== null) rig.lift = c.lift;
+    if (c.dof !== null) S.maxBlur = this._titleLook.base.blur * c.dof;
+  }
+
+  /**
+   * The title camera's own look given back at once (play began on a cut — an opening on black —,
+   * or on another level than the title's): the play camera's fov, lift, blur and zoom range.
+   */
+  _endTitleLook() {
+    const L = this._titleLook;
+    if (!L) return;
+    this._titleLook = null;
+    const rig = this.rig;
+    rig.fov = L.base.fov;
+    rig.lift = L.base.lift;
+    this.postfx.settings.dof.maxBlur = L.base.blur;
+    rig.minDistance = this.camera.minDistance;
+    rig.maxDistance = this.camera.maxDistance;
+  }
+
+  /**
+   * Play begins after a title with its own look (`enterGameplay`): the glide out of it. For
+   * `TITLE_GLIDE` seconds the title's view as it stood — its yaw, pitch, distance, fov, lift, blur,
+   * the depth of field's sharp band and the look-at point — is blended over the play camera's own
+   * (the level's framing, its vistas, the player), by a weight easing from 1 to 0
+   * (`_unblendTitleGlide` / `_blendTitleGlide`, in `_updatePlayCamera`), so the camera lands on the
+   * play view the vistas give at the spawn in one move — never back on the plain framing first.
+   * The vistas' weights start at their targets (`CameraVistas.snap`): the play camera's values are
+   * the spawn vista's final framing all through the glide, so every value moves one way only (not
+   * the vista's own ease-in under the blend). The rig follows a point easing from the title's focus
+   * to the player (`point`), and Q / E and the zoom wait (`update`). A story's camera taking over
+   * meanwhile ends it (`_endTitleGlide`).
+   * @returns {NonNullable<Game['_titleGlide']>}
+   */
+  _beginTitleGlide() {
+    const L = /** @type {NonNullable<Game['_titleLook']>} */ (this._titleLook);
+    const rig = this.rig;
+    const S = this.postfx.settings.dof;
+    /**
+     * The glide out of the title's look into play (see `_beginTitleGlide`), or null: `t` seconds
+     * of it gone and `w` its weight now (1 … 0); `from` the title's view at its start; `p` the play
+     * camera's own values as it wrote them last (its rig targets — yaw, pitch, distance —, fov,
+     * lift, blur and the depth of field's tilt centre: written back before it writes the next
+     * frame's, so the vistas and the rig always read its own); `scale` and `offset` the rig's view
+     * extras (`distanceScale`, `yawOffset`) the glide last saw — when they jump, the rig's eased
+     * distance and yaw are moved to keep the view; `start` the title's look-at target and `point`
+     * the rig's target meanwhile; `level` and `base` the title look's (`_titleLook`).
+     * @type {{ t: number, w: number, scale: number, offset: number,
+     *   from: { yaw: number, pitch: number, distance: number, fov: number, lift: number, blur: number, tilt: number },
+     *   p: { yaw: number, pitch: number, distance: number, fov: number, lift: number, blur: number, tilt: number },
+     *   start: THREE.Vector3, point: THREE.Vector3, level: Level, base: { fov: number, lift: number, blur: number } }|null}
+     */
+    this._titleGlide = {
+      t: 0,
+      w: 1,
+      scale: rig.distanceScale > 0 && Number.isFinite(rig.distanceScale) ? rig.distanceScale : 1,
+      offset: Number.isFinite(rig.yawOffset) ? rig.yawOffset : 0,
+      from: { yaw: rig.yaw, pitch: rig.pitch, distance: rig.distance, fov: rig.camera.fov, lift: rig.lift, blur: S.maxBlur, tilt: S.tiltCenter },
+      p: { yaw: 0, pitch: rig.pitchTarget, distance: rig.distanceTarget, fov: L.base.fov, lift: L.base.lift, blur: L.base.blur, tilt: S.tiltCenter },
+      start: this._cine.target.clone(),
+      point: this._cine.target.clone(),
+      level: L.level,
+      base: L.base,
+    };
+    this._titleLook = null;
+    // (the spawn's vistas at their full weight from the glide's first frame: what it lands on)
+    this.vistas?.snap();
+    return this._titleGlide;
+  }
+
+  /**
+   * One frame of the glide, before the play camera writes its own: what it wrote last frame back
+   * into the rig and the depth of field (the blend over it undone).
+   * @param {NonNullable<Game['_titleGlide']>} g
+   */
+  _unblendTitleGlide(g) {
+    const rig = this.rig;
+    const p = g.p;
+    rig.yawTarget = p.yaw;
+    rig.pitchTarget = p.pitch;
+    rig.distanceTarget = p.distance;
+    if (rig.camera.fov !== p.fov) rig.fov = p.fov;
+    rig.lift = p.lift;
+    this.postfx.settings.dof.maxBlur = p.blur;
+    this.postfx.settings.dof.tiltCenter = p.tilt;
+  }
+
+  /**
+   * One frame of the glide, after the play camera wrote its own: read them (`p`), then blend the
+   * title's view over them by the glide's weight; at its end the play camera's alone (the glide
+   * over: the rig follows the player again, the zoom range is the level's).
+   * @param {NonNullable<Game['_titleGlide']>} g
+   * @param {number} dt
+   */
+  _blendTitleGlide(g, dt) {
+    const rig = this.rig;
+    const S = this.postfx.settings.dof;
+    const p = g.p;
+    p.yaw = rig.yawTarget;
+    p.pitch = rig.pitchTarget;
+    p.distance = rig.distanceTarget;
+    p.fov = rig.camera.fov;
+    p.lift = rig.lift;
+    p.blur = S.maxBlur;
+    p.tilt = S.tiltCenter;
+    g.t += Math.max(0, dt);
+    const k = Math.min(1, g.t / TITLE_GLIDE);
+    // (a half cosine: a smooth start and stop)
+    const w = (1 + Math.cos(Math.PI * k)) / 2;
+    g.w = w;
+    const sprite = this.player.sprite;
+    if (k >= 1) {
+      this._titleGlide = null;
+      if (rig.target === g.point) rig.setTarget(sprite);
+      rig.minDistance = this.camera.minDistance;
+      rig.maxDistance = this.camera.maxDistance;
+      return;
+    }
+    const f = g.from;
+    // (where the camera is placed: the view extras of the play camera's vistas on the rig's yaw and
+    // distance — the title had none)
+    const o = Number.isFinite(rig.yawOffset) ? rig.yawOffset : 0;
+    const s = rig.distanceScale > 0 && Number.isFinite(rig.distanceScale) ? rig.distanceScale : 1;
+    // (the extras jumped under the rig's eased yaw and distance — the vistas' snap on the glide's
+    // first frame: the view stays where it was, the glide moves it on)
+    if (s !== g.scale) {
+      rig.distance *= g.scale / s;
+      g.scale = s;
+    }
+    if (o !== g.offset) {
+      rig.yaw -= o - g.offset;
+      g.offset = o;
+    }
+    rig.yawTarget = p.yaw + (f.yaw - o - p.yaw) * w;
+    rig.pitchTarget = p.pitch + (f.pitch - p.pitch) * w;
+    rig.distanceTarget = (p.distance * s + (f.distance - p.distance * s) * w) / s;
+    // (the zoom range holds the blended distance while the glide runs — the zoom waits; the level's
+    // own again at its end)
+    if (rig.distanceTarget > rig.maxDistance) rig.maxDistance = rig.distanceTarget;
+    if (rig.distanceTarget < rig.minDistance) rig.minDistance = rig.distanceTarget;
+    rig.fov = p.fov + (f.fov - p.fov) * w;
+    rig.lift = p.lift + (f.lift - p.lift) * w;
+    S.maxBlur = p.blur + (f.blur - p.blur) * w;
+    S.tiltCenter = p.tilt + (f.tilt - p.tilt) * w;
+    g.point.lerpVectors(sprite.getWorldPosition(this._tmp), g.start, w);
+  }
+
+  /**
+   * The glide ends at once (`update`): a story's camera (`shot`, `camera`) took over meanwhile —
+   * the play camera's own values go back (a framing that began this frame keeps them as the view
+   * it eases back to: `rig._fr.saved`, as the vistas patch it) and the rig follows the player again
+   * unless the story gave it another target —, or another level is played now (a travel: its
+   * camera is set; the play camera's fov, lift and blur go back). The zoom range is the level's.
+   */
+  _endTitleGlide() {
+    const g = this._titleGlide;
+    if (!g) return;
+    this._titleGlide = null;
+    const rig = this.rig;
+    const S = this.postfx.settings.dof;
+    if (g.level !== this.level) {
+      rig.fov = g.base.fov;
+      rig.lift = g.base.lift;
+      S.maxBlur = g.base.blur;
+      // (the title look never moves the sharp band: the title's is the play camera's own)
+      S.tiltCenter = g.from.tilt;
+    } else {
+      const p = g.p;
+      const saved = rig._fr?.saved;
+      if (saved) {
+        saved.yaw = p.yaw;
+        saved.pitch = p.pitch;
+        saved.distance = p.distance;
+        saved.fov = p.fov;
+        saved.lift = p.lift;
+      } else {
+        this._unblendTitleGlide(g);
+      }
+      S.maxBlur = p.blur;
+      S.tiltCenter = p.tilt;
+      if (rig.target === g.point) rig.setTarget(this.player.sprite);
+    }
+    rig.minDistance = this.camera.minDistance;
+    rig.maxDistance = this.camera.maxDistance;
+  }
+
+  /**
+   * How open the camera's view is, 0–1 (Weather `vistaWeight`: a sky level's day exposure follows
+   * it): the camera vistas' weight in play; 1 while a title camera with its own look shows (an
+   * opened view), and through the glide out of it that 1 eased into the vistas' weight by the
+   * glide's own (`_titleGlide.w`).
+   * @returns {number}
+   */
+  _viewOpenness() {
+    const v = this.vistas ? this.vistas.weight : 0;
+    if (this.mode === 'title') return this._titleLook ? 1 : v;
+    const g = this._titleGlide;
+    return g ? g.w + (1 - g.w) * v : v;
   }
 
   /** The SHIPPED_LEVELS slug of this level when it was loaded from `levels/<slug>.json`, else null. */
@@ -1589,9 +1881,19 @@ export class Game {
     // (docs/specs/STORY_SCRIPT.md, DRAGON_CAMPAIGN.md §6.10)
     const opening = this.story?.openingRun() ?? null;
     const rig = this.rig;
-    rig.setTarget(this.player.sprite);
+    // the title camera's own look (`_showTitleLook`): glided out of into the play view
+    // (`_beginTitleGlide`) — given back at once when play begins on a cut (an opening on black) or
+    // on another level than the title's (a campaign's new journey)
+    const glide = this._titleLook && !instant && !opening && this._titleLook.level === this.level ? this._beginTitleGlide() : null;
+    if (!glide) this._endTitleLook();
+    rig.setTarget(glide ? glide.point : this.player.sprite);
     rig.setAngles(0, this.camera.pitch);
     rig.distanceTarget = this.camera.distance;
+    if (glide) {
+      // (the play camera's own targets: the glide blends the title's view over them)
+      glide.p.pitch = rig.pitchTarget;
+      glide.p.distance = rig.distanceTarget;
+    }
     if (instant || opening) {
       this._updateCameraBounds();
       rig.snap();
@@ -2489,7 +2791,7 @@ export class Game {
     const th = this._throttle;
     if (th) {
       th.frame++;
-      const far = Math.max(FAR_ACTOR_DISTANCE, rig.distance * 1.15 + 4);
+      const far = Math.max(FAR_ACTOR_DISTANCE, rig.viewDistance * 1.15 + 4);
       th.far2 = far * far;
       if (this.critters.throttle) this.critters.throttle.far2 = th.far2;
       const fp = rig.focusPoint;
@@ -2506,10 +2808,13 @@ export class Game {
     this.critters.update(dt, this._critterCtx);
 
     // ---- camera ----
-    rig.inputEnabled = playing && !talking && !mapOpen;
+    // (the glide out of a title camera's look: Q / E and the zoom wait — `_beginTitleGlide`; a
+    // story's camera taking over ends it)
+    if (this._titleGlide && (rig.framed || this.story?.ownsCamera || this._titleGlide.level !== this.level)) this._endTitleGlide();
+    rig.inputEnabled = playing && !talking && !mapOpen && !this._titleGlide;
     if (this.mode === 'title') this._updateCinematic(dt);
     // (a story cutscene directs the camera itself: no play-camera tilt or bounds)
-    else if (playing && !this.story?.ownsCamera) this._updatePlayCamera();
+    else if (playing && !this.story?.ownsCamera) this._updatePlayCamera(dt);
     rig.update(dt, input);
     this.spriteManager.update(dt);
     this.blobs?.update();
@@ -2519,6 +2824,8 @@ export class Game {
     if (dust) dust.position.set(rig.focusPoint.x, rig.focusPoint.y + 1.2, rig.focusPoint.z - 2);
     // fog scales with zoom: the fog start is fixed, so far zoom would bury the focus band in haze
     this.weather.zoomFog = clamp(((this.camera.distance - 7) / Math.max(1, rig.distance - 7)) ** 2, 0.4, 1);
+    // (how open the view is: a sky level's day exposure follows it — Weather `levelExposure`)
+    this.weather.vistaWeight = this._viewOpenness();
     this.weather.update(dt);
     // the season's light on top (the aurora: the seasons package; null on every other level)
     this.season?.update(dt);
@@ -2550,16 +2857,25 @@ export class Game {
   }
 
   /**
-   * Gameplay camera extras: zoom-dependent bounds, the hill tilt, edge-aware yaw — not the tilt and
-   * the yaw while a story's framing eases back after its run (CameraRig `framed`: it owns them).
+   * Gameplay camera extras: zoom-dependent bounds, the hill tilt, the level's camera vistas (eased
+   * toward the framing of the `vista` markers around the player: ./CameraVistas.js), edge-aware
+   * yaw — not the tilt, the vistas and the yaw while a story's framing eases back after its run
+   * (CameraRig `framed`: it owns them) or in photo mode.
+   * @param {number} [dt] the frame's seconds (the vistas ease with it)
    */
-  _updatePlayCamera() {
+  _updatePlayCamera(dt = 0) {
     const rig = this.rig;
     const p = this.player.position;
+    // (the glide out of a title camera's own look: the play camera's own values back before it
+    // writes this frame's, the title's view blended over them after — `_beginTitleGlide`)
+    const glide = this._titleGlide;
+    if (glide) this._unblendTitleGlide(glide);
     if (!this.photoMode && !rig.framed) {
       // high ground (Windmill Hill): tilt down a little so the blurred roofs below don't fill the frame
       const hg = this.highGround;
       rig.pitchTarget = (hg && p.y > hg.minY ? hg.pitch : this.camera.pitch) * DEG2RAD;
+      // the level's vistas over that (a grand view opening, a lookout over the void)
+      this.vistas?.apply(dt, p);
       // near the east / west edges don't let the camera swing out over the border forest
       // (the trees would stand between it and the player); the edge band shrinks on narrow maps so
       // Q / E still turn the camera there
@@ -2572,6 +2888,7 @@ export class Game {
         rig.yawTarget = clamp(rig.yawTarget, -(60 - 50 * west) * DEG2RAD, (60 - 50 * east) * DEG2RAD);
       }
     }
+    if (glide) this._blendTitleGlide(glide, dt);
     this._updateCameraBounds();
   }
 
@@ -2607,13 +2924,20 @@ export class Game {
     return Math.max(1, -v.z);
   }
 
+  /**
+   * The title camera's drift (`_cine`, `_titleCamera`): its look-at target wandering round the
+   * centre, the yaw swinging ±18° round the title's `yaw`, the distance ±3; a title camera's own
+   * pitch held (`_showTitleLook` set its fov, lift and blur).
+   * @param {number} dt
+   */
   _updateCinematic(dt) {
     const c = this._cine;
     c.t += dt;
     const s = c.t * 0.045;
     c.target.set(c.x + Math.sin(s) * c.driftX, c.y, c.z + Math.sin(s * 0.7 + 1) * c.driftZ);
-    this.rig.yawTarget = Math.sin(c.t * 0.05) * 18 * DEG2RAD;
+    this.rig.yawTarget = c.yaw + Math.sin(c.t * 0.05) * 18 * DEG2RAD;
     this.rig.distanceTarget = c.distance + Math.sin(c.t * 0.07) * 3;
+    if (c.pitch !== null) this.rig.pitchTarget = c.pitch;
   }
 
   /** Spray bursts and glints at the foot of every splashing waterfall near the camera. */
@@ -2723,7 +3047,7 @@ export class Game {
       renderScale: +this.engine.renderScale.toFixed(2),
       pixelRatio: +this.engine.pixelRatio.toFixed(3),
       gpuMs: +this.resolution.gpuMs.toFixed(2),
-      camera: { yaw: +(this.rig.yaw / DEG2RAD).toFixed(1), pitch: +(this.rig.pitch / DEG2RAD).toFixed(1), distance: +this.rig.distance.toFixed(2), focus: this.rig.focusPoint.toArray().map((v) => +v.toFixed(2)) },
+      camera: { yaw: +(this.rig.yaw / DEG2RAD).toFixed(1), pitch: +(this.rig.pitch / DEG2RAD).toFixed(1), distance: +this.rig.distance.toFixed(2), view: +this.rig.viewDistance.toFixed(2), yawOffset: +(this.rig.yawOffset / DEG2RAD).toFixed(1), focus: this.rig.focusPoint.toArray().map((v) => +v.toFixed(2)) },
       inventory: { ...this.inventory },
       // the page's language and its UI fonts (docs/specs/I18N.md §1, §5): where each set came from
       lang: getLang(),
@@ -2881,6 +3205,7 @@ export class Game {
       () => this.critters?.dispose(this.spriteManager),
       () => this.npcs?.forEach((n) => n.dispose()),
       () => this.player?.dispose(),
+      () => this.vistas?.dispose(),
       () => this.world?.dispose(),
       () => this.lightPool?.dispose(),
       () => this.vfxLights?.dispose(),
@@ -2888,6 +3213,7 @@ export class Game {
       () => this.spriteManager?.dispose(),
       () => this.godRays?.dispose(),
       () => this.particles?.dispose(),
+      () => this.reflections?.dispose(),
       () => this.postfx?.dispose(),
       () => this.engine?.dispose(),
       () => this.ui?.dispose(),

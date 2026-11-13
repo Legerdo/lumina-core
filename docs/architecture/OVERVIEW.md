@@ -98,11 +98,11 @@ flowchart LR
 | Game | [`game.html`](../../game.html) → [`src/main.js`](../../src/main.js) → [`src/game/Game.js`](../../src/game/Game.js) | Plays any level file: `?level=<name>` (`public/levels/<name>.json`), `?level=local:<slot>` (browser storage), default `emberfall`; or a campaign, `?campaign=<name>`, switching levels without a reload ([CAMPAIGN_FORMAT.md](../specs/CAMPAIGN_FORMAT.md), [GAME.md §3.9](GAME.md#39-campaigns-the-level-half-and-swaplevel)). `?autostart=1` skips the title. See [GAME.md](GAME.md). |
 | Level editor | [`editor.html`](../../editor.html) → [`src/editor/main.js`](../../src/editor/main.js) → [`EditorApp`](../../src/editor/EditorApp.js) | 2D map + live 3D preview (the real engine), tools, inspector, save / play-test. See [EDITOR.md](EDITOR.md). |
 | Sandboxes | [`sandbox/*.html`](../../sandbox/) | One page per module against raw three.js, plus scripted checks (`*.actions.json`, `editor_*.json`). |
-| Levels | [`public/levels/`](../../public/levels/) | `emberfall.json` (48 × 40, 136 objects), `starfall-vale.json` (128 × 128, 875 objects, generated), `gildhaven.json` (128 × 128, 518 objects, generated), `cinderwatch-pass.json` (96 × 120, combat, generated), `brightwater-crossing.json` (36 × 28, 68 objects, built in the editor), `sample-hamlet.json` (28 × 22, 38 objects, generated). An `untitled.json` there (when present) is a local editor save, not a shipped level — never touch it. |
+| Levels | [`public/levels/`](../../public/levels/) | `emberfall.json` (48 × 40, 136 objects), `starfall-vale.json` (128 × 128, 875 objects, generated), `gildhaven.json` (128 × 128, 518 objects, generated), `cinderwatch-pass.json` (96 × 120, combat, generated), `brightwater-crossing.json` (36 × 28, 68 objects, built in the editor), `sample-hamlet.json` (28 × 22, 38 objects, generated), `aurelis.json` (128 × 128, 553 objects, generated: the sky city *Aurelis — The City Above the Clouds*, a proof of concept with its own kit — [design page](../design/levels/aurelis.md), [build contract](../contracts/SKY_CITY.md); not on the title's level row). An `untitled.json` there (when present) is a local editor save, not a shipped level — never touch it. |
 | Campaigns | [`public/campaigns/`](../../public/campaigns/ferrymans-lantern/campaign.json) | One folder per campaign: `campaign.json`, `levels/<id>.json` and, with a story, `story/`. Four demo campaigns, each generated: *The Ferryman's Lantern* (`ferrymans-lantern`) by `tools/make-ferrymans-lantern.mjs`, the rooms demo *Emberfall — Open Doors* (`emberfall-interiors`) by `tools/make-emberfall-interiors.mjs`, and the set-piece campaign *Vanquish the Evil Dragon* (`vanquish-the-evil-dragon`: the burning arid village Sunhallow 88 × 96, the Wyrmspine 96 × 128, the festival variant; the cinematic look by default) by `tools/make-vanquish-the-evil-dragon.mjs` ([design page](../design/campaigns/vanquish-the-evil-dragon.md), [build contract](../contracts/DRAGON_CAMPAIGN.md)), and *The Bells of Evermere* (`bells-of-evermere`: the Halloway Forge, the frozen hub Evermere 92 × 80 and its spring variant, the Blossomwood, Saltcombe, Amberfield, Rimeholt, the Bell Court — 19 files; the cinematic look by default) by `tools/make-bells-of-evermere.mjs` and its level modules in `tools/evermere/` ([design page](../design/campaigns/bells-of-evermere.md), [build contract](../contracts/EVERMERE_CAMPAIGN.md)). |
 | Dev-server level API | [`tools/vite-level-api.js`](../../tools/vite-level-api.js) (plugin in [`vite.config.js`](../../vite.config.js)) | Under the dev server's base: `GET/PUT/DELETE /api/levels[/:name]` writes `public/levels/<name>.json`; `/api/campaigns[/<c>/levels[/:name]]` a campaign's levels. `apply: 'serve'` — it does not exist in `npm run build` output. See [../specs/LEVEL_STORAGE_API.md](../specs/LEVEL_STORAGE_API.md). |
 | Launcher plugin | [`tools/vite-launcher.js`](../../tools/vite-launcher.js) (plugin in [`vite.config.js`](../../vite.config.js)) | `transformIndexHtml`: writes the list into `index.html`'s `<!-- luminati:launcher -->` placeholder from `public/campaigns/<c>/campaign.json` (and each `levels/` folder) and `public/levels/*.json` — on the dev server on every request, in a build once (baked into `dist/index.html`). Only `luminati-campaign` / `luminati-level` files are listed; any other is named in a *Not listed* note. Checked by `sandbox/launcher.json`. |
-| Generators | [`tools/make-starfall-vale.mjs`](../../tools/make-starfall-vale.mjs), [`make-sample-hamlet.mjs`](../../tools/make-sample-hamlet.mjs), [`make-cinderwatch-pass.mjs`](../../tools/make-cinderwatch-pass.mjs), [`make-gildhaven.mjs`](../../tools/make-gildhaven.mjs); the campaigns' [`make-ferrymans-lantern.mjs`](../../tools/make-ferrymans-lantern.mjs), [`make-emberfall-interiors.mjs`](../../tools/make-emberfall-interiors.mjs), [`make-vanquish-the-evil-dragon.mjs`](../../tools/make-vanquish-the-evil-dragon.mjs) | Node scripts that write level and campaign JSON with the engine's DOM-free level modules. All seven are deterministic and reproduce their committed files byte for byte (`--check`): re-run them instead of hand-editing their output. Each covers part of the catalog (`coverage()`): Starfall the peaceful lists, Cinderwatch the `combat: true` types and kinds, the demo campaign the `campaign` / `story` types, the interiors demo the furniture, the dragon campaign the `setpiece: true` types, set-piece kinds and behaviours. `emberfall.json` was converted once from the old hand-coded demo and is itself the source of truth. |
+| Generators | [`tools/make-starfall-vale.mjs`](../../tools/make-starfall-vale.mjs), [`make-sample-hamlet.mjs`](../../tools/make-sample-hamlet.mjs), [`make-cinderwatch-pass.mjs`](../../tools/make-cinderwatch-pass.mjs), [`make-gildhaven.mjs`](../../tools/make-gildhaven.mjs), [`make-aurelis.mjs`](../../tools/make-aurelis.mjs); the campaigns' [`make-ferrymans-lantern.mjs`](../../tools/make-ferrymans-lantern.mjs), [`make-emberfall-interiors.mjs`](../../tools/make-emberfall-interiors.mjs), [`make-vanquish-the-evil-dragon.mjs`](../../tools/make-vanquish-the-evil-dragon.mjs), [`make-bells-of-evermere.mjs`](../../tools/make-bells-of-evermere.mjs) | Node scripts that write level and campaign JSON with the engine's DOM-free level modules. All nine are deterministic and reproduce their committed files byte for byte (`--check`): re-run them instead of hand-editing their output. Each covers part of the catalog (`coverage()`): Starfall the peaceful lists, Cinderwatch the `combat: true` types and kinds, the demo campaign the `campaign` / `story` types, the interiors demo the furniture, the dragon campaign the `setpiece: true` types, set-piece kinds and behaviours, Evermere's and Aurelis's the names `Owners.js` gives `evermere` and `skycity` (every other generator skips those). `emberfall.json` was converted once from the old hand-coded demo and is itself the source of truth. |
 | Check harness | [`tools/check.mjs`](../../tools/check.mjs) (`npm run check`) | Starts its own Vite server, drives headless Chrome on the real GPU, writes screenshots + `report.json` to `.check/<out>/`. The project's "test runner". See [../development/TESTING_AND_VERIFICATION.md](../development/TESTING_AND_VERIFICATION.md). |
 
 The production build (`npm run build`, [`vite.config.js`](../../vite.config.js)) is a multi-page
@@ -124,6 +124,7 @@ needs the dev server.
 | `StoryRunner` (+ `Effects.js`) and `storyUI` (`Journal`, `Emotes`, `EndCard`, `TitleCard`, `ScreenFlash`) | `Game._createStory` | a campaign or a level with a story |
 | `Party` and `partyUI` | `Game.ensureParty` | the first join, or a save holding members |
 | `VanquishAudio` (with `audio/vanquish/`, one chunk) | `AudioSystem` | the first Vanquish track, sound or `crowd` / `blaze` level |
+| The kits: `SetPieceKitParts`, `SeasonKitParts`, `SkyKitParts` (the sky city's builders under `world/sky/` and its textures, one chunk) | `World.buildSteps` (the editor at start) | a level that needs one (`levelNeedsSetPieceKit`, `levelNeedsSeasonKit`, `levelNeedsSkyKit`) |
 | `shoreWorker` | `Water.refreshAsync` | a big level, a world built ahead |
 
 The engine modules only a feature uses are marked side-effect free in `vite.config.js`
@@ -131,7 +132,8 @@ The engine modules only a feature uses are marked side-effect free in `vite.conf
 and `fx/*` painters, the combat UI; `STORY_PURE`: the story UI and `StoryScript.js`; `PARTY_PURE`:
 the party UI), so the engine barrel's re-exports put none of them into the chunks of a page that
 does not use them.
-Sizes: [PERFORMANCE.md §2.8](PERFORMANCE.md#28-vanquish-the-evil-dragon).
+Sizes: [PERFORMANCE.md §2.8](PERFORMANCE.md#28-vanquish-the-evil-dragon), [§2.9](PERFORMANCE.md#29-the-bells-of-evermere),
+[§2.10](PERFORMANCE.md#210-aurelis-the-sky-city-128--128).
 
 ---
 
@@ -211,12 +213,12 @@ map.
 | **core** → [modules/core.md](modules/core.md) | `Engine`, `Input`, `CameraRig`, `EventEmitter` | Renderer, scene, camera, the ordered-systems frame loop, resize; keyboard / pointer actions; the diorama follow camera. |
 | **audio** → [modules/audio.md](modules/audio.md) | `AudioSystem`, `VanquishAudio` | Procedural WebAudio: sound effects, ambience layers, the music loop. `VanquishAudio.js` with `vanquish/` (*Vanquish the Evil Dragon*'s six scored tracks, 31 rendered sounds, the `crowd` / `blaze` layers) is imported by `AudioSystem` with `import()` the first time one of them is asked for — one chunk of its own; the names stay in `AudioSystem.js`. *The Bells of Evermere*'s `EvermereAudio.js` with `evermere/` (its nine tracks, its sounds, the `surf` / `howl` / `icebed` layers and the frozen year's direction) likewise; the score kit (`vanquish/ScoreKit`, `ScoreVoices`, `RenderKit`, `MusicRenders`) is a third chunk the two packs share. |
 | **render** → [modules/render.md](modules/render.md) | `PostFX`, `shaders/*` | MSAA HDR scene target → DOF → bloom → OutputPass → grade; an opt-in cinematic stage ([CINEMATIC_LOOK.md](../design/CINEMATIC_LOOK.md)). |
-| **pixel** → [modules/pixel.md](modules/pixel.md) | `PixelCanvas`, `Palette`, `TextureLibrary` (in `Textures.js`; painters of the arid and building textures in `textures/arid.js`, `textures/buildings.js`), `CharacterSprites` (+ `CharacterKit`, *The Bells of Evermere*'s sprite parts, a chunk of their own), `FestivalPoses`, `PropSprites` (+ `SeasonSprites`, the season kit's); combat only: `MonsterSprites` (+ one painter per set-piece kind in `monsters/<kind>.js`; a lazy pack's registered with `registerMonsterKind`), `FxSprites` (+ the packages' frames in `fx/*Fx.js`; a lazy pack's registered with `registerFxModule`, generation 3) | Procedural pixel art: the world textures (with normal / emissive maps; the on-demand sets, among them `textures/seasons.js` and `textures/evermereProps.js`), character and creature sheets (the festival sheet: the plain sheet plus cower, cheer, dance, kneel, bow), enemy sheets and the combat FX atlas, prop and particle sprites. |
+| **pixel** → [modules/pixel.md](modules/pixel.md) | `PixelCanvas`, `Palette`, `TextureLibrary` (in `Textures.js`; painters of the arid and building textures in `textures/arid.js`, `textures/buildings.js`), `CharacterSprites` (+ `CharacterKit`, *The Bells of Evermere*'s sprite parts, a chunk of their own), `FestivalPoses`, `PropSprites` (+ `SeasonSprites`, the season kit's); combat only: `MonsterSprites` (+ one painter per set-piece kind in `monsters/<kind>.js`; a lazy pack's registered with `registerMonsterKind`), `FxSprites` (+ the packages' frames in `fx/*Fx.js`; a lazy pack's registered with `registerFxModule`, generation 3) | Procedural pixel art: the world textures (with normal / emissive maps; the on-demand sets, among them `textures/seasons.js`, `textures/evermereProps.js` and the sky city's `textures/sky.js`), character and creature sheets (the festival sheet: the plain sheet plus cower, cheer, dance, kneel, bow), enemy sheets and the combat FX atlas, prop and particle sprites. |
 | **sprite** → [modules/sprite.md](modules/sprite.md) | `Sprite3D`, `SpriteManager`, `Foliage`, `BlobBatch` | Lit, shadow-casting billboards; instanced ground foliage; instanced contact shadows. |
 | **fx** → [modules/fx.md](modules/fx.md) | `Particles` (+ the preset tables of `presets/*.js`: brutes, swarm, dragon, hero, party, holy, earth, siege, and *The Bells of Evermere*'s evFoes, evGuard, evGullet, evKing registered by its enemy pack — spread into `PARTICLE_PRESETS`), `GodRays`; combat only: `FxQuads`, `GroundMarkers` (+ the styles a pack registers), the heroes' 3D pieces (`IceCrystals`, `GroundFrost`, `SpectralBlades`, `RockSpikes`, `WardDome`, `SpectralBells`) | Stateless GPU particle emitters and bursts; additive light shafts; one instanced atlas-quad batch for combat effects and one batch of terrain-draped telegraphs. |
 | **lighting** → [modules/lighting.md](modules/lighting.md) | `LightingSystem`, `LightPool`, `VfxLights`, `Sky` | 24 h keyframed palette, sun / moon, fog, exposure, point lights and emissives; `LightPool` shares a fixed set of at most 12 point lights among any number of light sources; `VfxLights`, the game's 4 combat VFX lights beside them; the sky dome. |
-| **world** → [modules/world.md](modules/world.md) | `TileMap`, `Water`, `WaterShore`, `Props` (`PropFactory`) + `props/*` (among them the set pieces: `Crags.js` — the `crag` type —, `SetPieces.js` — `fire`, `debris`, `garland` —, `FlameBatch.js` — the instanced flames of fires and burning houses, merged per level by `mergeFlames`; *The Bells of Evermere*'s `Belfry.js`, `Ships.js`, `Monuments.js`, `Smithy.js`, `SeasonTrees.js` and the `ice` stone in `Crags.js`, loaded as the season kit — `SeasonKit.js` / `SeasonKitParts.js`), `ThawField`, `SpatialSplit`, `ShadowCasters` | Terrain from the legend / tiles / heights format, collision and walk queries; water and waterfalls; every procedural prop; the thaw field the frozen year's props read; big-level batching helpers. |
-| **level** → [modules/level.md](modules/level.md) | `LevelFormat`, `ObjectCatalog`, `ObjectBuilder`, `LevelStorage`, `LevelMap`, `Owners` (which campaign owns a name) | The `luminati-level` format, the object catalog, building level objects into props, storage (project / browser / file), the painted minimap image. |
+| **world** → [modules/world.md](modules/world.md) | `TileMap`, `Water`, `WaterShore`, `Props` (`PropFactory`) + `props/*` (among them the set pieces: `Crags.js` — the `crag` type —, `SetPieces.js` — `fire`, `debris`, `garland` —, `FlameBatch.js` — the instanced flames of fires and burning houses, merged per level by `mergeFlames`; *The Bells of Evermere*'s `Belfry.js`, `Ships.js`, `Monuments.js`, `Smithy.js`, `SeasonTrees.js` and the `ice` stone in `Crags.js`, loaded as the season kit — `SeasonKit.js` / `SeasonKitParts.js`), the sky city's `sky/*` (the islands' undersides, the cloud sea and sky surroundings, the cathedral and towers, civic architecture and decor, the viaduct, the falls into the void, the magic; loaded as the sky kit — `SkyKit.js` / `SkyKitParts.js`), `ThawField`, `SpatialSplit`, `ShadowCasters` | Terrain from the legend / tiles / heights format, collision and walk queries; water and waterfalls; every procedural prop; the thaw field the frozen year's props read; a sky level's undersides and surroundings; big-level batching helpers. |
+| **level** → [modules/level.md](modules/level.md) | `LevelFormat`, `ObjectCatalog`, `ObjectBuilder`, `LevelStorage`, `LevelMap`, `Owners` (which campaign or level kit owns a name: `evermere`, `skycity`) | The `luminati-level` format, the object catalog, building level objects into props, storage (project / browser / file), the painted minimap image. |
 | **ui** → [modules/ui.md](modules/ui.md) | `UI`, `DialogBox`, `Banner`, `TitleScreen`, `HUD`, `Minimap` / `WorldMap`, `InteractPrompt`, `Fader`, `DebugPanel`; combat levels: `CombatHUD`, `BossBar`, `WorldLabels`, `Announcer`, `DeathScreen`; story levels: `Journal`, `Emotes`, `EndCard`, `TitleCard`, `ScreenFlash`; a party: `PartyPanel`, `PartyFrames` | DOM overlay in the pixel-art look of mockup *G · Gilded Today* ([PIXEL_UI.md](../specs/PIXEL_UI.md)). The combat, story and party components are handed to `UI` by their feature's chunk (`useCombatUI`, `useStoryUI`, `usePartyUI`; the story's title card and flash are made by the story runtime on the UI root at their first use). |
 
 The game layer (`src/game/`) adds what is not engine-generic: `Game` (wiring and flow), `World`
@@ -224,7 +226,9 @@ The game layer (`src/game/`) adds what is not engine-generic: `Game` (wiring and
 shares with the editor preview), `AudioDirector`, `Scenery` (outer
 world, tree merging), `GroundDetail` (foliage fields), `SnowCover`, `AtmosphereFog`,
 `CinematicLook` (the film look of `?look=cinematic` or a campaign's `look`), `Climate` (a level's
-climate on the running game: the arid sky keyframes and dust; the door to a season's look),
+climate on the running game: the arid sky keyframes and dust; the door to a season's look; a sky
+level's palette and post look — the Neutral tone curve, its grade, the dome's look — from
+`sky/SkyLook.js`), `CameraVistas` (a level's `vista` markers: the dynamic camera),
 `ResolutionGovernor`,
 `DebugControls`, `dialogue.js`, `config.js`, `levels.js`, `siege/strings.js` (the villagers' barks,
 the `siege` UI namespace, registered at the first bark), and — loaded only where they are used —
@@ -289,20 +293,22 @@ keeps running. `Engine.step(realDt)` advances one frame by hand (tests).
 3. The interaction prompt and the confirm action (`_findInteractable`, `_interact`).
 4. Villagers (`Npc.update`) — on big levels actors far from the camera focus update every 4th
    frame with the accumulated time — and `critters.update`.
-5. The camera: title-screen drift or gameplay tuning (high-ground pitch, edge-aware yaw clamp,
-   zoom-dependent focus bounds), then `rig.update(dt, input)` — this writes `uCameraYaw` and
-   `uCameraPosition`.
+5. The camera: title-screen drift or gameplay tuning (high-ground pitch, the level's camera
+   vistas, the glide out of a title camera's own look, edge-aware yaw clamp, zoom-dependent focus
+   bounds), then `rig.update(dt, input)` — this writes `uCameraYaw` and `uCameraPosition`.
 6. `spriteManager.update(dt)` (animation, billboard yaw, sun-facing shadow proxies) and
    `blobs.update()` (big levels: instanced contact shadows).
 7. Dust follows the camera focus; zoom-dependent fog; `weather.update(dt)` (time glides, weather
-   blend; writes `uWind`, `uWindStrength`, the grade temperature / saturation, and greys the fog /
+   blend; writes `uWind`, `uWindStrength`, the grade temperature / saturation — on a sky level from
+   its own base, with the day exposure, by how open the view is —, and greys the fog /
    sun / hemisphere colours under an overcast sky — safe because `LightingSystem` recomputes them
    every frame before the game runs; on a frozen level it ends with the thaw runtime's update: the
    front, the thaw field, the patch's uniforms), then `season?.update(dt)` (a level with a season or
    an aurora: the aurora's sky uniform and its pull on the hemisphere, fog and moon colours, by the
    same rule).
-8. `world.update(dt, { focus, camera })`: animated props (windmill sails, waterfalls), water,
-   the `LightPool` re-ranking, big-level particle culling.
+8. `world.update(dt, { focus, camera })`: animated props (windmill sails, waterfalls), water, a
+   sky level's surroundings (the cloud sea follows the camera), the `LightPool` re-ranking,
+   big-level particle culling.
 9. `godRays.update`, waterfall spray bursts, `particles.update(dt, camera)`,
    `resolution.update(dt)` (the [`ResolutionGovernor`](../../src/game/ResolutionGovernor.js)).
 10. HUD clock, region plate and arrival banners, minimap / world map, `audioDirector.update`.
@@ -424,11 +430,17 @@ lanterns'` at 0.96).
 | 8 | Merging meshes · 0.88 | `merge`, `shoreWait` | `PropFactory.mergeStatic` (one batch per material; spatially split + shadow proxies on big levels); the set pieces' flames (fires, burning houses; *The Bells of Evermere*'s braziers and forge) into one instanced batch of 3 draw calls (`mergeFlames`, `FlameBatch.js`); then wait for the worker's shore bake. |
 | 9 | — (no progress call) | `snow`, `culling` | Chain the snow-cover patch into terrain, outer ground, foliage and roof materials — on a level with `environment.frost` then the thaw kit's patch on every lit surface and the ice on the water (`ThawKit.prepareWorld`, a chunk of its own); on big levels switch every static batch to bounding-box culling (`cullByBox`). |
 
-Before step 1 the build waits for the set-piece kit or *The Bells of Evermere*'s season kit when
-the level needs one (`levelNeedsSetPieceKit`, `levelNeedsSeasonKit`: chunks of their own).
+Before step 1 the build waits for the set-piece kit, *The Bells of Evermere*'s season kit or the
+sky city's sky kit when the level needs one (`levelNeedsSetPieceKit`, `levelNeedsSeasonKit`,
+`levelNeedsSkyKit`: chunks of their own). On a sky level (`environment.sky`) step 2 adds the
+islands' rocky undersides after the terrain, step 4 builds the sky surroundings (the cloud sea,
+the distant islands and peaks) where the forest border and the outer ground would be, and step 5
+builds the falls into the void (`drop`) with the sky kit
+([world.md §4.7](modules/world.md#47-the-sky-kit-the-sky-city)).
 Before the build `Game` applies the level's climate (`applyClimate`,
 [`Climate.js`](../../src/game/Climate.js): an arid level's sky keyframes on the lighting, a
-season's retouched keyframes and the aurora's light once the season look is loaded, nothing for a
+season's retouched keyframes and the aurora's light once the season look is loaded, a sky level's
+palette and post look — the Neutral tone curve, its grade, the dome's look —, nothing for a
 temperate one); the build's border, outer scenery, foliage and dust read the climate and the
 season themselves ([ARID_LOOK.md](../design/ARID_LOOK.md), [SEASONS_LOOK.md](../design/SEASONS_LOOK.md)).
 
@@ -439,15 +451,16 @@ identically — see [PERFORMANCE.md](PERFORMANCE.md#3-performance-architecture).
 ### 6.3 Wiring a built object
 
 [`LevelObjectBuilder.build(obj, tileMap)`](../../src/engine/level/ObjectBuilder.js) returns a
-`BuiltObject` for the 41 prop-kind types — the original 20 (house, windmill, well, marketStall,
+`BuiltObject` for the 54 prop-kind types — the original 20 (house, windmill, well, marketStall,
 tree, rock, haystack, lamppost, wallTorch, campfire, light, bench, barrel, crate, crateStack,
 flowerbox, signpost, fence, bridge, waterfall), the combat `chest` and `waystone`, the rooms'
 furniture (`interior: true`), the set pieces (`setpiece: true`: `crag`, `fire`, `debris`,
-`garland`) and *The Bells of Evermere*'s `belfry`, `ship`, `monument`, `smithy` (`owner:
-'evermere'`, built by the season kit) — and `null` for actors (`npc`, `critters`, `enemy`, `skyDragon`) and markers
-(`emitter`, `region`, `exit`, `entrance`, `event`, `marker`). Most types are one `PropFactory` call; `waterfall` goes through
-`createWaterfall` (`world/Water.js`) and `light` only produces a light descriptor on an empty
-group. `World._build` wires each descriptor list (emitters are wired by the callers,
+`garland`), *The Bells of Evermere*'s `belfry`, `ship`, `monument`, `smithy` (`owner:
+'evermere'`, built by the season kit) and the sky city's thirteen of the category `Sky` (`owner:
+'skycity'`, built by the sky kit) — and `null` for actors (`npc`, `critters`, `enemy`, `skyDragon`) and markers
+(`emitter`, `region`, `exit`, `entrance`, `event`, `marker`, `vista`). Most types are one `PropFactory` call; `waterfall` goes through
+`createWaterfall` (`world/Water.js`; one with a `drop`, a fall into the void, through the sky
+kit's `buildSkyFall`) and `light` only produces a light descriptor on an empty group. `World._build` wires each descriptor list (emitters are wired by the callers,
 `_buildProps` and `_buildWaterfalls`):
 
 ```mermaid
@@ -465,7 +478,7 @@ flowchart LR
 ```
 
 - Light descriptors carry `priority` from `LIGHT_PRIORITY` (`campfire` / `hearth` / `fire` 0,
-  `wallTorch` 1, `light` 1, `lamppost` 2, `house` 3; houses only emit their door lantern when
+  `wallTorch` 1, `light` 1, `lamppost` 2, a `cathedral`'s portal lamps 2, `house` 3; houses only emit their door lantern when
   `obj.light` is set — a burning house's fire light, `fire: true`, always, with priority 0). `_wireLights` sorts by priority, then level order, and sanitises hand-edited numbers
   (`sanitizeLightDescriptors` in [`LightPool.js`](../../src/engine/lighting/LightPool.js), which the
   editor preview uses too).
@@ -552,12 +565,13 @@ flowchart LR
 | Data textures (normal maps, masks, the water shore texture) | `NoColorSpace` | `normalMapFromHeight`, `TileMap` decal mask, `Water` |
 | Palette keyframes | Authored as sRGB hex, converted once to linear (`Color.setStyle(hex, SRGBColorSpace)`), interpolated in linear | `LightingSystem.setKeyframes` |
 | Scene render | Linear HDR into PostFX's `HalfFloatType` MSAA target; no tone mapping (three only tone-maps when drawing to the canvas) | `PostFX.render` |
-| Tone mapping + sRGB encode | **Once**, in `OutputPass` (`ACESFilmicToneMapping`, `renderer.toneMappingExposure`, `outputColorSpace = SRGBColorSpace`) | `Engine` renderer setup, `PostFX` |
+| Tone mapping + sRGB encode | **Once**, in `OutputPass` (`renderer.toneMapping`, `renderer.toneMappingExposure`, `outputColorSpace = SRGBColorSpace`). `renderer.toneMapping` is ACES (`ACESFilmicToneMapping`), except on a sky level: Neutral (`NeutralToneMapping`), set by `Climate.showSkyToneMapping` before the level builds and restored on any other level | `Engine` renderer setup, `PostFX`, [`Climate.js`](../../src/game/Climate.js) |
 | Exposure | Owned by `LightingSystem` (palette `exp` × `settings.exposureMul`; the weather multiplies it) | `LightingSystem._apply` |
 | Grade | Display space, after `OutputPass` (exposure multiply, white balance, contrast, saturation, split toning, vignette, grain, dither) | [`GradeShader.js`](../../src/engine/render/shaders/GradeShader.js) |
 
 With `postfx.settings.enabled = false` the renderer draws straight to the canvas and applies
-ACES + sRGB itself. Full detail: [RENDER_PIPELINE.md §8](RENDER_PIPELINE.md#8-the-postfx-chain).
+its tone mapping (ACES, a sky level's Neutral) + sRGB itself. Full detail:
+[RENDER_PIPELINE.md §8](RENDER_PIPELINE.md#8-the-postfx-chain).
 
 ---
 
@@ -622,7 +636,7 @@ build and background shader warm-up. See [EDITOR.md](EDITOR.md).
 | The environment as its states stand; the frozen year | `game.envNow` (`game.on('env')`), `game.levelStates`; the thaw field `thawField` ([`ThawField.js`](../../src/engine/world/ThawField.js), one a page) | Written by the thaw runtime (`game.thaw`, [GAME.md §3.14](GAME.md#314-the-frozen-year-the-seasons-and-the-bells)); a campaign's save holds the story's flags, from which a level is rebuilt frozen or thawed. |
 | Point-light assignment | `world.lightPool` (game), `view3d.props.lightPool` (editor: the same engine `LightPool`, created with `fixed: true` in [`ObjectPreview.js`](../../src/editor/viewport3d/ObjectPreview.js)) | Game: one THREE light per descriptor when a level has ≤ 12, else exactly 12 pooled (`lightPool.pooled`); editor: always 12 THREE lights, static or pooled by descriptor count as in the game. The count never changes after load. |
 | Camera | `CameraRig` (game) / `EditorCamera` (editor) | Game framing from `CAMERA` + `environment.camera`. |
-| Post-processing settings | `postfx.settings` (live, read every frame) | Game tuning in `Game._tunePost` (with `?look=cinematic` also `CinematicLook.js`); `Weather` adjusts grade temperature / saturation. |
+| Post-processing settings | `postfx.settings` (live, read every frame) | Game tuning in `Game._tunePost` (with `?look=cinematic` also `CinematicLook.js`; on a sky level the sky grade over it, `Climate.showSkyGrade`); `Weather` adjusts grade temperature / saturation. |
 | Render resolution | `engine.renderScale`, `engine.maxPixelRatio` | Driven by `ResolutionGovernor` unless `manual`. |
 | Per-frame shared values | `globalUniforms` | [§5](#5-shared-global-uniforms). |
 | Game flow | `game.mode` (`'loading'` / `'title'` / `'play'`), `busy`, `photoMode`, `mapOpen`, `inventory`, `visits` | Not persisted. |
@@ -650,7 +664,8 @@ These break easily and silently.
   that is then **stored in the level** (the Place tool rolls the `opts.seed` of the next
   object), so a saved level always rebuilds identically.
 - **Tone mapping happens once** (OutputPass); `LightingSystem` owns `toneMappingExposure`,
-  `scene.fog` and the shadow-map switch.
+  `scene.fog` and the shadow-map switch. The curve is ACES, except on a sky level: Neutral, set by
+  `Climate.showSkyToneMapping` before the level builds and restored on any other level.
 - **Byte-stable level files.** `serializeLevel` output must round-trip unchanged.
 - **Small levels render identically** whenever big-level code changes (compare draw calls,
   triangles and screenshots of Emberfall, sample-hamlet and Brightwater Crossing).

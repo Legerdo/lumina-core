@@ -35,3 +35,32 @@ export const SEASON_TEXTURE_NAMES = Object.freeze([
   // winter (Rimeholt, the Bell Court; also the crag / rock stone `ice`)
   'snow_top', 'snow_path', 'snow_side', 'ice_top', 'ice_cliff',
 ]);
+
+/**
+ * Every sky texture name (./sky.js: the sky city Aurelis — docs/contracts/SKY_CITY.md §4.6), painted
+ * by the sky kit's chunk (src/engine/world/SkyKit.js): a level whose legend names one (a top, side,
+ * lip or riser) loads the kit (`levelNeedsSkyKit`). Fixed sizes (`units = px / 16`). A rename after
+ * content uses a name changes the levels.
+ */
+export const SKY_TEXTURE_NAMES = Object.freeze([
+  // walls and floors (marble; the paving, plaza and inlay are tile tops)
+  'sky_marble', 'sky_marble_smooth', 'sky_paving', 'sky_plaza', 'sky_inlay',
+  // the islands (strata, the grassy and the marble lip bands)
+  'sky_rock', 'sky_lip', 'sky_marble_lip',
+  // metal, glass and glow (the floating crystals' facet: once per facet)
+  'sky_gold', 'sky_gold_glow', 'sky_glass', 'sky_window', 'sky_crystal', 'sky_crystal_facet',
+  // roofs, banners, the market's awnings, the magic circle
+  'sky_roof', 'sky_cloth', 'sky_awning', 'sky_rune',
+  // alpha cut-outs: moss, flowers, a cloud puff
+  'sky_moss', 'sky_flowers', 'sky_cloud',
+  // the sky plants (the olive palette): the sky cypress's shell and flame cards, the lawn tops, the
+  // floating islets' meadow
+  'sky_cypress', 'sky_cypress_leaves', 'sky_lawn', 'sky_lawn_flowers', 'sky_meadow',
+]);
+
+/**
+ * The sky lawns (tile tops of ./sky.js, `SKY_TEXTURE_NAMES`): organic tops like the built-in
+ * grass (turned per tile, the TileMap's grass behaviours), and the ground detail grows the sky
+ * kit's olive tufts, shrubs and flowers on them (src/game/GroundDetail.js) instead of the green ones.
+ */
+export const SKY_LAWN_TOPS = Object.freeze(['sky_lawn', 'sky_lawn_flowers']);

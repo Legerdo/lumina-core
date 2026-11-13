@@ -100,7 +100,8 @@ export function buildWell(f, x, y, z, opts = {}) {
 /**
  * Wooden market stall: frame posts, sloped striped awning with a scalloped valance, counter with
  * produce crates of coloured fruit, extra crates & a sack beside it. Front = local +Z.
- * opts: { cloth = 'cloth_stripe', rotation = 0, width = 3, depth = 1.6 }
+ * opts: { cloth = 'cloth_stripe', rotation = 0, width = 3, depth = 1.6 } (the counter's skirt is
+ * cloth_red; under the sky kit's `sky_awning` the banner blue, `sky_cloth`)
  * @param {PropFactory} f
  */
 export function buildMarketStall(f, x, y, z, opts = {}) {
@@ -155,7 +156,7 @@ export function buildMarketStall(f, x, y, z, opts = {}) {
   b.box('wood_planks', [W - 0.25, cy - 0.06, 0.62], { at: [0, (cy - 0.06) / 2, cz], faces: { ny: false } });
   b.box(TRIM, [W - 0.1, 0.08, 0.74], { at: [0, cy - 0.02, cz] });
   // cloth skirt on the counter front
-  b.box('cloth_red', [W - 0.3, 0.5, 0.03], { at: [0, cy - 0.34, cz + 0.33], faces: { ny: false, nz: false } });
+  b.box(cloth === 'sky_awning' ? 'sky_cloth' : 'cloth_red', [W - 0.3, 0.5, 0.03], { at: [0, cy - 0.34, cz + 0.33], faces: { ny: false, nz: false } });
   // produce crates on the counter
   const nCr = Math.max(2, Math.floor((W - 0.4) / 0.72));
   const cw = (W - 0.5) / nCr;

@@ -462,8 +462,12 @@ export class TileMap {
    * @param {{ textures: TextureLibrary, seed?: number, baseDepth?: number,
    *           chunkSize?: number, uvVariation?: boolean, fringes?: boolean, overhangs?: boolean,
    *           aoStrength?: number, tintStrength?: number, sideVariation?: boolean, wallBounce?: number,
-   *           deferBuild?: boolean }} opts
+   *           edgeAO?: number, deferBuild?: boolean }} opts
    *   - baseDepth (2): how far below the lowest tile the diorama edge faces extend
+   *   - edgeAO (0.24): the occlusion floor of the edge faces (beside the void or the map edge) at
+   *     their bottom, `baseY` — they brighten to 1 over 2.8 u up; a sky level's islands
+   *     (docs/contracts/SKY_CITY.md §4.4: `sky.edgeAO`, 0.62) take a lighter floor, so the rock
+   *     runs on into its underside from a mid tone instead of a dark band
    *   - chunkSize (32): tiles per merged-mesh chunk (per material) for frustum culling on big maps
    *   - uvVariation (true): random 90° rotations / mirrors of organic tops (shader, per cell)
    *   - fringes / overhangs (true): organic grass decals
@@ -489,6 +493,7 @@ export class TileMap {
       tintStrength = 1,
       sideVariation = false,
       wallBounce = 1,
+      edgeAO = 0.24,
       deferBuild = false,
     } = opts;
     if (!textures) throw new Error('TileMap: opts.textures (TextureLibrary) is required');
@@ -496,7 +501,7 @@ export class TileMap {
     this.map = map;
     this.name = map.name ?? '';
     this.seed = seed >>> 0;
-    this.options = { baseDepth, chunkSize, uvVariation, fringes, overhangs, aoStrength, tintStrength, sideVariation };
+    this.options = { baseDepth, chunkSize, uvVariation, fringes, overhangs, aoStrength, tintStrength, sideVariation, edgeAO };
     /** Shared uniform of the wall ground-bounce fill (see `wallBounce`). */
     this._bounceUniform = { value: wallBounce };
 
@@ -1192,7 +1197,7 @@ export class TileMap {
   /** AO for a point on a vertical face. */
   _aoWall(x, y, z, F, groundY, edge, overhangTop) {
     let ao = 1;
-    if (edge) ao *= lerp(0.24, 1, smoothstep(0, 2.8, y - this.baseY));
+    if (edge) ao *= lerp(this.options.edgeAO, 1, smoothstep(0, 2.8, y - this.baseY));
     else ao *= lerp(0.58, 1, smoothstep(0, 1.15, y - groundY));
     // concave corners: perpendicular walls rising in front of the face
     const px = x + F.nx * 0.14;

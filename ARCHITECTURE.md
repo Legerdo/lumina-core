@@ -819,6 +819,44 @@ their own), the bellwarden's `fx/SpectralBells.js` (combat only), and `level/Own
 campaign owns a name). The per-module pages under
 [`docs/architecture/modules/`](docs/architecture/modules/README.md) describe each.
 
+### 4.11 The sky city additions (2026-10-28 – 11-05, additive)
+
+The sky city's proof of concept ([`docs/contracts/SKY_CITY.md`](docs/contracts/SKY_CITY.md)) and its
+look, materials-and-light and gilding passes added the following, every default reproducing the
+behaviour above. The sky kit (`world/SkyKitParts.js`), the `Sheen` chunk it shares with the floor
+reflections and the floor reflections' own chunk (with `world/sky/GoldBounce.js`) are fetched only
+where a level uses them (the editor fetches the kit at start); every level loads the rest — the door,
+the routes, options, fields and hooks
+below — in its static JavaScript ([KNOWN_ISSUES SKY-02](docs/ai/KNOWN_ISSUES.md#the-sky-city--aurelis)):
+the sky kit (`world/SkyKit.js`, the door — `skyOf`, `levelNeedsSkyKit`, `loadSkyKit`, `needSkyKit`,
+`SKY_TREE_KINDS` —, and `world/SkyKitParts.js` with the builders of `world/sky/`, a chunk of its
+own), the `PropFactory` routes of the 13 sky types, the
+`bridge` / `fence` styles `viaduct` / `balustrade`, the `lamppost` / `signpost` style `gilded` (since
+the street furniture, 2026-11-05: `world/sky/Street.js`) and the sky tree kind; `TileMap`'s `edgeAO` option
+(absent: 0.24); `CameraRig`'s `distanceScale`, `yawOffset`, `viewDistance`, `viewYaw` (at 1 / 0 the rig
+as before); the `Sky` uniforms `horizonExponent` and `cloudBand` (at 0.5 / 0 the dome bit for bit as
+before); `LightingSystem.setHaze` and `haze` (null: the fog the horizon's colour); `PostFX`'s scene
+stage — `setSceneStage(stage | null)`, `sceneStage`, the typedef `SceneStage` `{ name,
+beforeScene(post), render(post) → target, warmup(post) }`, a pass between the scene and the DOF whose
+target the rest of the chain reads (none: the chain as before) —, used by the sky city's floor
+reflections (`world/sky/FloorReflections.js`), which read the floors' reflectivity from the HDR scene
+target's alpha that the sky sheen (`world/sky/Sheen.js`, a Lambert patch with its own program key)
+writes during that stage's scene pass only — since the gilding pass that alpha also carries the gold's
+mark (`Sheen.js` `GOLD_MARK`, 5: written by the sheen's metal programs and by the stone's gold texels
+off the floors' up-facing faces, opaque materials only), which the stage reads as "nothing reflects",
+as it reads 1, and on which its warm bounce (`world/sky/GoldBounce.js`) keys —; `PostFX`'s
+`settings.grade.highlightsWarm` and `GradeShader`'s `uHighlightsWarm` (the materials-and-light pass's
+third round: how much a warm, saturated colour is spared the highlights tint; 0, the default, keeps
+the grade bit for bit — since the gilding pass the term sits behind a branch on the uniform
+(`if (uHighlightsWarm > 0.0)`), bit for bit at 0: no define, no program of its own —; a sky level
+sets 1) and
+`settings.grade.highlightsLift` (the gilding pass: × the highlights tint at its upload, only when it is
+not 1 — 1, the default, keeps the grade bit for bit —; a sky level's `Weather` eases it by the
+camera's view on the diorama look); and `level/Owners.js`' second owner, `skycity`. The
+per-module pages ([render.md](docs/architecture/modules/render.md),
+[lighting.md](docs/architecture/modules/lighting.md), [world.md §4.7](docs/architecture/modules/world.md#47-the-sky-kit-the-sky-city))
+describe each.
+
 ---
 
 ## 5. Integration (the game) — `src/game/`, `src/main.js`, `game.html`

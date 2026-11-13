@@ -231,12 +231,19 @@ export function applyLampDayGlow(lights, pool, oc) {
 }
 
 /**
- * Windows and lantern glass glowing a little by day under an overcast sky.
+ * Windows and lantern glass glowing a little by day under an overcast sky. On a sky level (`sky`)
+ * an emissive never dims under it: the sky city's magic glows brighter by day than by night
+ * (SKY_CITY.md §2), so its day level is the more of its own and the overcast's.
  * @param {{ day: number, night: number, baseDay: number }[]} entries LightingSystem.registerEmissive
  *   entries with `baseDay` = their own day value
  * @param {number} oc overcast 0..1
+ * @param {boolean} [sky] a sky level (LevelLook.skyOf)
  */
-export function applyEmissiveDay(entries, oc) {
+export function applyEmissiveDay(entries, oc, sky = false) {
+  if (sky) {
+    for (let i = 0; i < entries.length; i++) entries[i].day = lerp(entries[i].baseDay, Math.max(entries[i].baseDay, entries[i].night * 0.4), oc);
+    return;
+  }
   for (let i = 0; i < entries.length; i++) entries[i].day = lerp(entries[i].baseDay, entries[i].night * 0.4, oc);
 }
 

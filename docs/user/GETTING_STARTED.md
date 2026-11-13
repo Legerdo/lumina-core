@@ -276,9 +276,16 @@ does it — unless that first key is **M**, which toggles the music itself. Afte
 - The **resolution governor** ([`ResolutionGovernor.js`](../../src/game/ResolutionGovernor.js)) caps
   the drawing buffer at about 2.1 megapixels (a 2560 × 1440 window renders at ~1930 × 1086 and is
   scaled up) and, when the browser exposes GPU timer queries, lowers the render scale in 0.1 steps
-  down to **0.7** after 2 s of a median GPU time above **13.5 ms**, and raises it after 10 s below
-  **8.5 ms** (never twice within 3 s). Each step reallocates buffers — a one-off hitch of a few ms
-  on an idle GPU, up to ~0.2 s on a busy one.
+  down to **0.7** after 2 s of a median GPU time above **13.5 ms** while the frames are late (their
+  mean interval above **18.3 ms**) and the GPU is busy across them (the median at least **85 %** of
+  that interval), and raises it after 10 s of a median that, scaled to the next step's pixels, stays
+  below **13.5 ms** (or below **8.5 ms** as it is; never twice within 3 s). Its GPU time is each
+  post-processing stage's minimum over half a second, summed; a GPU that keeps 60 fps stays at full
+  resolution, and so do late frames the GPU is not busy across — a 30 Hz display or frame cap, a
+  CPU-bound frame. A CPU wait inside the GPU's timed passes still reads as GPU time and can lower
+  the scale for nothing ([KNOWN_ISSUES](../ai/KNOWN_ISSUES.md#engine--rendering-and-post-processing)
+  REN-17 — switch it off in the debug panel there). Each step reallocates buffers — a one-off hitch
+  of a few ms on an idle GPU, up to ~0.2 s on a busy one.
 - MSAA is 2× instead of 4× when the drawing buffer is above ~1.8 megapixels (decided once at
   start-up from the window size).
 - A smaller browser window is the simplest speed-up. Close other GPU-heavy applications.

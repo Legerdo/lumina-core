@@ -123,7 +123,8 @@ function idsInBox(state, b) {
 }
 
 /**
- * The smallest region / exit / story event / particle area containing world point (x, z), or null
+ * The smallest region / exit / story event / particle area / camera vista containing world point
+ * (x, z), or null
  * (areas are picked by their edge or name tag with a click; a double-click inside one selects it).
  * Areas the story preview hides are skipped.
  */
@@ -133,7 +134,7 @@ export function areaAt(state, x, z) {
   let best = null;
   let bestA = Infinity;
   for (const o of state.level.objects) {
-    if ((o.type !== 'region' && o.type !== 'exit' && o.type !== 'event' && o.type !== 'emitter') || hidden.has(o.type) || !storyVisible(state, o)) continue;
+    if ((o.type !== 'region' && o.type !== 'exit' && o.type !== 'event' && o.type !== 'emitter' && o.type !== 'vista') || hidden.has(o.type) || !storyVisible(state, o)) continue;
     const b = objectBounds(o);
     if (x < b.minX || x > b.maxX || z < b.minZ || z > b.maxZ) continue;
     const a = (b.maxX - b.minX) * (b.maxZ - b.minZ);

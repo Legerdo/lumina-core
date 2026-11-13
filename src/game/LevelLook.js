@@ -1,4 +1,5 @@
 import { computeCameraBounds } from '../engine/level/ObjectBuilder.js';
+import { skyOf } from '../engine/world/SkyKit.js';
 import { clamp } from '../engine/utils/math.js';
 import { CAMERA } from './config.js';
 
@@ -13,6 +14,15 @@ import { CAMERA } from './config.js';
  * @import { Level, LevelEnvironment, LevelObject } from '../engine/level/types.d.ts'
  * @import { TileMap } from '../engine/world/TileMap.js'
  */
+
+/**
+ * The level's sky settings (`environment.sky`, docs/contracts/SKY_CITY.md §4.4) — a sky level, even
+ * `{}` — or null: the engine's one reader (src/engine/world/SkyKit.js), for the game's and the
+ * editor's switches here. On a sky level there is no forest border and no outer ground
+ * (`forestBorderOn`, `outerSceneryOn`): the islands' undersides and the sky surroundings stand in
+ * their place (World, the editor's SceneryPreview), and the sky look applies (Climate.js).
+ */
+export { skyOf };
 
 /** Softer, greyer chimney / campfire smoke than the preset (it reads as haze, not cotton). */
 export const SMOKE = Object.freeze({ alpha: 0.2, color: '#b3aca6', colorEnd: '#85828c', size: [0.3, 0.46], sizeEnd: 3.4 });
@@ -144,22 +154,23 @@ export function soundtrackOf(env, part) {
 }
 
 /**
- * Border trees on the blocked tiles (`environment.border === 'forest'`), never in a room.
+ * Border trees on the blocked tiles (`environment.border === 'forest'`), never in a room or on a
+ * sky level (`skyOf`).
  * @param {Partial<LevelEnvironment>} env
  * @returns {boolean}
  */
 export function forestBorderOn(env) {
-  return !isInterior(env) && env?.border === 'forest';
+  return !isInterior(env) && !skyOf(env) && env?.border === 'forest';
 }
 
 /**
  * The fogged outer ground, tree clusters and hills (`environment.outerScenery`, on unless `false`),
- * never in a room.
+ * never in a room or on a sky level (`skyOf`: its surroundings are the sky kit's).
  * @param {Partial<LevelEnvironment>} env
  * @returns {boolean}
  */
 export function outerSceneryOn(env) {
-  return !isInterior(env) && env?.outerScenery !== false;
+  return !isInterior(env) && !skyOf(env) && env?.outerScenery !== false;
 }
 
 /**

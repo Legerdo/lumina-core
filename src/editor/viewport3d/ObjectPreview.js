@@ -41,8 +41,12 @@ const batchChunkFor = (tileMap) => (tileMap && (tileMap.width > 64 || tileMap.de
 export const BATCH_LAYER = 27;
 
 /** Softer, greyer chimney / campfire smoke than the preset (the game's look). */
-/** Types whose picking needs a real mesh hit (their bounds contain a lot of empty space). */
-const PRECISE_PICK = new Set(['house', 'windmill', 'marketStall', 'well', 'bridge', 'fence', 'waterfall', 'tree']);
+/**
+ * Types whose picking needs a real mesh hit (their bounds contain a lot of empty space; the sky
+ * city's spires, halos, beams and islets reach far above or below their footprint).
+ */
+const PRECISE_PICK = new Set(['house', 'windmill', 'marketStall', 'well', 'bridge', 'fence', 'waterfall', 'tree',
+  'cathedral', 'spire', 'arcade', 'villa', 'pavilion', 'lightBeam', 'halo', 'floatingIsle']);
 
 const _box = new THREE.Box3();
 const _m = new THREE.Matrix4();

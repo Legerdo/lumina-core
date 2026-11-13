@@ -5,15 +5,16 @@ import * as THREE from 'three';
  *
  * A large BackSide sphere that follows the rendering camera (so it never clips) and draws:
  *  - a top / horizon / bottom gradient (the lower hemisphere is a soft haze so a floating
- *    diorama sits in atmosphere; the horizon colour equals the fog colour),
+ *    diorama sits in atmosphere; the horizon colour equals the fog colour; how far up the horizon
+ *    colour reaches: `horizonExponent`),
  *  - an HDR sun glow (halo + low-sun horizon band) and a pixel-crisp sun disc,
  *  - a pixel-crisp gibbous moon with a halo at night,
  *  - pixel-crisp twinkling stars at night (1-px stars + rarer plus-shaped bright stars),
  *  - an aurora (curtains on the cloud pixel grid, mostly in the north) behind `uAurora` (0: none,
  *    the branch skipped — the game's season writes it for a level with an aurora;
  *    docs/design/SEASONS_LOOK.md §8),
- *  - soft drifting pixel clouds tinted by the sun colour (upper hemisphere) and a slow
- *    "sea of clouds" haze below the horizon.
+ *  - soft drifting pixel clouds tinted by the sun colour (upper hemisphere; whiter and fuller low
+ *    over the horizon by day: `cloudBand`) and a slow "sea of clouds" haze below the horizon.
  * Cloud "pixels" are quantised in direction space, so they have a constant on-screen size.
  * The dome is pinned to the far plane, never writes depth and (by default, `earlyZ`) is drawn after
  * the opaque geometry with a depth test, so hidden sky pixels cost nothing.
@@ -62,6 +63,8 @@ uniform float uSunIntensity;
 uniform float uCloudPixel;
 uniform vec2 uWind;
 uniform float uAurora;
+uniform float uHorizonExp;
+uniform float uCloudBand;
 
 varying vec3 vDir;
 
@@ -97,7 +100,8 @@ float fbm4(vec2 p) {
 
 vec3 skyGradient(float y) {
   if (y >= 0.0) {
-    float t = smoothstep(0.0, 1.0, pow(clamp(y, 0.0, 1.0), 0.5));
+    float h = clamp(y, 0.0, 1.0);
+    float t = smoothstep(0.0, 1.0, uHorizonExp == 0.5 ? pow(h, 0.5) : pow(h, uHorizonExp));
     return mix(uHorizon, uTop, t);
   }
   // Below the horizon: a thick band of horizon haze that slowly sinks into the bottom colour.
@@ -236,7 +240,9 @@ void main() {
     if (uClouds > 0.001) {
       vec2 cp = qd.xz / (max(qd.y, 0.0) + 0.15) * 2.4 + uWind * uTime;
       float n = fbm4(cp * 1.2);
-      float c = smoothstep(1.0 - uClouds - 0.08, 1.0 - uClouds + 0.2, n);
+      float cov = uClouds;
+      if (uCloudBand > 0.0) cov += uCloudBand * (1.0 - uNight) * 0.14 * smoothstep(0.1, 0.2, y) * (1.0 - smoothstep(0.45, 0.7, y));
+      float c = smoothstep(1.0 - cov - 0.08, 1.0 - cov + 0.2, n);
       float n2 = fbm4((cp + shz * 0.16) * 1.2);
       float lit = clamp(0.55 + (n - n2) * 5.0, 0.0, 1.0);
       c = floor(c * 3.0 + 0.5) / 3.0;
@@ -245,9 +251,18 @@ void main() {
       vec3 shade = mix(mix(uTop, uHorizon, 0.5) * 0.95, uTop * 0.8, uNight);
       vec3 litCol = mix(uHorizon * 1.12, mix(uTop, uHorizon, 0.55) + vec3(0.05, 0.07, 0.12) * moonLit, uNight)
                   + glowCol * (0.12 + pow(cs0, 4.0) * 0.8) * sunUp;
-      vec3 cloudCol = mix(shade, litCol, lit);
       float fade = smoothstep(0.0, 0.22, y);
-      col = mix(col, cloudCol, c * fade * mix(0.9, 0.55, uNight));
+      float a = mix(0.9, 0.55, uNight);
+      if (uCloudBand > 0.0) {
+        float k = uCloudBand * (1.0 - uNight) * smoothstep(0.45, 0.72, sunDir.y);
+        float hl = dot(uHorizon, vec3(0.2126, 0.7152, 0.0722));
+        litCol = mix(litCol, vec3(hl * 1.3) + glowCol * (0.12 + pow(cs0, 4.0) * 0.8) * sunUp, k * 0.8);
+        shade = mix(shade, mix(uHorizon, vec3(hl), 0.5) * 0.92, k * 0.6);
+        fade = smoothstep(0.0, 0.22 - 0.1 * uCloudBand * (1.0 - uNight), y);
+        a += 0.08 * k;
+      }
+      vec3 cloudCol = mix(shade, litCol, lit);
+      col = mix(col, cloudCol, c * fade * a);
     }
   } else if (uLowerClouds > 0.001) {
     // ------------------------------------------------------ sea of clouds below
@@ -320,6 +335,12 @@ export class Sky {
       // the aurora's strength (0: none — the sky as without it; a level's `environment.aurora` at
       // night, written every frame by the game's season: src/game/season/)
       uAurora: { value: 0 },
+      // the horizon gradient's exponent (`horizonExponent`; the default takes the literal's own
+      // path in the shader: the sky exactly as without it)
+      uHorizonExp: { value: Sky.HORIZON_EXPONENT },
+      // the day clouds whiter and fuller ≈ 8–30° up (`cloudBand`; 0: the branch skipped — the
+      // clouds exactly as without it)
+      uCloudBand: { value: 0 },
     };
 
     this.material = new THREE.ShaderMaterial({
@@ -385,6 +406,23 @@ export class Sky {
   get lowerClouds() { return this.uniforms.uLowerClouds.value; }
   set lowerClouds(v) { this.uniforms.uLowerClouds.value = v; }
 
+  /**
+   * The exponent of the gradient from the horizon colour up to the top (`Sky.HORIZON_EXPONENT`,
+   * 0.5, by default): lower, the horizon colour a narrower band and the top reaching further down
+   * (a sky level's: Climate.js `showSkyDome`).
+   */
+  get horizonExponent() { return this.uniforms.uHorizonExp.value; }
+  set horizonExponent(v) { this.uniforms.uHorizonExp.value = v; }
+
+  /**
+   * How much whiter and fuller the day clouds are in the band ≈ 8–30° above the horizon, 0–1 (0, by
+   * default: the clouds as ever): more cover there, drawn down to ≈ 7°, a white lit side and a
+   * light shade (a sky level's: Climate.js `showSkyDome`). All of it fades out by night; the white,
+   * the day's, with the sun under ≈ 46° too (gone under ≈ 27°: golden hour keeps gilded clouds).
+   */
+  get cloudBand() { return this.uniforms.uCloudBand.value; }
+  set cloudBand(v) { this.uniforms.uCloudBand.value = v; }
+
   /** Advance cloud drift / star twinkle. @param {number} dt seconds */
   update(dt) {
     this.uniforms.uTime.value += dt;
@@ -398,3 +436,5 @@ export class Sky {
 
 /** renderOrder used with `earlyZ` (after every opaque object; transparents still draw later). */
 Sky.EARLY_Z_RENDER_ORDER = 1e6;
+/** The horizon gradient's default exponent (`horizonExponent`): the dome's own look on every level. */
+Sky.HORIZON_EXPONENT = 0.5;

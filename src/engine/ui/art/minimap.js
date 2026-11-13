@@ -179,7 +179,7 @@ const OBJ = Object.freeze({
   roof: Object.freeze({ roof_red: '#a4493b', roof_blue: '#4a638c', roof_thatch: '#b89452', roof_slate: '#5b606f', roof_terracotta: '#b65a32', roof_charred: '#3a302a' }),
   fence: '#6b4a2e', plank: '#a77a48', plankEdge: '#5e4128', rock: '#8a8580', hay: '#d3b25c', stall: '#c8574a',
   well: '#9a948c', wellWater: '#2f5f82', sail: '#f2e6c4',
-  tree: Object.freeze({ autumn: '#b5652e', pine: '#2d5a36', birch: '#6f9a48', oak: '#3e7536', juniper: '#4a6a3a', deadwood: '#8a7656', palm: '#5c8c3a', cypress: '#2a4a2e', blossom: '#e6c4d4', maple: '#b8402a', goldbirch: '#d0a040', snowpine: '#4a6a5e', bare: '#7a6a58' }),
+  tree: Object.freeze({ autumn: '#b5652e', pine: '#2d5a36', birch: '#6f9a48', oak: '#3e7536', juniper: '#4a6a3a', deadwood: '#8a7656', palm: '#5c8c3a', cypress: '#2a4a2e', blossom: '#e6c4d4', maple: '#b8402a', goldbirch: '#d0a040', snowpine: '#4a6a5e', bare: '#7a6a58', skycypress: '#4e4a1c' }),
   stone: Object.freeze({ sandstone: '#c49a62', redrock: '#a8553a', basalt: '#3c3a42', ice: '#8fd6ea' }),
   hull: '#8a6440',
 });

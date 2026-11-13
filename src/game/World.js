@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { buildLevelTerrainSteps, LevelObjectBuilder } from '../engine/level/ObjectBuilder.js';
+import { buildLevelTerrainSteps, LevelObjectBuilder, waterfallTop } from '../engine/level/ObjectBuilder.js';
 import { mergeTreeSteps, scatterForestSteps, forestKindAreas, makeOuterHeight, outerGroundSteps, sceneryProp } from './Scenery.js';
 import { climateDust } from './Climate.js';
 import { blazeOf } from './AudioDirector.js';
@@ -13,7 +13,8 @@ import { waterfallDir } from '../engine/world/Water.js';
 import { boxUnion } from '../engine/world/Props.js';
 import { levelNeedsSetPieceKit, loadSetPieceKit, setPieceKit } from '../engine/world/SetPieceKit.js';
 import { levelNeedsSeasonKit, loadSeasonKit, seasonKit } from '../engine/world/SeasonKit.js';
-import { SMOKE, DUST_BOX, SMALL_LEVEL, BIG_FOLIAGE_INSTANCES, waterfallMist, southGap, godRayLayout, groundDetailArgs, forestBorderOn, outerSceneryOn, climateOf, seasonOf, frostOf } from './LevelLook.js';
+import { levelNeedsSkyKit, loadSkyKit, skyKit } from '../engine/world/SkyKit.js';
+import { SMOKE, DUST_BOX, SMALL_LEVEL, BIG_FOLIAGE_INSTANCES, waterfallMist, southGap, godRayLayout, groundDetailArgs, forestBorderOn, outerSceneryOn, climateOf, seasonOf, frostOf, skyOf } from './LevelLook.js';
 import { LIVE_STORY_TYPES, hasStoryCondition } from '../engine/level/Travel.js';
 import { LEVEL_MAP_TYPES } from '../engine/level/LevelMap.js';
 // (the loading screen's step names: namespace 'game', docs/specs/I18N.md §2)
@@ -326,16 +327,26 @@ export class World {
     /**
      * Waterfalls: { id, x, z, width, dir: [fx, fz], anchor (foot of the fall, in the pool), top,
      * splash (spray bursts + the roar in the ambience) } — every one, there or not: a live story
-     * fall also has `hidden` (a getter, true while its group is absent: no spray bursts).
+     * fall also has `hidden` (a getter, true while its group is absent: no spray bursts). A fall
+     * into the void (`drop`, `_skyFall`): its `anchor` at its lip, `splash` false, `roar` true (the
+     * roar without the spray).
      */
     this.falls = [];
     /**
-     * The feet (`anchor`) of the roaring waterfalls there now (splash, not hidden): the ambience's
-     * roar. One array for the world's life, changed in place as story falls come and go (the
-     * AudioDirector holds it, as it holds `fires`).
+     * The feet (`anchor`) of the roaring waterfalls there now (splash, not hidden) — and the lips of
+     * the falls into the void (`roar`): the ambience's roar. One array for the world's life, changed
+     * in place as story falls come and go (the AudioDirector holds it, as it holds `fires`).
      * @type {THREE.Vector3[]}
      */
     this.fallAnchors = [];
+    /**
+     * A sky level's (`environment.sky`) islands' undersides and its surroundings — the cloud sea,
+     * the distant islands and peaks (the sky kit's step generators, SKY_CITY.md §6.2) — or null.
+     * @type {{ object: THREE.Object3D, meshes: THREE.Mesh[], emissives?: { material: THREE.Material, day: number, night: number }[], dispose(): void }|null}
+     */
+    this.undersides = null;
+    /** @type {{ object: THREE.Object3D, meshes: THREE.Mesh[], update?(dt: number, view: { focus: THREE.Vector3|null, camera: THREE.Camera }): void, dispose(): void }|null} */
+    this.skyScene = null;
     /** Legacy named anchors (first campfire / first splashing waterfall). */
     this.anchors = {};
     this.stats = {};
@@ -441,6 +452,10 @@ export class World {
     // The Bells of Evermere's season kit (belfries, ships, monuments, the smithy, its tree kinds and
     // textures: src/engine/world/SeasonKit.js), likewise
     if (!seasonKit() && levelNeedsSeasonKit(level)) yield { wait: loadSeasonKit() };
+    // the sky city's kit (Aurelis: its architecture and magic, the viaducts, balustrades and falls
+    // into the void, the islands' undersides, the cloud sea and the sky surroundings, its textures:
+    // src/engine/world/SkyKit.js, docs/contracts/SKY_CITY.md §6.6), likewise
+    if (!skyKit() && levelNeedsSkyKit(level)) yield { wait: loadSkyKit() };
 
     yield* step(0.08, t('game.load.textures'));
     this.textures.preload();
@@ -467,6 +482,19 @@ export class World {
     }
     this.water = this.terrain.water;
     this.root.add(this.terrain.object);
+    // a sky level (`environment.sky`): the islands' rocky undersides, hanging from their edges into
+    // the void (the sky kit's — SKY_CITY.md §6.2, §6.6: static, casting no shadow; on a big level
+    // they cull themselves); every other level has none
+    const sky = skyOf(this.env);
+    if (sky) {
+      this.undersides = yield* run(skyKit().undersideSteps(this.tileMap, sky, { textures: this.textures, big: !!B }), 'terrain');
+      this.root.add(this.undersides.object);
+      // (the crystals set into the rock glow by the hour, like a prop's)
+      for (const e of this.undersides.emissives ?? []) this._registerEmissive(e);
+    }
+    // the sky's polished floors and marble (the sky kit's sheen, chained before the snow patch below;
+    // its environment bound to the dome): a terrain without the sky's textures is left as it is
+    skyKit()?.addSkySheen(this.tileMap, { dome: this.lighting.sky, sky });
     mark('terrain');
 
     yield* step(0.3, t('game.load.village'));
@@ -565,6 +593,13 @@ export class World {
     this.stats.pointLights = this.lights.length;
     this.stats.objects = level.objects.length;
     this.stats.batching = !!B;
+    // (a sky level: what the kit built round the islands)
+    if (sky) {
+      this.stats.sky = {
+        undersideMeshes: this.undersides?.meshes?.length ?? 0,
+        sceneMeshes: this.skyScene?.meshes?.length ?? 0,
+      };
+    }
   }
 
   /**
@@ -912,7 +947,7 @@ export class World {
     }
     if (falls) {
       this.fallAnchors.length = 0;
-      for (const f of this.falls) if (f.splash && !f.hidden) this.fallAnchors.push(f.anchor);
+      for (const f of this.falls) if ((f.splash || f.roar) && !f.hidden) this.fallAnchors.push(f.anchor);
     }
     // a frozen level's ice to walk on (`frost.ice`, ThawKit `iceChunks`): there while the water
     // under it is frozen — as the thaw has it (`at`), or as the story stands
@@ -1273,7 +1308,17 @@ export class World {
       const ground = yield* outerGroundSteps({ textures: this.textures, tileMap: tm, heightAt: this.outerHeight, climate, season, ...(paced ? { rowsPerStep: 2 } : {}) });
       this.root.add(ground);
       this.outerGround = ground;
-    } else this.outerGround = null;
+    } else {
+      this.outerGround = null;
+      // a sky level (no forest, no outer ground: LevelLook): the sky surroundings instead — the cloud
+      // sea far below, the distant islands and the peaks rising from the clouds (the sky kit's,
+      // SKY_CITY.md §6.2, §6.6; animated by `update`, culled by itself on a big level)
+      const sky = skyOf(env);
+      if (sky) {
+        this.skyScene = yield* skyKit().skySurroundingSteps({ textures: this.textures, tileMap: tm, sky, big: !!this.batching, level: this.level });
+        this.root.add(this.skyScene.object);
+      }
+    }
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -1292,6 +1337,10 @@ export class World {
       if (!b) continue;
       this.waterfalls.push(b);
       const g = this._storyGroupOf(obj);
+      if (Number.isFinite(obj.drop)) {
+        this._skyFall(obj, b, g);
+        continue;
+      }
       // thin spray (LevelLook.MIST); `mist: { count, alpha }` tunes it per waterfall
       const width = obj.width ?? 2;
       const mist = waterfallMist(obj);
@@ -1318,6 +1367,37 @@ export class World {
       if (fall.splash && (!g || g.present)) this.fallAnchors.push(fall.anchor);
       if (fall.splash) this.anchors.waterfall ??= fall.anchor;
     }
+  }
+
+  /**
+   * A fall into the void (a waterfall with a `drop`: the sky kit's curtain — SKY_CITY.md §4.3,
+   * §6.6): its own emitters as built (no foot mist: its foot is in the air), no spray bursts
+   * (`splash` false) — its `falls` entry and its roar (`roar`: in `fallAnchors`, the ambience's
+   * water) are at its lip, on the island's edge.
+   * @param {LevelObject} obj @param {BuiltObject} b @param {StoryGroup|null} g
+   */
+  _skyFall(obj, b, g) {
+    this._defer(() => {
+      for (const e of b.emitters) this._groupEmitter(this._createEmitter(e), g);
+    });
+    const o = /** @type {{ x: number, z: number, facing?: string, width?: number }} */ (obj);
+    const dir = waterfallDir(o.facing);
+    const fall = {
+      id: obj.id,
+      x: o.x,
+      z: o.z,
+      width: o.width ?? 2,
+      dir,
+      anchor: new THREE.Vector3(o.x, waterfallTop(this.tileMap, o), o.z),
+      splash: false,
+      roar: true,
+    };
+    if (g) {
+      Object.defineProperty(fall, 'hidden', { get: () => !g.present, enumerable: true });
+      g.falls.push(fall);
+    }
+    this.falls.push(fall);
+    if (!g || g.present) this.fallAnchors.push(fall.anchor);
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -1472,6 +1552,8 @@ export class World {
     for (let i = 0; i < this.updaters.length; i++) this.updaters[i](dt);
     this.water?.update(dt);
     if (!view.camera) view = { focus: view.focus ?? null, camera: this.engine.camera };
+    // (a sky level's surroundings: the cloud sea and the distant scenery follow the view)
+    this.skyScene?.update?.(dt, /** @type {{ focus: THREE.Vector3|null, camera: THREE.Camera }} */ (view));
     this.lightPool?.update(dt, view);
     if (this.batching && view.focus) this._cullParticles(view.focus);
   }
@@ -1518,6 +1600,9 @@ export class World {
     this.terrain?.dispose();
     this.builder?.dispose();
     this.outerGround?.geometry.dispose();
+    // (a sky level's: the kit's own geometries and materials)
+    this.undersides?.dispose();
+    this.skyScene?.dispose();
     this.root.removeFromParent();
   }
 }

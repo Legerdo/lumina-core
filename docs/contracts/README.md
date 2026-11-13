@@ -44,7 +44,15 @@ each part today. A second one, [`EVERMERE_CAMPAIGN.md`](EVERMERE_CAMPAIGN.md) (2
 same for *The Bells of Evermere*: its names (the frozen year's level fields, the four object types
 and the owners of `Owners.js`, the enemy kinds, the bellwarden kit, the story commands `thaw` and
 `toll`, the tracks and sounds) now belong to COMBAT.md §30 and the specs; its §13 records the
-departures as built and its §14 where each part is documented.
+departures as built and its §14 where each part is documented. A third, [`SKY_CITY.md`](SKY_CITY.md)
+(2026-10-28), was written for the proof of concept of the sky city, the level *Aurelis* (its design
+page: [design/levels/aurelis.md](../design/levels/aurelis.md)), built in one pass without a review
+round and updated to *as built* after the integration. The names it introduced — the 14 object
+types of `OWNED.skycity` (the `vista` camera marker among them), `environment.sky`, the bridge,
+fence, waterfall and market-stall extensions, the sky texture set, the sky kit's door and parts
+table, the camera rig's `distanceScale` / `yawOffset` — are contract members and change only
+additively; the rest (the plan, the package map, the deviations) is a record. Its §7 holds the
+measured numbers and its §11 every departure as built.
 
 > **Note on paths.** `LEVEL_EDITOR.md` once lived directly in `docs/`. Commit `8ae4ad8` moved it
 > to `docs/contracts/` (content unchanged) and updated every code comment that cites it to

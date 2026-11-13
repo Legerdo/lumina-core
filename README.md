@@ -140,6 +140,29 @@ who stopped the year — and the end is a spring morning in the town you know. I
 ([design page](docs/design/campaigns/bells-of-evermere.md),
 [build contract](docs/contracts/EVERMERE_CAMPAIGN.md)).
 
+**Aurelis — The City Above the Clouds** is the sky city, a 128 × 128 proof of concept
+(`game.html?level=aurelis`): a city of white marble and gold on eight islands floating over a sea
+of clouds. The Cathedral of the Dawn Halo stands on the main island, a forest of needles over a
+low body, ringed by its halo, the Lumen — a white column of light — rising from its apex; two
+rills run past the Court of Radiance and fall off the island's rim into the void; the Grand
+Viaduct crosses from the Arrival Terrace; the Gardens of Aster, the Athenaeum with its
+observatory, two crystal islets, the Terraces of Dawn and the Lantern Quay lie round it, joined by
+nine viaducts, with slender needle spires, eighteen falls, floating islets, crystals and rune
+circles in the voids, and islands, cumulus and snowy peaks stacked above and below the city. The
+title opens on the panorama and glides into play; where a grand view opens the camera lowers to
+the islands' height (camera vistas: the Grand Viaduct, the cathedral's front, the Court, the
+spans and landings, lookouts looking back at the city across the void or down at the clouds), and
+everywhere else it is the HD-2D diorama. Its gold is polished amber metal and its marble polished
+stone (a sheen that reflects the live sky) — since its gilding pass about twice the gold, where the
+painting has it: bold gold outlines round the cathedral's windows, arches and gables, gold
+handrails over white balusters, gold window and door surrounds, gold planter rims and pale gold
+ribs up the needles, with a cream glow on the marble beside the gold and a crease in its carved
+junctions —, its floors and pools mirror the city (screen-space reflections in the post chain),
+its light is the painting's soft, bounce-lit daylight with a lavender distance, and its cypresses
+and lawns are the painting's olive. 46 citizens; peaceful, in
+English only, the clock standing at 10:00. It is generated and validated by `tools/make-aurelis.mjs`
+([design page](docs/design/levels/aurelis.md), [build contract](docs/contracts/SKY_CITY.md)).
+
 ## Documentation
 
 The complete documentation is in [`docs/`](docs/README.md):
@@ -169,13 +192,13 @@ Most used: [getting started](docs/user/GETTING_STARTED.md) ·
   the pixels react to light: 46 procedural world textures, 14 character presets, 4 creatures and
   23 prop and particle sprites.
 - Diorama camera: narrow FOV (28°), 32° pitch, smooth follow with look-ahead, Q/E orbit, zoom,
-  focus bounds, screen shake.
+  focus bounds, screen shake; a level's camera vistas change the framing by place (Aurelis).
 - Post-processing: tilt-shift depth of field with a half-resolution bokeh gather and highlight
-  scatter (bright specks turn into bokeh discs), soft-knee bloom, ACES tone mapping and a display
-  grade (contrast, saturation, warm or cool balance, teal-lifted shadows, vignette, grain,
-  chromatic aberration, sharpen). Everything is live-tunable. `?look=cinematic` adds a film look:
-  anamorphic streaks, oval bokeh, an orange & teal grade with lifted blacks, film grain
-  ([CINEMATIC_LOOK.md](docs/design/CINEMATIC_LOOK.md)).
+  scatter (bright specks turn into bokeh discs), soft-knee bloom, ACES tone mapping (Neutral, and a
+  cleaner grade, on the sky city) and a display grade (contrast, saturation, warm or cool balance,
+  teal-lifted shadows, vignette, grain, chromatic aberration, sharpen). Everything is
+  live-tunable. `?look=cinematic` adds a film look: anamorphic streaks, oval bokeh, an orange &
+  teal grade with lifted blacks, film grain ([CINEMATIC_LOOK.md](docs/design/CINEMATIC_LOOK.md)).
 - Lighting: a 24-hour keyframed palette (pink dawn → noon → golden hour → purple dusk → blue
   night) drives the sun and moon (soft, texel-snapped shadows), hemisphere fill, FogExp2, exposure
   and the sky. Lantern point lights flicker with smooth noise, windows glow at night, and god
@@ -358,6 +381,52 @@ Most used: [getting started](docs/user/GETTING_STARTED.md) ·
 - **Its own music**: nine scored tracks with rendered bells, each region's playing frozen until its
   thaw and then in its season, the four-note bell motif made whole only in the epilogue.
 
+**The sky city — Aurelis** ([SKY_CITY.md](docs/contracts/SKY_CITY.md); any level may use it)
+- **Floating islands** (`environment.sky`): every island of the map hangs over the void on a
+  faceted inverted cone of rock — big shard planes of rose-beige stone continuing the rims' cliffs,
+  lit warm with a lavender shade, buttresses, long downward spikes and stalactites, moss and roots
+  under the lawns, crystals glowing in the rock; no forest border and no outer ground.
+- **A sea of clouds and a distant world**: a high-key white sea far below, lit by the sun and
+  shadowed softly by the islands, with collars of cloud round the island tips and the feet of the
+  falls, cumulus towering beyond the map into the top of the opened views and wisps drifting
+  through the voids; distant islands with white terraces, gold-tipped spires and falls, and snowy
+  peaks rising out of it.
+- **The painting's light**: a high-altitude palette (a deep azure zenith over a pale horizon, a
+  white-gold sun, gold motes) under its own post look — the Neutral tone curve, a faint vignette,
+  no grain, near-neutral shadows, a cool highlight lift that spares the gold, an exposure and a sky
+  fill that open with the view, rain with its own veil; every other level keeps the diorama's.
+- **White-and-gold architecture**: a cathedral (portal, stained-glass lancets, a rose window, twin
+  towers, a crossing lantern, a central needle spire and up to 32 secondary spires — a forest of
+  needles over a low body, each needle gold-banded and gilded at its tip; slate, marble or gold
+  roofs), slender needle spires, bell towers, an observatory and obelisks, rotundas, gazebos and
+  shrines, colonnades, arcades and gates, tower, hall and domed villas, robed statues, banners with
+  a gold compass star, planters and fountains; glass glows in pale backlit panes, windows at night.
+  Its gold is bold where the painting has it — outlines round the lancets, arches and gables, rail
+  tops, window and door surrounds, rims, the needles' ribs — every trim a rounded moulding
+  (`GoldTrim.js`) that the sheen polishes: two highlight lobes, a crown and a lip, rims whose
+  hottest pixels may bloom.
+- **The marble beside the gold**: a crease that darkens its carved junctions and a warm glow beside
+  every sunlit gold line, both in the floor reflections' post stage — the glow found by a mark the
+  gold writes into the scene's alpha, so the gold keeps its own colour.
+- **Magic**: halos of white-gold light turning round the spires (rings, armillary gyres, crowns),
+  floating crystal obelisks, pendants and clusters, rune circles whose rings counter-rotate on a
+  floor or under an island, beams of light (the white one a column of light), floating islets that
+  bob (some with a fall of their own); light rather than paint — white-hot by day, warm at night;
+  with `spin` 0 a prop stands still and costs no draw call of its own.
+- **Viaducts and falls into the void**: `bridge` with `opts.style: 'viaduct'` (a white-and-gold
+  multi-arch viaduct whose piers end in pendants over the void; it walks exactly like the wooden
+  bridge), `fence` with `'balustrade'` (a gold handrail over marble balusters on a white base),
+  `waterfall` with a `drop` (a white curtain that pours whole for most of its way down to the
+  clouds, then dissolves into mist).
+- **Camera vistas** (`vista`, any level): rectangles where the play camera takes another pitch,
+  distance, look-at height, field of view, yaw and depth of field, eased in and out as the player
+  walks.
+- **A title panorama** (`environment.titleCamera`'s `pitch`, `fov`, `lift`, `yaw` and `dof`, any
+  level): the title frames its own view, at any distance, and play glides out of it into the
+  camera at the spawn.
+- The builders, the textures, the undersides and the cloud sea are one lazily loaded kit: a level
+  that uses none of them downloads none of it.
+
 **The story — events and behaviours as data** ([STORY_SCRIPT.md](docs/specs/STORY_SCRIPT.md))
 - A small line-based story language: dialogue with speakers, choices that branch, conditions
   (`not refused and item:plank >= 3`), variables, items, gold, quests with stages and goals, lines
@@ -524,6 +593,10 @@ empty level (`?new=room` a room); otherwise the last layout is restored and an a
    treasure chests and waystones; one enemy group turns the level into a combat level (*Level
    settings › Environment › Combat*: Auto / On / Off). A boss group gets its arena and gate from
    the inspector's *Boss arena* section, with handles to drag.
+   The **Sky** section places the sky city's buildings, magic and floating islets (the islands'
+   undersides and the cloud sea come with the file's `environment.sky`, which *Level settings*
+   does not offer); a *Camera vista* (Markers, dragged as a rectangle) is where the play camera
+   takes another framing — in the game and the play-test, not in the editor's views.
 3. **Select & inspect** — **Select / Move** (V): click, Shift+click, Ctrl+click, drag a box over
    empty ground; drag to move (snaps to 0.5; Alt = free); drag the handles of fences, bridges,
    regions and particle areas. The **inspector** edits every field of the selection (dialogue,
@@ -598,7 +671,8 @@ Alt+N or File ▸ New.
 in the editor — play it with `game.html?level=brightwater-crossing`; `starfall-vale.json` the
 128 × 128 showcase, generated by `tools/make-starfall-vale.mjs`; `cinderwatch-pass.json` the
 96 × 120 combat level, generated by `tools/make-cinderwatch-pass.mjs`; `gildhaven.json` the 128 × 128
-town, generated by `tools/make-gildhaven.mjs`; all editable), a campaign's folder
+town, generated by `tools/make-gildhaven.mjs`; `aurelis.json` the 128 × 128 sky city, generated by
+`tools/make-aurelis.mjs`; all editable), a campaign's folder
 (`public/campaigns/<c>/levels/*.json`: listed in File › Open under the campaign, saved back there,
 play-tested inside the campaign), browser storage (`luminati.level.<slot>`), or any file. To check a level made in the editor with the generators' rules (reachability, stairs,
 bridges, overlaps, what the camera cannot see past roofs and trees), run
@@ -634,6 +708,7 @@ src/engine/index.js  (public API barrel)
 ├─ world/      TileMap · Water + createWaterfall · WaterShore (shore bake) + shoreWorker · Props
 │              (PropFactory) + props/* (Crags, SetPieces, FlameBatch: one instanced batch for a level's fire)
 │              · SpatialSplit (k-d batching, box culling) · ShadowCasters
+│              · SkyKit (the sky city's door) + SkyKitParts and sky/* (its kit: lazy chunks, loaded on demand)
 ├─ level/      LevelFormat (luminati-level JSON) · ObjectCatalog · ObjectBuilder · LevelStorage · LevelMap
 ├─ i18n/       I18n (language, t(), string tables) · ContentText (loc() by text key, term() for names:
 │              level / story text at display) · ContentKeys (text keys: readers, #line: tags, minting)
@@ -691,7 +766,8 @@ the JSDoc catches the same renamed members and wrong shapes.
 | `WeatherLook.js` | The weather look shared with the editor preview: the per-weather table (`WEATHER_PARAMS`), the rain / snow emitter configs and the functions that apply a weather state (lighting, overcast tint, grade, wind, lamps and windows by day, particle areas). |
 | `SnowCover.js` | The settled-snow patch for terrain, roofs and foliage (one shared uniform; the editor preview installs it too). |
 | `AudioDirector.js` | Ambience mix from time of day, weather and distance to the fire and water (and the crowd / blaze beds from panicking villagers and big fires near the camera's focus). |
-| `Climate.js` | A level's `environment.climate` (`arid`): the lighting's keyframes and the camera dust ([ARID_LOOK.md](docs/design/ARID_LOOK.md)). |
+| `Climate.js` | A level's `environment.climate` (`arid`): the lighting's keyframes and the camera dust ([ARID_LOOK.md](docs/design/ARID_LOOK.md)); on a sky level the sky city's palette, gold dust, the dome's sea of clouds and look, and its post look — the Neutral tone curve and the grade (`sky/SkyLook.js`), the page's own given back exactly on any other level. |
+| `CameraVistas.js` | The level's camera vistas (`vista` rectangles): the framing the play camera eases into where the player walks — pitch, distance, look-at lift, field of view, yaw, depth of field ([SKY_CITY.md §4.7](docs/contracts/SKY_CITY.md#47-vista--camera-vistas-the-dynamic-camera)). |
 | `DebugControls.js` | The debug panel's folders. |
 | `AtmosphereFog.js` | Fog start offset (keeps the diorama centre crisp). |
 | `config.js` | Shared tunables: gameplay camera framing, the sun's arc and the character sprite look. |
@@ -750,6 +826,9 @@ raw three.js:
 | `sandbox/props_ev.html` | The Bells of Evermere's prop textures, and links that play the props gallery (every belfry, ship, monument and smithy piece, icicles, ice crags) at four hours |
 | `sandbox/guardians.html`, `sandbox/gullet.html`, `sandbox/king.html` | The bosses' sheets and effects: Rimehart and the Harvest Mawkin (`?kind=`, `view=sheet` / `poses`, `bg=`), Old Gullet (`?view=sheets`, `head`, `arm`, `fx`), the Hushed King (`?view=poses`, `fx`; `bg=snow,ice`) |
 | `sandbox/ev_audio.html` | The Bells of Evermere's tracks, bells, sounds and ambience rendered offline and measured (`ev_audio.json`; `?only=cost`, `music`, `sfx`, `amb`; `npm run ev:test` checks the scores in Node) |
+| `sandbox/sky_props.html` | The sky city's props in the game's own World on a marble platform over the void, under the sky look as an opened view shows it: every type and kind in a grid, or one (`?type=`, `kind=`, `opts=`, `view=front` / `high` / `low` / `top` / `under` / `far` / `game`, `hour=`, `style=viaduct` / `balustrade`, `fall=1`; `window.SKY`) |
+| `sandbox/sky_world.html` | A 72 × 60 sky level built in the page (three islands, two viaducts, every sky type and kind, two vistas) and played in the game from the browser slot `skytest` |
+| `sandbox/sky_textures.html` | The sky city's 26 textures (`?view=atlas`, `&group=marble` / `islands` / `glow` / `plants`), its materials lit under the sky sheen (`view=lit`) and a terrace at the game's framing (`view=scene`; `&time=day` / `night` / `<h>`), both under the sky look as the plain camera sees it; `sky_textures.json` shoots them all |
 | `sandbox/smoke.html` | three.js / WebGL2 smoke test |
 
 Scripted checks for the editor live next to them: `sandbox/editor_shell.*.json` (menus, tools,
@@ -775,7 +854,16 @@ Evermere* — the campaign's `sandbox/evermere.*.json` (the opening, the hub, ea
 the finale, the spring epilogue, a whole journey, a smoke run and a tour), the Thaw's `thaw.*`, the
 seasons' `seasons.*`, the props' `props_ev.*`, the combat core's `combat.ev.*`, the bellwarden's
 `bellwarden.*`, the foes' and bosses' `foes_ev.*`, `guardians.*`, `gullet.*`, `king.*` and the audio's
-`ev_audio.json` / `ev_lazy.json` (their queries in [`CLAUDE.md`](CLAUDE.md)). The launcher is checked by `sandbox/launcher.json` (its links
+`ev_audio.json` / `ev_lazy.json` (their queries in [`CLAUDE.md`](CLAUDE.md)). The sky city's camera
+vistas are checked on Aurelis by `sandbox/vista.json` (every vista's framing against the level's
+data, a walk with real keys into the Grand Viaduct's, Emberfall without any):
+`npm run check -- --page=game.html "--query=level=aurelis&autostart=1" --out=vista --wait=6000 --fps=0 --strict --script=sandbox/vista.json`;
+its gold by `sandbox/sky_gold.json` (the gold's shares and widths against the painting's, measured
+with the same gold mask — the gilding pass's accepted trade-offs reported, failing only past a
+regression bound round their measured values —; programs, draw calls, lights and the canvas's alpha;
+≈ 2 min):
+`npm run check -- --page=game.html "--query=level=aurelis&autostart=1" --out=sky-gold --wait=0 --fps=0 --width=1600 --height=900 --strict --script=sandbox/sky_gold.json`.
+The launcher is checked by `sandbox/launcher.json` (its links
 against the level API's lists, then a *Play* and an *Edit* clicked through):
 `npm run check -- --page=index.html --query= --out=launcher --fps=0 --script=sandbox/launcher.json`.
 
@@ -864,13 +952,55 @@ budget, game.html's static JavaScript 1694.35 of 1696.39 kB: `node tools/check-c
 GPU and CPU times, the thaw front's on the 112 × 88 Saltcombe among them, are still to be measured
 on an idle machine.
 
+**Aurelis** (the sky city, measured after its materials-and-light pass's third round, 2026-10-29,
+and again after its gilding pass, 2026-11-05, at 1600 × 900 on the dev server): 68 programs at load
+and 68 after the title, its glide into play and the QA tour — 72 = 72 under `?look=cinematic`; 66
+after the materials-and-light pass, 59 after the look pass, 63 before it —; the 12
+lamp lights (+ the 4 combat VFX lights, parked) shared by its light sources — 18 lampposts, the
+cathedral's portal lamps, the longer viaducts' lamps, the two islets' great crystals; 81–297 scene
+draw calls with the shadow pass, every vista and the title within the budget of 300 — the
+south-west establishing view 297, the title 296, the Arrival Terrace (the spawn) 292, the Pendant
+Lookout 288, Captain Ewan's lookout 283, the Morning Span 280, the Grand Viaduct's vista 266–278,
+the Court of Radiance 207, the cathedral's front 174; the viaduct 275–276 at golden hour, the views
+at night and dawn 178–293 —, and after the gilding pass −2 to +2 a view (the title 296 as
+before); ≈ 0.8–1.6 M triangles. On the GTX 1060 at its boost clock the frame took 4.65–5.30 ms of
+GPU after the materials-and-light pass (the gold and marble's sheen 0.30–0.38 ms, the floor
+reflections 0.32–0.65 ms, the plain camera the dearest) and 4.76–5.56 ms after the gilding pass,
++0.25 to +0.35 ms a view (three alternations against `523da2d`, back to back on a quiet GPU: the floor
+reflections' crease and warm bounce most of it) and at most +0.70 ms at matched harness clocks — a
+tenth to a quarter of the 2–3 ms budget allowed for it —; at 1920 × 1080 every window ≤ 9.36 ms (each
+view's fastest 7.18–8.84).
+`__luminati.loadMs` ≈ 5.4 s after the gilding pass (5.38–5.44 s in 4 cold loads, a mean of 5.41 s
+against 5.43 s for `523da2d`). Its kit is lazy (`SkyKitParts`, 254.50 kB, 96.55 kB gzip since its street furniture — 249.13 / 94.56 kB after the gilding pass —, and the `Sheen` chunk it
+shares with the floor reflections, 42.32 kB; the reflections' own `FloorReflections`, 33.97 kB —
+since the gilding pass, which added 7.78, 4.97 and 10.84 kB to them) and a level without the sky
+city never fetches it. The game chunk measures 372.14 kB of its 382.31 kB budget; game.html's
+static JavaScript 1737.34 kB (since the merge with master, 2026-11-05; 1737.32 kB after the street furniture, 1736.65 kB after the gilding pass), 40.95 kB over the 1696.39 kB that `node tools/check-chunks.mjs`
+allows (1694.32 kB before the sky city, 1731.04 kB after its look pass, 1735.18 kB after its
+materials-and-light pass, 1735.82 kB after the resolution governor's fix; the gilding pass added
+0.83 kB) —
+accepted for the proof of concept (KNOWN_ISSUES SKY-02), so that check fails
+for now. Emberfall's fingerprint is unchanged by it (57 programs; 231 draw calls and 336,592
+triangles in both trees in a first load at the gilding pass's QA, 230–231 calls in a second with the
+villagers; 233 draw calls at the earlier passes).
+
 **Big screens:** the drawing buffer is capped at about 2.1 MP (a 2560 × 1440 window renders at
 ~1930 × 1086 and is scaled up), MSAA drops to 2× on large buffers, and a dynamic-resolution
-governor lowers the render scale (down to 0.7) if the GPU frame time stays above 13.5 ms. A step
-reallocates the drawing buffer and the post-processing targets — a one-off hitch of a few ms, up to
-~0.2 s when other apps load the GPU — so it judges the median GPU time of the last few seconds and
-steps rarely: down after 2 s above 13.5 ms, up after 10 s below 8.5 ms, never twice within 3 s. The
-Render folder in the debug panel can switch it off and set the render scale by hand.
+governor lowers the render scale (down to 0.7) when the frames are late because the GPU is busy
+and its time stays above 13.5 ms. Its GPU time is each post-processing stage's shortest frame over
+half a second, summed: under a 60 fps cap the driver lowers a quiet GPU's clock until it is about
+half busy, so a long reading with the frames on time is no overload, and on a quiet GPU every level
+renders at full resolution. A step reallocates the drawing buffer and the post-processing targets —
+a one-off hitch of a few ms, up to ~0.2 s when other apps load the GPU — so it judges the median of
+the last few seconds and steps rarely: down after 2 s above 13.5 ms with the frames late (their
+mean interval over 18.3 ms) and the GPU busy across them (its time at least 85 % of that interval),
+up after 10 s of a GPU time that, scaled to the next step's pixels, stays under 13.5 ms — so after
+an overload it climbs back to full resolution even where the driver's lower clock holds a lower
+scale's time over the old 8.5 ms bar (KNOWN_ISSUES REN-16) —, never twice within 3 s. It reacts to
+late frames only: a GPU-bound 54.5–60 fps stays at full resolution. Late frames that leave the GPU
+idle — a 30 Hz display or frame cap, a CPU-bound frame — do not lower it; a CPU wait inside the
+GPU's timed passes still reads as GPU time and can (KNOWN_ISSUES REN-17). The Render folder in the
+debug panel can switch it off and set the render scale by hand.
 
 Chimney smoke, particles and god rays each cost one draw call per emitter or shaft in view. On big
 levels particle areas, waterfall mist and chimney smoke more than 34 units from the camera focus are

@@ -10,7 +10,7 @@ check catches it.
 | --- | --- |
 | **Audience** | Level designers (editor or generator), and AI agents asked to build, extend or review a level. |
 | **Source of truth** | [`src/engine/world/TileMap.js`](../../src/engine/world/TileMap.js) (`move`, water surfaces, stairs), [`src/engine/level/ObjectBuilder.js`](../../src/engine/level/ObjectBuilder.js) (`bridgeDeckHeight`, `buildWaterfall`, `LIGHT_PRIORITY`, `computeCameraBounds`), [`src/engine/lighting/LightPool.js`](../../src/engine/lighting/LightPool.js), [`src/game/Game.js`](../../src/game/Game.js) (camera, interaction, regions), [`src/game/Scenery.js`](../../src/game/Scenery.js) (border forest), [`src/editor/EditorApp.js`](../../src/editor/EditorApp.js) (`validate`, `_softWarnings`, `bridgeStepIssues`), [`tools/make-starfall-vale.mjs`](../../tools/make-starfall-vale.mjs) (`validate`, `sightlines`, `clearCrowns`, `TREE_RULES`, `ROUTES`) |
-| **Related docs** | [Level format spec](../specs/LEVEL_FORMAT.md) · [Object catalog](../specs/OBJECT_CATALOG.md) · [Level editor guide](../user/LEVEL_EDITOR_GUIDE.md) · [Visual design](VISUAL_DESIGN.md) · [Performance](../architecture/PERFORMANCE.md) · level design docs: [Emberfall](levels/emberfall.md), [Starfall Vale](levels/starfall-vale.md), [Brightwater Crossing](levels/brightwater-crossing.md), [Willowmere](levels/sample-hamlet.md), [Cinderwatch Pass](levels/cinderwatch-pass.md), [Gildhaven](levels/gildhaven.md) · campaigns: [Campaign format](../specs/CAMPAIGN_FORMAT.md), [The Ferryman's Lantern](campaigns/ferrymans-lantern.md) · binding contracts [contracts/LEVEL_EDITOR.md](../contracts/LEVEL_EDITOR.md), [contracts/COMBAT.md](../contracts/COMBAT.md) |
+| **Related docs** | [Level format spec](../specs/LEVEL_FORMAT.md) · [Object catalog](../specs/OBJECT_CATALOG.md) · [Level editor guide](../user/LEVEL_EDITOR_GUIDE.md) · [Visual design](VISUAL_DESIGN.md) · [Performance](../architecture/PERFORMANCE.md) · level design docs: [Emberfall](levels/emberfall.md), [Starfall Vale](levels/starfall-vale.md), [Brightwater Crossing](levels/brightwater-crossing.md), [Willowmere](levels/sample-hamlet.md), [Cinderwatch Pass](levels/cinderwatch-pass.md), [Gildhaven](levels/gildhaven.md), [Aurelis](levels/aurelis.md) (the sky city; its contract [contracts/SKY_CITY.md](../contracts/SKY_CITY.md)) · campaigns: [Campaign format](../specs/CAMPAIGN_FORMAT.md), [The Ferryman's Lantern](campaigns/ferrymans-lantern.md) · binding contracts [contracts/LEVEL_EDITOR.md](../contracts/LEVEL_EDITOR.md), [contracts/COMBAT.md](../contracts/COMBAT.md) |
 
 ---
 
@@ -43,6 +43,10 @@ If you read nothing else:
 12. **A story of several levels is a campaign.** Join outdoor levels at seams, doors and rooms
     through entrances, and gate ways with story flags that are set where the player can get them.
     ([§17](#17-campaigns-several-levels-one-story))
+13. **Over the void the camera sees clouds, not sky.** On a sky level the cloud sea is every
+    frame's background; tall architecture shows only through a camera vista, opened low and wide,
+    which turns at most 6° over a bridge; nothing tall may stand on the camera's side of a walk.
+    ([§18](#18-sky-levels-islands-over-the-void))
 
 ---
 
@@ -144,7 +148,8 @@ Brightwater 40°). Set `minY` a little below the plateau surface (Emberfall's hi
 
 - Surround the playable area with **forest border `T` tiles** (not walkable; the game scatters trees on
   them) and set `environment.border: 'forest'` + `outerScenery: true`, so no view shows the edge of the
-  world. The editor's Check for problems warns when walkable ground reaches the map edge.
+  world. The editor's Check for problems warns when walkable ground reaches the map edge. (A sky
+  level has neither: its islands end at the void, [§18](#18-sky-levels-islands-over-the-void).)
 - The border scatter (`scatterForest` in `src/game/Scenery.js`) is tuned for the camera: **no trees
   on the bottom three rows of the map** (they would hide the southern meadow), half the attempts on
   the top three rows (the upper cliffs stay airy), and on the east / west sides from row 9 southward
@@ -297,6 +302,8 @@ surface half a tile downstream of its position.
   splash sound / water-ambience anchor).
 - Waterfalls read best from below: the curtain faces south, so the player sees it from the ground
   south of the pool (Starfall's Mirror Falls from the North Shore), not from a lookout at the top.
+- **A fall into the void** (a sky level's rim) has no pool: give the waterfall a `drop` instead of a
+  lower water tile ([§18](#18-sky-levels-islands-over-the-void)).
 
 | Waterfall | Level | Drop |
 | --- | --- | --- |
@@ -795,3 +802,84 @@ to another and `entrance` objects say where the player arrives. The demo,
 - [ ] Every gate opened and every flag set in a play from `?campaign=<name>&new=1`.
 - [ ] Each chapter's variants entered.
 - [ ] A saved game continued (`?campaign=<name>` after a reload).
+
+---
+
+## 18. Sky levels: islands over the void
+
+A level with `environment.sky` floats ([SKY_CITY.md](../contracts/SKY_CITY.md)): its islands hang
+on rock undersides over a void and a sea of clouds, with no border forest and no outer ground.
+[Aurelis](levels/aurelis.md) is the worked example; these rules come from building it and from its
+look pass against the painting it answers (2026-10-29).
+
+- **The camera never sees the horizon at the default pitch.** At 32° the top of the frame looks 18°
+  below horizontal: the sky dome is off screen in normal play, and the cloud sea far below is the
+  background of every frame. There, distant islands and peaks (`sky.islands`, `sky.peaks`) show only
+  below the city and within ≈ 300 u of the camera (the scenery fades into the fog from 300 to
+  390 u): put them 60–280 u from the map, most of them north. The opened vistas and the title see
+  above the city too (below).
+- **Vistas reveal tall architecture: open them low and wide.** From the play camera a vertical line
+  at the player is cut ≈ 7.6 u up, so a cathedral's spires, a beam from its apex and the halos round
+  it leave the top of the frame. Give each grand view a `vista` at the painting's height: pitch
+  8–10, fov 50–58, the look-at point lifted (lift ≈ 0.3 × distance, tan(pitch) / tan(fov / 2)
+  ≈ 0.25–0.3 — the horizon at ≈ 36 % of the frame) and a crisp far field (`dof` 0.1–0.25: at
+  0.3–0.6 the tilt-shift blur left the cathedral a third of its detail) — the Grand Viaduct's:
+  pitch 8, distance 40, lift 15, fov 58, dof 0.1, the player then 36 px tall. Tip the camera down at
+  a lookout over the void (pitch 58), or turn a lookout back across it at the city (Aurelis's three:
+  pitch 9, yaw −30…+29). Two vistas whose facing edges are `b` apart, each with `blend` `b`,
+  cross-fade without the level's framing coming back between them. A title camera can take the same
+  view (`environment.titleCamera` `pitch`, `fov`, `lift`, `yaw`, `dof`) and glides into play. The
+  level checks know only the level's own pitch.
+- **Yaw only where no bridge is.** A vista's `yaw` turns the walk too: a held key walks along the
+  camera's turned axes, so on a 3–4-u deck the walker drifts into the rails — Aurelis's first span
+  and landing vistas, turned 12–45°, stopped them dead at four bridge mouths. Where a vista's box or
+  blend band holds a bridge or a bridge's mouth keep the yaw 0, at most ±6°; put the turned,
+  asymmetric views on lookouts, and walk every such vista with a held key after a change
+  ([KNOWN_ISSUES SKY-15](../ai/KNOWN_ISSUES.md#the-sky-city--aurelis)).
+- **Keep the camera's side of a walk clear of tall props.** The camera sits south of the player: a
+  gate at the Grand Viaduct's foot stood between the camera and anyone on the deck and moved to a
+  north rim (the Gate of the North); a building hides the ground north of it (a 10-unit villa
+  ≈ 16 u). Stand keepers beside their stalls, and keep an arcade out of a tower's foreground. A
+  vista's low camera sees past ≈ 10 u of what stands south of a walker: keep cypresses, banners and
+  tall planters off its camera line or trim the box — a 6-u cypress hid the player on 29 % of a
+  span's vista until it went (SKY-16).
+- **Anchor floating props to what they ring.** A `spire`'s and a `cathedral`'s apex is exactly at
+  the ground + `height`: put a halo round a spire at `opts.y` = the apex − 1.5…3, its radius a
+  little over the spire's, and a beam's base at the apex; a halo round a cathedral's needles sits
+  low — the Dawn Halo, r 15, at the terrace + 0.41 × the cathedral's height, just over its roofs
+  (the ridge at ≈ 0.3 × it), where the front vista frames it round the façade. A pendant crystal
+  hangs from its `opts.y` (its top); rune circles just under the rim ring an island's rock cone in
+  long arcs either side of a viaduct (the Keelsigil: r 26 at y −2, r 17 at y −8). The undersides
+  reach about 40 u down, into the cloud sea: hang what must be seen under a rim (the Keelstone
+  under the Sanctum's south prow), not under the cone's tip.
+- **Stack the world, and vary it.** Floating islets lifted just above the vistas' cameras
+  (Aurelis's six: tops 30–43) show their undersides in profile and their shrines over the rims, not
+  their lawns. Distant islands raised into the upper third (ten of Aurelis's eighteen: tops 14–90)
+  read as islands only if their sizes differ — eleven of one size read as a stack of the same cone:
+  make one large on each flank and the others smaller and higher, so they read as farther — and
+  they stay off the cathedral's silhouette.
+- **Leave the cumulus its slots behind the spires.** The great cumulus heaps (no field: the scenery
+  places them from the level's vistas, title camera and cathedrals, in slots on the flanks of the
+  view north) fill the opened views' upper third only where no raised island stands — a crowded
+  north-east flank left a slot empty on Aurelis —, and a heap toward the morning sun's side shows
+  the city its shaded face, a flat lavender wall: the east slots stand nearer north (SKY-17).
+- **Falls into the void** (`waterfall` with a `drop`, from the water surface to just above the
+  clouds — 31 on Aurelis) read face-on when they face south; straighten the rim where one pours,
+  give each a visible source (a rill, a channel, a spring basin at the rim) and every island at
+  least two (Aurelis has eighteen, 3–4 wide).
+- **Viaducts land at their deck's level** (every bridged surface of Aurelis at level 12, deck y 6),
+  their spans kept void; run balustrades along every marble edge over the void.
+- **Keep the lawns few and dark.** The painting's city is white and gold with almost no green: lawns
+  only where a garden is the point (Aurelis's Gardens of Aster, a marble parterre of beds of the sky
+  city's olive lawn, `sky_lawn`), marble terraces with gold-rimmed planters elsewhere, flowers in the
+  garden only; plant the sky city's own tree kind (`skycypress`) — the shared kinds and the built-in
+  grass are every level's greens, and the painting's are olive.
+- **Budget the views that show the whole city.** Aurelis's widest — the south-west establishing
+  view 297, the title 296, the spawn and the Arrival 292; a pool in view costs one call more for its
+  mirror (the floor reflections' mask) — are just inside ≲ 300 draw calls with the shadow pass. The levers: still magic
+  merges (`spin: 0`: a still halo, circle or crystal costs no draw call of its own, every aura and
+  still glow card of the level drawing in one batch), one mist emitter per fall (a fall is its
+  curtain and that mist), the foliage (flowers and shrubs only in the garden saved ≈ 21), the
+  villagers (about two calls each, ≈ 90 in a wide view, the largest item) and critters (three
+  meshes each). Keep the moving meshes ≲ 40: a bobbing islet costs 3 (+ 1 for its fall), and
+  `bob: 0` merges a far one into the level's batches.

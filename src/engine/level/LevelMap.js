@@ -10,8 +10,9 @@ import { ownValue } from '../utils/own.js';
  * shading by height (lit from the north-west, darker cliff faces on the south / east drops),
  * water with light shores, the blocked forest as tree crowns, then the level's objects: house
  * and windmill footprints in their roof colours, bridges, fences, trees, crags, wells, market stalls,
- * campfires, and on combat levels the treasure chests (gold squares) and waystones (cyan
- * diamonds). A faint warm wash and paper grain tie it to the gold-and-parchment UI.
+ * campfires, the sky city's white-and-gold buildings, viaducts and balustrades, and on combat levels
+ * the treasure chests (gold squares) and waystones (cyan diamonds). A faint warm wash and paper
+ * grain tie it to the gold-and-parchment UI.
  *
  * Rendered once into a canvas (the level data only — no scene, no WebGL); the minimap then just
  * pans / scales that image.
@@ -22,7 +23,9 @@ import { ownValue } from '../utils/own.js';
  * live story prop of another type coming or going leaves the painted map as it is (World.applyStory
  * → `mapChanged`).
  */
-export const LEVEL_MAP_TYPES = new Set(['fence', 'bridge', 'tree', 'rock', 'haystack', 'house', 'windmill', 'marketStall', 'well', 'campfire', 'chest', 'waystone', 'crag', 'belfry', 'ship']);
+export const LEVEL_MAP_TYPES = new Set(['fence', 'bridge', 'tree', 'rock', 'haystack', 'house', 'windmill', 'marketStall', 'well', 'campfire', 'chest', 'waystone', 'crag', 'belfry', 'ship',
+  // the sky city's buildings (docs/contracts/SKY_CITY.md §4.2)
+  'cathedral', 'spire', 'pavilion', 'arcade', 'villa']);
 
 const ROOF_COLORS = {
   roof_red: '#a4493b', roof_blue: '#4a638c', roof_thatch: '#b89452', roof_slate: '#5b606f',
@@ -35,6 +38,8 @@ const TREE_COLORS = {
   juniper: '#4a6a3a', deadwood: '#8a7656', palm: '#5c8c3a', cypress: '#2a4a2e',
   // The Bells of Evermere (EVERMERE_CAMPAIGN.md §5.3)
   blossom: '#e6c4d4', maple: '#b8402a', goldbirch: '#d0a040', snowpine: '#4a6a5e', bare: '#7a6a58',
+  // the sky city's olive cypress (SKY_CITY.md §4.1)
+  skycypress: '#4e4a1c',
 };
 /** A crag's colour by its stone. */
 const STONE_COLORS = { sandstone: '#c49a62', redrock: '#a8553a', basalt: '#3c3a42', ice: '#8fd6ea' };
@@ -56,6 +61,10 @@ const TOP_COLORS = { ...Object.fromEntries(TILE_TYPES.filter((t) => t.def.top &&
 export function registerTopColors(colors) {
   Object.assign(TOP_COLORS, colors);
 }
+/** The sky city's white marble and gold (SKY_CITY.md §2), a shade brighter than its paving tops. */
+const SKY_MARBLE = '#fbf7ee';
+const SKY_GOLD = '#dcaa48';
+const SKY_EDGE = 'rgba(150, 104, 36, 0.95)';
 const WATER = '#3b7fa6';
 const CLIFF = [74, 60, 50];
 const PAPER = [236, 222, 184];
@@ -231,8 +240,10 @@ export function renderLevelMap(level, opts = {}) {
   const num = (v, d) => (Number.isFinite(v) ? v : d);
   // flat things first, then trees, then buildings on top
   for (const o of objs) {
-    if (o.type === 'fence' && [o.x0, o.z0, o.x1, o.z1].every(Number.isFinite)) line(o, 0.14, '#6b4a2e');
-    else if (o.type === 'bridge' && [o.x0, o.z0, o.x1, o.z1].every(Number.isFinite)) line(o, num(o.opts?.width, 2), '#a77a48', 'rgba(40, 26, 14, 0.8)');
+    // (the sky city's line styles in marble: a balustrade, a viaduct's deck over its gold-lined edge)
+    const marble = o.opts?.style === (o.type === 'fence' ? 'balustrade' : 'viaduct');
+    if (o.type === 'fence' && [o.x0, o.z0, o.x1, o.z1].every(Number.isFinite)) line(o, marble ? 0.18 : 0.14, marble ? SKY_MARBLE : '#6b4a2e', marble ? 'rgba(110, 86, 48, 0.55)' : undefined);
+    else if (o.type === 'bridge' && [o.x0, o.z0, o.x1, o.z1].every(Number.isFinite)) line(o, num(o.opts?.width, 2), marble ? '#efe9dc' : '#a77a48', marble ? SKY_EDGE : 'rgba(40, 26, 14, 0.8)');
   }
   for (const o of objs) {
     if (!Number.isFinite(o.x) || !Number.isFinite(o.z)) continue;
@@ -261,8 +272,30 @@ export function renderLevelMap(level, opts = {}) {
         ctx.stroke();
         break;
       case 'marketStall':
-        rect(o, num(o.opts?.width, 3), 1.4, '#c8574a', 'rgba(40, 20, 14, 0.85)');
+        rect(o, num(o.opts?.width, 3), 1.4, o.opts?.cloth === 'sky_awning' ? '#3555ad' : '#c8574a', 'rgba(40, 20, 14, 0.85)');
         break;
+      // the sky city (SKY_CITY.md §4.2): white marble footprints edged in gold, a gold mark on the
+      // cathedral's central spire, the pavilions' domes and the towers' tips
+      case 'cathedral':
+        rect(o, num(o.opts?.width, 22), num(o.opts?.depth, 18), SKY_MARBLE, SKY_EDGE);
+        dot(o.x, o.z, 1.1, SKY_GOLD, SKY_EDGE);
+        break;
+      case 'villa':
+        rect(o, num(o.opts?.width, 5), num(o.opts?.depth, 5), SKY_MARBLE, SKY_EDGE);
+        break;
+      case 'arcade':
+        rect(o, num(o.opts?.length, 12), num(o.opts?.depth, 1.6), SKY_MARBLE, SKY_EDGE);
+        break;
+      case 'spire':
+        dot(o.x, o.z, num(o.opts?.radius, 1.6) * 1.25, SKY_MARBLE, SKY_EDGE);
+        dot(o.x, o.z, 0.32, SKY_GOLD);
+        break;
+      case 'pavilion': {
+        const r = num(o.opts?.radius, 3);
+        dot(o.x, o.z, r, SKY_MARBLE, SKY_EDGE);
+        if (o.opts?.kind !== 'shrine') dot(o.x, o.z, r * 0.55, SKY_GOLD);
+        break;
+      }
       // The Bells of Evermere: a belfry's square tower, a ship's hull
       case 'belfry':
         rect(o, 2.2, 2.2, ROOF_COLORS.roof_slate, 'rgba(20, 18, 24, 0.9)');

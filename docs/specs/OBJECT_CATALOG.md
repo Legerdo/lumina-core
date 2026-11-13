@@ -14,7 +14,8 @@
 > `critterStartPoints`), [`src/engine/level/ObjectBuilder.js`](../../src/engine/level/ObjectBuilder.js)
 > (`LevelObjectBuilder`, `LIGHT_PRIORITY`, `bridgeDeckHeight`, `buildWaterfall`),
 > [`src/engine/world/Props.js`](../../src/engine/world/Props.js) and
-> [`src/engine/world/props/`](../../src/engine/world/props/) (the prop builders),
+> [`src/engine/world/props/`](../../src/engine/world/props/) (the prop builders; the sky city's in
+> [`src/engine/world/sky/`](../../src/engine/world/sky/)),
 > [`src/game/World.js`](../../src/game/World.js) (how the game wires built objects),
 > [`src/game/Game.js`](../../src/game/Game.js), [`src/game/Npc.js`](../../src/game/Npc.js),
 > [`src/game/dialogue.js`](../../src/game/dialogue.js), [`src/game/Critters.js`](../../src/game/Critters.js),
@@ -48,7 +49,7 @@
 9. Types — Structures: [fence](#fence) · [bridge](#bridge)
 10. Types — Water: [waterfall](#waterfall)
 11. Types — Characters: [npc](#npc) · [critters](#critters)
-12. Types — Markers: [emitter](#emitter) · [region](#region) · [exit](#exit) · [entrance](#entrance) · [event](#event) · [marker](#marker) · Combat: [enemy](#enemy) · [chest](#chest) · [waystone](#waystone) · [Set pieces (Vanquish the Evil Dragon)](#set-pieces-vanquish-the-evil-dragon): [fire](#fire) · [debris](#debris) · [crag](#crag) · [garland](#garland) · [skyDragon](#skydragon) · [The Bells of Evermere](#the-bells-of-evermere): [belfry](#belfry) · [ship](#ship) · [monument](#monument) · [smithy](#smithy)
+12. Types — Markers: [emitter](#emitter) · [region](#region) · [exit](#exit) · [entrance](#entrance) · [event](#event) · [marker](#marker) · Combat: [enemy](#enemy) · [chest](#chest) · [waystone](#waystone) · [Set pieces (Vanquish the Evil Dragon)](#set-pieces-vanquish-the-evil-dragon): [fire](#fire) · [debris](#debris) · [crag](#crag) · [garland](#garland) · [skyDragon](#skydragon) · [The Bells of Evermere](#the-bells-of-evermere): [belfry](#belfry) · [ship](#ship) · [monument](#monument) · [smithy](#smithy) · [The sky city (Aurelis)](#the-sky-city-aurelis): [cathedral](#cathedral) · [spire](#spire) · [pavilion](#pavilion) · [arcade](#arcade) · [villa](#villa) · [halo](#halo) · [skyCrystal](#skycrystal) · [runeCircle](#runecircle) · [lightBeam](#lightbeam) · [skyStatue](#skystatue) · [skyBanner](#skybanner) · [planter](#planter) · [floatingIsle](#floatingisle) · [vista](#vista)
 13. [Text fields and dialogue syntax](#13-text-fields-and-dialogue-syntax)
 14. [NPC actions, behaviours and scripts](#14-npc-actions-behaviours-and-scripts)
 15. [Extending the catalog](#15-extending-the-catalog)
@@ -86,6 +87,16 @@ the season kit (`src/engine/world/SeasonKit.js`, a lazy chunk only a level that 
 downloads — `levelNeedsSeasonKit`; the builders `props/Belfry.js`, `Ships.js`, `Monuments.js`,
 `Smithy.js`, `SeasonTrees.js` and the `ice` / `snow` stones of `props/Crags.js` —, the editor loads
 it at start): [The Bells of Evermere](#the-bells-of-evermere).
+`owner: 'skycity'` marks the types of the sky city *Aurelis* (the thirteen props of category **Sky** —
+`cathedral`, `spire`, `pavilion`, `arcade`, `villa`, `halo`, `skyCrystal`, `runeCircle`, `lightBeam`,
+`skyStatue`, `skyBanner`, `planter`, `floatingIsle` — and the camera marker `vista` in **Markers**; the
+binding contract is [SKY_CITY.md](../contracts/SKY_CITY.md) §4): only its generator,
+`tools/make-aurelis.mjs`, covers them (`OWNED.skycity`). The props are built by the sky kit (its
+door `src/engine/world/SkyKit.js`; the kit itself, `SkyKitParts.js`, a lazy chunk a level downloads
+only when `levelNeedsSkyKit` finds a reason — a `vista` alone is none; the editor loads it at
+start): [The sky city](#the-sky-city-aurelis).
+An owner decides coverage only: code that sends a name to a kit compares its owner by value
+(`ownerOf(…) === 'evermere'` for the season kit).
 Every type's inspector ends with the story conditions `when` / `unless` (`STORY_FIELDS`: optional,
 no default, absent from files that do not use them; [STORY_SCRIPT.md §3](STORY_SCRIPT.md#3-conditions)).
 `kind` decides who builds the object: **prop** objects are built by `LevelObjectBuilder` (3D
@@ -93,7 +104,8 @@ geometry through `PropFactory`), **actor** objects by the game's character code,
 objects have no geometry (the game reads them directly). `glyph`, `color` and `radius` are for
 the editor's palette, 2D map and picking; `snap` is the placement snap step. Every type snaps to
 0.5 units (`house` and `marketStall` declare it, the rest use the default 0.5) except the interior
-furniture, which declares 0.25; Alt or the snap
+furniture, which declares 0.25, and the sky city's `skyStatue`, `skyBanner`, `planter` (0.25) and
+`cathedral` (1); Alt or the snap
 toggle in the tool options places freely (`snapStep` in
 [`src/editor/tools/common.js`](../../src/editor/tools/common.js)).
 
@@ -150,9 +162,23 @@ toggle in the tool options places freely (`snapStep` in
 | `ship` | Ship | Water | point | prop | yes | the bulwarks, castles and mast (open at the gangplank); the rowboat a box — the cog's and the sloop's decks are walk surfaces | — | — |
 | `monument` | Monument | Props | point | prop | no | circles, by kind | a brazier's (`fire`: warm, cold; not out) | — (a chime: `toll <id>`; a warm brazier: `world.warmth`) |
 | `smithy` | Smithy | Interior | point | prop | yes | box | the forge's | — (a bell blank: `toll <id>`) |
+| `cathedral` | Cathedral | Sky | point | prop | yes | boxes over its cross plan, circles (lanterns, turrets); the portal steps and porch are walk surfaces | two portal lanterns, night only | — |
+| `spire` | Spire / tower | Sky | point | prop | yes | a circle (`spire`, `observatory`) or a box (`belltower`, `obelisk`) | — | — |
+| `pavilion` | Pavilion | Sky | point | prop | yes | a circle per column (a rotunda's or gazebo's floor walkable inside); the shrine a circle and a box | — | — |
+| `arcade` | Colonnade / arcade / gate | Sky | point | prop | yes | circles per column (a colonnade's stylobate walkable), the gate's two pylons (walk through the arch) | — | — |
+| `villa` | Villa | Sky | point | prop | yes | box (the tower: a circle and a porch box) | — (windows: emissive) | — |
+| `halo` | Halo ring | Sky | point | prop | no | none | — | — |
+| `skyCrystal` | Floating crystal | Sky | point | prop | no | none | an `obelisk` taller than 6: one, day and night | — |
+| `runeCircle` | Rune circle | Sky | point | prop | no | none | — | — |
+| `lightBeam` | Light beam | Sky | point | prop | no | none | — | — |
+| `skyStatue` | Statue (sky city) | Sky | point | prop | yes | circle | — (the orb glows) | — |
+| `skyBanner` | Banner (sky city) | Sky | point | prop | yes | a circle per pole (`wall`: none) | — | — |
+| `planter` | Planter / fountain | Sky | point | prop | yes | a box or a circle, by kind | — | — |
+| `floatingIsle` | Floating islet | Sky | point | prop | no | none (decor) | — | — |
+| `vista` | Camera vista | Markers | rect | marker | — | none | — | — (the play camera takes its framing inside) |
 
 Palette categories, in display order (`OBJECT_CATEGORIES`): Buildings, Nature, Lights, Props,
-Interior, Structures, Water, Characters, Markers, Combat. The player start is **not** an object: it is
+Interior, Structures, Water, Characters, Markers, Combat, Sky. The player start is **not** an object: it is
 `level.spawn` ([LEVEL_FORMAT.md §10](LEVEL_FORMAT.md#10-spawn-player-start)); editors show it with
 `SPAWN_MARKER` (`★`, `#7fe3ff`).
 
@@ -162,8 +188,8 @@ Enumerations exported by the catalog:
 | --- | --- |
 | `WALL_TEXTURES` | `timber_frame`, `plaster`, `brick`, `stone_brick`, `log_wall`, `wood_planks`, `wood_planks_dark`; set pieces: `adobe`, `sandstone_brick`, `whitewash`, `charred_wall` |
 | `ROOF_TEXTURES` | `roof_red`, `roof_blue`, `roof_thatch`, `roof_slate`; set pieces: `roof_terracotta`, `roof_charred` |
-| `TREE_KINDS` | `oak`, `autumn`, `pine`, `birch`; set pieces: `juniper`, `deadwood`, `palm`, `cypress`; *The Bells of Evermere* (the season kit): `blossom`, `maple`, `goldbirch`, `snowpine`, `bare` |
-| `CLOTH_TEXTURES` | `cloth_stripe`, `cloth_red` |
+| `TREE_KINDS` | `oak`, `autumn`, `pine`, `birch`; set pieces: `juniper`, `deadwood`, `palm`, `cypress`; *The Bells of Evermere* (the season kit): `blossom`, `maple`, `goldbirch`, `snowpine`, `bare`; the sky city (the sky kit, owned by `skycity`; 2026-10-29): `skycypress` |
+| `CLOTH_TEXTURES` | `cloth_stripe`, `cloth_red`; the sky city (a sky texture: it loads the sky kit): `sky_awning` |
 | `FACINGS` | `down`, `left`, `right`, `up` |
 | `CARDINALS` | `N`, `S`, `E`, `W` |
 | `CHARACTER_PRESET_NAMES` | `traveler`, `swordsman`, `merchant`, `cleric`, `scholar`, `dancer`, `hunter`, `villager`, `farmer`, `elder`, `child`, `guard`, `innkeeper`, `bard` |
@@ -182,6 +208,7 @@ Enumerations exported by the catalog:
 | `RUG_COLORS` | `red`, `blue`, `green` |
 | `FIRE_KINDS` · `DEBRIS_KINDS` · `CRAG_KINDS` · `CRAG_STONES` · `GARLAND_KINDS` | the set-piece options ([Set pieces](#set-pieces-vanquish-the-evil-dragon)); `CRAG_STONES` also `ice`, `ROCK_STONES` = those and `snow` (*The Bells of Evermere*) |
 | `BELFRY_KINDS` · `SHIP_KINDS` · `MONUMENT_KINDS` · `BRAZIER_FIRES` · `SMITHY_KINDS` | *The Bells of Evermere*: `town` `shrine` `lighthouse` `abbey` `citadel` `hush` · `cog` `sloop` `rowboat` · `grave` `statue` `cairn` `chime` `brazier` `lantern` · `warm` `cold` `out` · `forge` `anvil` `bellows` `mould` `rack` `bellblank` (EVERMERE_CAMPAIGN.md §5.3) |
+| `CATHEDRAL_ROOFS` · `SPIRE_KINDS` · `PAVILION_KINDS` · `ARCADE_KINDS` · `VILLA_KINDS` · `HALO_KINDS` · `CRYSTAL_KINDS` · `RUNE_KINDS` · `BEAM_COLORS` · `STATUE_KINDS` · `BANNER_KINDS` · `BANNER_COLORS` · `PLANTER_KINDS` · `FLOWER_COLORS` · `ISLE_KINDS` | the sky city: `slate` `marble` `gold` · `spire` `belltower` `observatory` `obelisk` · `rotunda` `gazebo` `shrine` · `colonnade` `arcade` `gate` · `tower` `hall` `domed` · `ring` `gyre` `crown` · `obelisk` `pendant` `cluster` · `sigil` `ring` `star` · `gold` `white` `blue` · `orb` `staff` `prayer` · `pole` `wall` `pair` · `blue` `white` `gold` · `box` `round` `urn` `fountain` · `red` `white` `blue` `gold` `green` · `grass` `garden` `shrine` `ruin` `crystal` ([The sky city](#the-sky-city-aurelis)) |
 
 Helpers for the interior types: `isInteriorType(type)`, `interiorFootprint(obj)` (the local
 footprint rectangle, `solid`, `round`), `staircaseFoot(obj)` (where the player stands to use a
@@ -328,7 +355,7 @@ sources; the game hands every descriptor to a
 | `hearth` | 0 | `#ff8a3a` | 10 | 9 | 0.5 | day and night, while `opts.lit` |
 | `wallTorch` | 1 | `#ff9a45` | 7 | 7 | 0.45 | day and night |
 | `light` | 1 | `color` (`#ffb46b`) | `intensity` (8) | `distance` (8) | `flicker` (0.2) | `nightOnly` (true) |
-| `lamppost` | 2 | `#ffb46b` | 12 | 9 | 0.2 | night |
+| `lamppost` | 2 | `#ffb46b` (`gilded`: `#ffd9a0`) | 12 (`gilded`: 10) | 9 (`gilded`: 9.5) | 0.2 (`gilded`: 0.04) | night |
 | `house` | 3 | `#ffb46b` | 6 | 7 | 0.25 | night (door lantern, only with `light: true`) |
 | `fire` | 0 | `#ff7a2e` | by kind at size 1.5 — blaze 14, bonfire 22, brazier 10, embers 6 — × √(size / 1.5); `opts.intensity` (0–60) overrides | blaze 10, bonfire 14, brazier 8, embers 6, × √(size / 1.5); `opts.distance` (2–30) overrides | 0.55 | day and night, while `opts.light` is not `false` |
 | `house` burning | 0 (the descriptor's `fire: true`) | `#ff7a2e` | 8 + 12 × `burning` | 9 + 5 × `burning` | 0.65 | day and night, while `opts.burning` > 0 — kept whatever `light` says |
@@ -336,6 +363,9 @@ sources; the game hands every descriptor to a
 | `monument` `brazier` | 0 (the descriptor's `fire: true`; `LIGHT_PRIORITY.monument` 1 applies to no descriptor) | warm `#ff9a40` · cold `#7fe0ff` | 9 · 7 | 7.5 · 6.5 | 0.32 · 0.15 | day and night (`fire` `warm` or `cold`; `out`: none) |
 | `belfry` `lighthouse` | 2 | `#ffe2a0` | 14 | 18 | 0.04 | night (always: the lantern room) |
 | `belfry` with `lantern: true` | 2 | `#ffc070` | 7 | 10 | 0.12 | night (a lamp in the bell chamber) |
+| `cathedral` | 2 | `#ffd9a0` | 9 | 10 | 0.04 | night (its two portal lanterns) |
+| `bridge` `viaduct` | 3 (no entry: the default) | `#ffe0a0` | 9 | 11 | 0.03 | night (at most two lamp posts a viaduct, from 10 u long) |
+| `skyCrystal` `obelisk` taller than 6 | 3 (the default) | `#a8dcff` | 1.1 | 1.1 × height, 6–12 | 0 | day and night |
 
 *The Bells of Evermere*'s relit braziers are pairs of objects on one flag (a dark `fire: out` one
 and a lit one; which carries `when` and which `unless` depends on whether the flag lights it or puts
@@ -456,7 +486,7 @@ prompt floats well above the roof. Examining plays `sfx` and shows the pages wit
 | --- | --- | --- | --- | --- |
 | `x`, `z` | number | — | snap 0.5 | |
 | `rotation` | angle | `0` | step 15° | Counter faces +Z at 0. |
-| `opts.cloth` | select | `cloth_stripe` | `CLOTH_TEXTURES` | Awning. |
+| `opts.cloth` | select | `cloth_stripe` | `CLOTH_TEXTURES` | Awning. `sky_awning` (the sky city's): royal-blue and marble-white stripes with a gold hem, over a blue counter skirt (`sky_cloth`) — a sky texture: the level loads the sky kit. |
 | `opts.width` | number | `3` | 2–4, step 0.25 | |
 | `opts.crates` | select | (none) | `left` · `right` · `none` | Which side the crates and the sack beside the stall stand on, seen from the front; absent = a side the seed picks. Keep it away from the side the keeper stands on. |
 | `opts.seed` | int | (none) | 0–9999 | |
@@ -474,7 +504,7 @@ interaction; put a merchant `npc` behind it and give it a `talkOffset` in front 
 
 | Field | Type | Default | Editor range | Notes |
 | --- | --- | --- | --- | --- |
-| `opts.kind` | select | `oak` | `TREE_KINDS` | `autumn` drops fallen leaves around its foot (`fallenLeaves: false` disables). The arid kinds (set pieces): `juniper` (gnarled stems under flat pads of blue-green foliage, low), `deadwood` (bare forking limbs, sun-bleached silver, now and then snapped; barely sways), `palm` (a curved ringed trunk, arching fronds, dead ones hanging, dates; sways most), `cypress` (a tall narrow flame of dark foliage). *The Bells of Evermere*'s (owned; built by the season kit, `props/SeasonTrees.js`): `blossom` (a cherry: a wide, flat-topped crown of white and cream blossom shading to lilac pink, dark plum bark), `maple` (red-orange, leaves at its foot), `goldbirch` (the birch's slender shape in gold), `snowpine` (the pine's tiers with snow baked into them: it never thaws), `bare` (a winter tree: trunk and forking limbs, no cards) — [SEASONS_LOOK.md §4](../design/SEASONS_LOOK.md#4-trees). Unknown → `oak`. |
+| `opts.kind` | select | `oak` | `TREE_KINDS` | `autumn` drops fallen leaves around its foot (`fallenLeaves: false` disables). The arid kinds (set pieces): `juniper` (gnarled stems under flat pads of blue-green foliage, low), `deadwood` (bare forking limbs, sun-bleached silver, now and then snapped; barely sways), `palm` (a curved ringed trunk, arching fronds, dead ones hanging, dates; sways most), `cypress` (a tall narrow flame of dark foliage). *The Bells of Evermere*'s (owned; built by the season kit, `props/SeasonTrees.js`): `blossom` (a cherry: a wide, flat-topped crown of white and cream blossom shading to lilac pink, dark plum bark), `maple` (red-orange, leaves at its foot), `goldbirch` (the birch's slender shape in gold), `snowpine` (the pine's tiers with snow baked into them: it never thaws), `bare` (a winter tree: trunk and forking limbs, no cards) — [SEASONS_LOOK.md §4](../design/SEASONS_LOOK.md#4-trees). The sky city's (owned by `skycity`; built by the sky kit, `world/sky/Plants.js`; 2026-10-29): `skycypress` (a slender, pointed olive flame — the arid cypress's form, slimmer, its flame cards lit on the sun's side at any hour; it loads the sky kit, not the set-piece kit) — [SKY_CITY.md §13.3](../contracts/SKY_CITY.md#133-the-interfaces-it-added). Unknown → `oak`. |
 | `opts.height` | number | `4.5` | 2.5–8, step 0.1 | Actual height varies ±6 %. |
 | `collider` | bool | `true` | | Trunk circle collider; `false` = walk through. |
 | `opts.charred` | bool | (none) | *Charred* | Set piece: a `juniper` or a `deadwood` burnt black (a juniper keeps a few burnt pads); the other kinds ignore it. No default. |
@@ -522,9 +552,9 @@ texture (strata on sandstone), its top the stone's top, layered stones breaking 
 | Field | Type | Default | Editor range | Notes |
 | --- | --- | --- | --- | --- |
 | `rotation` | angle | `0` | step 15° | The arm points toward local +X. |
-| `opts.style` | select | `arm` | `arm`, `top` | Hanging lantern on an arm, or lantern on top. |
+| `opts.style` | select | `arm` | `arm` (*Arm*), `top` (*Top*), `gilded` (*Gilded (marble and gold)*) | Hanging lantern on an arm, or lantern on top. `gilded` is the sky city's: a stepped marble plinth with a gold course, a slender white column ringed in gold, a gold cup and a glowing gold lantern in a gold cage under a gold pyramid and finial (the sky kit's `buildSkyLamppost`, `sky/Street.js`; [SKY_CITY.md §15](../contracts/SKY_CITY.md#15-the-street-furniture)) — the same collider and one light, steady and warm white. It loads the sky kit. |
 
-Builder extras: `height` (2.9), `intensity` (12), `distance` (9).
+Builder extras: `height` (2.9: the iron lantern's post, the gilded lantern's centre), `intensity` (12; gilded 10), `distance` (9; gilded 9.5).
 
 **In the game:** circle collider (0.26); lantern glass emissive (night 2.4); a night-only point
 light (priority 2, see [§4](#4-point-lights-budget-and-priority)).
@@ -633,6 +663,7 @@ Builder extra: `wall` (wall-mounted, no legs and no collider). **In the game:** 
 | --- | --- | --- | --- | --- |
 | `rotation` | angle | `0` | step 15° | |
 | `opts.boards` | int | `2` | 1–3 | Arrow boards. |
+| `opts.style` | select: `''` (*Wooden*), `gilded` (*Gilded (marble and gold)*) | (none: wooden) | The sky city's (no default): a square marble post on a plinth under a gold capital, the city's compass star in a gold ring and a gold finial; arrow plaques of polished marble with a royal-blue enamel field framed in gold and a line of glowing gold glyphs, held by gold straps (the sky kit's `buildSkySignpost`, `sky/Street.js`; [SKY_CITY.md §15](../contracts/SKY_CITY.md#15-the-street-furniture)) — the same collider, text and interaction. It loads the sky kit. |
 | `speaker` | text | `"Signpost"` | | Name plate of the text window, a name translated as a term; `""` = no plate. |
 | `text` | lines | `["↑ Somewhere nice"]` | | Sign text, one page per entry. Empty = not interactive. |
 
@@ -871,7 +902,8 @@ their shoulders.
 | Field | Type | Default | Notes |
 | --- | --- | --- | --- |
 | `x0`, `z0`, `x1`, `z1` | number | start + 2 units east | The run. |
-| `opts` | object | `{}` | No inspector fields. Builder options: `height` (0.95), `spacing` (post spacing, 1.0), `rails` (2; `1` = one rail). |
+| `opts` | object | `{}` | Builder options without an inspector field: `height` (0.95), `spacing` (post spacing, 1.0), `rails` (2; `1` = one rail). |
+| `opts.style` | select: `''` (*Wooden*), `balustrade` (*Marble balustrade*) | (none: wooden) | The sky city's (no default): `balustrade` builds a white marble balustrade — a polished plinth, vase balusters, posts every ≈ 2.4 u with gold caps, a handrail with a gold fillet; since the sky city's gilding pass (2026-11-04) the handrail's top and the posts' lower cap blocks gold over white balusters on a white base (the sky kit's `buildBalustrade`, `sky/Decor.js`; its `height` 1, 0.5–2.5) — with exactly the wooden fence's colliders. It loads the sky kit. |
 
 **In the game:** posts and rails; box colliders along the run. The whole fence sits at the ground
 height of its **midpoint**, so keep a fence on level ground (split it where the ground steps).
@@ -881,9 +913,11 @@ height of its **midpoint**, so keep a fence on level ground (split it where the 
 | Field | Type | Default | Editor range | Notes |
 | --- | --- | --- | --- | --- |
 | `x0`, `z0`, `x1`, `z1` | number | | | Bank to bank. |
-| `opts.width` | number | `2` | 1.2–3.5, step 0.1 | Deck width. |
+| `opts.width` | number | `2` | 1.2–6, step 0.1 | Deck width (the range reaches 6 for the sky city's 3–5 u viaduct decks; 3.5 before 2026-10-28 — an editor range only, no file changes). |
 | `opts.arch` | number | `0.25` | 0–0.6, step 0.02 | Arch height (the builder's default when absent is `min(0.4, 0.05 × length)`). |
 | `deckY` | number or `null` | `null` | −2–20, step 0.05, blank = auto | Deck height in world units (height level × 0.5; inspector: *Deck height, world units*). |
+| `opts.style` | select | (none: wooden) | `''` (*Wooden*), `viaduct` (*Marble viaduct*) | The sky city's (no default): a white-and-gold multi-arch viaduct over the void (below). It loads the sky kit. |
+| `opts.piers` | number or `null` | (none) | 0–60, step 0.5, blank ≈ 9 (*Piers below the deck (viaduct)*) | How far a viaduct's piers hang below its deck. |
 
 Builder extras: `postDepth` (1.4), `rails` (true). `rails: false` leaves out only the rail
 planks: the posts stay, and so do the box colliders along both edges — a rail-less deck or pier
@@ -901,6 +935,17 @@ valid). The first plank segment of an arched deck is `arch · sin(π / 2n)` abov
 (> 0.55); Level › Check for problems lists such bridge ends. Posts standing in water carve the
 shore foam.
 
+**A viaduct** (`opts.style: 'viaduct'`, the sky kit's `buildViaduct`, `sky/Viaduct.js`): a marble
+deck with a gold inlay line and a dentilled cornice, balustrades with gilt finials, slim gold lamp
+posts (from 6 u long; at most two light descriptors, from 10 u long — [§4](#4-point-lights-budget-and-priority)),
+round arches with gold-lined archivolts and keystones, and piers hanging `opts.piers` below the deck
+— ashlar shafts with glowing blue lancets ending in inverted spires with a ring of glowing gold, the
+pendants over the void; `piers` 1.5–2.5 builds a beam with short gold-tipped drops instead, below 1.5
+the deck slab alone (a footbridge over a canal). Its walk surfaces and rail colliders are **exactly**
+the wooden bridge's for the same line, width, arch and deck height (each walk rect also carries
+`ground: 'stone'`: the player's footsteps are stone on it); it merges into the level's batches. On a
+sky level (`environment.sky`) the level checks let a bridge span the void instead of water.
+
 ## Water
 
 ### waterfall
@@ -913,6 +958,7 @@ Place it on the edge between a higher and a lower water tile.
 | `facing` | select | `S` | `N`, `S`, `E`, `W` | Direction the water falls **toward**. Any other value falls toward +Z like `S` (`waterfallDir` in `Water.js`, shared by the builder, the game's spray anchors and the editor). |
 | `mist` | `{ count?, alpha? }` | count `max(4, round(8 × width))`, alpha `0.07` | (no inspector field) | Spray emitter tuning. |
 | `splash` | bool | `true` | (no inspector field) | `false`: no spray bursts or glints, not an audio anchor. |
+| `drop` | number or `null` | (none) | 1–120, step 0.5, blank = to the water below (*Drop into the void*) | The sky city's (no default): a fall into the void (below). It loads the sky kit. |
 
 **Build** (`buildWaterfall`): the top surface is sampled half a tile upstream of `(x, z)` and the
 bottom half a tile downstream (water surface there, else ground), and the falling sheet runs
@@ -922,6 +968,20 @@ emitter rises from its foot.
 **In the game:** no collider, not batched. While the foot of a splashing fall is within 30 units
 of the camera focus, the game adds splash bursts (every 0.28 s) and glints (every 0.9 s); the
 roar of the water ambience is anchored at the foot (0.6 units downstream).
+
+**A fall into the void** (a finite `drop`; place it on the edge between the last water tile and the
+void): `LevelObjectBuilder` hands it to the sky kit's `buildSkyFall` (`sky/SkyFall.js`) with the
+water surface half a tile upstream as its top (`waterfallTop`) and `drop` clamped to 1–120. One
+curtain of white water (a pale white-blue body lit × 1.1 by day, blue strands) arcs over the lip and
+falls `drop` units, flaring as it falls (a narrow fall into a veil; a broad one keeps its curtain);
+it pours whole for 70 % of the drop and dissolves into the air over its lower ≈ 30 %
+(`DISSOLVE_AT` 0.7) — no pool, no splash, no hard edge; one unmerged mesh (one draw call, one shader
+program for every such fall, `luminati:sky-fall`), no shadow, no collider, and one `mist` emitter
+(one draw call) instead of the foot mist, from ≈ 0.76 of the drop to the foot and as wide as the
+curtain there. The world records it with its anchor at the **lip**, `splash: false` (no spray
+bursts or glints) and `roar: true` (the water ambience's roar stays, anchored at the lip). The level
+checks take a fall with a `drop` whose downstream tile is the void (or off the map) as one: water
+above it and across its lip, nothing below to check.
 
 ## Characters
 
@@ -1493,6 +1553,381 @@ toward +Z and a wall piece's back to the north.
 | `rack` | a tool board on the wall: two hammers, tongs, a file, callipers — and an empty hook under the pale outline of the tuning fork | 1.6 × 0.4 |
 | `bellblank` | a rough-cast bell of dark bronze hung on a chain from a beam on two trestles — `PropResult.bell` (kind `bellblank`; `toll <id>` rings it with `bellToll`) | 1.9 × 0.7 |
 
+## The sky city (Aurelis)
+
+The types built for the proof-of-concept level *Aurelis — The City Above the Clouds*
+(`public/levels/aurelis.json`, generated by `tools/make-aurelis.mjs`; its design page:
+[aurelis.md](../design/levels/aurelis.md)), catalog flag `owner: 'skycity'`: only that generator
+covers them ([§1](#1-summary-of-all-types)). Their contract is [SKY_CITY.md](../contracts/SKY_CITY.md)
+(§4.2, §4.3, §6). The thirteen props of category **Sky** are built by the sky kit,
+`src/engine/world/sky/` — `Cathedral.js` and `Spires.js` (on the gothic helpers of `Gothic.js`),
+`Civic.js` (pavilions, arcades, villas), `Decor.js` (statues, banners, planters, the balustrade),
+`Magic.js` (halos, crystals, rune circles, beams), `FloatingIsles.js`, `Viaduct.js`, `SkyFall.js` —
+gathered in one chunk, `SkyKitParts.js`, which a level using any of them loads (`levelNeedsSkyKit`,
+[LEVEL_FORMAT.md §9.5](LEVEL_FORMAT.md#95-environmentsky-the-sky-city)); the editor loads it at
+start. The camera marker `vista` (category **Markers**) builds nothing and loads no kit.
+
+Shared rules:
+
+- **(x, z) is the footprint's centre on the ground; the front faces local +Z** (the camera). The
+  rotatable types turn by `rotation`; the floating ones are round and take none.
+- **Floating types** (`halo`, `skyCrystal`, `runeCircle`, `lightBeam`, `floatingIsle`; SKY_CITY.md
+  §6.4): the builder is handed the ground at (x, z) — over the void that is the map's base
+  (`tileMap.baseY`, 2 u below the lowest island tile), far below the islands — and floats the prop at
+  `opts.y` when it is a number (an absolute world height, clamped to −80…80), else at the ground +
+  `opts.lift` (−60…60). Give anything over the void an `opts.y`. A `spire`'s and the `cathedral`'s
+  apex is exactly the ground + `height`: put a halo round it at `opts.y` a little below the apex, a
+  beam's base at it.
+- **Materials** come from the kit's shared table (`skyMaterials(f)`, `sky/materials.js`: library
+  materials on the sky textures, one fixed set of options each), so the static parts of every prop
+  merge into the level's batches per material ([§3](#3-how-the-game-builds-objects)). Glow is
+  emissive (`{ day, night }` levels from `SKY_GLOW`: `glass`, `window`, `gold` — the architecture's
+  glowing gold —, `crystal`, `rune`, `orb` and `magic` — the magic's own, yellower gold,
+  `magicGold`); by day the magic's lines and cores run over the bloom threshold and turn white-hot
+  through the sky level's tone curve, while the architecture's gold stays under it and reads as
+  metal. Only the cathedral, a viaduct and a tall obelisk crystal carry light descriptors
+  ([§4](#4-point-lights-budget-and-priority)).
+- **What moves** (a spinning halo or rune circle, a crystal, a bobbing islet) is a separate mesh in a
+  `userData.dynamic` group, animated in `update(dt)` from a seeded phase; nothing magic casts a
+  shadow. With `spin` 0 nothing of a halo, a rune circle or a crystal turns (a crystal does not bob
+  either) and the whole prop merges into the level's batches: no draw call of its own. Every aura
+  and every glow card that stands still (a pendant's and a gyre's always) merge into the level's
+  batches too — one material for all of them (`luminati:sky-glow`, each glow's values in vertex
+  attributes), one or two draw calls for the whole level (one on Aurelis). Keep a level's moving
+  meshes near 40 (SKY_CITY.md §7).
+- Options are untrusted level data: numbers clamped to the ranges below, an unknown kind or colour
+  the default; randomness from `f.rng(type, x, z, opts.seed)` only.
+- None is a live story type (Travel.js `LIVE_STORY_TYPES`): a `when` / `unless` on one is decided
+  when the level is entered. The painted maps (`LevelMap.js`) draw none of them yet; the editor's 2D
+  map does ([LEVEL_EDITOR.md §6](../contracts/LEVEL_EDITOR.md#6-editor-architecture--editorhtml-srceditor)).
+
+Additions to existing types (optional, never in `defaults`, absent from files that do not use them;
+each but `opts.piers` loads the sky kit): `bridge` `opts.style: 'viaduct'` and `opts.piers` ([bridge](#bridge)), `fence`
+`opts.style: 'balustrade'` ([fence](#fence)), `waterfall` `drop` ([waterfall](#waterfall)), the
+`marketStall` cloth `sky_awning` ([marketStall](#marketstall)) and, since 2026-11-05, the street
+furniture's `opts.style: 'gilded'` ([lamppost](#lamppost), [signpost](#signpost)); the bridge's *Width* reaches 6 in the
+inspector. A cypress in a planter is a `tree` of kind `skycypress` ([tree](#tree)) since 2026-10-29, the
+sky city's own (the set-piece `cypress` would load the set-piece kit too, and is green).
+
+The floating types' shared fields:
+
+| Field | Type | Default | Editor range | Notes |
+| --- | --- | --- | --- | --- |
+| `opts.lift` | number | halo `6`, skyCrystal `2.5`, runeCircle `0.06`, lightBeam `0`, floatingIsle `-6` | −60–60, step 0.25 | *Lift above the ground*: the height above the ground at (x, z). |
+| `opts.y` | number or `null` | (none) | −80–80, step 0.25, blank = ground + lift | *Height, world units*: an absolute world height (height level × 0.5); it wins over `lift`. No default. |
+| `opts.tilt` | number | `0` | 0–90, step 1 (halo, runeCircle) | Degrees from flat; the axis leans toward +Z (≈ 58° shows a halo face-on to the default camera). |
+| `opts.spin` | number | halo `0.25`, skyCrystal `0.3`, runeCircle `0.1` | −2–2, step 0.05 | Radians per second (a rune circle's layers turn at × 1 and × −1.4…−1.7). `0`: the prop stands still — any halo kind, a rune circle, a crystal (no bob) — and merges into the level's batches, its aura and glow card with the level's other still glows: no draw call of its own (a lever for far props). |
+
+### cathedral
+
+A white-and-gold cathedral (`buildCathedral`, `Cathedral.js`): the nave along local X — its flanks
+toward the camera: aisles with lancets between stepped buttresses, flying buttresses, a clerestory,
+pinnacled parapets, gabled wing ends with roses —, the entrance arm toward +Z (the great portal with
+gold doors, three archivolts and a starred tympanum, two lanterns on posts, a rose window, twin
+towers with needle spires), the choir and its apse toward −Z, and over the crossing a lantern crowned
+by eight pinnacles and the **central needle spire, its apex exactly at local (0, `height`, 0)**.
+Snap 1.
+
+Its walls keep near human scale whatever the height, and the spires take the rest: a tall
+cathedral is **a forest of needles over a low body** (since 2026-10-29: at a height of 56–64 the
+body up to the ridge is ≈ 30 % of it; the proportions are in the notes below). A tall lantern has
+two stages of lancets over a gold-lined course. Every needle — the secondary spires', the towers',
+the central one — carries four gold bands (a short secondary needle three) and a gilded tip (its
+top ≈ 12–13 %, 1.2–5 u, gold under the finial) whose collar band is the glowing gold: one point of
+light per needle at night. Gold crockets climb the lantern's eight corner shafts, and gold piping
+runs up the front's piers, the towers' angle buttresses and the turret shafts that show.
+
+| Field | Type | Default | Editor range / options | Notes |
+| --- | --- | --- | --- | --- |
+| `rotation` | angle | `0` | step 15° | The portal faces +Z at 0. |
+| `opts.width` | number | `22` | 12–36, step 0.5 | Along local X. |
+| `opts.depth` | number | `18` | 10–32, step 0.5 | Along local Z. |
+| `opts.height` | number | `26` | 12–64, step 0.5 (*Central spire height*) | The apex above the ground (halos and beams sit on it); the nave's eaves at 0.22 × it (at least 9, at most 0.36 × it), the aisles' at 0.58 × the eaves, the lantern's top at about half of it, the front towers' tips ≈ 0.79 × it. |
+| `opts.spires` | int | `8` | 0–32 (*Tall spires*) | Secondary spires besides the central one, in up to 16 pairs: a short pair in front alternating with a tall one behind, their tips spread from 0.45 to 0.92 × `height` (always above the ridge), each needle ≈ 15–25 : 1, the four tallest pairs broad shafts over the ridge (an odd count adds one behind the apse); pinnacles are extra. |
+| `opts.roof` | select | `slate` | `CATHEDRAL_ROOFS`: `slate` (*Pale slate*), `marble` (*White marble*), `gold` | Gold ridges and cresting on each; `marble` is the all-white look (Aurelis). |
+| `opts.seed` | int | `1` | 0–9999 | |
+
+**In the game:** box colliders over the cross plan, circles for the two lanterns and the turrets
+standing on the ground; the three portal steps and the porch are walk surfaces 0.15–0.45 u above the
+ground that reach ≈ 0.94 u past `depth / 2` at +Z — outside the footprint the editor picks by: keep
+the ground flat there. Two light descriptors, the portal lanterns (night only, priority 2); the blue
+glass and the glowing gold are emissive. At its defaults ≈ 29.7 k triangles in six materials, all
+merged; Aurelis's (22 × 18 × 56, 32 spires, a marble roof) ≈ 48.2 k in five, built in ≈ 30 ms.
+
+### spire
+
+A slender white tower with gold bands (`buildSpire`, `Spires.js`), **its apex exactly at local
+(0, `height`, 0)**. Snap 0.5.
+
+| Field | Type | Default | Editor range / options | Notes |
+| --- | --- | --- | --- | --- |
+| `rotation` | angle | `0` | step 15° | |
+| `opts.kind` | select | `spire` | `SPIRE_KINDS`: `spire`, `belltower`, `observatory`, `obelisk` | Below. |
+| `opts.height` | number | `16` | 4–60, step 0.5 | |
+| `opts.radius` | number | `1.6` | 0.6–4, step 0.1 | The shaft's (the plinth is wider). |
+| `opts.seed` | int | `1` | 0–9999 | |
+
+| Kind | Built | Collider |
+| --- | --- | --- |
+| `spire` | a round tower on a narrow plinth (1.15 × radius) with three rows of gold-framed lancets, a corbelled balcony with a gold rail at 0.36 × the height, a lantern stage, four little pinnacles with gilded needles and, from 0.45 × the height, a long needle (almost straight, like a lance, when long) with four gold bands, a gilded tip and a starred finial: at a radius of 0.6–0.8 and a height of 18–40 the whole spire reads as a needle | a circle, r 1.15 × radius |
+| `belltower` | a square tower: angle buttresses, an open belfry of pointed arches with a gold bell, a parapet, corner pinnacles, an octagonal needle with four gold bands and a gilded tip | a box, half-width 0.9 × radius + 0.47 (it turns with the tower) |
+| `observatory` | a round tower, a gallery with a gold rail, a drum of round-headed windows, a gold dome with white ribs and a glowing gold oculus over a lit lens (its armillary rings are separate `halo` objects) | a circle, r 1.34 × radius |
+| `obelisk` | stepped plinths, a pedestal with gold-framed panels, a tapered shaft with glowing gold rune columns and gold piping up its four arrises, a gold pyramidion | a box, half-width 1.1 × radius + 0.77 |
+
+A needle's gilded tip has a collar band of the glowing gold (its other bands are gold metal): one
+point of light per needle at night, as on the cathedral. No light descriptors.
+
+### pavilion
+
+A round marble pavilion (`buildPavilion`, `Civic.js`). Snap 0.5.
+
+| Field | Type | Default | Editor range / options | Notes |
+| --- | --- | --- | --- | --- |
+| `rotation` | angle | `0` | step 15° | The rotunda's opening and the shrine's front face +Z at 0. |
+| `opts.kind` | select | `rotunda` | `PAVILION_KINDS`: `rotunda`, `gazebo`, `shrine` | Below. |
+| `opts.radius` | number | `3` | 1.5–8, step 0.25 | |
+| `opts.height` | number | `6` | 3–14, step 0.25 | The eaves (the entablature's top); the dome or roof and the finial rise above it (radius 3, height 6: ≈ 9.5 u to the finial). |
+| `opts.seed` | int | `1` | 0–9999 | |
+
+| Kind | Built | Colliders |
+| --- | --- | --- |
+| `rotunda` | a round podium, a ring of fluted columns open toward +Z, a ring entablature, a drum, a gold ribbed dome, a glowing lantern and a needle finial | a circle per column; the floor is a walk surface 0.28 u up: one walks in |
+| `gazebo` | an octagonal podium, eight colonnettes under pointed arches with gold archivolts, a ribbed gold spire roof with a glowing orb at its tip | a circle per colonnette; the floor walkable as the rotunda's |
+| `shrine` | a closed round cella on a podium, a gold dome and lantern, a front aedicule with a golden-glowing niche holding a praying figure | a circle round the podium and a box for the aedicule |
+
+A walk surface is one height wherever it lies: stand a rotunda or a gazebo on level ground.
+
+### arcade
+
+A colonnade, an arcade or a gate, running `length` along local X (centred), its front toward +Z
+(`buildArcade`, `Civic.js`). Snap 0.5.
+
+| Field | Type | Default | Editor range / options | Notes |
+| --- | --- | --- | --- | --- |
+| `rotation` | angle | `0` | step 15° | |
+| `opts.kind` | select | `colonnade` | `ARCADE_KINDS`: `colonnade`, `arcade`, `gate` | Below. |
+| `opts.length` | number | `12` | 3–40, step 0.5 | |
+| `opts.height` | number | `5` | 2.5–12, step 0.25 | The eaves (the cornice); a gate grows taller when its pointed arch needs it (length ≈ height makes a grand gate). |
+| `opts.depth` | number | `1.6` | 0.8–6, step 0.1 | |
+| `opts.seed` | int | `1` | 0–9999 | |
+
+| Kind | Built | Colliders |
+| --- | --- | --- |
+| `colonnade` | a two-step stylobate, fluted columns with gold bases and capitals (one row; two from a depth of 2.8), an entablature with gold medallions, a paved roof terrace with a balustrade | a circle per column; the stylobate is a walk surface 0.3 u up |
+| `arcade` | pointed arches on clusters of slender colonnettes, gold archivolts and keystones, a gold string course, pinnacles with balustrades between them | a circle per colonnette of each pier |
+| `gate` | one grand pointed archway between two pylons — one walks through it —: a triple archivolt, blind lancet panels with blue glass, spirelets and pinnacles, a crocketed gable with a gold compass-star crest | the two pylons (boxes) |
+
+### villa
+
+A white house of the sky city (`buildVilla`, `Civic.js`); the door faces +Z, the windows glow at
+night (emissive). Snap 0.5.
+
+| Field | Type | Default | Editor range / options | Notes |
+| --- | --- | --- | --- | --- |
+| `rotation` | angle | `0` | step 15° | |
+| `opts.kind` | select | `tower` | `VILLA_KINDS`: `tower`, `hall`, `domed` | Below. |
+| `opts.width` | number | `5` | 3–14, step 0.5 | |
+| `opts.depth` | number | `5` | 3–14, step 0.5 | |
+| `opts.height` | number | `8` | 4–18, step 0.5 | The eaves; roofs, domes and finials rise above it. |
+| `opts.seed` | int | `1` | 0–9999 | |
+
+| Kind | Built | Colliders |
+| --- | --- | --- |
+| `tower` | a round ashlar house on a plinth, gold string courses, warm windows by storey, a porch with an arched door, a ring balcony, a tall conical gold roof (every seed's since the sky city's gilding pass, 2026-11-04; slate or gold by the seed before it — the draw that chose is kept, its result unused) | a circle round the body and a box for the porch |
+| `hall` | pilasters with gold capitals, tall blue stained-glass windows, a portico (two columns, a pediment) from a width of 6, a roof terrace with a balustrade, a domed cupola on big halls | a box round the footprint, the portico's two columns |
+| `domed` | a body with warm windows and an arched door, four corner turrets under gold cones (slate or gold by the seed before the gilding pass), a central drum under a ribbed gold dome with a lantern | a box round the footprint and its turrets |
+
+### halo
+
+A thin golden ring floating in the air (`buildHalo`, `Magic.js`), a line of white-gold light (one
+clone of the glowing gold per texture library, `luminati:sky-halo`: emissive (1, 0.86, 0.58) × 2.2
+by day, × 1.4 at night — white-hot at its core by day, a warm glow round it). Its anchor is its
+centre.
+
+| Field | Type | Default | Editor range / options | Notes |
+| --- | --- | --- | --- | --- |
+| `opts.kind` | select | `ring` | `HALO_KINDS`: `ring`, `gyre`, `crown` | `ring`: a band between a hairline and (from radius 1.5) a finer outer line, with a turning dial of notches, gems and diamonds; `gyre`: an armillary — an equator, a meridian and a precessing inner ring round a crystal core; `crown`: slender gothic lancets with a crystal gem each. |
+| `opts.radius` | number | `2.5` | 0.5–24, step 0.25 | Round a spire: its radius + ≈ 0.8. |
+| `opts.lift`, `opts.y`, `opts.tilt`, `opts.spin` | number | `6`, (none), `0`, `0.25` | the shared fields above | |
+| `opts.seed` | int | `1` | 0–9999 | |
+
+A soft additive aura band glows under the ring (merged with the level's other still glows). Draw
+calls of its own: a turning ring 1 (its dial), a gyre 3 (its three rings), a crown 2; with `spin` 0
+none — every kind stands still and merges.
+
+### skyCrystal
+
+A glowing crystal floating in the air (`buildSkyCrystal`, `Magic.js`).
+
+| Field | Type | Default | Editor range / options | Notes |
+| --- | --- | --- | --- | --- |
+| `opts.kind` | select | `obelisk` | `CRYSTAL_KINDS`: `obelisk`, `pendant`, `cluster` | `obelisk`: a faceted hexagonal bipyramid with gold bands and tips, a floating finial and an orbit ring, bobbing and turning; `pendant`: point down in a gold setting on a chain — hang it under an island; it turns but never bobs; `cluster`: three to seven shards fanning out of a gold cup. |
+| `opts.height` | number | `4` | 0.5–30, step 0.25 (*Size (height)*) | |
+| `opts.lift`, `opts.y`, `opts.spin` | number | `2.5`, (none), `0.3` | the shared fields above | |
+| `opts.seed` | int | `1` | 0–9999 | |
+
+The anchor is an obelisk's and a cluster's lowest tip, and a pendant's top: the point it hangs from
+(`opts.y`; its chain rises 0.4 × height above it into the rock — with `lift` alone its tip floats
+`lift` above the ground). Each facet wears `sky_crystal_facet` once (u across the facet, v along the
+whole crystal: one long pale blue-white face with a white core line and bevels, whatever the size);
+its settings are the magic's gold (`magicGold`). An obelisk taller than 6 carries one light
+descriptor ([§4](#4-point-lights-budget-and-priority)). Draw calls of its own: a turning obelisk or
+cluster 3 (the body's two materials and its glow card, which bobs with it), a pendant 2 (its card
+stays still and merges); with `spin` 0 it stands still — no bob — and merges with the level, glow
+card and all: none.
+
+### runeCircle
+
+A glowing golden magic circle whose layers counter-rotate (`buildRuneCircle`, `Magic.js`), read from
+above and below. Its anchor is the circle's plane.
+
+| Field | Type | Default | Editor range / options | Notes |
+| --- | --- | --- | --- | --- |
+| `opts.kind` | select | `sigil` | `RUNE_KINDS`: `sigil`, `ring`, `star` | `sigil`: the `sky_rune` circle on counter-rotating annuli (from radius 4.5 a ring of rune medallions round a central one, so the runes keep their pixel size); `ring`: rings of glyph strokes between double rims and a counter-turning dial; `star`: an eight-pointed star round a turning rune medallion. |
+| `opts.radius` | number | `4` | 0.5–40, step 0.25 | |
+| `opts.lift`, `opts.y`, `opts.tilt`, `opts.spin` | number | `0.06`, (none), `0`, `0.1` | the shared fields above | |
+| `opts.seed` | int | `1` | 0–9999 | |
+
+Within 0.5 u of the ground under it — however it is placed, by `lift` or by `opts.y` — it is inlaid
+in the floor: a thinner relief, a gentler aura by day, its still frame the architecture's gold
+(which merges with the batches the level has anyway) and its turning strokes the magic's;
+otherwise it hovers, the magic's gold all through (under an island, a large circle at `opts.y` a
+few units under the rim rings the underside's cone: Aurelis's Keelsigil, r 26 and 17 at y −2 and
+−8). Either way its gold is tinted toward the magic's yellow (`CIRCLE_GOLD`), so it reads as gold,
+not orange, on sunlit marble. Draw calls of its own: 2 while its layers turn, none with `spin` 0
+(its aura merges with the level's other still glows).
+
+### lightBeam
+
+A vertical beam of light rising `height` from its base (`buildLightBeam`, `Magic.js`).
+
+| Field | Type | Default | Editor range / options | Notes |
+| --- | --- | --- | --- | --- |
+| `opts.radius` | number | `1.2` | 0.2–8, step 0.1 | |
+| `opts.height` | number | `90` | 5–200, step 1 | |
+| `opts.lift`, `opts.y` | number | `0`, (none) | the shared fields above | The base: from a spire's or the cathedral's apex, `opts.y` = its ground + `height`. |
+| `opts.color` | select | `gold` | `BEAM_COLORS`: `gold`, `white`, `blue` (*Colour*) | `white`: a white-blue core far over the bloom threshold, linear (2.2, 2.3, 2.6), in a blue glow — a column of light (Aurelis's Lumen, radius 2, from the cathedral's apex, and a lower one from the cloud sea up to the Keelstone under the island). |
+| `opts.seed` | int | `1` | 0–9999 | |
+
+**In the game:** a crisp opaque core that writes depth (it stays sharp in front of a blurred
+background) and an additive glow — streaks rising on the pixel grid, a long fade at the top, a flare
+at the base, × 1.35 at night, fogged: two draw calls, no light, no collider, nothing animated on the
+CPU. From the default pitch (32°) a beam from a tall apex is mostly above the frame; low vistas show
+it.
+
+### skyStatue
+
+A marble statue of a robed figure in a pleated robe with a gold hem and sash, on a plinth with a gold
+band and plaque (`buildSkyStatue`, `Decor.js`). Snap 0.25.
+
+| Field | Type | Default | Editor range / options | Notes |
+| --- | --- | --- | --- | --- |
+| `rotation` | angle | `0` | step 15° | Faces +Z at 0. |
+| `opts.kind` | select | `orb` | `STATUE_KINDS`: `orb`, `staff`, `prayer` | Holding up a glowing orb in a gold cup (a tilted glowing ring round it, a soft glow card: one unmerged draw call); holding a gold staff crowned by a small orb; praying, its hood bowed. |
+| `opts.height` | number | `3.2` | 1.5–12, step 0.1 | The plinth included. |
+| `opts.seed` | int | `1` | 0–9999 | |
+
+**In the game:** one circle collider, r 0.66 × height / 3.2.
+
+### skyBanner
+
+A banner with a gold compass star (`buildSkyBanner`, `Decor.js`); modelled folds, no sway (it
+merges). Snap 0.25.
+
+| Field | Type | Default | Editor range / options | Notes |
+| --- | --- | --- | --- | --- |
+| `rotation` | angle | `0` | step 15° | |
+| `opts.kind` | select | `pole` | `BANNER_KINDS`: `pole`, `wall`, `pair` | On a pole; flat on a rod against a wall, its back to local −Z (place it on the wall face); a pair of poles with a gold crossbar and two cloths. |
+| `opts.height` | number | `5` | 1.5–14, step 0.25 | |
+| `opts.color` | select | `blue` | `BANNER_COLORS`: `blue`, `white`, `gold` (*Cloth*) | `blue`: the `sky_cloth` texture (a gold border, the star, a fringe); `white`, `gold`: polished silk with a built border and an eight-point star. |
+| `opts.seed` | int | `1` | 0–9999 | |
+
+**In the game:** a circle collider r 0.22 per pole; a wall banner has none.
+
+### planter
+
+A marble planter of flowers or a fountain (`buildPlanter`, `Decor.js`). Snap 0.25.
+
+| Field | Type | Default | Editor range / options | Notes |
+| --- | --- | --- | --- | --- |
+| `rotation` | angle | `0` | step 15° | |
+| `opts.kind` | select | `box` | `PLANTER_KINDS`: `box`, `round`, `urn`, `fountain` | A square box (a trough 1.4 deep when wider than 2.4), a round drum, a classical urn with a gold lip and scroll handles, a fountain (a basin, a fluted stem, an upper bowl from a width of 1.6, a gilded spout and six to eight glowing crystal jets). |
+| `opts.width` | number | `2` | 0.8–6, step 0.1 | |
+| `opts.flowers` | select | `red` | `FLOWER_COLORS`: `red`, `white`, `blue`, `gold`, `green` | The blooms' tint (`red` a coral, `green` a pale yellow-olive greenery since 2026-10-29); the leaves keep their olive. |
+| `opts.seed` | int | `1` | 0–9999 | |
+
+**In the game:** one collider: the box's footprint + 0.06; a circle of r width / 2 + 0.08 (round),
+0.4 × width (urn), width / 2 + 0.12 (fountain). A box or a round planter leaves its centre free for a
+cypress: a `tree` of kind `skycypress` at the planter's point.
+
+### floatingIsle
+
+A small island floating in the void on a rocky inverted cone (`buildFloatingIsle`,
+`FloatingIsles.js`) — decor: no collider, never walkable, no light. Its lawn's top is at `opts.y`, else
+at the ground + `lift`.
+
+| Field | Type | Default | Editor range / options | Notes |
+| --- | --- | --- | --- | --- |
+| `opts.kind` | select | `grass` | `ISLE_KINDS`: `grass`, `garden`, `shrine`, `ruin`, `crystal` | A lawn with a tree or a cypress, bushes and stones; cypresses, flower clumps and a marble urn; a white rotunda with a hanging gilt orb; broken columns, a fallen drum and slabs; a great glowing crystal cluster. |
+| `opts.radius` | number | `4` | 1–24, step 0.25 | |
+| `opts.depth` | number | `7` | 1–40, step 0.5 (*Rock depth*) | |
+| `opts.lift`, `opts.y` | number | `-6`, (none) | the shared fields above | |
+| `opts.bob` | number | `0.3` | 0–2, step 0.05 (*Bob (units)*) | The bobbing's amplitude; `0`: still, merged into the level's batches. |
+| `opts.fall` | bool | `false` | (*Waterfall*) | A thin fall into the void trickles off it (and bobs with it). |
+| `opts.seed` | int | `1` | 0–9999 | |
+
+**In the game:** three meshes — the rock (the map's undersides in little: a faceted inverted cone of
+rose-beige shard rock — planar facets, spikes, stalactites — under vertical rim walls, a moss band
+just under the lawn), the grass and one accent (marble or crystal); with `bob` above 0 they are one
+moving group without a shadow (one mesh more with a fall).
+
+### vista
+
+A **camera vista** (placement rect, kind marker, category **Markers**; `owner: 'skycity'` only for
+coverage — any level may use it; [SKY_CITY.md](../contracts/SKY_CITY.md) §4.7, §6.8): while the
+player is inside the rectangle the play camera takes this framing, fading out across `blend` outside
+it. It builds nothing and loads no kit; the game reads it (`createCameraVistas`,
+[`src/game/CameraVistas.js`](../../src/game/CameraVistas.js)). Its fields are top-level, not `opts`.
+
+| Field | Type | Default | Editor range / options | Notes |
+| --- | --- | --- | --- | --- |
+| (rect) | `minX`, `maxX`, `minZ`, `maxZ` | 4 × 4 round the click | drag | World units. |
+| `name` | text | `""` | (*Name (editor label)*) | The editor's label; never shown in the game, not translated. |
+| `pitch` | number | `32` | 8–80, step 1 (degrees) | The camera pitch inside. |
+| `distance` | number or `null` | `null` | 8–90, step 0.5, blank = the level's | The framing distance; the player's zoom still scales it. |
+| `lift` | number | `0` | −5–30, step 0.25 | Raises the point the camera looks at above the player: more of what stands up shows. |
+| `fov` | number or `null` | `null` | 16–70, step 1, blank = 28° | The field of view. |
+| `yaw` | number | `0` | −60–60, step 1 (degrees) | Added to the camera's yaw inside (Q / E still turn). The move basis turns with it (screen-up stays screen-up), so a held key walks along the turned basis: keep it within ±6° where the rectangle or its `blend` band holds a bridge or a bridge's mouth (at 14–40° either way walkers stalled at Aurelis's 3-u viaduct mouths). |
+| `blend` | number | `4` | 0–30, step 0.5 | The band outside the rectangle across which it fades out (0: a hard edge). |
+| `dof` | number | `1` | 0–1.5, step 0.05 | Scales the depth-of-field blur inside (0.5: crisper far views). |
+| `minY` | number or `null` | `null` | −40–60, step 0.1, blank = any | Only while the player stands above this world height. |
+
+**In the game** (every play frame; not in photo mode, not while a story framing owns the camera): a
+vista weighs 1 inside its rectangle and falls off by a smoothstep over the distance to it across
+`blend` (round corners) — 0 at or below `minY` and, on a level with a story, while its `when` /
+`unless` say it is not there. Weights summing above 1 are normalised; the level's own framing
+(`environment.camera`, `highGround`) fills the rest, so two vistas whose facing edges are `b` apart,
+each with `blend` `b`, cross-fade with no return to the level's framing between them. Each weight eases
+in two stages of 0.55 s (≈ 63 % at 1.2 s); a teleport snaps it, and so does the glide out of a
+title camera's own look (`snap()`: the weights at once, the rig's pitch left to ease). The blend
+sets the pitch, the distance (the rig's `distanceScale`), the look-at `lift`, the yaw offset, the
+fov, the fog start (the distance − 7), the depth-of-field blur and its sharp band (which follows the
+player down the screen when the look-at point is lifted); once no vista has weight the level's own
+values come back exactly. The game clamps the values to the ranges above (`minY`: any number) and
+reads at most 128 vistas a level (`MAX_VISTAS`; a marker past them, or without four finite
+rectangle numbers, is skipped with a warning). On a sky level the vistas' weight also sets the day
+exposure and sky fill (under a high sun × 0.97 and a fill × 0.9 in an opened view, × 0.81 for the plain camera:
+[AUTOMATION_API.md §3.10](AUTOMATION_API.md#310-camera-vistas-and-sky-levels)), and a vista
+pitched 25° or less steers the clouds: the cumulus beyond the map keeps clear of a cathedral as it
+sees it ([LEVEL_FORMAT.md §9.5](LEVEL_FORMAT.md#95-environmentsky-the-sky-city)). Aurelis has
+eighteen, most of them opened views at the islands' height (the Grand Viaduct's: pitch 8, distance
+40, lift 15, fov 58, yaw 0, `dof` 0.1; the cathedral's front, the Court, the Arrival Terrace, the
+spans and the viaducts' landings at pitch 8–10, fov 50–56), three lookouts looking back across the
+void at the city (yaw −26, +29, −30) and two over the drop at pitch 58; its framings are tabled in
+[aurelis.md](../design/levels/aurelis.md#camera-vistas). The editor draws vistas in the 2D map
+only; scripts read `__game.game.vistas`
+([AUTOMATION_API.md §3.10](AUTOMATION_API.md#310-camera-vistas-and-sky-levels)).
+
 ---
 
 ## 13. Text fields and dialogue syntax
@@ -1706,6 +2141,11 @@ keep loading and looking the same). To add an object type:
    ([`tools/make-bells-of-evermere.mjs`](../../tools/make-bells-of-evermere.mjs)) requires every
    name `OWNED.evermere` lists. A prop type of an owner is built from a lazy kit (the season kit):
    its `PropFactory` method hands it to the kit (`needSeasonKit`), and `levelNeedsSeasonKit` must
-   find it in a level.
+   find it in a level. The sky city's generator
+   ([`tools/make-aurelis.mjs`](../../tools/make-aurelis.mjs)) requires every type `OWNED.skycity`
+   lists, every kind and colour of their lists, the viaduct, the balustrade, a fall into the void,
+   an `opts.y` and a vista with its framing set; its props go to the sky kit (`needSkyKit`), and
+   `levelNeedsSkyKit` reads the owned types from `Owners.js` itself (a new reason — a field, a
+   style — goes into its checks).
 
 Step-by-step recipes: [../ai/TASK_PLAYBOOKS.md](../ai/TASK_PLAYBOOKS.md).

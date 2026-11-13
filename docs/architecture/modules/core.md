@@ -31,7 +31,7 @@
 | --- | --- | --- |
 | `Engine`, `disposeObjectTree` | `core/Engine.js` | Owns `WebGLRenderer`, `Scene`, `PerspectiveCamera`, `Input` and the `setAnimationLoop` loop. Runs registered *systems* in a fixed order, resizes to its container and reports errors without stopping the loop. |
 | `Input`, `DEFAULT_BINDINGS` | `core/Input.js` | Keyboard (by `KeyboardEvent.code`), wheel and pointer state (and, opt-in, mouse buttons), with named actions and per-frame press/release edges. No gamepad (removed 2026-10-14). |
-| `CameraRig` | `core/CameraRig.js` | The diorama camera: narrow FOV, high pitch, far away, smoothed follow with look-ahead, a limited Q/E orbit arc, zoom, shake and bounds; and a director's framing (eased shots, an orbit) for cutscenes ([§4.5](#45-framing-a-directors-shot)). It writes `globalUniforms.uCameraYaw` / `uCameraPosition`. `FRAMING_LIMITS` is exported by the file only, not by the barrel. |
+| `CameraRig` | `core/CameraRig.js` | The diorama camera: narrow FOV, high pitch, far away, smoothed follow with look-ahead, a limited Q/E orbit arc, zoom, shake and bounds; a director's framing (eased shots, an orbit) for cutscenes ([§4.5](#45-framing-a-directors-shot)); and the view extras a level's camera vistas set ([§4.6](#46-view-extras-camera-vistas)). It writes `globalUniforms.uCameraYaw` / `uCameraPosition`. `FRAMING_LIMITS` is exported by the file only, not by the barrel. |
 | `EventEmitter` | `core/EventEmitter.js` | `on / off / once / emit` with copy-on-write listener lists. `emit` allocates nothing for up to 4 arguments. |
 | `PPU, TILE_SIZE, LEVEL_HEIGHT, DIRECTIONS, RENDER_ORDER` | `constants.js` | World units and conventions. |
 | `clamp … bayer4` (17 helpers) | `utils/math.js` | Scalar helpers, frame-rate independent damping, the seeded PRNG (`mulberry32`, `RNG`), a lattice hash, value noise, fBm and 4×4 Bayer dithering. |
@@ -290,10 +290,12 @@ chords, blur, the context menu and `lastDevice` with synthetic and real clicks.
 new CameraRig(camera, opts?)
 ```
 
-Camera position = `focusPoint + (sin(yaw)·cos(pitch), sin(pitch), cos(yaw)·cos(pitch)) · distance`.
+Camera position = `focusPoint + (sin(yaw)·cos(pitch), sin(pitch), cos(yaw)·cos(pitch)) · distance`
+— with the view extras, `viewYaw` and `viewDistance` in place of `yaw` and `distance`
+([§4.6](#46-view-extras-camera-vistas); the same values at their defaults).
 Yaw 0 puts the camera on the **+Z** side looking toward −Z, so screen-down is +Z. The rig calls
 `camera.lookAt(focusPoint)` (plus shake) and `camera.updateMatrixWorld()`, then writes
-`globalUniforms.uCameraYaw = yaw` and `uCameraPosition = camera.position`. The constructor
+`globalUniforms.uCameraYaw = viewYaw` and `uCameraPosition = camera.position`. The constructor
 already applies the initial pose.
 
 ### 4.1 Options (angles in degrees)
@@ -335,9 +337,11 @@ error logs).
 | `target` | The followed `Object3D` (its world position is used), `Vector3` (read live) or `{x, y?, z?}`. |
 | `velocity`, `lookOffset` | Smoothed target XZ velocity and current look-ahead offset. |
 | `inputEnabled` | `true`. Set `false` to freeze orbit and zoom input during dialogs and cutscenes. The demo does this while talking or while the map is open. A framing ignores the input whatever this says. |
-| `lift` | The look-at point raised above `focusPoint` (world units): a framing's `lift`, else 0. The camera and its look-at point rise together. |
+| `lift` | The look-at point raised above `focusPoint` (world units): a framing's `lift`, else 0 (or what a level's camera vistas set, §4.6). The camera and its look-at point rise together. |
 | `framingRate` | `1`. Framing moves and the orbit advance by `dt × framingRate` (a story's slow motion sets it to 1 / its time scale, so a shot keeps real time). |
 | `framed`, `orbitRate` | Getters: whether a framing owns the camera; the orbit's turn in degrees per second (0 without one). |
+| `distanceScale`, `yawOffset` | *(2026-10-28)* `1` / `0`: the view extras ([§4.6](#46-view-extras-camera-vistas)) — a factor on the distance and radians added to the yaw where the camera is placed. Not while framed. |
+| `viewYaw`, `viewDistance` | Getters: the yaw and distance the camera is placed at — `yaw + yawOffset`, `distance × distanceScale`; while framed, the framing's own `yaw` and `distance`. |
 
 | Method | Description |
 | --- | --- |
@@ -348,10 +352,10 @@ error logs).
 | `setAngles(yawDeg, pitchDeg?)` | Set angle targets in degrees (smoothly approached). |
 | `shake(intensity, duration = 0.4)` | World-unit amplitude (0.1 subtle … 0.6 strong). A stronger shake overrides the remaining amplitude of a weaker one. It decays quadratically. |
 | `update(dt, input?)` | Reads input (if `inputEnabled` and `input.enabled` and no framing owns the camera: `camLeft` / `camRight`, `zoomIn` / `zoomOut` and the wheel), follows the target with look-ahead, smooths the orbit (while framed: steps the framing instead, §4.5) and applies the pose. Also callable as an engine system: `update(dt, t, engine)` takes `engine.input`. Returns `this`. |
-| `focusDistance` | Getter: camera → look-at point distance (`focusPoint` raised by `lift`; the DOF autofocus). |
+| `focusDistance` | Getter: camera → look-at point distance (`focusPoint` raised by `lift`; the DOF autofocus), measured from where the camera is placed (`distanceScale` is in it). |
 | `setFraming(framing, seconds = 0, ease = 'inOut')`, `orbit(degPerSec)`, `resetFraming(seconds = 0.8, ease)`, `endFraming()`, `completeFraming()` | The framing API (§4.5). |
-| `getMoveBasis(out?)` | `{ forward, right }` on XZ from the **smoothed** yaw. `forward = (−sin yaw, 0, −cos yaw)` (screen up), `right = (cos yaw, 0, −sin yaw)`. Reused object. |
-| `toWorldDirection(x, y, out = new Vector3())` | Converts a screen-space move vector (for example `input.getMoveVector()`) to world XZ: `(c·x − s·y, 0, −s·x − c·y)`. |
+| `getMoveBasis(out?)` | `{ forward, right }` on XZ from the **smoothed** yaw the camera is placed at (`viewYaw`). `forward = (−sin yaw, 0, −cos yaw)` (screen up), `right = (cos yaw, 0, −sin yaw)`. Reused object. |
+| `toWorldDirection(x, y, out = new Vector3())` | Converts a screen-space move vector (for example `input.getMoveVector()`) to world XZ: `(c·x − s·y, 0, −s·x − c·y)` (of `viewYaw`: screen-up stays screen-up under a yaw offset). |
 | `fov` | get/set, updates the projection. |
 | `shakeAmount` | Getter: current shake amplitude. |
 | `dispose()` | Clears the target. Nothing GPU-side is held. |
@@ -433,6 +437,38 @@ await rig.resetFraming(0.8);      // ease back to the framing the camera had bef
   `framingRate = 1 / timeScale` (back to 1 at the end of the script), so a slowed scene keeps its
   camera moves in real time.
 - `dispose()` lets a framing's waiters go.
+
+### 4.6 View extras (camera vistas)
+
+Added 2026-10-28 for the sky city's dynamic camera ([SKY_CITY.md](../../contracts/SKY_CITY.md)
+§4.7, §6.8): a level's `vista` markers ([`src/game/CameraVistas.js`](../../../src/game/CameraVistas.js),
+[GAME.md §3.15](../GAME.md#315-the-sky-city-the-sky-look-and-camera-vistas)) change the framing
+around the player through two members, besides `pitchTarget`, `lift` and the fov they write as
+any caller may:
+
+| Member | Description |
+| --- | --- |
+| `distanceScale` | `1`. Multiplies the distance **where the camera is placed** (`viewDistance = distance × distanceScale`). `distance` / `distanceTarget` stay the player's zoom with its limits, so the zoom still scales a vista's distance. A value that is not a positive finite number counts as 1. |
+| `yawOffset` | `0` (radians). Added to the yaw where the camera is placed (`viewYaw = yaw + yawOffset`). `yaw` stays the player's (Q / E turn it within its arc). A value that is not finite counts as 0. |
+| `viewYaw`, `viewDistance` | Getters: what the camera is placed at; while framed, the framing's own `yaw` and `distance` (the extras do not apply). |
+
+Everything that follows the camera follows the placed one: `_apply` places it at `viewYaw` and
+`viewDistance` and writes `uCameraYaw = viewYaw` (billboards, sprite facing and the combat and
+party code see the real yaw); `getMoveBasis` and `toWorldDirection` use `viewYaw`, so screen-up
+stays screen-up; `focusDistance` is measured from the placed camera. A framing takes the view as it
+is: the first `setFraming` / `orbit` folds the extras into the `yaw` and `distance` it starts from
+(a shot's values are the view's own, absolute), `resetFraming` eases back to the saved targets
+with the extras applied to them, and `endFraming` hands the camera back to them — no jump at
+either end.
+
+**At the defaults the rig computes exactly what it did before** (`× 1` and `+ 0` are skipped, not
+computed): a Node differential test of the camera-vistas package ran the rig before and after the
+change over 40 seeded sequences of 1500 frames each — follow and look-ahead, Q / E, zoom keys and
+wheel, teleports, shakes, `setFraming`, `orbit`, `resetFraming`, `endFraming`, `completeFraming`,
+`framingRate`, `inputEnabled`, `setAngles`, snaps — and found position, quaternion, projection,
+fov, `uCameraYaw`, `uCameraPosition`, the move basis, `toWorldDirection`, `focusDistance` and every
+rig field bit-identical (`Object.is`). (The test is not kept in the repository: it is not in
+`tools/`.)
 
 ---
 
@@ -538,7 +574,8 @@ null-prototype objects (`Object.create(null)`: `Game.inventory`, `AudioSystem._l
   `EngineSystem` (in `Engine.js`) types what `addSystem` accepts
   ([CONVENTIONS.md §3.1](../../development/CONVENTIONS.md#31-the-type-check)).
 - **Camera:** `CameraRig` options cover the play camera's composition; a cutscene's shot uses the
-  framing API (§4.5). The level editor ships its own
+  framing API (§4.5); a change of view that should follow the player through a place sets the
+  view extras (§4.6), as the game's `CameraVistas` does. The level editor ships its own
   `EditorCamera` ([`src/editor/viewport3d/EditorCamera.js`](../../../src/editor/viewport3d/EditorCamera.js)),
   which writes the same global uniforms.
 
@@ -626,3 +663,11 @@ fov 40 — `tools/evermere/common.mjs` `crane`), its
   slower than real time, which stretches toll scenes (a harness note, not a logic failure).
   `utils/math.js` gained no function: every new stream is `new RNG(hashString('<feature>:' + id))`
   or the props' `f.rng(kind, x, z, seed)`.
+- **View extras (2026-10-28, the sky city's camera vistas, [SKY_CITY.md](../../contracts/SKY_CITY.md)
+  §6.8):** `distanceScale`, `yawOffset` and the getters `viewYaw`, `viewDistance` (§4.6), all
+  additive. The contract asked for the two members; the package added the getters, so the rest of
+  the game reads where the camera is (the game's far-villager throttle, `state().camera`'s `view`
+  and `yawOffset`, the story effects' pan), and made the move basis and `uCameraYaw` follow the
+  placed camera and a framing fold the extras in at its start and back at its end. At the defaults
+  bit-identical to the rig before (the differential test above); Emberfall's camera position,
+  quaternion, fov, fog start and DOF settings read the same before and after.
