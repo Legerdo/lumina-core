@@ -60,15 +60,15 @@ Waystone; the level's enemies (its data, nothing scales with the party) and Cind
 balanced for that party of four, so the pass is hard alone.
 The **UI** is pixel art after mockup *G · Gilded Today* (reference: the contract
 `docs/specs/PIXEL_UI.md` and the code; the mockups were removed 2026-10-10, retrievable with
-`git show e55df3e:docs/design/ui-mockups/<file>`) and the game plays in **English, Japanese and
-Simplified Chinese** (spec `docs/specs/I18N.md`, names `docs/specs/I18N_GLOSSARY.md`): UI words in
+`git show e55df3e:docs/design/ui-mockups/<file>`) and the game plays in **English, Japanese,
+Simplified Chinese and Korean** (spec `docs/specs/I18N.md`, names `docs/specs/I18N_GLOSSARY.md`): UI words in
 string tables (`t()`), level / campaign / story text translated at display from
 `public/i18n/<lang>/` — prose by the **text key** the data holds beside it (`loc(key, english)`: a
 GUID made when the text is made and kept through every edit — `textKeys` on objects, level roots,
 campaign and story files, a `#line:<GUID>` tag on each script line with text; the code's own lines
 have `dlg.*` code keys; a unit records the English it translates, so an edited line shows English
 until reviewed), names as terms (`term(name)`); the data holds keys, never translations; the
-language is chosen on the title (L) or with `?lang=ja|zh`.
+language is chosen on the title (L; Korean is 한국어) or with `?lang=ja|zh|ko` (`ko-KR` also works).
 
 ## Commands
 
@@ -76,7 +76,7 @@ language is chosen on the title (L) or with `?lang=ja|zh`.
 npm run dev        # Vite dev server on 127.0.0.1:5173: / the launcher, /game.html the game, /editor.html (also the level-save API, see below)
 npm run build      # multi-page build (index.html launcher + game.html + editor.html) into dist/; public/levels/ is copied; relative (base './'): dist/ works at any path
 npm run preview    # serve dist/ (rebuild first; no level-save API there)
-npm run check -- --page=<page.html> --query=<query> --out=<name> [--wait=ms] [--script=actions.json] [--width= --height=] [--fps=0] [--strict] [--lang=ja|zh] [--fonts=local|google|auto|google-fail|gstatic-fail] [--base=project] [--dist]
+npm run check -- --page=<page.html> --query=<query> --out=<name> [--wait=ms] [--script=actions.json] [--width= --height=] [--fps=0] [--strict] [--lang=ja|zh|ko] [--fonts=local|google|auto|google-fail|gstatic-fail] [--base=project] [--dist]
 npm run typecheck  # tsc over the JSDoc: tsconfig.json (src/, sandbox/) + tools/tsconfig.json (tools/); exit 1 on error
 npm run docs:check # validate every relative link, image and anchor in docs/, README.md, CLAUDE.md
 npm run level:check -- <name|file.json> [--strict] [--routes=<file>]   # the generators' level checks on any level file (e.g. one made in the editor); read-only
@@ -86,6 +86,7 @@ npm run api:test   # Node self-test of the dev-server level API on a throwaway s
 npm run level:test # Node self-test of the level checks' story states: overlaps, reachability per state (tools/test-levelcheck.mjs)
 npm run i18n:check # content translations per table in public/i18n: untranslated / changed / orphan / no key / broken; one key with two Englishes and a table that is not version 3 are errors (tools/check-i18n.mjs; [--lang=ja] [--table=…] [--strict] [--complete] [--json]); the shipped tables pass --strict --complete
 npm run i18n:test  # Node self-test of the tables, lookup chain, extractor, checker, worklist and PO (tools/test-i18n.mjs)
+npm run i18n:ui:test # real UI tables (426 entries), language resolution, local font CSS/assets and word wrapping (tools/test-ui-i18n.mjs)
 npm run i18n:keys -- [<file|campaign> …] [--shipped] [--check|--assign|--fix]   # the text keys of level / campaign / story files (tools/i18n-keys.mjs): --check (default; nothing named: the shipped tree) missing / stray / repeated keys, one key with two Englishes per table; --assign keys keyless texts; --fix splits copies edited apart (and moves their table units); never writes a generated file
 npm run keys:test  # Node self-test of the key library (TextKeys.js), the cleaners, the extractor and i18n:keys on a temp tree (tools/test-text-keys.mjs)
 npm run vq:test    # Node: Vanquish's six scores built twice and checked against the orchestration rules — kinds, holds, ranges, LOW_LIMIT, the lane rule, modes, the character guard (tools/test-vq-scores.mjs)
@@ -113,8 +114,8 @@ errors / warnings / failed requests / fps, and writes screenshots + `report.json
 no Chrome/Edge is found or an option is invalid) — by default console errors, warnings, failed requests and throwing `eval`
 steps do not fail the run, so read the summary and aim for zero of each; `--strict` makes any of them
 exit 1 too (listed on a `Strict:` line). `--page` defaults to `game.html`, `--wait` to 4000 ms and
-`--query` to `autostart=1` (`--query=` for none); `--lang=ja|zh` runs the page in Japanese /
-Chinese and `--fonts` picks the font source (default `local`: the copies in `dist/`, so screenshots
+`--query` to `autostart=1` (`--query=` for none); `--lang=ja|zh|ko` selects Japanese / Chinese /
+Korean for game and UI sandbox pages, and `--fonts` picks the font source (default `local`: the copies in `dist/`, so screenshots
 never depend on the network; both are seeded into the page's `localStorage` once per run, so `goto`
 steps and pop-ups inherit them); `--base=project` serves the project under `/project/` (the harness
 adds the slashes: Git Bash would turn an argument `/project/` into a Windows path) — the check that
@@ -141,6 +142,9 @@ npm run check -- --page=editor.html --query=new --out=perf --fps=0 --script=sand
 npm run check -- --page=sandbox/index.html --query= --out=fight --fps=0 --script=sandbox/combat.fight.json   # combat fixture
 npm run check -- --page=sandbox/index.html --query= --out=play --wait=0 --fps=0 --script=sandbox/combat.play.json   # fixed-step bot (it loads the level itself)
 ```
+
+`sandbox/i18n.ko.json` exercises Korean language-button persistence/reloads, local Hangul fonts
+and the draught's accessible name; its harness command and scope are in `docs/specs/I18N.md` §2.
 
 Scripted checks live next to the sandboxes as `sandbox/*.json` (`<module>.actions.json`, variants
 such as `terrain.perf.json` / `postfx.nan.json`, `editor_shell.*.json`, `editor_perf*.json`; the
@@ -189,7 +193,7 @@ keys: carried through edits, the read-only key lines, Find, Assign, copy-on-writ
 story UI on `sandbox/story_ui.html`), `sandbox/ui.choice.json` (a dialog's mash-proof answers on
 `sandbox/ui.html`: Space never answers, F / Enter only once ready — a quiet moment, then 0.2 s of the
 armed look; helpers `sandbox/dialog_choice.js`;
-also `--lang=ja|zh` and the three sizes); the party: `party.follow.json` / `party.follow.combat.json` /
+also `--lang=ja|zh|ko` and the three sizes); the party: `party.follow.json` / `party.follow.combat.json` /
 `party.follow.campaign.json` (the follow, travel, saves; helpers `sandbox/party_follow.js`),
 `party.combat.json` (companions in combat; `party_combat.js`), `party.story.json` (the `party`
 commands), `party.answers.json` (Space mashed through Sister Ilse's offer never takes it, F after a
@@ -228,7 +232,7 @@ Sunhallow, fixed-step determinism); direction `story.cine(.title,.open).json` (`
 `waking`, `waking-chimes`, `waking-stag`, `tides`, `tides-gullet`, `harvest`, `harvest-mawkin`,
 `harvest-toll`, `rest`, `court`, `spring`, `hub-tides`, `hub-harvest`, `hub-rest`; helpers
 `sandbox/evermere_story.js`, `window.EV`): the campaign `evermere.{smoke,hub,tour}.json` (`hub` and
-`tour` go on to the presets themselves), `evermere.spring.json` (`&story=spring`; also `--lang=ja|zh`) and
+`tour` go on to the presets themselves), `evermere.spring.json` (`&story=spring`; also `--lang=ja|zh|ko`) and
 `evermere.{opening,journey}.json` and `king.xp.json` (the journey's XP with the path's fights) (without `autostart`: from the title), the regions
 `evermere.{blossomwood,saltcombe,amberfield}.json` (`&story=waking|tides|harvest`) and the finale
 `evermere.{rimeholt,finale}.json` (`&story=rest|court`), all at `--width=1280 --height=720` (helpers
@@ -404,10 +408,12 @@ fit, the big windows reflow) and G's palette (`--g-<token>`). Components draw wi
 art, the mouse cursors — the root sets them on the page), `layout/type.js` (ten type roles per language and scale, `txt()`, `measure()` — canvas,
 CJK paired punctuation in the DOM) and `layout/layout.js` (`group()` and friends: placement in art
 px of G's 640 × 360 frame), and follow the scale with `onScale(parent, fn)`. `FontLoader.js` loads
-the fonts — Jersey 10 / 15 and Tiny5, DotGothic16 + Noto Sans JP or Noto Sans SC — **from Google
+the fonts — Jersey 10 / 15 and Tiny5, DotGothic16 + Noto Sans JP, Noto Sans SC or Noto Sans KR — **from Google
 Fonts first, else from the `@fontsource` copies Vite emits into `dist/`** (a failure remembered a
 day), builds the CJK lines' size-adjusted Jersey aliases per scale and, with `GlyphFont.js`, the
 pixel glyphs for arrows and ♪; `ensure(text)` loads a string's glyph slices, `fontsIn` asks.
+Korean uses Noto Sans KR 500/700/900 in its own lazy set; name wrapping keeps spaces and wrapped
+text keeps words together where they fit. All 426 UI entries and eleven content tables have Korean.
 `src/main.js` boots the language (`?lang=`, the saved choice, English), the core strings, the fonts
 and the content tables (`loadContentTables`, before `new Game`; a play-test's `&i18n=<table>` adds
 the table its `local:` level's keys come from; every display site reads the key from the object it
@@ -801,10 +807,10 @@ keys*; opening and saving never touch them.
   commit it by accident. `npm run dev` and every `npm run check` server expose the level
   API, so scripted editor saves really write `public/levels/<name>.json`: use your own temporary
   names, delete them afterwards, and never save as "Untitled" (that writes `untitled.json`).
-- **The UI is whole art pixels in three languages:** size and place UI in art px of G's frame
+- **The UI is whole art pixels in four languages:** size and place UI in art px of G's frame
   (`calc(var(--px) * n)`, `group()` / `txt()`), never `vw` / `clamp()` or a fractional scale of
   your own; colours only from G's palette; no `@fontsource` import in the game UI (fonts come from
-  `FontLoader`). Every word the player reads in the game is a string-table key (`t()`, en / ja / zh; also the
+  `FontLoader`). Every word the player reads in the game is a string-table key (`t()`, en / ja / zh / ko; also the
   code defaults for blank data and the prompt's built-in verbs) or data translated **at display** —
   prose by the key the data holds (`loc(key, english)` with `textKeyOf` / `pageKeyOf` /
   `dialogueKeyOf` / `choiceKeyOf` / a node's `tk`, which the extractor `ContentStrings.js` reads the
@@ -813,9 +819,9 @@ keys*; opening and saving never touch them.
   names and exit labels stay English: they are looked up, saved or hashed). Load CJK glyphs with
   `fonts.ensure(text)` before measuring and ask with `fontsIn` — never `document.fonts.check`
   (wrong for an installed Noto Sans SC). Check a UI change at 1280 × 720, 1920 × 1080 and
-  1024 × 768 and with `--lang=ja` / `--lang=zh`; `npm run i18n:check -- --strict --complete`
+  1024 × 768 and with `--lang=ja` / `--lang=zh` / `--lang=ko`; `npm run i18n:check -- --strict --complete`
   stays clean, and after touching text or a display site both i18n tours report 0 misses in ja
-  and zh.
+  and zh; include ko when checking Korean content or layout.
 - **Text keys live in the data and nobody types them:** every translatable text carries a GUID
   (`textKeys`, `#line:` tags; I18N.md §4.2), made by the editor, the generators (`keyLevel`) or
   `npm run i18n:keys -- --assign` and carried through edits by `TextKeys.js`. Never hand-edit a key
@@ -833,7 +839,7 @@ keys*; opening and saving never touch them.
   Action-script `eval` strings in `sandbox/*.json` are not type-checked (only a harness run sees
   them).
 - **Before finishing:** run `npm run typecheck`; run the harness on the pages you touched and read
-  the PNGs (UI: also in ja / zh and at the three sizes; text: `npm run i18n:keys`,
+  the PNGs (UI: also in ja / zh / ko and at the three sizes; text: `npm run i18n:keys`,
   `npm run i18n:check` and the i18n tours); if rendering or level building can be affected, fingerprint Emberfall and the other
   small levels before/after (`docs/ai/TASK_PLAYBOOKS.md` §16) and check the level round trip; then
   `npm run build` and `npm run docs:check`, and update the docs you made stale. Don't rename a

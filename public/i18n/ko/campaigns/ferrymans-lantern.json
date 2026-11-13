@@ -1,0 +1,533 @@
+{
+  "format": "luminati-i18n",
+  "version": 3,
+  "lang": "ko",
+  "source": "campaigns/ferrymans-lantern",
+  "extends": [],
+  "terms": {
+    "Cellar Key": "지하실 열쇠",
+    "Elder Wren": "렌 장로",
+    "Ferry Chart": "나루 지도",
+    "Ferry Lantern": "나룻배 등불",
+    "Ferryman's Ledge": "뱃사공의 바위턱",
+    "Festival Bun": "축제 빵",
+    "Gwil the Peddler": "행상인 그윌",
+    "Hollis": "홀리스",
+    "Ilse": "일제",
+    "Mill Hill": "방앗간 언덕",
+    "Mill Road": "방앗간 길",
+    "Millbrook": "밀브룩",
+    "Millbrook Green": "밀브룩 풀밭",
+    "Miller Odo": "방앗간지기 오도",
+    "Notice": "알림",
+    "Oak Plank": "참나무 널빤지",
+    "Pip": "핍",
+    "Quarry Gate": "채석장 문",
+    "Tamsin": "탐신",
+    "The East Road": "동쪽 길",
+    "The Ferryman's Lantern": "뱃사공의 등불",
+    "The Mill Cellar": "방앗간 지하실",
+    "The Missing Ferryman": "사라진 뱃사공",
+    "The Old Quarry": "옛 채석장",
+    "Watchman Bran": "경비병 브랜",
+    "Wolf Ford": "늑대 여울"
+  },
+  "units": {
+    "0D09B575C03BC8F2C4E27A1C0534FDD1": {
+      "source": "The ford bridge? The spring flood took the middle span clean away.",
+      "target": "여울의 다리 말인가? 봄 홍수가 가운데 구간을 통째로 쓸어 가 버렸지."
+    },
+    "0E80B7710E105A2CB467FEAB42E343FB": {
+      "source": "Miller Odo keeps the key on his belt.",
+      "target": "방앗간지기 오도는 허리띠에 열쇠를 차고 있다."
+    },
+    "0F9CDF58B2ECDF1C69A3C6ECB7EEC559": {
+      "source": "The bridge is back! I'll be over it by supper.",
+      "target": "다리가 돌아왔어! 저녁 먹기 전에 건너갈 거야."
+    },
+    "1AA3265E31292C56723013F58DE52682": {
+      "source": "Ilse's lantern. It has not gone out since the flood.",
+      "target": "일제의 등불. 홍수가 난 뒤로 한 번도 꺼지지 않았다."
+    },
+    "1CC50FEBC77F31136B93B31AD8759B89": {
+      "source": "Mind the flour.",
+      "target": "밀가루 조심하게."
+    },
+    "1EBA4F29C036486BAE79B3B8AA57F2FE": {
+      "source": "Chapter Two",
+      "target": "제2장"
+    },
+    "2A4E7CDC0BA793064C1F0103BF904CDF": {
+      "source": "Good as new. Better, even. Go and find her.",
+      "target": "새것 같군. 아니, 더 좋아. 가서 그녀를 찾아."
+    },
+    "2D1E7B6A3302575E219AB56949AF790A": {
+      "source": "Lanterns Home",
+      "target": "돌아온 등불"
+    },
+    "3C188D7ED23408AD64AA16E7763C83AB": {
+      "source": "Mind the slimes",
+      "target": "슬라임 주의"
+    },
+    "4C6621992A7299CDA47014BFF0B5275E": {
+      "source": "Rats?",
+      "target": "쥐요?"
+    },
+    "4D66368FEF8317E8B318D6C63F1274FD": {
+      "source": "An old chart of the river, pinned to a beam. A note in Ilse's hand:",
+      "target": "들보에 오래된 강 지도가 꽂혀 있다. 일제가 손으로 쓴 메모가 보인다."
+    },
+    "4E7803B69703EBCB43224D1BE7F09492": {
+      "source": "Ah, a traveller. Millbrook has a favour to ask of you.",
+      "target": "아, 여행자구먼. 밀브룩에서 자네에게 부탁할 일이 있네."
+    },
+    "4F2D24DCCC01D2B1EE348EF102CAE518": {
+      "source": "The Broken Ford",
+      "target": "끊어진 여울길"
+    },
+    "4FBDADF12CCA067B5A8539F054CE011A": {
+      "source": "You've been to ${visited-count} places? I've been to the well. Twice.",
+      "target": "${visited-count}군데나 가 봤다고요? 난 우물에 갔었는데. 두 번이나."
+    },
+    "5AB4399D25FD18AB2DACDF73EA557104": {
+      "source": "Slime trails glisten on the quarry floor.",
+      "target": "채석장 바닥에서 슬라임이 지나간 자국이 반짝인다."
+    },
+    "5C18D5E4F45CCF4432E3F73B80DF81C7": {
+      "source": "Miller Odo's iron key to the mill cellar.",
+      "target": "방앗간지기 오도의 쇠 열쇠. 방앗간 지하실을 연다."
+    },
+    "6B4EC59719432D525F498B81CEFD31FC": {
+      "source": "A song for the ferryman? I know just the one.",
+      "target": "뱃사공을 위한 노래요? 딱 맞는 곡을 알지요."
+    },
+    "6C30D6B0998C150DB196ED215DB0424B": {
+      "source": "Oak planks for Hollis (${item:plank} of 3)",
+      "target": "홀리스에게 줄 참나무 널빤지 (${item:plank}/3)"
+    },
+    "6D2B7A0D615B0F4E7214CC0B4F363B78": {
+      "source": "Luminati 2.5D Pixel-Art Engine · three.js",
+      "target": "Luminati 2.5D 픽셀 아트 엔진 · three.js"
+    },
+    "6E2BC0A2E7E5366F5077E1A162C71B3D": {
+      "source": "Elder Wren asked me to find Ilse. The bridge on the Mill Road is out — Hollis the carpenter might help.",
+      "target": "렌 장로가 일제를 찾아 달라고 했다. 방앗간 길의 다리가 끊어졌다. 목수 홀리스가 도와줄지도 모른다."
+    },
+    "6E253B000987B2E3A5A8F06340A64268": {
+      "source": "Hollis will mend the bridge, but the flood took his timber: he needs three oak planks from the stack by the east road.",
+      "target": "홀리스가 다리를 고쳐 주겠다고 한다. 하지만 홍수가 목재도 쓸어 가 버려서, 동쪽 길에 쌓인 참나무 널빤지 세 장이 필요하다."
+    },
+    "6F93281C5968734B91AB8A70D3F82FC0": {
+      "source": "A Mill by the Brook",
+      "target": "시냇가의 방앗간"
+    },
+    "7BF4A5F67EBE6F70ED5FA4618E559EBA": {
+      "source": "The beam where the chart hung is bare.",
+      "target": "지도가 걸려 있던 들보에는 아무것도 없다."
+    },
+    "7D76577ED50AFE0D3B02193F0C1191E3": {
+      "source": "Three {oak planks}, from the stack by the east road. You have ${item:plank}.",
+      "target": "동쪽 길에 쌓아 둔 {참나무 널빤지} 세 장이네. 자네는 ${item:plank}장 가지고 있군."
+    },
+    "7DFD012BE0DE9FB400096BF9864CEEF0": {
+      "source": "The ford is lit again. If you are ever this way after dark, I will row you over myself.",
+      "target": "여울에 다시 불이 켜졌어요. 해가 진 뒤 이 길을 지나가면, 제가 직접 노를 저어 건네드릴게요."
+    },
+    "8AEBBB53AA22322C50B0140C7A19C444": {
+      "source": "Ilse the ferryman rowed east to the {Old Quarry} three nights ago, with the {ferry lantern}. She has not come back.",
+      "target": "사흘 전 밤, 뱃사공 일제가 {나룻배 등불}을 들고 동쪽 {옛 채석장}으로 노를 저어 갔네. 아직 돌아오지 않았어."
+    },
+    "8D8BB9E94BCAD56DC419F8D853802705": {
+      "source": "\"Mind the ford, traveller!\" — Elder Wren",
+      "target": "\"여울을 조심하게, 여행자!\" — 렌 장로"
+    },
+    "9AE4DFA922AFD8EBDEB185A86FEEF3BF": {
+      "source": "Millbrook",
+      "target": "밀브룩"
+    },
+    "9B0CB1A26E35865B143ECD594D36CE3D": {
+      "source": "The way east lies open.",
+      "target": "동쪽으로 가는 길이 열렸다."
+    },
+    "9C6C6FC3039BF625695E89FFF2A768F2": {
+      "source": "You came all this way? The slimes cornered me up here when the flood came through.",
+      "target": "여기까지 오셨어요? 홍수가 밀려올 때 슬라임들 때문에 이 위로 몰렸어요."
+    },
+    "9C6731088D23670DEB41427627BD11D9": {
+      "source": "East of the Wolf Ford",
+      "target": "늑대 여울의 동쪽"
+    },
+    "9ED0F13308600087AF8FE8ECEE95889D": {
+      "source": "Not today",
+      "target": "오늘은 안 돼요"
+    },
+    "9F43FE46DD116C2813A442FD92C4107A": {
+      "source": "Good day.",
+      "target": "안녕히 계세요."
+    },
+    "23DDB35B08A948EE98BFFE1FB363681D": {
+      "source": "Where the river runs wide",
+      "target": "강물이 넓게 흐르는 곳"
+    },
+    "26AC166EC427FA2E99CC447599A9C4B5": {
+      "source": "Slimes have crept into the old quarry since the rain. Keep your blade handy past the ford.",
+      "target": "비가 온 뒤로 옛 채석장에 슬라임이 기어들었어. 여울을 지나면 칼을 바로 뽑을 수 있게 해 둬."
+    },
+    "26E8F4703623E68501AC57E136AF302E": {
+      "source": "Without the lantern nobody crosses the Wolf Ford after dark.",
+      "target": "등불이 없으면 어두워진 뒤에는 아무도 늑대 여울을 건너지 못하네."
+    },
+    "28F2DD2E85D9EDC21190A231E328994E": {
+      "source": "The Old Quarry",
+      "target": "옛 채석장"
+    },
+    "36F9860E1264D23C92906D0BB0AACBF8": {
+      "source": "Hollis mended the bridge at the Wolf Ford. The Old Quarry lies beyond it.",
+      "target": "홀리스가 늑대 여울의 다리를 고쳤다. 그 너머에 옛 채석장이 있다."
+    },
+    "41B42607132150571AB86A5FA14525A0": {
+      "source": "Millbrook",
+      "target": "밀브룩"
+    },
+    "48A9CBE2728B4FC3A20F1031130C38F4": {
+      "source": "Down to the Wolf Ford",
+      "target": "늑대 여울로 내려가는 길"
+    },
+    "51EEEE9C02A09875C2C1E94ED599BD8E": {
+      "source": "Sawdust drifts out under the door. A plane rasps somewhere inside.",
+      "target": "문 아래로 톱밥이 흘러나온다. 안에서 대패질 소리가 들린다."
+    },
+    "54A968F2B077295486112C0BF1D13950": {
+      "source": "Any word of Ilse? The ford first, then the {Old Quarry}.",
+      "target": "일제 소식은 있나? 먼저 여울을 건너고, 그다음은 {옛 채석장}이네."
+    },
+    "67ED3E16976DE76616B42E4E112C1B98": {
+      "source": "Hollis? Slow as a mule, sure as one too.",
+      "target": "홀리스? 노새만큼 느리지만, 노새만큼 믿음직하지."
+    },
+    "68DB4DD02440007F4449F537A6EC5983": {
+      "source": "For Ilse's sake I'll mend it. But the flood took my timber too.",
+      "target": "일제를 위해서라면 고쳐야지. 하지만 홍수가 내 목재도 쓸어 가 버렸어."
+    },
+    "77DF12DD2F768F489C1270430D902BBA": {
+      "source": "Millbrook",
+      "target": "밀브룩"
+    },
+    "78D0E5170EAF6CC458AFD37C90C29DBF": {
+      "source": "I will find her",
+      "target": "제가 찾아볼게요"
+    },
+    "093D60DB1F3D7698C21599DF930AA26A": {
+      "source": "Honey from the elder's own bees!",
+      "target": "장로님이 직접 키우는 벌이 모은 꿀이에요!"
+    },
+    "146AE80A2A5C8DE434DFBBE6E61C6A07": {
+      "source": "Where the sails turn",
+      "target": "풍차 날개가 도는 곳"
+    },
+    "148A5883D8B89A13E19CDA7A8596F933": {
+      "source": "Do slimes taste like jam? Hollis says no, but he won't say how he knows.",
+      "target": "슬라임은 잼 맛이 날까요? 홀리스는 아니라는데, 어떻게 아는지는 안 알려 줘요."
+    },
+    "232AA7B8644C88F815EF1036B67CA447": {
+      "source": "The lantern! I'm ringing the bell!",
+      "target": "등불이다! 종을 울릴게요!"
+    },
+    "347F79411C8DA25A0F7CCC9B07CD9C5D": {
+      "source": "Three good oak planks! That will do it.",
+      "target": "튼튼한 참나무 널빤지 세 장! 이거면 되겠어."
+    },
+    "363D3D46E3D0B85B30B740DC691C9CCB": {
+      "source": "I rang the bell! Did you hear it? I rang it SO loud.",
+      "target": "내가 종을 울렸어요! 들었어요? 아주아주 크게 울렸다고요."
+    },
+    "376FBFE4466F4A06FB6B4941955FC509": {
+      "source": "Ilse was on the quarry ledge, the lantern still burning. Time to bring her home.",
+      "target": "일제는 채석장 바위턱에 있었다. 등불은 아직 타오르고 있었다. 이제 일제를 집으로 데려가자."
+    },
+    "513C85508F423F76B11EBE65616FADCC": {
+      "source": "Up here! The stair is round the east side of the rock.",
+      "target": "여기예요! 바위 동쪽으로 돌아오면 계단이 있어요."
+    },
+    "558BD7A1C1D1C16547A29649265FCD69": {
+      "source": "Where the Lantern Went",
+      "target": "등불이 향한 곳"
+    },
+    "604DBE235D76956F11649981CC27FBDF": {
+      "source": "Nobody answers. Through the window: a cat asleep on a chair.",
+      "target": "아무도 대답하지 않는다. 창문 너머로 의자에서 잠든 고양이가 보인다."
+    },
+    "638E50AAE16C1B33532B5964955D9D91": {
+      "source": "WOLF FORD — the bridge is out.",
+      "target": "늑대 여울 — 다리가 끊어졌습니다."
+    },
+    "764C9A6793C99C1099055BFCCAC13940": {
+      "source": "I said I would bring it home, didn't I?",
+      "target": "제가 꼭 가져오겠다고 했잖아요?"
+    },
+    "797D78A63C1F58ECEBFE4B52105B879B": {
+      "source": "She'll hold. I built that span to outlast me.",
+      "target": "튼튼할 거야. 나보다 오래 버티도록 지었거든."
+    },
+    "890BAF0DC5C62B00C49972177495EE6C": {
+      "source": "Ilse rowed east to the Old Quarry with the ferry lantern three nights ago and has not come back.",
+      "target": "일제가 사흘 전 밤 나룻배 등불을 들고 동쪽의 옛 채석장으로 향한 뒤 돌아오지 않았다."
+    },
+    "0957D2029292F960DA799BE00CF9D990": {
+      "source": "Would you look for her?",
+      "target": "그녀를 찾아 주겠나?"
+    },
+    "957DA0D16B591BF48CF9AEAA55D4D9DE": {
+      "source": "↑ Somewhere nice",
+      "target": "↑ 좋은 곳 어딘가"
+    },
+    "963E9D98F62390688E86F1957E9404DE": {
+      "source": "Another night, then.",
+      "target": "그럼 다른 날 밤에요."
+    },
+    "975E0E7BE1BB09E75D9107A33C9AFEDF": {
+      "source": "Festival buns! Fresh from the oven!",
+      "target": "축제 빵 사세요! 갓 구웠어요!"
+    },
+    "1220AD7CAB67DF2E7D04AB98EFBEE68B": {
+      "source": "Ask {Hollis} in Millbrook. — Elder Wren",
+      "target": "밀브룩의 {홀리스}에게 물어보세요. — 렌 장로"
+    },
+    "1607ACD857E1F131673060450A4522D7": {
+      "source": "La la la, the lantern's on the hill…",
+      "target": "라라라, 언덕 위에 등불이…"
+    },
+    "05419DB370BF1D3BE893B77CE4D015D8": {
+      "source": "The planks are in the water and the pegs are cut. Walk up to the bank when you're ready.",
+      "target": "널빤지는 물에 띄워 뒀고 말뚝도 깎았어. 준비가 되면 강둑으로 와."
+    },
+    "05426E8D2A5191B0A476FCF3AEE8958D": {
+      "source": "A Luminati campaign",
+      "target": "Luminati 캠페인"
+    },
+    "5813A1E094954E3933CBD10C3664096A": {
+      "source": "Bring me three {oak planks}: the miller stacks them by the east road to dry.",
+      "target": "{참나무 널빤지} 세 장만 가져와. 방앗간지기가 말리려고 동쪽 길에 쌓아 뒀어."
+    },
+    "6518B087C800A90ECD77162FEE9E26C5": {
+      "source": "Let's take it home. Millbrook will want to see it burning.",
+      "target": "집으로 가져가요. 밀브룩 사람들도 이 불빛을 보고 싶어 할 거예요."
+    },
+    "7407BF3AB0FF4BE9E3476AB1BE5487AD": {
+      "source": "Not much point mending it with nobody to cross.",
+      "target": "건널 사람이 없으면 고쳐 봐야 별 소용 없지."
+    },
+    "8266B5C43B77CFA2A7EB2F89ADDD8E6A": {
+      "source": "Let's take it home. Millbrook will want to see it burning.",
+      "target": "집으로 가져가요. 밀브룩 사람들도 이 불빛을 보고 싶어 할 거예요."
+    },
+    "9862CFC2726CBE2A0DF94F0D4AD8B29E": {
+      "source": "Mind the ford, friend — the water's still high.",
+      "target": "여울 조심하게, 친구. 아직 물이 높아."
+    },
+    "12740D46D77E1CD2F2ECB5B816D6F5CF": {
+      "source": "Resting my feet. Nobody gets over the ford these days.",
+      "target": "다리 좀 쉬고 있어요. 요즘은 아무도 여울을 못 건너니까."
+    },
+    "25483E7C0FBD9E588F73A092435716C7": {
+      "source": "Flour, flour, always flour. And rats in the cellar, which is why I keep it locked.",
+      "target": "밀가루, 밀가루, 늘 밀가루지. 거기에 지하실에는 쥐도 있어. 그래서 잠가 두는 거라네."
+    },
+    "48418F3E351D0FCBF5CDE2ADF50B526B": {
+      "source": "The Night of Lanterns",
+      "target": "등불의 밤"
+    },
+    "52995AC53016DF4A896CB8644BA67C24": {
+      "source": "Buttons! Ribbons! Nobody? Nobody.",
+      "target": "단추요! 리본이요! 아무도 없소? 없구먼."
+    },
+    "61244B9651AC6099781E2E3336E31A8A": {
+      "source": "The lamps of Millbrook are lit.",
+      "target": "밀브룩의 등불이 켜졌다."
+    },
+    "071219C20CBBA2DDEF4DDC2017ACE7D9": {
+      "source": "Oak planks, stacked to dry. Hollis said three would do.",
+      "target": "말리려고 쌓아 둔 참나무 널빤지다. 홀리스는 세 장이면 된다고 했다."
+    },
+    "77170E96C53CD698EAC068EF5DA0891B": {
+      "source": "Hollis will see to the bridge. He is slow, but he is sure.",
+      "target": "홀리스가 다리를 돌봐 줄 걸세. 느리지만 확실한 사람이지."
+    },
+    "584273F049EDEB5C43FFF023ABC397D4": {
+      "source": "Chapter One",
+      "target": "제1장"
+    },
+    "701427B116FC1EFE783E06CDFF305DBE": {
+      "source": "THE FERRYMAN'S LANTERN",
+      "target": "뱃사공의 등불"
+    },
+    "24929021F3DB9B54360A321D2458CB03": {
+      "source": "There you are! Stand back from the bank.",
+      "target": "거기 있었군! 강둑에서 물러서."
+    },
+    "A4C1AC16737D42D9C701038C80B7FAD5": {
+      "source": "Search",
+      "target": "찾아보기"
+    },
+    "A5F9D59A502EF6180B45AB7CFB8EE683": {
+      "source": "Between Millbrook and the Old Quarry",
+      "target": "밀브룩과 옛 채석장 사이"
+    },
+    "A9F11163588E9C978A65F1FA586D064C": {
+      "source": "The {ferry lantern} is safe — I kept it lit the whole time. Look.",
+      "target": "{나룻배 등불}은 무사해요. 내내 꺼지지 않게 지켰지요. 보세요."
+    },
+    "A25C8C7710907251ECB645AC376C90B0": {
+      "source": "Ilse? She keeps an old ferry chart pinned up in my cellar. Here — the {cellar key}.",
+      "target": "일제? 내 지하실에 옛 나루 지도를 붙여 뒀지. 자, {지하실 열쇠}일세."
+    },
+    "A7055D80AF2C7FB2B56ACCB47D799C81": {
+      "source": "Ilse! Thank the river.",
+      "target": "일제! 강의 은혜로구먼."
+    },
+    "A7625EF82670979367851A1607F87ED6": {
+      "source": "← {Millbrook}",
+      "target": "← {밀브룩}"
+    },
+    "A8023FD2F8ECE135C3C6132130904229": {
+      "source": "Then the ford stays dark. Come back if your feet change their mind.",
+      "target": "그럼 여울은 계속 어둡겠군. 발걸음을 돌릴 마음이 생기면 돌아오게."
+    },
+    "A317161C1CBE745521300E98FEFA3D61": {
+      "source": "Millbrook flour, the elder's honey.",
+      "target": "밀브룩의 밀가루와 장로님의 꿀."
+    },
+    "A824558566EBB65E4B6971531F57A49A": {
+      "source": "→ {Wolf Ford} · {the Old Quarry}",
+      "target": "→ {늑대 여울} · {옛 채석장}"
+    },
+    "AD1CFFFBC830E7E409190E97FBA27E6B": {
+      "source": "The whole village owes you, traveller. Look at the green!",
+      "target": "온 마을이 자네에게 빚을 졌네, 여행자. 저 풀밭을 보게!"
+    },
+    "B03EE70B6C39FD6CD921FE1ECA242F0B": {
+      "source": "Will you row me across tonight?",
+      "target": "오늘 밤 저를 건네주실래요?"
+    },
+    "B6A8DBE943D4F3B6EAB67DB1742F3D29": {
+      "source": "Mill Road",
+      "target": "방앗간 길"
+    },
+    "B8D16CB28D69C0DF5533D7B276271104": {
+      "source": "A sprig of rosemary hangs over the door. The elder is out on the green.",
+      "target": "문 위에 로즈메리 가지가 걸려 있다. 장로는 풀밭에 나가 있다."
+    },
+    "B36A4A3FD271C5D0AECC5B5001CF5912": {
+      "source": "Hold on, traveller — Elder Wren was asking for you. On the green.",
+      "target": "잠깐, 여행자. 렌 장로님이 찾으셨어. 풀밭에 계시네."
+    },
+    "B72979172F2A4F008126EF5D50AAF6AF": {
+      "source": "Climb up",
+      "target": "올라가기"
+    },
+    "BB711C24AB3EA6D0EF043C3AE8F085DA": {
+      "source": "Millbrook",
+      "target": "밀브룩"
+    },
+    "BBB49BD62AD27311A97DB7811850DE22": {
+      "source": "A short tale of Millbrook",
+      "target": "밀브룩의 짧은 이야기"
+    },
+    "BC6C899F66F9058B6AB998B37C336BA9": {
+      "source": "Ilse and the lantern are home. Millbrook has lit every window.",
+      "target": "일제와 등불이 돌아왔다. 밀브룩의 모든 창문에 불이 켜졌다."
+    },
+    "BC7B8780DCB13D94F02F51589697C3C3": {
+      "source": "Ilse lets me ring the {ferry bell}!",
+      "target": "일제가 {나루의 종}을 울려도 된대요!"
+    },
+    "BD5F55EB90CAACD2293B88606AA95A11": {
+      "source": "Under the Mill House",
+      "target": "방앗간 아래"
+    },
+    "C2A4F22D16D035436EB5DC4BAF1EA64D": {
+      "source": "Ilse lets me ring the ferry bell! When she comes back, I mean.",
+      "target": "일제가 나루의 종을 울려도 된대요! 돌아오면요."
+    },
+    "C6B2FD28F21C15E4FD321BA19DE3B264": {
+      "source": "The Lantern Home",
+      "target": "돌아온 등불"
+    },
+    "C15D4CD012D93DB64B12B74E6DA5E8BB": {
+      "source": "Ilse's chart of the river. \"If the ford floods, wait it out on the quarry ledge.\"",
+      "target": "일제의 강 지도. \"여울이 넘치면 채석장 바위턱에서 물이 빠지기를 기다릴 것.\""
+    },
+    "C697A18645A02E1264261A6403E17A57": {
+      "source": "Meet me at the Wolf Ford. Mind you don't fall in before I've finished.",
+      "target": "늑대 여울에서 만나. 다 고치기도 전에 물에 빠지지 말고."
+    },
+    "C763E461BF7833146EA8A937ECF15704": {
+      "source": "{\"If the ford floods, wait it out on the quarry ledge.\"}",
+      "target": "{\"여울이 넘치면 채석장 바위턱에서 물이 빠지기를 기다릴 것.\"}"
+    },
+    "C794901A345A5C11296097A0972AD8C8": {
+      "source": "I'm looking for Ilse.",
+      "target": "일제를 찾고 있어요."
+    },
+    "CDF453BBFA0A3C5717208029895F612F": {
+      "source": "Ilse? Saw her lantern bobbing up toward the {Old Quarry} the night of the flood.",
+      "target": "일제? 홍수가 나던 밤에 {옛 채석장} 쪽으로 등불이 일렁이며 올라가는 걸 봤어."
+    },
+    "D02AAA1DEB07E747ED7F97DB1027E637": {
+      "source": "What brings you to the mill?",
+      "target": "방앗간에는 무슨 일로 왔나?"
+    },
+    "D53CFB03AA621F3D6D0458F813BBA9F2": {
+      "source": "Festival buns, fresh from the oven — the flour is mine, the honey is Wren's.",
+      "target": "갓 구운 축제 빵일세. 밀가루는 내 것, 꿀은 렌의 것이지."
+    },
+    "D86E6CCE29659D0C0B3427378E343530": {
+      "source": "Big as cats. Bigger than {my} cat, anyway.",
+      "target": "고양이만 해. 적어도 {우리} 고양이보다는 크다네."
+    },
+    "D69309B5C62D9F3B0A99558C7729C08F": {
+      "source": "Race you to the well!",
+      "target": "우물까지 경주해요!"
+    },
+    "E3D7EFE16310CF3C7A9117806AC0AE7B": {
+      "source": "The cellar door is locked.",
+      "target": "지하실 문이 잠겨 있다."
+    },
+    "E8D87B48D181D35E0B7B331CEDC0E317": {
+      "source": "Another night.",
+      "target": "다른 날 밤에요."
+    },
+    "E58A3A06EDE45E18164EED1404551725": {
+      "source": "Bless you. The bridge on the Mill Road is out — ask {Hollis} at his workshop.",
+      "target": "고맙네. 방앗간 길의 다리가 끊어졌어. 작업장에 있는 {홀리스}에게 물어보게."
+    },
+    "F7A3D1C3146F349E603812120E754F74": {
+      "source": "A sound oak plank from the stack by Millbrook's east road.",
+      "target": "밀브룩의 동쪽 길에 쌓아 둔 튼튼한 참나무 널빤지."
+    },
+    "F7AF98651BA833BF157E85C295ECAB7E": {
+      "source": "A lantern still burns",
+      "target": "아직 타오르는 등불"
+    },
+    "F9E1A06B8C9B5687FF77017A84FF9DFB": {
+      "source": "A copper for news of the east road!",
+      "target": "동쪽 길 소식을 들려주면 동전 한 닢!"
+    },
+    "F11E0258C9A618E5234B5D78949E25BC": {
+      "source": "→ {Mill Road} · {Wolf Ford} · {the Old Quarry}",
+      "target": "→ {방앗간 길} · {늑대 여울} · {옛 채석장}"
+    },
+    "F6042F3E8884F3ECD0B4F9276B53E3AF": {
+      "source": "Tonight? Under all these lanterns? Climb in.",
+      "target": "오늘 밤이요? 이 수많은 등불 아래에서? 타세요."
+    },
+    "F976026CF5103E5F64868C29D314CE1B": {
+      "source": "← {Millbrook Green}",
+      "target": "← {밀브룩 풀밭}"
+    },
+    "FE83D26596C66FDC54A6DA81EEF0302E": {
+      "source": "The rope is new. Hollis must have seen to it.",
+      "target": "새 밧줄이다. 홀리스가 손을 본 모양이다."
+    }
+  }
+}

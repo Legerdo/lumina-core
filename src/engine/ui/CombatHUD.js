@@ -1,5 +1,6 @@
 import './ui.css';
 import './combat.css';
+import { getLang } from '../i18n/I18n.js';
 import { pal, GEMS } from './art/palette.js';
 import { art } from './art/painter.js';
 import { bar, rampRows, band, fade, rgbOf, ramp, BAND_STEPS, hairline, coin, glyph } from './art/pieces.js';
@@ -816,7 +817,7 @@ export class CombatHUD {
     const ico = box(bx, x + 3, y + 3, 16, 16, 'lu-skill__icon');
     // (G: the icon names the slot and its key; the name under it is the same words, unbroken)
     ico.setAttribute('role', 'img');
-    ico.setAttribute('aria-label', `${nameParts(def.label ?? '').join(cjk() ? '' : ' ')}${caps.length ? ` [${caps.join(' / ')}]` : ''}`);
+    ico.setAttribute('aria-label', `${nameParts(def.label ?? '').join(cjk() && getLang() !== 'ko' ? '' : ' ')}${caps.length ? ` [${caps.join(' / ')}]` : ''}`);
     if (Object.prototype.hasOwnProperty.call(SKILL_ICONS, def.icon)) {
       put(ico, combatIcon(SKILL_ICONS[def.icon]), x + 3, y + 3, 1, 'lu-skill__ico');
       put(ico, combatIcon(SKILL_ICONS[def.icon], DUSK_ICON()), x + 3, y + 3, 1, 'lu-skill__ico lu-skill__ico--dusk');

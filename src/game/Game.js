@@ -127,7 +127,7 @@ export function speakerTitle(npc) {
 }
 
 /** The title screen's language row (PIXEL_UI.md §8.1): each language in its own script. */
-const LANGUAGE_LABELS = Object.freeze({ en: 'EN', ja: '日本語', zh: '中文' });
+const LANGUAGE_LABELS = Object.freeze({ en: 'EN', ja: '日本語', zh: '中文', ko: '한국어' });
 
 const INTERACT_RANGE = 1.6;
 /** An interactable's `lookSpan` (a door's leaf) counts when the player faces it within 60°. */
@@ -1562,7 +1562,7 @@ export class Game {
    * (`localStorage['luminati.lang']`), `?lang=` leaves the address (it would override the choice) and
    * the page reloads — there is no hot switch (I18N.md §1). The page's own language with no `?lang=`
    * to drop changes nothing.
-   * @param {string} code 'en' | 'ja' | 'zh' (anything else: English)
+   * @param {string} code 'en' | 'ja' | 'zh' | 'ko' (anything else: English)
    * @returns {string} the language saved
    */
   setLanguage(code) {

@@ -10,7 +10,7 @@ particles, sound effects and music. The engine and the game ship no image or aud
 images in the repository are the documentation screenshots in `docs/assets/`, three of them the
 backdrops the UI sandboxes draw over). The UI is pixel art too —
 gilded frames, gem studs and pixel type after the mockup *G · Gilded Today* — and the game plays in
-**English, Japanese and Simplified Chinese**.
+**English, Japanese, Simplified Chinese and Korean**.
 
 ![Starfall Vale — the Three Sisters falls on Mount Lumen at 17:24, golden hour: terraced pixel-art meadows, cascading falls with spray, wooden bridges and the tilt-shift blur of a roof in the foreground; the location plate top left, the clock and the minimap top right](docs/assets/screenshots/starfall-three-sisters-falls.jpg)
 
@@ -45,9 +45,9 @@ unlocks on the first key press or click. The game plays any level file: `?level=
 `public/levels/<name>.json`, `?level=local:<slot>` a level kept in the browser (the editor's
 play-test uses `local:__playtest__`); no query plays Emberfall (`public/levels/emberfall.json`).
 `?campaign=<name>` plays a campaign from `public/campaigns/<name>/` (continuing the saved game in
-this browser; `&new=1` starts over). `?lang=ja` or `?lang=zh` plays in Japanese or Chinese for that
-load ([languages](#languages)); `?look=cinematic` plays it with a film look instead of the diorama
-look ([the cinematic look](docs/design/CINEMATIC_LOOK.md)) — a campaign may choose it (Vanquish the
+this browser; `&new=1` starts over). `?lang=ja`, `?lang=zh` or `?lang=ko` plays in Japanese, Chinese
+or Korean for that load ([languages](#languages)); `?look=cinematic` plays it with a film look
+instead of the diorama look ([the cinematic look](docs/design/CINEMATIC_LOOK.md)) — a campaign may choose it (Vanquish the
 Evil Dragon and The Bells of Evermere do; `?look=diorama` turns it off). Levels are made with the [visual level editor](#level-editor).
 
 More on installing, building and troubleshooting:
@@ -225,7 +225,7 @@ Most used: [getting started](docs/user/GETTING_STARTED.md) ·
   player arrow, the camera's view, villagers, signs, doors, wells and campfires) and a world map
   (N / Tab) in a gilded window with the level's region names and a legend, drawn from the level's
   map rendered once at load (`LevelMap`).
-- **Three languages** ([I18N.md](docs/specs/I18N.md)): English, Japanese and Simplified Chinese — the
+- **Four languages** ([I18N.md](docs/specs/I18N.md)): English, Japanese, Simplified Chinese and Korean — the
   whole UI, and every shipped level's, campaign's and story's text, translated at display from
   tables in `public/i18n/` (each text carries its key in the level file; the translations stay in
   the tables). See [Languages](#languages).
@@ -465,26 +465,32 @@ The full reference is [INPUT_AND_CONTROLS.md](docs/specs/INPUT_AND_CONTROLS.md).
 
 ## Languages
 
-The game runs in **English**, **Japanese** and **Simplified Chinese**
+The game runs in **English**, **Japanese**, **Simplified Chinese** and **Korean**
 ([I18N.md](docs/specs/I18N.md); the names and terms: [I18N_GLOSSARY.md](docs/specs/I18N_GLOSSARY.md)).
 
-- **Switch on the title screen:** press **L** to reach the language row in the bottom-right
-  corner, **← / →** to choose, **Enter** to switch — the
+- **Switch on the title screen:** press **L** to reach the language row (EN · 日本語 · 中文 · 한국어)
+  in the bottom-right corner, **← / →** to choose, **Enter** to switch — the
   page reloads in that language and remembers it in this browser. A click on a language switches
   at once.
-- **Or in the address:** `?lang=ja` / `?lang=zh` / `?lang=en` for one load (not saved). Without
-  either the game is English; it never follows the browser's locale.
+- **Or in the address:** `?lang=ja` / `?lang=zh` / `?lang=ko` / `?lang=en` for one load (not saved).
+  Regional tags such as `?lang=ko-KR` also work. Without a query or saved choice the game is
+  English; it never follows the browser's locale.
 - **Fonts:** the UI's pixel faces — Jersey 10, Jersey 15 and Tiny5, plus DotGothic16 and Noto Sans
-  JP in Japanese or Noto Sans SC in Chinese — load **from Google Fonts first; if that fails, from
-  the copies built into `dist/`** (the `@fontsource` packages), so the game also plays offline. A
-  failed Google is remembered for a day. `?fonts=local` / `?fonts=google` force one source.
+  JP in Japanese, Noto Sans SC in Chinese or Noto Sans KR (500/700/900) in Korean — load **from
+  Google Fonts first; if that fails, from the copies built into `dist/`** (the `@fontsource`
+  packages), so the game also plays offline. A
+  failed Google is remembered for a day. Only the selected language's CJK set loads.
+  `?fonts=local` / `?fonts=google` force one source. Korean keeps spaces between words and wraps
+  at word boundaries when they fit; an overlong word can still wrap to fit the window.
 - **What is translated:** the UI's own words (string tables per component), and everything the
   levels, campaigns and stories show — names, signs, dialogue, quests, banners, title screens —
   from the tables in `public/i18n/<lang>/`, looked up at display by the **text key** each text
   carries in the data: a GUID made when the text is made and kept through every edit, so inserting
   a page, reordering lines or renaming an object never moves a translation (names are looked up by
   the name itself). The level files hold keys, never translations; saves and the editor stay
-  English. A line edited since it was translated shows English until it is reviewed; a level of
+  English, as do the launcher and developer UI. Korean covers all 426 UI entries and the same
+  eleven content tables as Japanese and Chinese (1,830 prose units and 414 terms). A line edited
+  since it was translated shows English until it is reviewed; a level of
   your own has no table and stays English (the editor's play-test of a copy saved under another
   name uses the table of the file it came from). `npm run i18n:keys` checks the keys,
   `npm run i18n:check` lists what is untranslated, changed or broken; translators work with
@@ -694,7 +700,7 @@ the JSDoc catches the same renamed members and wrong shapes.
 | `combat/` | The combat system, created only on levels with enemies ([COMBAT.md](docs/contracts/COMBAT.md)): `CombatSystem` (orchestration, sub-stepped clock, hit resolution, loot, the boss arena, `window.__game.combat`), `PlayerCombat` (combo, roll, skills, draught), `Enemy` and `ai/*` (the state machine and the eight brains), `defs.js` / `rules.js` / `Feel.js` (every number), `bindings.js` (the combat keys, registered at runtime); `SkyDragon` (the dragon's shadow in the sky) and the set-piece kinds' `defs/*` and brains (fifteen in all; [COMBAT.md §29](docs/contracts/COMBAT.md#29-vanquish-the-evil-dragon)); `SwordmasterFx.js`, the swordmaster's combat look (3D swords; a lazy chunk, made only where the player's kit is the swordmaster's). |
 | `party/` | The party ([PARTY.md](docs/specs/PARTY.md)), created on the first join: `Party`, `PartyMember` (the follow), `MemberCombat` (a companion in combat), `rules.js` (the classes' stats and kits); the companions' combat looks `IceSpellFx.js`, `HolySpellFx.js`, `EarthSpellFx.js` (lazy chunks, made only where their hero can fight: `mayFight.js`; [COMBAT_VFX.md](docs/design/COMBAT_VFX.md)). |
 | `story/` | The story runtime ([STORY_SCRIPT.md](docs/specs/STORY_SCRIPT.md)), loaded only with a story: `StoryRunner` (runs, staging, the set-piece commands), `Effects.js` (the `effect` names), the story UI. |
-| `siege/strings.js` | The villagers' barks (the `siege` string table, en / ja / zh). |
+| `siege/strings.js` | The villagers' barks (the `siege` string table, en / ja / zh / ko). |
 
 ### Automation hooks
 
@@ -705,7 +711,7 @@ the JSDoc catches the same renamed members and wrong shapes.
 - `game.loadStats` (loading milliseconds by phase), `world.stats` (with `phases`), `window.__luminati.loadMs` (navigation start → first gameplay frame).
 - NPC ids: `elder`, `innkeeper`, `merchant`, `guard`, `farmer`, `child`, `bard`, `scholar`.
 - `state()`: a JSON-able summary with the player's position, tile, facing and animation, the time and phase, weather, dialog / world-map state, nearest interactable, draw calls, triangles, point lights (and how many are lit), fps, the page's language and its UI fonts.
-- `window.__luminati.fonts` (where each font set came from) and `window.__luminati.content` (the translation tables installed); the harness runs any page in another language with `--lang=ja|zh` and with `--fonts=local|google|google-fail`.
+- `window.__luminati.fonts` (where each font set came from) and `window.__luminati.content` (the translation tables installed); the harness selects the language of game and UI sandbox pages with `--lang=ja|zh|ko`, and the font source with `--fonts=local|google|google-fail`.
 - On combat levels `__game.combat` (seed, reset, step, stepUntil, press, hold, move, aim, place, wake, kill, damage, setPlayer, god, freezeAI, bossPhase, setBossHp, boss.force / info / hazards, path, checkpoint, rest, respawn, showcase, enemies, stats; for set pieces ward, statusOf, status, taunt, strike) and `state().combat` (see [AUTOMATION_API.md](docs/specs/AUTOMATION_API.md)).
 
 ## Sandboxes
@@ -754,8 +760,10 @@ Combat is checked by `sandbox/combat.*.json` (stepped checks on the in-page fixt
 `sandbox/combat_fixture.js` and on Cinderwatch Pass) and `sandbox/combat.play.json`, a bot that plays
 the whole level with real key events — in fixed step, so the same code gives the same run (and the
 same digest) every time: `npm run check -- --page=sandbox/index.html --query= --out=play --wait=0 --fps=0 --script=sandbox/combat.play.json`.
-Every page also runs in Japanese or Chinese with the harness's `--lang=ja|zh` (and `--fonts=local|google|google-fail`
+Game and UI sandbox pages accept Japanese, Chinese or Korean with the harness's `--lang=ja|zh|ko` (and `--fonts=local|google|google-fail`
 for the font sources), e.g. `npm run check -- --page=sandbox/title_ui.html --query=state=plain --out=title_ja --fps=0 --lang=ja --script=sandbox/title_ui.json`.
+Korean UI regressions use `npm run i18n:ui:test` in Node and `sandbox/i18n.ko.json` in the browser;
+the commands and their coverage are in [I18N.md §2](docs/specs/I18N.md#2-ui-strings).
 Two tours show every text a level, the campaigns, the story and the party have through the game's
 own windows and fail on any that was not translated: `sandbox/i18n.tour.json` (one level, e.g.
 `npm run check -- --page=game.html "--query=level=emberfall&autostart=1" --out=tour_ja --fps=0 --lang=ja --script=sandbox/i18n.tour.json`)

@@ -220,7 +220,7 @@ function cjkPieces(text) {
 /**
  * A text broken into lines of at most `maxW` art px in a role, so each line can be centred on
  * whole pixels (CSS centring of a wrapped block puts lines on half pixels, where the pixel faces'
- * edge filter thickens them): at spaces in English (a word longer than a line at a character); in
+ * edge filter thickens them): at spaces in English and Korean (an overlong word at a character); in
  * Japanese and Chinese between pieces (`cjkPieces`: Latin runs whole, Japanese words whole where
  * the browser segments them, else characters) by the strict rules (no 、。」 at a line's start, no
  * 「 at its end; a piece wider than a line at characters). A space at a line's end is dropped.
@@ -236,7 +236,7 @@ export function wrapLines(text, role, maxW, track = 0) {
   const fits = (/** @type {string} */ str) => measure(str.trimEnd(), role, track) <= maxW;
   /** @type {string[]} */
   const out = [];
-  if (cjk()) {
+  if (cjk() && getLang() !== 'ko') {
     let cur = '';
     for (const piece of cjkPieces(text)) {
       if (!cur || fits(cur + piece) || NO_START.test(piece[0])) { cur += piece; continue; }

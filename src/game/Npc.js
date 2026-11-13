@@ -930,7 +930,7 @@ function barksReady(game) {
   registerSiegeStrings();
   if (!barkGlyphJob) {
     const fonts = game.ui?.fonts;
-    const table = SIEGE_STRINGS[/** @type {'en'|'ja'|'zh'} */ (lang)] ?? SIEGE_STRINGS.en;
+    const table = SIEGE_STRINGS[/** @type {'en'|'ja'|'zh'|'ko'} */ (lang)] ?? SIEGE_STRINGS.en;
     barkGlyphJob = (fonts ? fonts.ensure(Object.values(table)) : Promise.resolve()).then(() => {
       barkGlyphs = lang;
       barkGlyphJob = null;

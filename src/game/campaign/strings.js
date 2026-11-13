@@ -40,6 +40,18 @@ const table = {
     'title.save': '{place}・Lv {level}・{time}',
     'title.saveNoLevel': '{place}・{time}',
   },
+  ko: {
+    loading: '캠페인을 여는 중',
+    'exit.nowhere': '아직 이어진 길이 없습니다.',
+    'exit.closed': '길이 막혀 있습니다.',
+    'travel.failed': '{place}행 길을 열 수 없습니다.',
+    'travel.failedUnknown': '길을 열 수 없습니다.',
+    'save.failed': '게임을 저장할 수 없습니다 (브라우저 저장 공간이 가득 찼거나 비활성화되어 있습니다)',
+    'title.continue': '이어하기',
+    'title.newJourney': '새로운 여정',
+    'title.save': '{place} · Lv {level} · {time}',
+    'title.saveNoLevel': '{place} · {time}',
+  },
   zh: {
     loading: '正在载入战役',
     'exit.nowhere': '此路暂时不通。',

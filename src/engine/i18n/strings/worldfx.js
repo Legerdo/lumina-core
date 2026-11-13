@@ -23,6 +23,11 @@ const table = {
     perfect: 'ジャスト回避！',
     lv: 'Lv',
   },
+  ko: {
+    guard: '방어',
+    perfect: '완벽!',
+    lv: 'Lv',
+  },
   zh: {
     guard: '格挡',
     perfect: '完美闪避！',

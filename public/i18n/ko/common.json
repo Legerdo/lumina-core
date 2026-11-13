@@ -1,0 +1,386 @@
+{
+  "format": "luminati-i18n",
+  "version": 3,
+  "lang": "ko",
+  "source": "common",
+  "extends": [],
+  "terms": {
+    "Brightwater Crossing": "브라이트워터 나루",
+    "Cinderwatch Pass": "신더워치 고개",
+    "Emberfall": "엠버폴",
+    "Gildhaven": "길드헤이븐",
+    "Signpost": "이정표",
+    "Starfall Vale": "별내림 골짜기",
+    "Untitled": "제목 없음",
+    "Untitled campaign": "제목 없는 캠페인",
+    "Villager": "마을 주민",
+    "Waystone": "길잡이 돌",
+    "Willowmere": "윌로미어"
+  },
+  "units": {
+    "dlg.action.music-ask": {
+      "source": "Another song, or a little quiet?",
+      "target": "한 곡 더 들을래, 아니면 조용히 쉴래?"
+    },
+    "dlg.action.music-quiet": {
+      "source": "Some quiet",
+      "target": "조용히 쉬기"
+    },
+    "dlg.action.music-toast": {
+      "source": "♪ Music",
+      "target": "♪ 음악"
+    },
+    "dlg.action.obtained": {
+      "source": "Obtained: ${item}",
+      "target": "획득: ${item}"
+    },
+    "dlg.action.obtained-count": {
+      "source": "Obtained: ${item} ×${count}",
+      "target": "획득: ${item} ×${count}"
+    },
+    "dlg.action.shop-ask": {
+      "source": "Would you like the ${item}?",
+      "target": "${item}, 하나 드릴까요?"
+    },
+    "dlg.action.shop-ask-price": {
+      "source": "Would you like the ${item}? (${price} gold)",
+      "target": "${item}, 하나 드릴까요? (${price} G)"
+    },
+    "dlg.action.shop-yes": {
+      "source": "Yes, please",
+      "target": "네, 주세요"
+    },
+    "dlg.bard.another-verse": {
+      "source": "Another verse, or shall I rest my fingers by the fire?",
+      "target": "한 소절 더 들을래, 아니면 불가에서 손가락 좀 쉴까?"
+    },
+    "dlg.bard.another-verse-yes": {
+      "source": "Then another verse it is! This part is my favourite — the river joins in.",
+      "target": "그럼 한 소절 더! 내가 제일 좋아하는 부분이야. 강물도 노래에 끼어들거든."
+    },
+    "dlg.bard.from-the-top": {
+      "source": "Quiet suits a fire, but a song suits it better. Here — from the top.",
+      "target": "고요함도 모닥불과 잘 어울리지만, 노래는 더 잘 어울리지. 자, 처음부터 간다."
+    },
+    "dlg.bard.listener": {
+      "source": "A listener! Sit, sit. The fire is warm and my lute is — mostly — in tune.",
+      "target": "들어 줄 사람이 왔네! 앉아, 앉아. 불은 따뜻하고 내 류트도… 대체로 음이 맞거든."
+    },
+    "dlg.bard.no-offence": {
+      "source": "No offence taken. Even a bard's fingers need a rest by the fire.",
+      "target": "기분 상하지 않았어. 음유시인의 손가락도 불가에서 쉬어야 할 때가 있지."
+    },
+    "dlg.bard.rest-a-while": {
+      "source": "Rest a while",
+      "target": "잠깐 쉬세요"
+    },
+    "dlg.bard.song-intro": {
+      "source": "This one is called {Emberfall Evening}. I wrote it on that very bench, the night the falls turned gold.",
+      "target": "이 곡의 제목은 {엠버폴의 저녁}이야. 폭포가 황금빛으로 물들던 밤, 바로 저 벤치에서 썼지."
+    },
+    "dlg.bard.song-intro-playing": {
+      "source": "You have been hearing me since the square, I expect. This one is called {Emberfall Evening}. I wrote it on that very bench, the night the falls turned gold.",
+      "target": "광장에서부터 내 노래가 들렸겠지? 이 곡의 제목은 {엠버폴의 저녁}이야. 폭포가 황금빛으로 물들던 밤, 바로 저 벤치에서 썼지."
+    },
+    "dlg.bard.song-toast": {
+      "source": "♪ Emberfall Evening",
+      "target": "♪ 엠버폴의 저녁"
+    },
+    "dlg.child.duchess": {
+      "source": "Shh! I'm sneaking up on {Duchess}. She's the plump one. She's also the fastest, which is not fair at all.",
+      "target": "쉿! {공작부인}한테 몰래 다가가는 중이야. 저 통통한 애 말이야. 그런데 제일 빠르기도 해. 너무 불공평하지 않아?"
+    },
+    "dlg.child.eggs": {
+      "source": "Grandpa says if I catch her, I get to name the next batch of eggs!",
+      "target": "할아버지가 쟤를 잡으면 다음에 낳는 알들에 내가 이름을 붙여도 된댔어!"
+    },
+    "dlg.child.fence": {
+      "source": "...Hey, you're tall. Could you be a fence? You just have to stand really, really still.",
+      "target": "…저기, 너 키 크다. 울타리가 되어 줄래? 진짜, 진짜 가만히 서 있기만 하면 돼."
+    },
+    "dlg.drillmaster.boss-felled": {
+      "source": "You felled {Cinderheart}. I watched the glow go out of the caldera from the palisade — the whole camp cheered loud enough to wake the dummies.",
+      "target": "{신더하트}를 쓰러뜨렸군. 목책 위에서 칼데라의 빛이 꺼지는 걸 봤다. 야영지의 함성이 어찌나 컸던지 허수아비도 깨어날 지경이었지."
+    },
+    "dlg.drillmaster.first-watch": {
+      "source": "The pass has not been this quiet since my grandmother held this post. Rest by the fire tonight, soldier. You have earned the first watch off.",
+      "target": "우리 할머니가 이곳을 지키시던 때 이후로 고개가 이렇게 조용한 적은 없었어. 오늘 밤은 불가에서 쉬게, 병사. 첫 보초는 면제다. 그럴 자격이 있어."
+    },
+    "dlg.drillmaster.glade-warning": {
+      "source": "The glade beyond the gate is crawling with slimes. Mind the goblins — they circle before they strike.",
+      "target": "문 너머 공터는 슬라임으로 득실거린다. 고블린을 조심해. 놈들은 주변을 맴돌다가 공격하거든."
+    },
+    "dlg.drillmaster.hold-there": {
+      "source": "Hold there, traveler. Nobody leaves this camp with a sword they cannot swing. I am {Captain Maren}, and the dummies are my recruits.",
+      "target": "거기 멈춰라, 여행자. 휘두르지도 못할 검을 차고 이 야영지를 나갈 순 없다. 나는 {마렌 대장}이고, 저 허수아비들은 내 신병들이지."
+    },
+    "dlg.drillmaster.obtained-draughts": {
+      "source": "Obtained: Healing Draught ×${count}",
+      "target": "획득: 회복 물약 ×${count}"
+    },
+    "dlg.drillmaster.remember": {
+      "source": "Remember: strike, roll, strike again. And rest at a {waystone} before you take on anything with a crown of fire.",
+      "target": "명심해. 베고, 구르고, 다시 베어라. 그리고 불꽃 왕관을 쓴 놈에게 덤비기 전에는 {길잡이 돌}에서 쉬어 둬."
+    },
+    "dlg.drillmaster.reward.keys": {
+      "source": "Take these {Healing Draughts}. Drink one with {C} when the world starts to spin. Bram sells more at the stall.",
+      "target": "이 {회복 물약}을 가져가라. 눈앞이 어지러워지면 {C}로 마셔. 더 필요하면 가판대의 브램이 팔고 있다."
+    },
+    "dlg.drillmaster.roll.keys": {
+      "source": "Roll with {K (or the right mouse button)} while you move: for a heartbeat nothing can touch you. Roll just as a blow lands and the world slows for you.",
+      "target": "이동하면서 {K (또는 마우스 오른쪽 버튼)}로 굴러라. 찰나 동안 아무도 널 건드리지 못해. 공격이 닿는 순간 구르면 세상이 느려질 거다."
+    },
+    "dlg.drillmaster.satchel-full": {
+      "source": "I had draughts for you, but your satchel is full. Bram sells more at the stall when you need them.",
+      "target": "물약을 주려 했더니 가방이 꽉 찼군. 필요해지면 가판대의 브램에게 사도록 해."
+    },
+    "dlg.drillmaster.show-me": {
+      "source": "Show me a full three-cut combo on a dummy, and one good roll. Then come back to me.",
+      "target": "허수아비에게 3연속 베기를 끝까지 보여 주고, 구르기도 한 번 제대로 해 봐. 그리고 내게 돌아와."
+    },
+    "dlg.drillmaster.skills.keys": {
+      "source": "Your skills are on {U, I and O (or 1–3)}, your draughts on {C}, and {L} fixes your eyes on one foe.",
+      "target": "스킬은 {U, I, O (또는 1–3)}, 물약은 {C}다. {L}로 적 하나를 주시할 수 있어."
+    },
+    "dlg.drillmaster.strike.keys": {
+      "source": "Strike with {J (or the left mouse button)} — press it again as the blade comes back and you chain three cuts, the last one a thrust that knocks foes flat.",
+      "target": "{J (또는 마우스 왼쪽 버튼)}로 베어라. 칼이 돌아올 때 다시 누르면 세 번 연속 공격할 수 있다. 마지막 찌르기는 적을 쓰러뜨리지."
+    },
+    "dlg.drillmaster.wait-both.keys": {
+      "source": "Still waiting on a full three-cut combo on a dummy ({J (or the left mouse button)} three times) and one roll ({K (or the right mouse button)}). The dummies are patient. I am less so.",
+      "target": "아직 허수아비에게 3연속 베기({J (또는 마우스 왼쪽 버튼)} 세 번)와 구르기 한 번({K (또는 마우스 오른쪽 버튼)})을 보여 주지 않았군. 허수아비들은 참을성이 많지만, 난 그 정도는 아니야."
+    },
+    "dlg.drillmaster.wait-combo.keys": {
+      "source": "Still waiting on a full three-cut combo on a dummy ({J (or the left mouse button)} three times). The dummies are patient. I am less so.",
+      "target": "아직 허수아비에게 3연속 베기({J (또는 마우스 왼쪽 버튼)} 세 번)를 보여 주지 않았군. 허수아비들은 참을성이 많지만, 난 그 정도는 아니야."
+    },
+    "dlg.drillmaster.wait-roll.keys": {
+      "source": "Still waiting on one roll ({K (or the right mouse button)}). The dummies are patient. I am less so.",
+      "target": "아직 구르기 한 번({K (또는 마우스 오른쪽 버튼)})을 보여 주지 않았군. 허수아비들은 참을성이 많지만, 난 그 정도는 아니야."
+    },
+    "dlg.drillmaster.well-done": {
+      "source": "Now that is a sword arm! A full combo and a clean roll — the dummies will be telling stories about you.",
+      "target": "이제야 검 좀 쓰는군! 완벽한 연속 공격에 깔끔한 구르기라. 허수아비들 사이에서 네 이야기가 돌겠어."
+    },
+    "dlg.elder.founders": {
+      "source": "Our founders followed this river up from the lowlands four hundred years ago. At dusk the falls catch the last of the sun and glow like embers in a hearth.",
+      "target": "사백 년 전, 우리 선조들은 저지대에서 이 강을 거슬러 올라왔단다. 해질녘이면 폭포가 마지막 햇빛을 받아 화롯불의 잉걸처럼 빛나지."
+    },
+    "dlg.elder.hence-the-name": {
+      "source": "Hence the name. We are not an imaginative people, but we are an honest one.",
+      "target": "그래서 엠버폴, 잉걸불의 폭포라는 이름이 붙었지. 상상력이 풍부한 사람들은 아니어도, 정직한 사람들이란다."
+    },
+    "dlg.elder.inn-tip": {
+      "source": "If your feet are weary, the {Ember & Oak} has a bed and a bowl of stew. Rosalind keeps the hearth warm and the gossip warmer.",
+      "target": "다리가 피곤하면 {잉걸불과 참나무}에 침대와 스튜 한 그릇이 있단다. 로절린드는 벽난로도 따뜻하게 지키지만, 소문은 더 뜨끈하게 데워 두지."
+    },
+    "dlg.elder.stair": {
+      "source": "Climb the stair by the inn some evening. The whole valley turns to gold up there.",
+      "target": "저녁에 여관 옆 계단을 올라가 보렴. 거기서는 골짜기 전체가 황금빛으로 변한단다."
+    },
+    "dlg.elder.still-here": {
+      "source": "Still here? Good. A village is only as warm as the company that lingers in it.",
+      "target": "아직 있구나? 잘됐다. 마을은 그곳에 머무는 사람들만큼 따뜻한 법이지."
+    },
+    "dlg.elder.welcome": {
+      "source": "Ah, a traveler. Welcome to {Emberfall}, child. Mind the cobbles — they are older than I am, and twice as stubborn.",
+      "target": "아, 여행자로구나. {엠버폴}에 온 걸 환영한다. 자갈길은 조심하렴. 나보다 나이가 많고, 고집은 두 배나 세거든."
+    },
+    "dlg.elder.well": {
+      "source": "Thirsty? The well is free to all. Its water comes down from {Windmill Hill}, and in all my years it has never once run dry.",
+      "target": "목이 마르니? 우물은 누구나 쓸 수 있단다. {풍차 언덕}에서 내려오는 물인데, 내가 살아온 동안 한 번도 마른 적이 없지."
+    },
+    "dlg.farmer.chickens": {
+      "source": "If you see my granddaughter, tell her the chickens have filed a formal complaint.",
+      "target": "내 손녀를 만나거든 닭들이 정식으로 항의했다고 전해 주게."
+    },
+    "dlg.farmer.soil": {
+      "source": "Soil's been kind this year. Rain came when we asked for it and kept away when we didn't. Can't ask fairer than that.",
+      "target": "올해는 땅이 넉넉히 베풀어 줬어. 비가 와 달랄 때 오고, 그만 오랄 땐 그쳤지. 이보다 더 바랄 게 있겠나."
+    },
+    "dlg.farmer.turnips": {
+      "source": "Hm? Oh, don't mind me. Just asking the turnips how they are getting on.",
+      "target": "응? 아, 나야 신경 쓰지 말게. 순무들한테 잘 자라고 있냐고 묻던 참이야."
+    },
+    "dlg.guard.all-quiet": {
+      "source": "All quiet on the bridge. Just the way I like it. ...Mostly.",
+      "target": "다리는 조용합니다. 제가 딱 좋아하는 상태죠. …대체로는요."
+    },
+    "dlg.guard.ducks-and-gossip": {
+      "source": "Nothing has crossed this bridge in years but ducks and gossip, and I have yet to arrest either.",
+      "target": "몇 년째 이 다리를 건너는 건 오리와 소문뿐입니다. 둘 다 아직 체포하진 못했죠."
+    },
+    "dlg.guard.grove": {
+      "source": "The grove beyond turns to amber this time of year. Keep to the path after dark — the river is gentle, but she is deeper than she looks.",
+      "target": "저 너머 숲은 이맘때 호박빛으로 물듭니다. 어두워지면 길을 벗어나지 마세요. 강물은 잔잔해도 보기보다 깊으니까요."
+    },
+    "dlg.guard.halt": {
+      "source": "Halt! State your— ah. Forgive me, traveler. Force of habit.",
+      "target": "멈춰라! 신원을 밝… 아. 죄송합니다, 여행자님. 버릇이 돼서요."
+    },
+    "dlg.innkeeper.good-morning": {
+      "source": "Good morning, sleepyhead! Breakfast is on the table, and the rooster has been shouting about it for an hour.",
+      "target": "좋은 아침이야, 잠꾸러기! 아침밥은 식탁에 차려 뒀고, 수탉은 한 시간째 그 소식을 외치고 있단다."
+    },
+    "dlg.innkeeper.take-your-time": {
+      "source": "Take your time, dear. The fire will keep.",
+      "target": "천천히 생각하렴. 불은 꺼지지 않으니까."
+    },
+    "dlg.innkeeper.welcome": {
+      "source": "Welcome to the {Ember & Oak}! Warm beds, hot stew, and only a modest amount of snoring from the loft.",
+      "target": "{잉걸불과 참나무}에 어서 와! 따뜻한 침대와 뜨끈한 스튜, 그리고 다락방에서 들려오는 적당한 코골이가 있단다."
+    },
+    "dlg.merchant.fine-choice": {
+      "source": "A fine choice! Crisp as a winter morning and twice as sweet. Come back tomorrow — I will have pears. Probably.",
+      "target": "탁월한 선택이야! 겨울 아침처럼 아삭하고, 그 두 배로 달콤하지. 내일 또 오게. 배가 들어올 거야. 아마도."
+    },
+    "dlg.merchant.looking-is-free": {
+      "source": "Looking is free! ...For now.",
+      "target": "구경은 공짜야! …아직은."
+    },
+    "dlg.merchant.obtained-apple": {
+      "source": "Obtained: Crisp Apple",
+      "target": "획득: 아삭한 사과"
+    },
+    "dlg.merchant.obtained-apple-count": {
+      "source": "Obtained: Crisp Apple ×${count}",
+      "target": "획득: 아삭한 사과 ×${count}"
+    },
+    "dlg.merchant.offer-apple": {
+      "source": "An apple, fresh from the valley orchards? For a new face in {Emberfall}, it is on the house.",
+      "target": "골짜기 과수원에서 갓 따 온 사과 하나 어떠신가? {엠버폴}에 처음 온 손님에겐 공짜라네."
+    },
+    "dlg.merchant.step-up": {
+      "source": "Step right up! The finest produce this side of the river — and the only produce this side of the river, but let us not dwell on that.",
+      "target": "어서들 오시게! 이쪽 강가에서 가장 좋은 농산물이라네. 이쪽 강가에서 유일한 농산물이기도 하지만, 그건 넘어가자고."
+    },
+    "dlg.merchant.take-apple": {
+      "source": "Take an apple",
+      "target": "사과 받기"
+    },
+    "dlg.music.fades": {
+      "source": "The music fades…",
+      "target": "음악이 잦아든다…"
+    },
+    "dlg.music.keep-playing": {
+      "source": "Keep playing",
+      "target": "계속 연주해 주세요"
+    },
+    "dlg.rest.ask": {
+      "source": "Will you rest until morning?",
+      "target": "아침까지 쉬시겠어요?"
+    },
+    "dlg.rest.not-yet": {
+      "source": "Not yet",
+      "target": "아직은요"
+    },
+    "dlg.rest.until-morning": {
+      "source": "Rest until morning",
+      "target": "아침까지 쉬기"
+    },
+    "dlg.scholar.golden-hour": {
+      "source": "Golden hour is my favourite. The shadows grow long and everything looks like it remembers something.",
+      "target": "난 노을녘이 제일 좋아. 그림자가 길어지고, 모든 것이 무언가를 추억하는 것처럼 보이거든."
+    },
+    "dlg.scholar.notes-keys": {
+      "source": "And should you wish to see my working notes, {~} opens them. {H} will remind you of all this, should you forget.",
+      "target": "내 연구 기록이 보고 싶다면 {~}로 열어 봐. 이걸 다 잊어버려도 {H}가 다시 알려 줄 거야."
+    },
+    "dlg.scholar.remember": {
+      "source": "Remember: {T} for the hour, {R} for the weather, {P} for the view, {H} for help. The rest is patience.",
+      "target": "기억해. 시간은 {T}, 날씨는 {R}, 풍경은 {P}, 도움말은 {H}. 나머지는 인내심이지."
+    },
+    "dlg.scholar.time-key": {
+      "source": "Press {T} and watch the day turn — dawn, noon, golden hour, dusk and night. I have documented each one. Twice.",
+      "target": "{T}를 누르고 하루가 변하는 걸 봐. 새벽, 정오, 노을녘, 해질녘, 그리고 밤. 난 전부 기록했어. 두 번씩."
+    },
+    "dlg.scholar.view-keys": {
+      "source": "{P} hides everything but the view. {Q} and {E} turn the world around you, and {Z} and {X} — or the wheel — bring it closer or push it away.",
+      "target": "{P}를 누르면 풍경만 남고 다 사라져. {Q}와 {E}로 주변을 돌려 보고, {Z}와 {X}, 또는 휠로 가까이 당기거나 멀리 보낼 수 있지."
+    },
+    "dlg.scholar.visitor": {
+      "source": "Oh! A visitor on the hill. I am cataloguing how the light moves over this valley. Would you believe it is different every hour?",
+      "target": "오! 언덕에 손님이 왔네. 난 골짜기를 가로지르는 빛의 움직임을 기록하는 중이야. 매시간 달라진다니, 믿어지겠어?"
+    },
+    "dlg.scholar.weather-key": {
+      "source": "{R} summons the weather: rain, then snow, then clear skies again. Do not ask me how. Scholarship has its limits.",
+      "target": "{R}은 날씨를 불러와. 비, 그다음엔 눈, 그리고 다시 맑은 하늘이지. 원리는 묻지 마. 학문에도 한계는 있으니까."
+    },
+    "dlg.shop.cannot-carry-more": {
+      "source": "You cannot carry more",
+      "target": "더는 들 수 없습니다"
+    },
+    "dlg.shop.just-looking": {
+      "source": "Just looking",
+      "target": "구경만 할게요"
+    },
+    "dlg.shop.not-enough-gold": {
+      "source": "Not enough gold",
+      "target": "골드가 부족합니다"
+    },
+    "dlg.shop.not-for-sale": {
+      "source": "Not for sale",
+      "target": "판매하지 않는 물건입니다"
+    },
+    "dlg.shopkeeper.bought": {
+      "source": "Obtained: ${name}",
+      "target": "획득: ${name}"
+    },
+    "dlg.shopkeeper.bought-atk": {
+      "source": "Obtained: ${name} — ATK ${before} → ${after}",
+      "target": "획득: ${name} — ATK ${before} → ${after}"
+    },
+    "dlg.shopkeeper.bought-def": {
+      "source": "Obtained: ${name} — DEF ${before} → ${after}",
+      "target": "획득: ${name} — DEF ${before} → ${after}"
+    },
+    "dlg.shopkeeper.bought-gain": {
+      "source": "Obtained: ${name} — ${gain}",
+      "target": "획득: ${name} — ${gain}"
+    },
+    "dlg.shopkeeper.bought-max-hp": {
+      "source": "Obtained: ${name} — Max HP ${before} → ${after}",
+      "target": "획득: ${name} — 최대 HP ${before} → ${after}"
+    },
+    "dlg.shopkeeper.bought-max-mp": {
+      "source": "Obtained: ${name} — Max MP ${before} → ${after}",
+      "target": "획득: ${name} — 최대 MP ${before} → ${after}"
+    },
+    "dlg.shopkeeper.farewell-bought": {
+      "source": "A pleasure doing business. Mind the fire up there.",
+      "target": "거래 즐거웠네. 위쪽의 불길은 조심하게."
+    },
+    "dlg.shopkeeper.farewell-none": {
+      "source": "Suit yourself. The cart is not going anywhere.",
+      "target": "마음대로 하게. 수레는 어디 안 가니까."
+    },
+    "dlg.shopkeeper.foes-near": {
+      "source": "Not with foes at your heels! Lose them first, then we can talk trade.",
+      "target": "적을 달고 와서는 안 되지! 먼저 따돌리고 와. 그때 거래하자고."
+    },
+    "dlg.shopkeeper.menu-again": {
+      "source": "Anything else? You carry {${gold} gold} · ATK ${atk} · DEF ${def}.",
+      "target": "더 필요한 건? 가진 돈은 {${gold} G} · ATK ${atk} · DEF ${def}."
+    },
+    "dlg.shopkeeper.menu-first": {
+      "source": "What will it be? You carry {${gold} gold} · ATK ${atk} · DEF ${def}.",
+      "target": "뭘로 하겠나? 가진 돈은 {${gold} G} · ATK ${atk} · DEF ${def}."
+    },
+    "dlg.shopkeeper.nothing-more": {
+      "source": "Nothing more",
+      "target": "더는 없어요"
+    },
+    "dlg.shopkeeper.tell-me-again": {
+      "source": "Tell me again",
+      "target": "다시 설명해 주세요"
+    },
+    "dlg.shopkeeper.ware": {
+      "source": "${name} (${gain}) — ${price} gold",
+      "target": "${name} (${gain}) — ${price} G"
+    },
+    "dlg.shopkeeper.ware-short": {
+      "source": "${name} (${gain}) — ${price} gold (not enough)",
+      "target": "${name} (${gain}) — ${price} G (골드 부족)"
+    }
+  }
+}

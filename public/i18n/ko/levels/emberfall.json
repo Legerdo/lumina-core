@@ -1,0 +1,121 @@
+{
+  "format": "luminati-i18n",
+  "version": 3,
+  "lang": "ko",
+  "source": "levels/emberfall",
+  "extends": [],
+  "terms": {
+    "Amberleaf Grove": "호박빛 숲",
+    "Bertram": "버트럼",
+    "Campfire Meadow": "모닥불 초원",
+    "Corporal Hale": "헤일 상병",
+    "Elder Maren": "마렌 장로",
+    "Emberfall Falls": "엠버폴 폭포",
+    "Old Tobin": "토빈 영감",
+    "Ottoline Quill": "오톨린 퀼",
+    "Pip": "핍",
+    "Rosalind": "로절린드",
+    "Tobin's Farm": "토빈의 농장",
+    "Village Square": "마을 광장",
+    "Windmill Hill": "풍차 언덕",
+    "Wren": "렌"
+  },
+  "units": {
+    "2B69FC3344A16D97863605998D8A7B81": {
+      "source": "The well is deep and cold. Far below, something glints — a copper coin, wished upon long ago.",
+      "target": "우물은 깊고 서늘하다. 저 아래 무언가 반짝인다. 오래전 누군가의 소원을 담은 동전이다."
+    },
+    "14A49E0EA72EDBF2ADD5DA8B66945878": {
+      "source": "The door is latched. Somewhere inside, a kettle begins to sing.",
+      "target": "문이 잠겨 있다. 안에서 주전자가 끓기 시작한다."
+    },
+    "62B42CE4EC39BDB5DEA1F3CD9C7D5BBF": {
+      "source": "{Windmill Hill}. On a clear evening you can see the whole valley from here — and, some say, a little of tomorrow.",
+      "target": "{풍차 언덕}. 맑은 저녁이면 여기서 골짜기 전체를 볼 수 있다. 누군가는 내일도 조금 보인다고 한다."
+    },
+    "97FA42F4EE9CE0647B2CAC6171979771": {
+      "source": "Emberfall",
+      "target": "엠버폴"
+    },
+    "517A4C3AFFF934032ED33E182455925A": {
+      "source": "Emberfall",
+      "target": "엠버폴"
+    },
+    "532BFDDF2C5FBDABBCDE98B07F8A59EF": {
+      "source": "A neat little door with a brass knocker shaped like a leaf. Nobody answers.",
+      "target": "황동 잎사귀 모양의 문고리가 달린 단정한 작은 문이다. 아무도 대답하지 않는다."
+    },
+    "638FE502B9DB304DBD5816D5B68E29CD": {
+      "source": "Someone has added, in smaller letters: \"They are not as friendly as they look.\"",
+      "target": "누군가 작은 글씨를 덧붙였다. \"보기만큼 친절하지는 않습니다.\""
+    },
+    "668FC72A9007B553EE05D57408E8BAEC": {
+      "source": "Riverside Village",
+      "target": "강가 마을"
+    },
+    "9333E2A2D736223ADBF3C6AA67A9F207": {
+      "source": "Laughter and the smell of stew drift through the door of the {Ember & Oak}.",
+      "target": "{잉걸불과 참나무}의 문틈으로 웃음소리와 스튜 냄새가 흘러나온다."
+    },
+    "565075C5701A930591FBABA04976E448": {
+      "source": "Emberfall",
+      "target": "엠버폴"
+    },
+    "892077E776AC665409CEA91041246A53": {
+      "source": "Luminati 2.5D Pixel-Art Engine · three.js",
+      "target": "Luminati 2.5D 픽셀 아트 엔진 · three.js"
+    },
+    "A6AA2205454A3523042D94EF703E76D7": {
+      "source": "Fresh bread cools on the sill. You resist. Barely.",
+      "target": "갓 구운 빵이 창턱에서 식고 있다. 간신히 손을 참는다."
+    },
+    "A57C15192A26CDD30C1D32A1D85DB4E6": {
+      "source": "Where the valley keeps its winds",
+      "target": "골짜기의 바람이 머무는 곳"
+    },
+    "A495D919EC37E353EF6D07BB5DCA9DCC": {
+      "source": "{Amberleaf Grove}. Please do not feed the fireflies.",
+      "target": "{호박빛 숲}. 반딧불이에게 먹이를 주지 마세요."
+    },
+    "AFCB9A8D46F89AE7740D8D16AAE0166A": {
+      "source": "Emberfall",
+      "target": "엠버폴"
+    },
+    "C602FD04D59FA5BA3957FC61BB5AA015": {
+      "source": "The barn smells of hay and patience. A cow regards you with polite indifference.",
+      "target": "헛간에는 건초 냄새와 느긋한 기운이 감돈다. 소 한 마리가 예의 바른 무관심으로 당신을 바라본다."
+    },
+    "C053818715354477F49F640BBA9A7C50": {
+      "source": "Emberfall",
+      "target": "엠버폴"
+    },
+    "DCC274E7E643474BD02F1DC797649631": {
+      "source": "You make a small wish of your own.",
+      "target": "당신도 작은 소원을 하나 빈다."
+    },
+    "E84D4C04D1CB3524F48827E615427CFB": {
+      "source": "Emberfall",
+      "target": "엠버폴"
+    },
+    "E93F3371C9DA685CB2185C223CC5868C": {
+      "source": "A Luminati 2.5D Pixel-Art Engine Demo",
+      "target": "Luminati 2.5D 픽셀 아트 엔진 데모"
+    },
+    "EC81DA9B246C1B4D79950241307900F6": {
+      "source": "Emberfall",
+      "target": "엠버폴"
+    },
+    "EC902C499E780D432A29B99BD3CBC9D0": {
+      "source": "Split firewood is stacked high against the wall. Someone inside is humming a song about axes.",
+      "target": "쪼갠 장작이 벽에 높이 쌓여 있다. 안에서 누군가 도끼에 관한 노래를 흥얼거린다."
+    },
+    "FB4347C94600A78DB94DCA11E84B78F4": {
+      "source": "↑ {Windmill Hill} · → {Emberfall Falls} & {Amberleaf Grove}\n↓ {Campfire Meadow} · ← {Tobin's Farm}",
+      "target": "↑ {풍차 언덕} · → {엠버폴 폭포} 및 {호박빛 숲}\n↓ {모닥불 초원} · ← {토빈의 농장}"
+    },
+    "FD16B8743DD5A4C70BD9A04DC5BB7FCC": {
+      "source": "{Tobin's Farm}. Mind the chickens.",
+      "target": "{토빈의 농장}. 닭을 조심하세요."
+    }
+  }
+}

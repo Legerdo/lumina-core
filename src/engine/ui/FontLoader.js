@@ -7,6 +7,7 @@
  * | latin | Jersey 10, Jersey 15, Tiny5       | always         |
  * | ja    | DotGothic16, Noto Sans JP 500/700 | Japanese only  |
  * | zh    | Noto Sans SC 500/700/900          | Chinese only   |
+ * | ko    | Noto Sans KR 500/700/900          | Korean only    |
  *
  * Each set is loaded on its own (one can come from Google and another from dist/):
  * 1. Google: fetch the `css2` stylesheet (2.5 s timeout), insert it as a <style>, probe the set's
@@ -67,14 +68,14 @@ const LOCAL_PROBE_TIMEOUT = 8000;
  * latin-400.css, one file each; the full sliced weights for CJK, as Google slices them), and the
  * faces that prove it loaded.
  * @typedef {object} FontSet
- * @property {'latin'|'ja'|'zh'} id
+ * @property {'latin'|'ja'|'zh'|'ko'} id
  * @property {string} query the css2 query (`family=…&family=…`)
  * @property {() => Promise<unknown>} local
  * @property {string[]} faces CSS font shorthands of the set's faces (16 px)
  * @property {string} sample characters every face covers
  */
 
-/** @type {Readonly<Record<'latin'|'ja'|'zh', FontSet>>} */
+/** @type {Readonly<Record<'latin'|'ja'|'zh'|'ko', FontSet>>} */
 export const FONT_SETS = Object.freeze({
   latin: {
     id: 'latin',
@@ -109,15 +110,26 @@ export const FONT_SETS = Object.freeze({
     faces: ['500 16px "Noto Sans SC"', '700 16px "Noto Sans SC"', '900 16px "Noto Sans SC"'],
     sample: '回烬',
   },
+  ko: {
+    id: 'ko',
+    query: 'family=Noto+Sans+KR:wght@500;700;900&display=block',
+    local: () => Promise.all([
+      import('@fontsource/noto-sans-kr/500.css'),
+      import('@fontsource/noto-sans-kr/700.css'),
+      import('@fontsource/noto-sans-kr/900.css'),
+    ]),
+    faces: ['500 16px "Noto Sans KR"', '700 16px "Noto Sans KR"', '900 16px "Noto Sans KR"'],
+    sample: '한국어',
+  },
 });
 
 /**
  * What the loader reports (`window.__luminati.fonts` on the game page).
  * @typedef {object} FontReport
- * @property {'en'|'ja'|'zh'} lang
+ * @property {'en'|'ja'|'zh'|'ko'} lang
  * @property {FontMode} mode
  * @property {number} px the scale the aliases are built for (device px per art px)
- * @property {{ latin: FontSource, ja?: FontSource, zh?: FontSource }} sources
+ * @property {{ latin: FontSource, ja?: FontSource, zh?: FontSource, ko?: FontSource }} sources
  * @property {number|null} ms from the start to every set in (null while loading)
  * @property {string|null} googleError the first Google failure ('latin: Failed to fetch' …), else null
  * @property {string|null} remembered mode auto: Google skipped for a failure remembered from an
@@ -352,12 +364,12 @@ export function fontsIn(text, font) {
  */
 export class FontLoader {
   /**
-   * @param {{ lang?: string, mode?: FontMode, px?: number }} [o] lang: 'en' | 'ja' | 'zh' (en);
+   * @param {{ lang?: string, mode?: FontMode, px?: number }} [o] lang: 'en' | 'ja' | 'zh' | 'ko' (en);
    *   mode: default `resolveFontMode()`; px: the scale to build the aliases for (2)
    */
   constructor({ lang = 'en', mode = resolveFontMode(), px = 2 } = {}) {
-    /** @type {'en'|'ja'|'zh'} */
-    this.lang = lang === 'ja' || lang === 'zh' ? lang : 'en';
+    /** @type {'en'|'ja'|'zh'|'ko'} */
+    this.lang = lang === 'ja' || lang === 'zh' || lang === 'ko' ? lang : 'en';
     /** @type {FontMode} */
     this.mode = FONT_MODES.includes(mode) ? mode : 'auto';
     this._px = Math.max(1, Math.round(px));

@@ -198,6 +198,8 @@
 .lu-root .tx.cjk.wrap { line-break: strict; word-break: normal; overflow-wrap: anywhere; text-align: start; }
 /* Japanese: break between phrases, not inside a word (Chromium 119+) */
 .lu-root .tx.cjk.wrap:lang(ja) { word-break: auto-phrase; }
+/* Keep Korean words together where they fit; overflow-wrap still handles an overlong word. */
+.lu-root .tx.cjk.wrap:lang(ko) { word-break: keep-all; }
 /* the first of two adjacent full-width marks in half width (type.js PUNCT_PAIR) */
 .lu-root .tx .halt { font-feature-settings: "halt" 1; }
 /* Chinese: a middle dot between two characters in the CJK face, not the Jersey alias's tiny dot

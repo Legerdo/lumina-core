@@ -153,6 +153,18 @@ const ZH = {
   val: { family: SC('val'), w: 700, u: 'px', ou: 'fpx', em: 8, L: 10, mid: 4.75, ink: 7.5, fx: 'aa', cjk: true },
 };
 
+/** Korean shares the Noto CJK role sizes; its Hangul glyphs come from the Korean face. */
+const KR = (role) => `"${ALIAS[role]}", "${GLYPH_ALIAS[role]}", "Noto Sans KR", sans-serif`;
+/** @type {Record<'head'|'name'|'body'|'line'|'small'|'val', Role>} */
+const KO = {
+  head: { ...ZH.head, family: KR('head') },
+  name: { ...ZH.name, family: KR('name') },
+  body: { ...ZH.body, family: KR('body') },
+  line: { ...ZH.line, family: KR('line') },
+  small: { ...ZH.small, family: KR('small') },
+  val: { ...ZH.val, family: KR('val') },
+};
+
 /**
  * The Japanese names and dialogue where DotGothic16 has no on-grid size near G's (--px 2): Noto
  * Sans JP at G's size, 700 the names, 500 the text. `ink` is 回's (a pixel scan at 24 px: 23 and 22
@@ -170,6 +182,7 @@ export const TYPE = Object.freeze({
   en: Object.freeze({ ...EN, ...SHARED }),
   ja: Object.freeze({ ...JA, ...SHARED }),
   zh: Object.freeze({ ...ZH, ...SHARED }),
+  ko: Object.freeze({ ...KO, ...SHARED }),
 });
 /** The roles per language (the contract's name for G's TYPE; docs/specs/PIXEL_UI.md §2). */
 export const ROLES_BY_LANG = TYPE;
@@ -187,7 +200,7 @@ const DOT_TOL = 0.125;
  * it is within `DOT_TOL` in proportion (32 px at --px 3, 48 at 4, 64 at 5, 80 at 6: `em` that over
  * px, the line box kept, `mid` and `ink` following the size), else Noto Sans JP at G's size
  * (`JA_NOTO`: --px 2).
- * @param {string} language 'en' | 'ja' | 'zh'
+ * @param {string} language 'en' | 'ja' | 'zh' | 'ko'
  * @param {number} px
  * @returns {Readonly<Record<RoleId, Role>>}
  */
@@ -259,9 +272,9 @@ export const typePx = () => PX;
 /** The roles in use: the page's language at the type's scale (`rolesAt(lang(), typePx())`). */
 export const roles = () => { sync(); return /** @type {Readonly<Record<RoleId, Role>>} */ (ROLES); };
 
-/** The type's language ('en' | 'ja' | 'zh'): the page's. */
+/** The type's language ('en' | 'ja' | 'zh' | 'ko'): the page's. */
 export const lang = () => { sync(); return LANG; };
-/** True when the page's language breaks lines between characters (Japanese, Chinese). */
+/** True when the page's language uses CJK font roles (Japanese, Chinese, Korean). */
 export const cjk = () => isCJK(getLang());
 /** Today's names and headings are capitals in English; CJK has no case. @param {unknown} s */
 export const UP = (s) => (cjk() ? String(s) : String(s).toUpperCase());
@@ -389,12 +402,12 @@ export const roleFonts = () => { sync(); return [...new Set(Object.values(ROLES)
  * G's cap ÷ G's ink × the role's ink there: --px 4 G's own faces at twice the size; --px 3 names
  * and dialogue Jersey 10 at 2 (cap 20 against G's 22.5) and the lines Jersey 15 at 1 (cap 15, G's
  * exactly), the heading Jersey 15 at 3. A tie goes to G's face. Empty for English (it needs none).
- * @param {string} language 'en' | 'ja' | 'zh'
+ * @param {string} language 'en' | 'ja' | 'zh' | 'ko'
  * @param {number} px device px per art px
  * @returns {AliasSpec[]}
  */
 export function aliasSpecs(language, px) {
-  if (language !== 'ja' && language !== 'zh') return [];
+  if (!isCJK(language)) return [];
   const P = Math.max(1, Math.round(px));
   const g = TYPE[language], now = rolesAt(language, P);
   return Object.entries(ALIAS).map(([role, family]) => {
@@ -805,7 +818,7 @@ export function lineCount(sc, text, font, maxW, o = {}) {
 export const nameParts = (name) => String(name).split(/[ ​]/).filter(Boolean);
 
 /**
- * A name broken into lines of at most `maxW` art px (G's `lines`): at spaces in English, at the
+ * A name broken into lines of at most `maxW` art px (G's `lines`): at spaces in English and Korean, at the
  * translator's break hints (U+200B) in Japanese and Chinese, whose pieces join without a space.
  * @param {unknown} text
  * @param {RoleId} font
@@ -813,7 +826,7 @@ export const nameParts = (name) => String(name).split(/[ ​]/).filter(Boolean);
  * @returns {string[]}
  */
 export function lines(text, font, maxW) {
-  const join = cjk() ? '' : ' ';
+  const join = getLang() === 'ja' || getLang() === 'zh' ? '' : ' ';
   const out = [];
   for (const word of nameParts(text)) {
     const cur = out[out.length - 1];

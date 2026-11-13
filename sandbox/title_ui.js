@@ -1,13 +1,13 @@
 /**
  * Title screen sandbox (src/engine/ui/TitleScreen.js, docs/specs/PIXEL_UI.md §5 / §8.1): the real
  * UI root over the title backdrop (docs/assets/screenshots/ui-backdrop-title.jpg), the title shown
- * in one state, in the page's language (?lang=en|ja|zh; the texts a caller would pass, as the UI
+ * in one state, in the page's language (?lang=en|ja|zh|ko; the texts a caller would pass, as the UI
  * mockups' kit translated them):
  *   ?state=menu      the campaign's Continue (with its save line) / New Journey menu (default)
  *   ?state=chooser   the single-level chooser (the shipped levels, current Cinderwatch Pass)
  *   ?state=changed   the chooser moved on one (the "Travel to" prompt)
  *   ?state=plain     no destinations: "Press any key"
- *   &langs=1         with the language row (EN · 日本語 · 中文); &focus=1 with its focus (on the current language)
+ *   &langs=1         with the language row (EN · 日本語 · 中文 · 한국어); &focus=1 with its focus (on the current language)
  *   &name=<id>       another title: cinderwatch (default), ferryman, interiors, brightwater, long
  * `__titleUi.checks()` drives every key and pointer path (the chooser's, the menu's, the
  * language row's), checks the layout (texts inside their plates, nothing over another, the logo and
@@ -39,26 +39,31 @@ const NAMES = {
   cinderwatch: {
     en: { title: 'CINDERWATCH PASS', sub: 'Where the Old Fires Wake' },
     ja: { title: 'シンダーウォッチ峠', sub: '古き火の目覚める地' },
+    ko: { title: '신더워치 고개', sub: '옛 불길이 깨어나는 곳' },
     zh: { title: '烬望隘口', sub: '古火苏醒之地' },
   },
   ferryman: {
     en: { title: "THE FERRYMAN'S LANTERN", sub: 'A short tale of Millbrook' },
     ja: { title: '渡し守のランタン', sub: 'ミルブルックの小さな物語' },
+    ko: { title: '뱃사공의 등불', sub: '밀브룩의 짧은 이야기' },
     zh: { title: '摆渡人的灯笼', sub: '米尔布鲁克的小故事' },
   },
   interiors: {
     en: { title: 'EMBERFALL — OPEN DOORS', sub: 'Open Doors — every house has a room behind its door' },
     ja: { title: 'エンバーフォール\u200b開かれた扉', sub: 'どの家にも、扉の向こうに部屋がある' },
+    ko: { title: '엠버폴 — 열린 문', sub: '열린 문 — 모든 집의 문 너머에는 방이 있습니다' },
     zh: { title: '余烬镇·敞开的门', sub: '每座房子的门后都有一个房间' },
   },
   brightwater: {
     en: { title: 'BRIGHTWATER CROSSING', sub: 'A Luminati 2.5D Level' },
     ja: { title: 'ブライトウォーター・クロッシング', sub: 'Luminati 2.5D のステージ' },
+    ko: { title: '브라이트워터 나루', sub: 'Luminati 2.5D 레벨' },
     zh: { title: '明水渡口', sub: 'Luminati 2.5D 关卡' },
   },
   long: {
     en: { title: 'THE LANTERN FESTIVAL OF BRIGHTWATER CROSSING', sub: 'A very long title' },
     ja: { title: 'ブライトウォーター・クロッシングのランタン祭り', sub: 'とても長いタイトル' },
+    ko: { title: '브라이트워터 나루의 등불 축제', sub: '아주 긴 제목' },
     zh: { title: '明水渡口的灯笼节与古老的河流传说', sub: '一个很长的标题' },
   },
 };
@@ -69,6 +74,8 @@ const WORDS = {
     levels: ['Emberfall', 'Cinderwatch Pass', 'Starfall Vale', 'Gildhaven', 'Brightwater Crossing', 'Willowmere'] },
   ja: { cont: '続きから', fresh: '新たな旅', save: 'カルデラ・Lv 5・1:42:10', foot: 'Luminati 2.5D アクションデモ・three.js',
     levels: ['エンバーフォール', 'シンダーウォッチ峠', 'スターフォール谷', 'ギルドヘイヴン', 'ブライトウォーター・クロッシング', 'ウィロウミア'] },
+  ko: { cont: '이어하기', fresh: '새로운 여정', save: '칼데라 · Lv 5 · 1:42:10', foot: 'Luminati 2.5D 액션 데모 · three.js',
+    levels: ['엠버폴', '신더워치 고개', '별내림 골짜기', '길드헤이븐', '브라이트워터 나루', '윌로미어'] },
   zh: { cont: '继续游戏', fresh: '新的旅程', save: '火山口 · Lv 5 · 1:42:10', foot: 'Luminati 2.5D 动作演示 · three.js',
     levels: ['余烬镇', '烬望隘口', '星落谷', '吉尔德港', '明水渡口', '柳湖村'] },
 };
@@ -148,6 +155,23 @@ function checkLayout(what, failed) {
       // a keycap's label sits on its keycap; the text boxes themselves must not overlap
       if (a.e.classList.contains('keylab') || b.e.classList.contains('keylab')) continue;
       if (overlaps(a.r, b.r)) failed.push(`${what}: "${a.e.textContent}" over "${b.e.textContent}"`);
+    }
+  }
+  // The footer must also clear language art: L/arrow keycaps, their keylab text, bitmap names,
+  // plates, separator pips and the focused cursor. Compare the rendered canvas/text rectangles,
+  // not the transparent group or option hit areas, and do not exempt keylab from this comparison.
+  const credit = $('.lu-title__credit');
+  if (credit) {
+    const cr = credit.getBoundingClientRect();
+    for (const e of document.querySelectorAll('.lu-title__part--lang canvas, .lu-title__part--lang .tx')) {
+      const r = e.getBoundingClientRect();
+      const style = getComputedStyle(e);
+      if (r.width <= 0 || r.height <= 0 || style.display === 'none' || style.visibility !== 'visible') continue;
+      if (cr.width > 0 && cr.height > 0 && overlaps(cr, r)) {
+        const name = `${e.tagName.toLowerCase()}.${String(e.className).trim().replace(/\s+/g, '.')} ${e.textContent ?? ''}`.trim();
+        const bounds = (/** @type {DOMRect} */ rect) => [rect.left, rect.top, rect.right, rect.bottom].map(Math.round);
+        failed.push(`${what}: credit "${credit.textContent}" over language ${name}: ${JSON.stringify(bounds(cr))} / ${JSON.stringify(bounds(r))}`);
+      }
     }
   }
   const px = ui.px / (window.devicePixelRatio || 1);
@@ -249,17 +273,27 @@ async function checks() {
   await sleep(120);
   const lg = () => ui.title.language;
   expect(lg()?.current === L && !lg()?.focused, `langs: start ${JSON.stringify(lg())}`);
-  expect(document.querySelectorAll('.lu-title__lang-opt').length === 3, 'langs: three plates');
+  expect(document.querySelectorAll('.lu-title__lang-opt').length === 4, 'langs: four plates');
   expect(!!$(`.lu-title__lang-opt.is-lit[data-lang="${L}"]`), 'langs: the current language lit');
   const codes = /** @type {string[]} */ (TITLE_LANGUAGES.map((x) => x.code));
+  expect(codes.join() === 'en,ja,zh,ko', `langs: all four supported choices ${codes.join()}`);
   const next = (/** @type {string} */ c, d = 1) => codes[(codes.indexOf(c) + d + codes.length) % codes.length];
   press('KeyL');
   expect(lg()?.focused && lg()?.selected === L, `langs: the first L focuses the current language → ${JSON.stringify(lg())}`);
   expect(!!$('.lu-title__lang .nudge'), 'langs: the cursor gem on the chosen language');
+  checkLayout('langs/focused', failed);
   press('KeyL');
   expect(lg()?.focused && lg()?.selected === next(L), `langs: L again → ${JSON.stringify(lg())}`);
   press('ArrowRight');
   expect(lg()?.selected === next(L, 2), `langs: ArrowRight → ${JSON.stringify(lg())}`);
+  for (let step = 3; step <= 4; step++) {
+    press('ArrowRight');
+    expect(lg()?.selected === next(L, step), `langs: ArrowRight step ${step}, including wrap → ${JSON.stringify(lg())}`);
+  }
+  for (let step = 1; step <= 4; step++) {
+    press('ArrowLeft');
+    expect(lg()?.selected === next(L, -step), `langs: ArrowLeft step ${step}, including wrap → ${JSON.stringify(lg())}`);
+  }
   press('Escape');
   expect(!lg()?.focused && lg()?.selected === L && ui.title.visible && !ui.title.element.classList.contains('is-leaving'), `langs: Esc → ${JSON.stringify(lg())}`);
   press('KeyL'); press('KeyQ');
@@ -273,6 +307,12 @@ async function checks() {
   expect(switched.join() === `${next(L)},${L}` && ui.title.visible, `langs: a click switched ${JSON.stringify(switched)}`);
   pointer($(`.lu-title__lang-opt[data-lang="${L}"]`));
   expect(switched.length === 2 && ui.title.visible, 'langs: a click on the current language did something');
+  const clicks = [next(L), next(L, 2), next(L, 3), L];
+  for (const code of clicks) {
+    pointer($(`.lu-title__lang-opt[data-lang="${code}"]`));
+    expect(lg()?.current === code && ui.title.visible, `langs: click ${code} → ${JSON.stringify(lg())}`);
+  }
+  expect(switched.slice(2).join() === clicks.join(), `langs: every plate switches exactly once ${JSON.stringify(switched)}`);
   // without a row, L dismisses as any key
   press('Enter');
   await sleep(30);
@@ -298,7 +338,7 @@ async function checks() {
   // --- the logo fits: every shipped title one line, long ones within 560 ---
   for (const id of Object.keys(NAMES)) {
     const n = NAMES[id][L] ?? NAMES[id].en;
-    const f = /[぀-ヿ㐀-鿿]/.test(n.title) && (L === 'ja' || L === 'zh') ? textLogoFit(n.title, L, { maxW: 560 }) : logoFit(UP(n.title), { maxW: 560 });
+    const f = /[぀-ヿ㐀-鿿\p{Script=Hangul}]/u.test(n.title) && (L === 'ja' || L === 'zh' || L === 'ko') ? textLogoFit(n.title, L, { maxW: 560 }) : logoFit(UP(n.title), { maxW: 560 });
     log.push(`${id}: ${f.canvas.width}×${f.canvas.height} ×${f.scale} ${f.lines.length} line(s)`);
     expect(f.canvas.width <= 560, `logo ${id}: ${f.canvas.width} wide`);
     if (id !== 'long') expect(f.lines.length === 1, `logo ${id}: ${f.lines.length} lines`);

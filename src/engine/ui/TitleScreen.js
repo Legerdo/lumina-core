@@ -15,14 +15,14 @@ import './title.css';
  * The title card over the live 3D scene, after mockup G (docs/specs/PIXEL_UI.md §5, Title and
  * loading screen): today's smooth vignette, pixel embers rising in whole art pixels, the compass
  * star, the title as A's gilded Roman capitals (`logoFit`: scale 3, else 2, else two lines) — in
- * Japanese and Chinese the translated name drawn from the language's face (`textLogoFit`) with the
+ * Japanese, Chinese and Korean the translated name drawn from the language's face (`textLogoFit`) with the
  * English name as a small wordmark under it —, the divider, the tagline, and under it one of:
  * - "Press any key" blinking in steps between two gems (no destinations);
  * - the level chooser: the prompt, a plate with ◀ ▶ (ArrowLeft / ArrowRight, the glyphs) and its
  *   key hint (`destinations`);
  * - a vertical menu (`menu: true`): the selected entry on a plate fading at both ends with a
  *   nudging cursor gem, each entry's detail line under it, the key hints (↑ ↓ Choose · Space Start).
- * The footer runs in capitals along the bottom; with `onLanguage` a language row (EN · 日本語 · 中文
+ * The footer runs in capitals along the bottom; with `onLanguage` a language row (EN · 日本語 · 中文 · 한국어
  * as small plates, the current one lit) sits in the bottom-right corner: L gives it the focus on the
  * current language (pressed again, moves it on), ← → choose, Enter switches (the caller saves the
  * choice and reloads), Esc goes back; a click on a plate switches at once.
@@ -67,6 +67,7 @@ export const TITLE_LANGUAGES = Object.freeze([
   Object.freeze({ code: 'en', label: 'EN' }),
   Object.freeze({ code: 'ja', label: '日本語' }),
   Object.freeze({ code: 'zh', label: '中文' }),
+  Object.freeze({ code: 'ko', label: '한국어' }),
 ]);
 
 /**
@@ -84,6 +85,9 @@ const LANG_GLYPHS = Object.freeze({
   語: ['..#...#######', '#####...#....', '........#....', '.###...#####.', '...........#.', '.###..#######', '.............', '#####..#####.', '#...#..#...#.', '#...#..#...#.', '#...#..#...#.', '#####..#####.'],
   中: ['.....#.....', '.....#.....', '###########', '#....#....#', '#....#....#', '#....#....#', '###########', '.....#.....', '.....#.....', '.....#.....', '.....#.....', '.....#.....'],
   文: ['......#......', '......#......', '#############', '..#.......#..', '...#.....#...', '....#...#....', '.....#.#.....', '......#......', '.....#.#.....', '....#...#....', '..##.....##..', '##.........##'],
+  한: ['..##.....#..', '.........#..', '#######..#..', '.........###', '.#####...#..', '#.....#..#..', '.#####...#..', '............', '..#.........', '..#.........', '..#.........', '..#########.'],
+  국: ['.#########.', '.........#.', '.........#.', '.........#.', '...........', '###########', '.....#.....', '...........', '.#########.', '.........#.', '.........#.', '.........#.'],
+  어: ['.........#.', '..###....#.', '.#...#...#.', '#.....#..#.', '#.....#..#.', '#.....#.##.', '#.....#..#.', '#.....#..#.', '#.....#..#.', '.#...#...#.', '..###....#.', '.........#.'],
 });
 
 /**
@@ -136,6 +140,10 @@ const SUB_W = 600;
  * unscaled (UiScale.js `fitScale`).
  */
 const SIDE = 16;
+/** The footer's edge inset: the language row ends at G's x 630, ten art px from the right. */
+const FOOT_EDGE = 10;
+/** Clear space between the credit and language row, matching the row's twelve-art-pixel gaps. */
+const FOOT_GAP = 12;
 
 /**
  * A positioned box (a `.g` div) at (x, y), w × h art px of the 640 × 360 frame, inside `parent`
@@ -229,9 +237,10 @@ export class TitleScreen {
     this._langFocus = false;
     /** @type {((code: string) => void) | null} */
     this._onLanguage = null;
-    /** The art layout's state: the px and the screen width (art px) it was laid out at, the bottom of the tagline. */
+    /** The art layout's scale, screen width (art px), corner scale, and the bottom of the tagline. */
     this._laidPx = 0;
     this._laidW = 0;
+    this._laidCorner = 0;
     this._headBottom = 0;
     /**
      * The art's extents in G's frame (art px; `_fitGroups`): the head's (star, logo, divider,
@@ -311,11 +320,11 @@ export class TitleScreen {
       if (this._dests && !tg?.closest?.('.lu-title__dest-label')) this._resetDest();
       this._dismiss('pointer');
     };
-    // lay out again when the art scale's px changes (the half-size fonts' metrics follow it) or the
-    // screen's width does (the logo and the tagline fit its room); a new height only refits
+    // Font metrics follow px, the logo and tagline fit the width, and the footer reserves room
+    // in the corner scale. A height change that preserves all three only refits the main groups.
     this._offScale = onScale(parent, (s) => {
       if (!this._visible || this._leaving) return;
-      if (s.px !== this._laidPx || s.artW !== this._laidW) this._layout();
+      if (s.px !== this._laidPx || s.artW !== this._laidW || s.cornerShrink !== this._laidCorner) this._layout();
       else this._fitGroups();
     });
   }
@@ -575,12 +584,13 @@ export class TitleScreen {
   // ------------------------------------------------------------------------------------------
 
   _layout() {
+    const scale = currentScale(this.element);
     this._laidPx = typePx();
-    this._laidW = currentScale(this.element)?.artW ?? 640;
+    this._laidW = scale?.artW ?? 640;
+    this._laidCorner = scale?.cornerShrink ?? 1;
     this._renderHead();
     this._renderMenu();
-    this._renderFoot();
-    this._renderLang();
+    this._renderFoot(this._renderLang());
   }
 
   /**
@@ -610,7 +620,7 @@ export class TitleScreen {
       // until it is), and Jersey 10 for a title outside A's capitals (drawn now, again once the
       // fonts are in); A's capitals are bits
       const needsFont = kind === 'text' || !canLogo(text);
-      const ready = !needsFont || (kind === 'text' ? this._fontLoaded(LOGO_FONT[L === 'zh' ? 'zh' : 'ja'][0], text) : this._fontsIn);
+      const ready = !needsFont || (kind === 'text' ? this._fontLoaded(LOGO_FONT[L]?.[0], text) : this._fontsIn);
       if (kind === 'text' && !ready) return null;
       if (kind === 'text') c = textLogoFit(text, L, { maxW }).canvas;
       else if (kind === 'mark') c = logo(UP(text), 1);
@@ -684,11 +694,11 @@ export class TitleScreen {
       half = Math.max(half, Math.ceil(c.width / 2));
       divY = 150;
     } else {
-      // G's Japanese / Chinese title: the translated name drawn from the language's face at y 86
+      // G's CJK title: the translated name drawn from the language's face at y 86
       // (a long name on two lines, taller than 90, rises by the rest; the menu moves down for the
       // remainder), the English wordmark under it
       const c = this._logo('text', name, maxW);
-      const h = c ? c.height : (L === 'zh' ? 70 : 54);
+      const h = c ? c.height : (L === 'ja' ? 54 : 70);
       const ly = Math.max(42, 86 - Math.max(0, h - 90));
       starY = ly - 34;
       if (c) {
@@ -884,13 +894,26 @@ export class TitleScreen {
     return { half: Math.ceil(Math.max(half, hw / 2 + 1)), top: y0 - gn / 2, bottom: hy + 11 };
   }
 
-  /** The footer in capitals along the bottom (G's 'bc' group). */
-  _renderFoot() {
+  /** The credit stays centred where it fits, with clear space before the language row. */
+  _renderFoot(languageWidth = 0) {
     const part = this._parts.foot;
     part.replaceChildren();
     const credit = this._o.credit;
     if (!credit) return;
     const k = pal();
+    if (languageWidth) {
+      const scale = currentScale(this.element);
+      // Both footer groups use the corner scale. Work in their unscaled coordinates, including
+      // on windows narrower than G's corner footprint, so the credit keeps its available room.
+      const width = Math.floor((scale?.artW ?? 640) / (scale?.cornerShrink ?? 1));
+      const right = width - FOOT_EDGE - languageWidth - FOOT_GAP;
+      const room = Math.max(0, right - FOOT_EDGE);
+      const text = fit(UP(credit), 'line', Math.min(600, room), 1);
+      const cx = Math.floor(Math.min(width / 2, right - measure(text, 'line', 1) / 2));
+      const f = group(part, 'bl', FOOT_EDGE, 334, room, 20);
+      txt(f, text, cx, 338, { font: 'line', track: 1, color: k.tx3, align: 'center', ol: true, cls: 'lu-title__credit' });
+      return;
+    }
     const f = group(part, 'bc', 160, 334, 320, 20);
     txt(f, fit(UP(credit), 'line', 600, 1), 320, 338, { font: 'line', track: 1, color: k.tx3, align: 'center', ol: true, cls: 'lu-title__credit' });
   }
@@ -927,7 +950,7 @@ export class TitleScreen {
     // 15 after the keycap (the first language's cursor gem clear of it)
     const GAP = 12, KEY_GAP = 15;
     const total = kw + KEY_GAP + items.reduce((s, it) => s + it.pw + GAP, -GAP);
-    const x1 = 630;
+    const x1 = 640 - FOOT_EDGE;
     let x = x1 - total;
     const g = group(part, 'br', x - 16, 318, total + 18, 32, 'lu-title__lang');
     g.setAttribute('role', 'radiogroup');
@@ -956,5 +979,6 @@ export class TitleScreen {
       keyHints(g, [{ keys: ['←', '→'], label: t('title.language') }, { keys: ['Enter'], label: t('title.langSwitch') }, { keys: ['Esc'], label: t('title.langBack') }],
         x1, Math.round(cy - 21), { align: 'right', color: k.tx2, ol: true });
     }
+    return total;
   }
 }

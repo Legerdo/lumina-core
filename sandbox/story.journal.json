@@ -6,7 +6,7 @@
     "eval": "(async () => { await SJ.talk('elder'); await SJ.talk('hollis'); SJ.S.give('plank', 2); SJ.S.give('gold', 35); await SJ.idle(); const j = SJ.S.journal(); return JSON.stringify({ quests: j.quests.map((q) => q.id + ':' + q.state), items: j.items.map((i) => i.id + 'x' + i.count), gold: j.gold }); })()"
   },
   {
-    "eval": "(async () => { const open = SJ.game.toggleJournal(true); await SJ.sleep(700); const j = SJ.game.ui.journal; const want = { en: 'JOURNAL', ja: '日誌', zh: '日志' }[SJ.lang]; const kicker = document.querySelector('.lu-journal__kicker')?.textContent; const bad = SJ.clipped(); if (!open || !j.isOpen || kicker !== want || !document.querySelectorAll('.lu-journal__entry').length || bad.length) return SJ.fail(JSON.stringify({ open, kicker, want, entries: document.querySelectorAll('.lu-journal__entry').length, clipped: bad })); return JSON.stringify({ ok: true, kicker, tab: j.tab, selected: j.selectedId, entries: document.querySelectorAll('.lu-journal__entry').length }); })()"
+    "eval": "(async () => { const open = SJ.game.toggleJournal(true); await SJ.sleep(700); const j = SJ.game.ui.journal; const want = { en: 'JOURNAL', ja: '日誌', ko: '일지', zh: '日志' }[SJ.lang]; const kicker = document.querySelector('.lu-journal__kicker')?.textContent; const bad = SJ.clipped(); if (!open || !j.isOpen || kicker !== want || !document.querySelectorAll('.lu-journal__entry').length || bad.length) return SJ.fail(JSON.stringify({ open, kicker, want, entries: document.querySelectorAll('.lu-journal__entry').length, clipped: bad })); return JSON.stringify({ ok: true, kicker, tab: j.tab, selected: j.selectedId, entries: document.querySelectorAll('.lu-journal__entry').length }); })()"
   },
   { "shot": "01-quests" },
   { "press": "KeyE" },
@@ -18,15 +18,15 @@
   { "press": "KeyB" },
   { "wait": 500 },
   {
-    "eval": "(async () => { if (SJ.game.journalOpen) return SJ.fail('B did not close the journal'); const v = SJ.game.npcs.find((n) => n.id === 'elder') ?? SJ.game.npcs[0]; const line = { en: 'The {ferry} sleeps tonight.', ja: '今夜は{渡し舟}もおやすみだ。', zh: '今晚{渡船}也歇着了。' }[SJ.lang]; const secs = SJ.game.ui.emotes.bark(v.sprite, line, 30); if (SJ.game.player?.sprite) SJ.game.ui.emotes.show(SJ.game.player.sprite, '!', 30, { offsetY: 2.2 }); await SJ.sleep(600); const b = document.querySelector('.lu-bark'); return JSON.stringify({ secs, bark: b?.textContent, hl: b?.querySelector('.lu-hl')?.textContent }); })()"
+    "eval": "(async () => { if (SJ.game.journalOpen) return SJ.fail('B did not close the journal'); const v = SJ.game.npcs.find((n) => n.id === 'elder') ?? SJ.game.npcs[0]; const line = { en: 'The {ferry} sleeps tonight.', ja: '今夜は{渡し舟}もおやすみだ。', ko: '오늘 밤은 {나룻배}도 쉽니다.', zh: '今晚{渡船}也歇着了。' }[SJ.lang]; const secs = SJ.game.ui.emotes.bark(v.sprite, line, 30); if (SJ.game.player?.sprite) SJ.game.ui.emotes.show(SJ.game.player.sprite, '!', 30, { offsetY: 2.2 }); await SJ.sleep(600); const b = document.querySelector('.lu-bark'); return JSON.stringify({ secs, bark: b?.textContent, hl: b?.querySelector('.lu-hl')?.textContent }); })()"
   },
   { "shot": "03-bark" },
   {
-    "eval": "(async () => { SJ.game.ui.emotes.clear(); SJ.game.ui.setCutscene(true); SJ.game.ui.setSkipHint(true, 0.5); await SJ.sleep(900); const s = document.querySelector('.lu-skip'); const want = { en: 'Hold', ja: '長押しでスキップ', zh: '长按' }[SJ.lang]; const txt = [...s.querySelectorAll('.lu-skip__text')].map((e) => e.textContent); if (!txt.includes(want) || getComputedStyle(s).visibility !== 'visible') return SJ.fail(JSON.stringify({ txt, want })); return JSON.stringify({ ok: true, skip: txt }); })()"
+    "eval": "(async () => { SJ.game.ui.emotes.clear(); SJ.game.ui.setCutscene(true); SJ.game.ui.setSkipHint(true, 0.5); await SJ.sleep(900); const s = document.querySelector('.lu-skip'); const want = { en: 'Hold', ja: '長押しでスキップ', ko: '키를 길게 눌러 건너뛰기', zh: '长按' }[SJ.lang]; const txt = [...s.querySelectorAll('.lu-skip__text')].map((e) => e.textContent); if (!txt.includes(want) || getComputedStyle(s).visibility !== 'visible') return SJ.fail(JSON.stringify({ txt, want })); return JSON.stringify({ ok: true, skip: txt }); })()"
   },
   { "shot": "04-cutscene" },
   {
-    "eval": "(async () => { SJ.game.ui.setSkipHint(false); SJ.game.ui.setCutscene(false); const E = { en: ['The Lantern Burns', 'The ferry crosses again.'], ja: ['灯りはともる', '渡し舟はまた川を渡る。'], zh: ['提灯长明', '渡船又开始渡河了。'] }[SJ.lang]; const sub = { en: SJ.game.campaign?.campaign.name ?? 'The Ferryman\\'s Lantern', ja: '渡し守のランタン', zh: '摆渡人的提灯' }[SJ.lang]; SJ.game.ui.endCard.show({ title: E[0], subtitle: sub, text: E[1], guard: 0.5 }); await SJ.sleep(3600); return JSON.stringify({ visible: SJ.game.ui.endCard.visible, armed: document.querySelector('.lu-endcard').classList.contains('is-armed'), subtitle: sub }); })()"
+    "eval": "(async () => { SJ.game.ui.setSkipHint(false); SJ.game.ui.setCutscene(false); const E = { en: ['The Lantern Burns', 'The ferry crosses again.'], ja: ['灯りはともる', '渡し舟はまた川を渡る。'], ko: ['아직 타오르는 등불', '나룻배가 다시 강을 건넌다.'], zh: ['提灯长明', '渡船又开始渡河了。'] }[SJ.lang]; const sub = { en: SJ.game.campaign?.campaign.name ?? 'The Ferryman\\'s Lantern', ja: '渡し守のランタン', ko: '뱃사공의 등불', zh: '摆渡人的提灯' }[SJ.lang]; SJ.game.ui.endCard.show({ title: E[0], subtitle: sub, text: E[1], guard: 0.5 }); await SJ.sleep(3600); return JSON.stringify({ visible: SJ.game.ui.endCard.visible, armed: document.querySelector('.lu-endcard').classList.contains('is-armed'), subtitle: sub }); })()"
   },
   { "shot": "05-endcard" },
   {

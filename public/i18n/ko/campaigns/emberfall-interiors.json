@@ -1,0 +1,304 @@
+{
+  "format": "luminati-i18n",
+  "version": 3,
+  "lang": "ko",
+  "source": "campaigns/emberfall-interiors",
+  "extends": [
+    "levels/emberfall"
+  ],
+  "terms": {
+    "Auntie Bryony": "브라이어니 아주머니",
+    "Elder's Cottage": "장로의 오두막",
+    "Emberfall — Open Doors": "엠버폴 — 열린 문",
+    "Fenna": "페나",
+    "Garrick": "개릭",
+    "Hilde": "힐데",
+    "Kit": "키트",
+    "Linden": "린든",
+    "Master Ivo": "이보 선생",
+    "Miller Hesk": "방앗간지기 헤스크",
+    "Old Nan": "낸 할머니",
+    "Posy": "포지",
+    "Riverside House": "강가의 집",
+    "Rowan": "로언",
+    "Sir Brannoc": "브래녹 경",
+    "Sister Ada": "아다 수녀",
+    "Tam": "탬",
+    "Thatched Cottage": "초가집",
+    "The Ember & Oak": "잉걸불과 참나무",
+    "The Windmill": "풍차",
+    "Tobin's Barn": "토빈의 헛간",
+    "Wendel": "웬델",
+    "Woodcutter's Lodge": "나무꾼의 집"
+  },
+  "units": {
+    "2ACB201C3F8D64E6FB2FB1B4F3BF9D67": {
+      "source": "Mind the pot, dear. The pot minds nobody.",
+      "target": "냄비 조심하렴, 얘야. 냄비는 누구도 봐주지 않거든."
+    },
+    "3A08313C9065759C49B79B425317D4CA": {
+      "source": "The Hayloft",
+      "target": "건초 다락"
+    },
+    "3BBBD2218658BE08B69AA37632E31C61": {
+      "source": "Amberleaf Grove",
+      "target": "호박빛 숲"
+    },
+    "3D8D3637DF0F2F1929436DE8A8F26B82": {
+      "source": "I grease the gears! Miller Hesk says I have a gift for it. A sticky gift.",
+      "target": "전 톱니바퀴에 기름을 발라요! 헤스크 아저씨가 저한테 소질이 있대요. 끈적끈적한 소질이요."
+    },
+    "3D0477C1F21667C535EA950AC4DD4E58": {
+      "source": "Open Doors — every house has a room behind its door",
+      "target": "열린 문 — 모든 집의 문 너머에는 방이 있습니다"
+    },
+    "4ACC0102F0EE64357897DD20E946742A": {
+      "source": "Two pops. Clear skies, then. Probably.",
+      "target": "두 번 터졌군. 그럼 맑겠네. 아마도."
+    },
+    "4E71AE06AE8177C4E0D2B34FA22389CD": {
+      "source": "Listen — that creak is the wind turning the cap. It means the weather is changing. Or that I missed a gear.",
+      "target": "들어 봐. 저 삐걱거리는 소리는 바람이 풍차 지붕을 돌리는 소리야. 날씨가 바뀐다는 뜻이지. 아니면 내가 톱니바퀴 하나를 빼먹었거나."
+    },
+    "5C6BCB758DE731F23FD90754D01DE2A9": {
+      "source": "Emberfall",
+      "target": "엠버폴"
+    },
+    "5F832304830031CF72F17D667103B527": {
+      "source": "Mm? Oh. Wendel, tinker. Tobin lets me sleep up here when the inn is full, if I mend his pots.",
+      "target": "응? 아. 난 땜장이 웬델이라네. 여관이 꽉 차면 토빈이 여기서 자게 해 주지. 냄비를 고쳐 주는 조건으로 말이야."
+    },
+    "6A5B5583C2FC0386102C020F5B4FEA3C": {
+      "source": "Go upstairs",
+      "target": "위층으로"
+    },
+    "6DAD2918CF5C60CEDB96451B650E2B35": {
+      "source": "Every book on these shelves has a pressed leaf in it. She says the leaves remember the year better than the ink.",
+      "target": "이 책장의 책마다 눌러 말린 잎이 끼워져 있어요. 장로님은 잉크보다 잎이 그해를 더 잘 기억한다고 하시죠."
+    },
+    "7A295FF35271498E6BA7DE8E1CC10EBB": {
+      "source": "The Hayloft",
+      "target": "건초 다락"
+    },
+    "8B639D97322901F002E17088AF4B3AFB": {
+      "source": "Go out",
+      "target": "밖으로"
+    },
+    "8EB42B78AAF6BB78D3080B7221E3AC15": {
+      "source": "Go out",
+      "target": "밖으로"
+    },
+    "9C1586787EA4FC6BB477ACE955F7D403": {
+      "source": "Take a heel of the loaf, the crusty end. It is the best part and nobody else knows it.",
+      "target": "빵 끝의 바삭한 부분을 떼어 먹으렴. 그게 제일 맛있는데 다들 모르더구나."
+    },
+    "9DA01DBD482AE500261547AC716903C9": {
+      "source": "Hm? Yes, I wrote it. Twelve verses. Kit knows them all. Kit is sick of them all.",
+      "target": "응? 그래, 내가 지었지. 12절이나 돼. 키트는 다 외워. 그리고 전부 지겨워하지."
+    },
+    "12E19623D9ACF1555EA180053E9231A4": {
+      "source": "Ember ale, brewed with the river's own water. It tastes of autumn, or so the label says. I wrote the label.",
+      "target": "이 강물로 빚은 잉걸불 에일일세. 가을 맛이 난다나. 적어도 상표에는 그렇게 써 있지. 그 상표는 내가 썼고."
+    },
+    "28FD5CA40C39C74DF34AF1C0AF38E02B": {
+      "source": "Go upstairs",
+      "target": "위층으로"
+    },
+    "33E80A635EA4AFFC6C82CED9867115CB": {
+      "source": "Stew's on. It has been on since the founders came up the river, I'm told. I just keep adding to it.",
+      "target": "스튜가 끓고 있단다. 마을을 세운 이들이 강을 거슬러 왔을 때부터 끓였다지. 난 그저 계속 재료를 더할 뿐이야."
+    },
+    "36C3EEAD5D4E4D09F1DCDB892F89627C": {
+      "source": "I'm going to be a woodcutter too. I've already cut down a dandelion.",
+      "target": "나도 나무꾼이 될 거야. 벌써 민들레 하나를 베었다고."
+    },
+    "47C6A28CED20B2E0BBA6CBF956FE4267": {
+      "source": "A Song About Axes",
+      "target": "도끼 노래"
+    },
+    "52F17F72FE474D4329A7E0FD38AE8302": {
+      "source": "The Taproom",
+      "target": "주점"
+    },
+    "180A4477637B94064DC647B056246767": {
+      "source": "Press any key",
+      "target": "아무 키나 누르세요"
+    },
+    "271BA2DDE762E9D0A4EAF02D6B21C1F3": {
+      "source": "You followed the bread, didn't you? Everyone follows the bread.",
+      "target": "빵 냄새를 따라왔지? 누구나 빵 냄새를 따라오지."
+    },
+    "405E4432EA254EBDB62F0F3580E94C36": {
+      "source": "Shh — I am listening to the fire. It pops in threes before rain.",
+      "target": "쉿, 불 소리를 듣고 있어. 비가 오기 전에는 세 번씩 톡톡 튀거든."
+    },
+    "430F72691EBCEC73D02DB77A4D18FCAB": {
+      "source": "Go out",
+      "target": "밖으로"
+    },
+    "848D9E04620898562C9BA8B8BB37A404": {
+      "source": "Welcome to the {Ember & Oak}! Rosalind keeps the door, I keep the taps. Between us we keep the gossip.",
+      "target": "{잉걸불과 참나무}에 어서 오게! 로절린드는 손님을 맞고 난 술을 따르지. 그리고 둘이서 온갖 소문을 모은다네."
+    },
+    "869D606D6FBCA44E681BE406D8C6ED91": {
+      "source": "I have crossed six kingdoms and fought a wyvern in a hailstorm. Nothing prepared me for Nan's stew.",
+      "target": "나는 여섯 왕국을 가로질렀고 우박 속에서 와이번과 싸웠소. 그래도 낸의 스튜만큼은 마음의 준비가 안 됐소."
+    },
+    "982C476763210DBEBAFDFEC2974EE587": {
+      "source": "Go out",
+      "target": "밖으로"
+    },
+    "1389F2D3F7C56FAA5A5F0A67660320B6": {
+      "source": "Master Ivo, cartographer. I am mapping every room in Emberfall. This corridor is eleven paces long. I have checked twice.",
+      "target": "지도 제작자 이보라네. 엠버폴의 모든 방을 지도에 담고 있지. 이 복도는 열한 걸음 길이야. 두 번 확인했네."
+    },
+    "2316A73F0FE55FC948F4BECB6FB0CAB6": {
+      "source": "Flour in your hair already? That is the windmill saying hello.",
+      "target": "벌써 머리에 밀가루가 묻었나? 풍차가 인사하는 거라네."
+    },
+    "3420E8FBD42F4F3AC8372BF1734160F3": {
+      "source": "Books by the Fire",
+      "target": "화롯가의 책들"
+    },
+    "04558C7D574906697D618FB17C13252E": {
+      "source": "Dad says the grove turns amber because the trees are shy. I think they're just cold.",
+      "target": "아빠는 나무들이 수줍어서 숲이 호박빛으로 물든대요. 제 생각엔 그냥 추운 것 같은데."
+    },
+    "4858CCFD7EDC3A75287642B157988B3A": {
+      "source": "EMBERFALL",
+      "target": "엠버폴"
+    },
+    "5385A3774D8DCA75A9B3A820F519B6A3": {
+      "source": "The Guest Rooms",
+      "target": "객실"
+    },
+    "5793CC82691C905495D1682F13194307": {
+      "source": "Fresh Bread",
+      "target": "갓 구운 빵"
+    },
+    "6689C009C68AE877FFFDAD21D4252C96": {
+      "source": "Go downstairs",
+      "target": "아래층으로"
+    },
+    "7272FCAD2853E560F2C0E08755CF3CB9": {
+      "source": "The Kettle Sings",
+      "target": "주전자의 노래"
+    },
+    "9635DA9BBB5E9D77A8D1D5539F620952": {
+      "source": "The Cap Floor",
+      "target": "풍차 꼭대기층"
+    },
+    "76453BA669D5349DD5B98F86C08BABC5": {
+      "source": "Hay and Patience",
+      "target": "건초와 느긋함"
+    },
+    "88865C2608126971875648514004C72E": {
+      "source": "A Luminati campaign",
+      "target": "Luminati 캠페인"
+    },
+    "27789903D7DE4D726A3DC449E47E52BA": {
+      "source": "The Millstone Floor",
+      "target": "맷돌층"
+    },
+    "A47F4CA11D804AF23E1C2ED0713532DF": {
+      "source": "The sails turn, the stones grind, the bread rises. A simple life. A dusty one.",
+      "target": "날개가 돌고, 맷돌이 갈고, 빵이 부풀지. 단순한 삶이야. 먼지도 많고."
+    },
+    "AB1E05A8D16E2C17E5649ECAE0E7C6F5": {
+      "source": "Luminati 2.5D Pixel-Art Engine · three.js",
+      "target": "Luminati 2.5D 픽셀 아트 엔진 · three.js"
+    },
+    "AC6354E731330BAE1BDBA6F5A9BA0B8A": {
+      "source": "Go out",
+      "target": "밖으로"
+    },
+    "B2EEBD0FBBAA24878EB8354B99341B31": {
+      "source": "Emberfall",
+      "target": "엠버폴"
+    },
+    "B4D11F7F2CB60DD521392096343D5134": {
+      "source": "Go downstairs",
+      "target": "아래층으로"
+    },
+    "B8F8F0B2FFF6A22352328614196F450D": {
+      "source": "The Cap Floor",
+      "target": "풍차 꼭대기층"
+    },
+    "B7575005A0F0AD87C2BF5FDF5657F088": {
+      "source": "There's the kettle singing! Sit, sit. Everyone who knocks gets a cup, and you didn't even knock.",
+      "target": "주전자가 노래하는구나! 앉으렴, 앉아. 문을 두드리는 사람마다 차 한 잔씩 주지. 넌 두드리지도 않았지만."
+    },
+    "BB225F8378C55EB13B410D1071F3D12F": {
+      "source": "Go out",
+      "target": "밖으로"
+    },
+    "BF078E5503F897E52E0AA8E987D2EC2B": {
+      "source": "The cow is out in the paddock. She prefers it to company. I understand her.",
+      "target": "소는 밖의 울타리 안에 있어. 사람 곁보다는 그곳이 좋다더군. 나도 이해해."
+    },
+    "BFE36E961F9FBAD12D39F193413B5709": {
+      "source": "Emberfall",
+      "target": "엠버폴"
+    },
+    "C3D39A2F0B6CADBF0C6EB2190BD0F018": {
+      "source": "The windmill is round inside, you know. Rounder than you would think.",
+      "target": "풍차 안은 둥글다는 거 알아요? 생각보다 훨씬 둥글어요."
+    },
+    "C323195261C9BF39E229458DA14D871A": {
+      "source": "Go downstairs",
+      "target": "아래층으로"
+    },
+    "C05980671410D012C40125D3E1F1EED2": {
+      "source": "The Millstone Floor",
+      "target": "맷돌층"
+    },
+    "D0DBC852C066BE1195F9730016D37AEA": {
+      "source": "Hilde, farmhand. Tobin pays me in eggs and advice. Mostly advice.",
+      "target": "농장 일꾼 힐데야. 토빈은 품삯으로 달걀과 충고를 주지. 주로 충고지만."
+    },
+    "D4B2E7C5E0D6579AF694A3430C3A7786": {
+      "source": "The Taproom",
+      "target": "주점"
+    },
+    "DAA160EDF7821C67192C8D15A510F859": {
+      "source": "I came for one night. That was a fortnight ago.",
+      "target": "하룻밤 묵으려고 왔어요. 그게 보름 전이네요."
+    },
+    "DBD3CF718724D9E612BA547A18D86BC4": {
+      "source": "The elder's apprentice, at your service. She is out on the square, teaching the cobbles patience.",
+      "target": "장로님의 견습생이에요. 무엇을 도와드릴까요? 장로님은 광장에서 조약돌들에게 인내심을 가르치고 계세요."
+    },
+    "DD512683661A14E22D1DB83A4D6E5C7B": {
+      "source": "The hay smells of summer. Don't tell Rosalind, but it is better than her mattresses.",
+      "target": "건초에서 여름 냄새가 나. 로절린드한테는 비밀인데, 여관 매트리스보다 훨씬 좋아."
+    },
+    "DF31568C30AFEB7F27FCCB800D4BB019": {
+      "source": "♪ Oh the axe is sharp and the oak is tall, and the tea is hot when the chips all fall ♪",
+      "target": "♪ 도끼는 날카롭고 참나무는 높구나, 나뭇조각 다 떨어지면 차는 따끈하구나 ♪"
+    },
+    "E2EA679E88C75152909FAD12686ECBD1": {
+      "source": "The river talks all night under the floor. You get used to it. Then you can't sleep anywhere quiet.",
+      "target": "밤새 마룻바닥 아래에서 강물이 이야기를 해. 익숙해지고 나면, 조용한 데서는 잠을 못 자지."
+    },
+    "EE4B89D07941531456B9736CDAF64A2D": {
+      "source": "The Guest Rooms",
+      "target": "객실"
+    },
+    "EEA56E5D73A2592A1BE9B307675EA9B2": {
+      "source": "Go out",
+      "target": "밖으로"
+    },
+    "F06AA0453E4141545AE75CC8E29EA8BE": {
+      "source": "Go upstairs",
+      "target": "위층으로"
+    },
+    "F650327AA6E70224394C0391F5F54B40": {
+      "source": "A pilgrim, like me? The beds here are the softest between the mountains and the sea. I have tested many.",
+      "target": "나처럼 순례 중이신가요? 이곳 침대는 산에서 바다 사이를 통틀어 가장 푹신하답니다. 제가 많이 누워 봤지요."
+    },
+    "FE93FC227CDEB9CFFD23EE69E1D4A4FD": {
+      "source": "Tobin's Farm",
+      "target": "토빈의 농장"
+    }
+  }
+}

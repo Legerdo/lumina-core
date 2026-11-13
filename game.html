@@ -109,6 +109,13 @@
       margin-right: 0;
       text-transform: none;
     }
+    html:lang(ko) #loading .title, html:lang(ko) #loading .label {
+      font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans CJK KR', sans-serif;
+      letter-spacing: 0;
+      margin-right: 0;
+      text-transform: none;
+      word-break: keep-all;
+    }
     html:lang(ja) #loading .title { --ui-fonts: 700 16px "Noto Sans JP"; font-weight: 700; }
     html:lang(ja) #loading .title.uf {
       font: 700 calc(var(--px) * 12) / 1.1 "Noto Sans JP", sans-serif;
@@ -124,6 +131,8 @@
     }
     html:lang(zh) #loading .title { --ui-fonts: 400 16px "Jersey 15"|900 16px "Noto Sans SC"; font-weight: 900; }
     html:lang(zh) #loading .title.uf { font: 900 calc(var(--px) * 13) / 1.1 "Jersey 15", "Noto Sans SC", sans-serif; letter-spacing: 0; margin-right: 0; }
+    html:lang(ko) #loading .title { --ui-fonts: 400 16px "Jersey 15"|900 16px "Noto Sans KR"; font-weight: 900; }
+    html:lang(ko) #loading .title.uf { font: 900 calc(var(--px) * 13) / 1.1 "Jersey 15", "Noto Sans KR", sans-serif; letter-spacing: 0; margin-right: 0; }
     /* the bar: a gilt fill (light rows over dark) in a trough, an ink outline, a bronze ring, a pip at each end */
     #loading .bar {
       position: relative;
@@ -167,6 +176,8 @@
     html:lang(ja) #loading .label.uf { font: 500 calc(var(--px) * 7) / 1.4 "Jersey 10", "Noto Sans JP", sans-serif; letter-spacing: 0; }
     html:lang(zh) #loading .label { --ui-fonts: 400 16px "Jersey 10"|500 16px "Noto Sans SC"; }
     html:lang(zh) #loading .label.uf { font: 500 calc(var(--px) * 7) / 1.4 "Jersey 10", "Noto Sans SC", sans-serif; letter-spacing: 0; }
+    html:lang(ko) #loading .label { --ui-fonts: 400 16px "Jersey 10"|500 16px "Noto Sans KR"; }
+    html:lang(ko) #loading .label.uf { font: 500 calc(var(--px) * 7) / 1.4 "Jersey 10", "Noto Sans KR", sans-serif; letter-spacing: 0; }
     /* a level that failed to load: the message in place of the bar (the ember greyed and still) */
     #loading.is-error .bar { display: none; }
     #loading.is-error .label {
@@ -182,6 +193,8 @@
     html:lang(ja) #loading.is-error .label.uf { font: 500 calc(var(--px) * 7) / 1.6 "Noto Sans JP", sans-serif; }
     html:lang(zh) #loading.is-error .label { --ui-fonts: 500 16px "Noto Sans SC"; }
     html:lang(zh) #loading.is-error .label.uf { font: 500 calc(var(--px) * 7) / 1.6 "Noto Sans SC", sans-serif; }
+    html:lang(ko) #loading.is-error .label { --ui-fonts: 500 16px "Noto Sans KR"; }
+    html:lang(ko) #loading.is-error .label.uf { font: 500 calc(var(--px) * 7) / 1.6 "Noto Sans KR", sans-serif; }
     #loading.is-error .ember { animation: none; filter: grayscale(0.85) brightness(0.6); }
     #loading.is-error .ember::before { display: none; }
     #loading .actions { display: none; gap: calc(var(--px) * 12); margin-top: calc(var(--px) * 4); }
@@ -231,7 +244,7 @@
       var L = document.getElementById('loading');
       if (!L) return;
       var els = [L.querySelector('.title'), L.querySelector('.label')];
-      var TAGS = { en: 'en', ja: 'ja', zh: 'zh-Hans' };
+      var TAGS = { en: 'en', ja: 'ja', zh: 'zh-Hans', ko: 'ko' };
       function norm(v) {
         var p = typeof v === 'string' ? v.trim().toLowerCase().split(/[-_]/)[0] : '';
         return Object.prototype.hasOwnProperty.call(TAGS, p) ? p : '';

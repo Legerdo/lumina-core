@@ -3,12 +3,12 @@
  * here touches `location`, `localStorage` or `document` at import time, so the story runtime and the
  * level tools can import it in Node.
  *
- * Languages: 'en' (the source and the fallback), 'ja', 'zh' (Simplified Chinese). The language is
+ * Languages: 'en' (the source and the fallback), 'ja', 'zh' (Simplified Chinese), 'ko'. The language is
  * chosen once per page load (`resolveLang`: `?lang=` > the saved choice > 'en' — never the browser's
  * locale, so harness runs stay English) and changed by saving a new choice and reloading
  * (`saveLang`).
  *
- * UI strings live in namespaced tables registered with `registerStrings(ns, { en, ja, zh })` — the
+ * UI strings live in namespaced tables registered with `registerStrings(ns, { en, ja, zh, ko })` — the
  * core ones by the UI, a feature's own (combat, party, story …) by the feature when it starts, so a
  * peaceful level never loads the combat table. `t('ns.key', vars)` looks the key up in the current
  * language, then in English, then returns the key itself. An entry is a string with `{var}` slots or
@@ -21,29 +21,30 @@ export const LANGS = Object.freeze({
   en: Object.freeze({ tag: 'en', name: 'English' }),
   ja: Object.freeze({ tag: 'ja', name: '日本語' }),
   zh: Object.freeze({ tag: 'zh-Hans', name: '简体中文' }),
+  ko: Object.freeze({ tag: 'ko', name: '한국어' }),
 });
 /** The language codes, in the title screen's order. */
-export const LANG_CODES = Object.freeze(['en', 'ja', 'zh']);
+export const LANG_CODES = Object.freeze(['en', 'ja', 'zh', 'ko']);
 /** localStorage key of the saved choice. */
 export const LANG_KEY = 'luminati.lang';
 
 const hasOwn = (o, k) => o != null && Object.prototype.hasOwnProperty.call(o, k);
 
 /**
- * A language code from a loose value ('ja-JP' → 'ja', 'zh-CN' / 'zh-Hans' → 'zh'), or null.
+ * A language code from a loose value ('ja-JP' → 'ja', 'zh-Hans' → 'zh', 'ko-KR' → 'ko'), or null.
  * @param {unknown} v
- * @returns {'en'|'ja'|'zh'|null}
+ * @returns {'en'|'ja'|'zh'|'ko'|null}
  */
 export function normalizeLang(v) {
   if (typeof v !== 'string') return null;
   const p = v.trim().toLowerCase().split(/[-_]/)[0];
-  return p === 'en' || p === 'ja' || p === 'zh' ? p : null;
+  return p === 'en' || p === 'ja' || p === 'zh' || p === 'ko' ? p : null;
 }
 
 /**
  * The language for this page load: `?lang=` (not saved), else the saved choice, else 'en'.
  * @param {{ search?: string, storage?: { getItem(k: string): string|null } | null }} [o] defaults: the page's
- * @returns {'en'|'ja'|'zh'}
+ * @returns {'en'|'ja'|'zh'|'ko'}
  */
 export function resolveLang({ search, storage } = {}) {
   const q = search ?? (typeof location !== 'undefined' ? location.search : '');
@@ -57,13 +58,16 @@ export function resolveLang({ search, storage } = {}) {
   return 'en';
 }
 
-let current = /** @type {'en'|'ja'|'zh'} */ ('en');
+let current = /** @type {'en'|'ja'|'zh'|'ko'} */ ('en');
 
 /** The current language. */
 export const getLang = () => current;
 
-/** True for languages that break lines between characters and have no capitals (ja, zh). */
-export const isCJK = (lang = current) => lang === 'ja' || lang === 'zh';
+/**
+ * True for languages that use CJK font roles, glyph loading and untracked text (ja, zh, ko).
+ * @param {string} [lang]
+ */
+export const isCJK = (lang = current) => lang === 'ja' || lang === 'zh' || lang === 'ko';
 
 /**
  * Set the current language (and `<html lang>` when there is a document). Done once at boot by
@@ -86,8 +90,8 @@ export function saveLang(lang) {
   return l;
 }
 
-/** @typedef {string | ((vars: Record<string, any>) => string)} StringEntry */
-/** @typedef {{ en: Record<string, StringEntry>, ja?: Record<string, StringEntry>, zh?: Record<string, StringEntry> }} StringTable */
+/** @typedef {string | { one?: string, other: string } | ((vars: Record<string, any>) => string)} StringEntry */
+/** @typedef {{ en: Record<string, StringEntry>, ja?: Record<string, StringEntry>, zh?: Record<string, StringEntry>, ko?: Record<string, StringEntry> }} StringTable */
 
 /** ns → lang → key → entry (prototype-less maps: keys can be anything a level names). */
 const TABLES = new Map();

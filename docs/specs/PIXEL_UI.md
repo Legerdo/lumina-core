@@ -6,8 +6,8 @@ among seven HTML mockups:
 - **Kept from today's UI:** the layout, footprint and hierarchy, and the navy glass and warm gold.
 - **Drawn as pixel art:** the frame family, gem studs, scroll corners, cartouches, the crown,
   bars, keycaps, the reticle and the logo.
-- **Text** set in Jersey 15, Jersey 10 and Tiny5, with DotGothic16 and Noto Sans JP in Japanese
-  and Noto Sans SC in Chinese.
+- **Text** set in Jersey 15, Jersey 10 and Tiny5, with DotGothic16 and Noto Sans JP in Japanese,
+  Noto Sans SC in Chinese and Noto Sans KR in Korean.
 
 Languages, strings and fonts are specified in [I18N.md](I18N.md).
 
@@ -104,7 +104,7 @@ src/engine/ui/art/                   the painters, ported from mockup G's       
                hairline, selBand, bubble, star, halo, dayBar, coin, divider, veilCanvas
   cursors.js   the mouse cursors: CURSORS (the gilt arrow, the gauntlet), cursorScale, cursorCanvas,
                cursorCss (2026-10-14, D29)
-  logo.js      logo (full A–Z, 0–9, punctuation; scale 3 → 2 → two lines), textLogo / textLogoFit (ja / zh)
+  logo.js      logo (full A–Z, 0–9, punctuation; scale 3 → 2 → two lines), textLogo / textLogoFit (ja / zh / ko)
   portrait.js  portraitCanvas(sheetCanvas, { crop, k, glow })
   icons/core.js icons/combat.js icons/party.js   the mockup kit's icons split by chunk (+ dawn and dusk icons)
   minimap.js   renderPixelMap(level, ppt, { objects }), resampleMap, markers, arrow, wedge, vignette, legendKey
@@ -159,7 +159,7 @@ icons/party.js: their chunks import them from their files).
 - `logoFit(text, { maxW, lines = 2 })` → `{ canvas, scale, lines: string[], roman }`: the contract's fit — one line at 3, else one line at 2, else two lines at 2 (at the space that leaves the narrower longer line; never a break before punctuation), else one line at 1, else two lines at 1; when nothing fits, the narrowest. Two lines are centred on one canvas. The title takes `logoFit(UP(name), { maxW: 560 })`; every shipped title fits on one line (Brightwater Crossing, The Ferryman's Lantern and Emberfall — Open Doors at scale 2: `sandbox/ui_art.html?page=titles`).
 - `LETTERS`: A's capitals completed in the same hand — A–Z, 0–9 and `' " - – — . , : ; ! ? & · … ( ) / +` (Q's tail and the comma hang below the baseline). Lower case is drawn in capitals; typographic variants (’ “ ” ‐ − …) as their plain glyph; an accented capital as its base with the mark drawn in bits (grave, acute, circumflex, tilde, macron, breve, dot, diaeresis, ring, double acute and caron over it; the cedilla under it). The gilding's bands follow the capitals' rows (`gildLogo(…, bandTop, bandH)`), so marks and tails do not move them.
 - `canLogo(text)`: every character is in `LETTERS` (with its marks). A text with any other character (a user level's title in CJK, №, an Ø …) is drawn whole from `LOGO_FALLBACK_FONT` (Jersey 10 at its own pixel size — capitals 10 bits, the Roman capitals' 11 within one — then the CJK faces and the system's), scaled and gilded at the same scale; `logoFit(…).roman` is false then.
-- `textLogo(text, font, scale, gap, plain, marks)` (G's, for the translated names), `gildLogo(bits, w, h, ol, sh, plain, bandTop, bandH)`, `LOGO_FONT` (ja / zh: [font, scale, gap, plain, marks]).
+- `textLogo(text, font, scale, gap, plain, marks)` (G's, for the translated names), `gildLogo(bits, w, h, ol, sh, plain, bandTop, bandH)`, `LOGO_FONT` (ja / zh / ko: [font, scale, gap, plain, marks]).
 
 **art/portrait.js** — `portraitCanvas(sheetCanvas, { size, crop, k, glow })` → (size + 2)² canvas from frame (0, 0) of a `createCharacterSheet(...).canvas`, cached per sheet and options (a copy per call); `glow` 'amber' | 'sapphire' | a colour. `PORTRAIT_CROPS.dialogue` (40, [8, 2, 17, 17], ×2), `.tactics` (68, [1, 0, 31, 31], ×2), `.slot` ([8, 1, 16, 16]); `spriteCrop(sheetCanvas, crop)` → the plain crop.
 
@@ -188,7 +188,7 @@ icons/party.js: their chunks import them from their files).
 
 **UiScale.js** — `artScale({ w, h, dpr })` → `ArtScale`; `SHRINK_SNAP` (0.97: a shrink from it up is 1 — 1280 × 719 stays crisp). The roots' scale for components, by element (no reference to the UI needed): `onScale(el, fn)` → unsubscribe (the 'scale' events of the root `el` is in; call it in `dispose()`), `currentScale(el)` → `ArtScale | null`, `scaleRootOf(el)` (the root's UI, else the page's newest); `bindScaleRoot` / `unbindScaleRoot` (UI.js).
 
-**Core string tables** — `src/engine/i18n/strings/{hud,dialog,map,title,game}.js` (one `{ en, ja, zh }` table per owner) and `strings/index.js` `registerCoreStrings()`, which `src/main.js` calls at the top of boot (the loading screen's texts are in `game`) and the UI root again (idempotent). A feature's own namespaces (`worldfx`, `story-ui`, combat, party …) are not in it: the feature registers them ([I18N.md §2](I18N.md#2-ui-strings)).
+**Core string tables** — `src/engine/i18n/strings/{hud,dialog,map,title,game}.js` (one `{ en, ja, zh, ko }` table per owner) and `strings/index.js` `registerCoreStrings()`, which `src/main.js` calls at the top of boot (the loading screen's texts are in `game`) and the UI root again (idempotent). A feature's own namespaces (`worldfx`, `story-ui`, combat, party …) are not in it: the feature registers them ([I18N.md §2](I18N.md#2-ui-strings)).
 
 **Additions of phases 2 and 3** (all additive):
 - **UiScale.js:** `fpxFor(px)` → ⌈px / 2⌉ (§1.2); `ArtScale.cornerShrink` (`shrink` has the same value); `CORNER_W` / `CORNER_H` (512 × 300, G's corner footprint); `fitScale(anchor, x, y, w, h, artW, artH)` → the scale a centred group needs to fit, 1 where it fits (from `SHRINK_SNAP` up), 1 for corner anchors.
@@ -197,7 +197,7 @@ icons/party.js: their chunks import them from their files).
 - **GlyphFont.js:** the arrows ← ↑ → ↓ ↔ ↕ ↖ ↗ ↘ ↙ and ♪ (which no Jersey face has) drawn on the grids of Jersey 15, Jersey 10 and Tiny5 and built at run time as tiny TrueType fonts, "Lu Glyph 15" / "Lu Glyph 10" / "Lu Glyph 5" (`GLYPH_FAMILY`; nothing is downloaded); every role's stack carries the one on its face's grid, and the CJK stacks a size-adjusted alias of it ("Lu G Body" …), so an arrow or a note is pixel art in every role and language — in DOM text, in DialogBox's per-character spans and in `measure`.
 - **layout/layout.js:** `anchorEl(el, anchor, x, y, w, h, sc)` → anchors an element a component keeps (as `group()` anchors a new one: origin, `data-anchor`, the box from its edges, the shrink's origin, the fit); `box(parent, x, y, w, h, cls, tag)` → a plain box placed in frame coordinates (a window's section, a row, a card); `setGroupFit(g, anchor, x, y, w, h, sc)` → scales a centred group only when it does not fit (`data-fit="shrunk"`, `--lu-fit`); `group()` calls it, and a component that re-anchors a group of its own calls it after each re-anchor.
 - **art/pieces.js:** `veilCanvas(w, h)` → the dim stepped veil behind a full-screen window (the tactics panel's, the journal's, the world map's), painted once per size and copied.
-- **art/logo.js:** `textLogoFit(text, lang, { maxW, lines })` → the translated title drawn from the language's face (DotGothic16 for ja, Noto Sans SC 900 for zh), fitted like `logoFit`.
+- **art/logo.js:** `textLogoFit(text, lang, { maxW, lines })` → the translated title drawn from the language's face (DotGothic16 for ja, Noto Sans SC 900 for zh, Noto Sans KR 900 for ko), fitted like `logoFit`.
 - **art/minimap.js:** `renderPixelMap(level, ppt, { objects })` (`objects: true` also draws houses, bridges, trees, wells and the windmill flat on the tiles), `resampleMap(map, ppt)` (a painted map turned into art pixels), `legendKey(kind)` (an 11 × 11 legend chip), the marker / arrow / wedge / vignette sprites, `FACINGS`, `facingOf`.
 - **FontLoader.js:** `fontsIn(text, font)` (whether the glyphs of `text` in `font` are in, per character, from the face statuses — never `document.fonts.check`), `report.glyphs`; `ensure(text)` loads each non-ASCII character once per role font ([I18N.md §5](I18N.md#5-fonts)).
 - **Components** (§5, ui.md): `HUD` `defaultControls()`, `phaseName(id)`, `keycapsWidth(keys)`, `hud.relayout()`; `Banner.box` and the bubbling `lu-banner` event; `TitleScreen` `TITLE_LANGUAGES` and `title.language`; `DialogLine.sheet` / `title` / `ask` and `DialogBox.cjkPace`; `Announcer.announce(…, { y })`; `CombatHUD` `anchorGroup(el, at, x, y, w, h, sc)`; `WorldLabels` `PanelSpec.box`; the root class `lu-root--boss` (§8.1).
@@ -232,7 +232,7 @@ icons/party.js: their chunks import them from their files).
   root gets `--px` (cssPx), `--fpx` (cssFpx), `--shrink`, `--lu-dpx` (one device pixel in CSS px:
   `txt()` rounds positions to it) and `data-lu-scale` = `crisp` (shrink 1: the text filters on) or
   `shrunk`; `layout/type.js setPx(px)` and `fonts.setScale(px)` follow, and 'scale' is emitted
-  **once the fonts follow** (`setScale`'s promise: a Japanese or Chinese page's Jersey aliases
+  **once the fonts follow** (`setScale`'s promise: a Japanese, Chinese or Korean page's Jersey aliases
   rebuilt for the new px, so `measure()` is right inside the listener; before the fonts are in, it
   waits for them). One event per change; a newer change in the meantime emits instead. A
   zero-sized screen (a contained root not laid out yet, or collapsed) keeps the last scale (the
@@ -348,6 +348,12 @@ text's line count (`lineCount`) uses the root's always-laid-out measure host.
   ends with an opening one). Journal.js `wrapLines` (the journal, the end card, the barks) also
   keeps Latin runs and Japanese words (`Intl.Segmenter`) whole and trims spaces at line ends.
 
+**Korean support:** the current table includes `TYPE.ko`, using Noto Sans KR at weights 500,
+700 and 900 with the CJK role sizes and Jersey aliases. Its font set loads lazily, Google first
+and the bundled copy second ([I18N.md §5](I18N.md#5-fonts)). Korean keeps spaces between words:
+name wrapping rejoins pieces with spaces, wrapped DOM text uses `word-break: keep-all` with
+overflow wrapping for an overlong word, and `Journal.js` `wrapLines` preserves word boundaries.
+
 ## 5. Component recipes
 
 Each component was built from its recipe in mockup G's screens. States G does not show are
@@ -454,7 +460,7 @@ component's own per-character spans).
   - A Space or a click on the window on ready answers picks nothing: the keycap **hops** 1 art px,
     twice in 0.4 s (two keyframe names in turn, `lu-dlg-key-hop-a` / `-b`, so a second nudge
     starts over).
-- Japanese and Chinese type one character at a time at 0.7 × the speed (`cjkPace`), pause on
+- Japanese, Chinese and Korean type one character at a time at 0.7 × the speed (`cjkPace`), pause on
   full-width punctuation with or without a space after it, and wrap by the strict rules.
 
 **Prompt** (`InteractPrompt.js`): z 4 (over the banner, as the dialogue). The plate's bottom sits
@@ -488,7 +494,7 @@ device pixels. The default label is `t('dialog.prompt.talk')`.
 - G's group `mc` (40, 50, 560 × 300). `star(25)` 2 over the logo.
 - English: `logoFit(UP(title), { maxW })` with its foot at y 140 (maxW 560, or `artW − 32` on a
   narrower screen); `divider(219)` at 150; the tagline in the line role, tracked 2, at divider + 18.
-- Japanese and Chinese: `textLogoFit` at y 86, rising only above 90 tall, the English wordmark
+- Japanese, Chinese and Korean: `textLogoFit` at y 86, rising only above 90 tall, the English wordmark
   `logo(source, 1)` under it.
 - The menu from y 222 (lower under a taller head):
   - plain: "Press any key" in the name role, blinking in hard steps between 7 × 7 gold gems,
@@ -497,7 +503,7 @@ device pixels. The default label is `t('dialog.prompt.talk')`.
     with ◀ ▶, then the key hint;
   - `menu: true`: G's recipe — the selected entry on a plate fading at both ends with the nudging
     gem cursor, each entry's `detail` under it, the key hints ↑ ↓ Choose · Space Start.
-- Footer: group `bc` at 338, capitals, tracked 1.
+- Footer: at y 338, capitals, tracked 1, centred where it fits or moved left within the space before the language row with a 12-art-px gap; without a language row it keeps the `bc` anchor.
 - Language row: group `br` on the footer line (y 342.5) — an L keycap, then the labels as 12-dot
   bitmaps (the same on every page, whatever CJK face it loaded) on 13-tall plates with gold pips
   between them; the dots are `fpxFor(px) / px` art px (1 device px at 1280, 2 at 1920).
@@ -506,12 +512,14 @@ device pixels. The default label is `t('dialog.prompt.talk')`.
   1024 × 768 and 1280 × 600 are reflowed, not scaled.
 - **Loading screen**: a pixel ember gem (11), the name, a gilt bar 140 × 4, the label; `--px`
   approximated in CSS and `--fpx` = ⌈px / 2⌉. Each text moves to the UI fonts only once its
-  characters' faces are loaded (the face status, never `check()`); before that Japanese and
-  Chinese use system CJK faces (Yu Gothic or Meiryo, Microsoft YaHei). On ja / zh pages the static
+  characters' faces are loaded (the face status, never `check()`); before that Japanese, Chinese
+  and Korean use system CJK faces (Yu Gothic or Meiryo, Microsoft YaHei, Malgun Gothic or Apple SD
+  Gothic Neo). On ja / zh / ko pages the static
   English texts are hidden (`#loading .is-pending`) until `src/main.js` writes them, at most 2.5 s.
   A Japanese title follows `rolesAt` (Noto Sans JP 700 at 24 px at px 2; DotGothic16 at 32 / 48 px
-  with the name role's outline at px 3 / 4). The error page hides the bar; its ja / zh message is
-  set in Noto.
+  with the name role's outline at px 3 / 4). Korean uses Noto Sans KR 900 for the loaded title and
+  500 for the label, preserving spaces and word boundaries. The error page hides the bar; its
+  ja / zh / ko message is set in the language's Noto face.
 
 **Combat** (`CombatHUD.js`, `BossBar.js`, `Announcer.js`, `DeathScreen.js`, `combat.css`)
 - **Vitals**: a `tl` group at (10, 36) in English, 42–43 in CJK — under the place plate, the same
@@ -608,7 +616,7 @@ shrink; the roles are `roles()`)
   empty tab shows no columns: the tab's icon (a scroll, a chest) in engraved gold, its line in the
   name role and a hint in the line role, centred under the header.
 - **Barks**: G's speech bubble painted to the text: the body role, at most 136 / 144 / 132 wide
-  (en / ja / zh), lines starting on whole pixels and balanced; the bubble 4 inside the screen, its
+  (en / ja or ko / zh), lines starting on whole pixels and balanced; the bubble 4 inside the screen, its
   tail following the speaker; stepped motion. It keeps clear of a shown interaction prompt: lifted
   2 above it, or flipped under the speaker's feet (tail on top, `is-flipped`) when there is no room.
   A bark from before a conversation steps aside during it; one the conversation's script says
@@ -627,7 +635,7 @@ shrink; the roles are `roles()`)
   2026-10-15 it was an opaque card: a navy vignette in four hard steps over `ink0`.)
 - **Title card** (the story's `title`, set-piece direction, 2026-10-15): drawn as the title screen
   draws a campaign's name — A's gilded Roman capitals (`logoFit`: 3, else 2, else two lines, within
-  560 or `artW − 32`; Japanese and Chinese: `textLogoFit` from the language's logo face), the
+  560 or `artW − 32`; Japanese, Chinese and Korean: `textLogoFit` from the language's logo face), the
   divider 219 4 under it, the subtitle 6 under the divider in tracked `name` capitals (g4) —
   centred a little above the middle (y 178), on a shade of the band's navy (an ellipse in three hard
   steps, 100 wider than the widest part each side, 32 taller above and below). In over 0.9 s in hard
@@ -663,7 +671,7 @@ shrink; the roles are `roles()`)
   card and the title get translated titles and subtitles. A campaign's title gets `menu: true`: Continue (`detail` =
   `{place} · Lv {n} · h:mm:ss` — the region at the saved spot, else the level; Lv only once combat
   progress exists; the place alone without a play time), then New journey.
-- The title screen gets `languages` (EN · 日本語 · 中文), `lang` and `onLanguage`. Identities
+- The title screen gets `languages` (EN · 日本語 · 中文 · 한국어), `lang` and `onLanguage`. Identities
   (level, region and villager names, labels) stay English in data and state.
 
 ## 6. Phases
@@ -741,7 +749,7 @@ All additions are additive. When two owners meet at an interface, both build to 
 **Title screen: B-title builds it; G-game and G-story call it.**
 - `show()` gains:
   - `languages?: { code, label }[]`, `lang?: string` and `onLanguage?: (code) => void`. The title
-    draws a language row (EN · 日本語 · 中文) and calls `onLanguage` when the player picks
+    draws a language row (EN · 日本語 · 中文 · 한국어) and calls `onLanguage` when the player picks
     another; G-game saves the choice and reloads.
   - `menu?: boolean`, a vertical menu: ↑↓ cycle, confirm starts. Destination entries gain
     `detail?: string`, a second line such as the save line.

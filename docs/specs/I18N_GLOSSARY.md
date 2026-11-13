@@ -1,17 +1,18 @@
-# Content glossary (Japanese, Simplified Chinese)
+# Content glossary (Japanese, Simplified Chinese, Korean)
 
 > **Status.** The glossary of [I18N.md](I18N.md) §3 for the content tables: every proper noun and
-> recurring name of the shipped levels and campaigns, decided once for Japanese and Simplified
-> Chinese, with the style notes the translators follow. It is the reference for names and words:
+> recurring name of the shipped levels and campaigns, decided once for Japanese, Simplified
+> Chinese and Korean, with the style notes the translators follow. It is the reference for names and words:
 > it took in the UI mockup's glossaries and keeps every name they decided (Sela セラ / 瑟拉,
 > Cinderwatch Pass シンダーウォッチ峠 / 烬望隘口, Warden 衛士 / 守卫 …); a note that cites the UI
 > mockup gives a name's origin.
 >
-> **Source of truth.** For the names, the `terms` of the version-3 tables in `public/i18n/ja/` and
-> `public/i18n/zh/` (I18N.md §4.1); for the lines, the tables' `units`; for the code defaults and
+> **Source of truth.** For the names, the `terms` of the version-3 tables in `public/i18n/ja/`,
+> `public/i18n/zh/` and `public/i18n/ko/` (I18N.md §4.1); for the lines, the tables' `units`; for the code defaults and
 > the prompt's verbs, the UI string tables (`src/engine/i18n/strings/game.js`,
-> `src/game/*/strings.js`). The tables below were generated from the same data. Where they differ,
-> the JSON and the string tables win and this file is stale.
+> `src/game/*/strings.js`). The Japanese and Chinese tables below were generated from the same data;
+> §7 records Korean style and shared terms, with the full names kept in the dictionaries. Where they
+> differ, the JSON and the string tables win and this file is stale.
 
 ## Contents
 
@@ -20,7 +21,8 @@
 3. [Japanese (ja)](#3-japanese-ja)
 4. [Simplified Chinese (zh)](#4-simplified-chinese-zh)
 5. [Changing the glossary](#5-changing-the-glossary)
-6. [UI vocabulary (both languages)](#6-ui-vocabulary-both-languages)
+6. [UI vocabulary (Japanese and Chinese)](#6-ui-vocabulary-japanese-and-chinese)
+7. [Korean (ko)](#7-korean-ko)
 
 ## 1. How the glossary works
 
@@ -61,7 +63,7 @@ traveller." is yours to translate, and the name inside it must be this file's: {
 their own tables (§3.12, §4.12), and so do the terms the content shares with the combat and party
 UI (§3.13, §4.13).
 
-**Counts** (2026-10-22, after *The Bells of Evermere*). Per language the tables hold 1,830 units
+**Japanese/Chinese counts** (2026-10-22, after *The Bells of Evermere*). Per language the tables hold 1,830 units
 and 414 terms: 398 distinct names, 14 of them in more than one table. §3 and §4 list about 545 rows
 per language (541 in §3, 548 in §4): the names; the lines worth fixing (units: subtitles,
 title-screen and chapter lines, banners, region lines, custom prompts, shared narration and
@@ -71,7 +73,8 @@ lines or in the UI (§3.12–3.13, §4.12–4.13); and a section per campaign (�
 
 ### 1.1 Naming rules
 
-These produced the tables. Use them for anything the tables lack, then add it here (§5).
+These produced the Japanese and Chinese tables. Use them for anything those tables lack, then
+add it here (§5). Korean's naming and style decisions are in §7.1.
 
 | Kind | Japanese | Chinese |
 |---|---|---|
@@ -115,12 +118,13 @@ These produced the tables. Use them for anything the tables lack, then add it he
 
 ## 2. Style notes for translators
 
-### 2.1 Both languages: markup and values
+### 2.1 All translated languages: markup and values
 
 The rules of I18N.md §4.4, and how to apply them:
 
 - **Gold `{…}`.** Translate the words inside the braces with this glossary and keep the braces:
-  `Welcome to {Emberfall}` → `{エンバーフォール}へようこそ` / `欢迎来到{烬落村}`. An English
+  `Welcome to {Emberfall}` → `{エンバーフォール}へようこそ` / `欢迎来到{烬落村}` /
+  `{엠버폴}에 오신 것을 환영합니다`. An English
   article outside the braces disappears (`the {Old Quarry}` → `{旧採石場}`). Keep one span per
   English span; a different number is a warning. Never add braces for emphasis: they turn text
   gold.
@@ -130,15 +134,15 @@ The rules of I18N.md §4.4, and how to apply them:
   `给霍利斯的橡木板（${item:plank}/3）`. A `\${x}` is not a value: leave it as written. Quest
   texts that a script saves (`quest … start`, `stage`) must stay without values (I18N.md §4.5).
 - **Key hints.** `{T}`, `{~}`, `{R}` and code slots such as `{${attack}}` stay exactly as written;
-  they render as keycaps. Write no space before or after them (the gap is CSS): `{T}を押すと…` /
-  `按{T}…`.
+  they render as keycaps. Japanese and Chinese attach the surrounding text without extra spaces
+  (the keycap gap is CSS): `{T}を押すと…` / `按{T}…`. Korean keeps the word spacing of its sentence.
 - **Signs: `\n` and arrows.** A sign keeps its line breaks: the same number of lines, each
   translated in place. Arrows (↑ ↓ ← → ↖ ↗ ↘ ↙) stay at the start of their destination with the
-  same glyph. Between destinations Japanese writes ・ and Chinese keeps ` · `; an `&` becomes と /
-  与. `↑ {Mount Lumen} · the {Observatory}` → `↑ {ルーメン山}・{天文台}` /
-  `↑ {流明山} · {天文台}`.
+  same glyph. Between destinations Japanese writes ・; Chinese and Korean keep ` · `. An `&`
+  becomes the language's natural conjunction. `↑ {Mount Lumen} · the {Observatory}` →
+  `↑ {ルーメン山}・{天文台}` / `↑ {流明山} · {天文台}` / `↑ {루멘 산} · {천문대}`.
 - **Choices** are translated one by one, in the same order. Keep them short (about 10 characters
-  in Japanese, 8 in Chinese) and in the player's voice.
+  in Japanese, 8 in Chinese; concise phrases with normal spacing in Korean) and in the player's voice.
 - **Names inside lines** take exactly this file's rendering, with the title when the English has
   one ("Captain Hale is up at the Lookout" → ヘイル隊長 / 黑尔队长) and without it when the English
   uses the bare name.
@@ -1559,14 +1563,15 @@ other three lines are the canon lines.
 
 ## 5. Changing the glossary
 
-- **A new name** (a new villager, region, item or level): decide both languages with the rules of
-  §1.1 and add its row to §3 and §4. Then translate it as a term in each table that shows it:
-  `node tools/i18n-worklist.mjs --lang=ja` lists it among the `terms` of the table it lives in
+- **A new name** (a new villager, region, item or level): decide Japanese, Chinese and Korean with
+  the rules of §1.1 and §7.1. Add the Japanese and Chinese rows to §3 and §4; record recurring Korean
+  decisions in §7 and keep its complete names in the dictionaries. Translate the name as a term in
+  each table that shows it: `node tools/i18n-worklist.mjs --lang=ja` (or `zh`, `ko`) lists it among the `terms` of the table it lives in
   (I18N.md §4.1: the level's or campaign's own table; `common` only for a shipped level's name and
   the common terms). Fill it in, merge (`--merge=<file>`, I18N.md §4.7), and run
   `npm run i18n:check`. A merge skips a name that lives in another table than the worklist's.
-- **A changed rendering:** change it here and in every table whose `terms` hold the name, in both
-  languages at once (the checker warns that the name is "translated differently" until they agree).
+- **A changed rendering:** change it here and in every table whose `terms` hold the name, for each
+  affected language (the checker warns that the name is "translated differently" until they agree).
   Then search the tables' units for the old rendering. The checker compares a gold `{Name}` span
   with the name's term, but not a name in running text.
 - **A changed English name** (a villager renamed in the data) is a new term: the worklist lists the
@@ -1580,7 +1585,7 @@ other three lines are the canon lines.
   content table.
 - Never give one name two renderings in two tables: each table's levels would show its own.
 
-## 6. UI vocabulary (both languages)
+## 6. UI vocabulary (Japanese and Chinese)
 
 The UI's own words, settled in the review of the pixel UI (phase 3) so the HUD, the maps, the
 journal and the combat UI say the same thing everywhere. They live in the UI string tables
@@ -1611,3 +1616,72 @@ blank data and the prompt's verbs are UI strings too (`game.default.*`, `game.pr
 | HP · MP · SP · XP · Lv · G, key names, numbers | Latin | Latin | Never translated (I18N.md §2). |
 | Luminati (the engine) · 2.5D · three.js | Latin | Latin | The engine's name is never transliterated; credits and the page title keep it Latin. |
 | 2.5D pixel-art engine (credits, the page title) | 2.5D ピクセルアートエンジン | 2.5D 像素艺术引擎 | `game.default.credit`, `game.page.title` (`{name} — Luminati 2.5D Pixel-Art Engine`), the title's credit; the demo subtitle adds デモ / 演示. |
+
+## 7. Korean (ko)
+
+Korean uses the same eleven content tables as Japanese and Chinese: 1,830 prose units and 414
+terms. The complete glossary is the `terms` in [public/i18n/ko/](../../public/i18n/ko/), and the
+prose is each table's `units`. The 426 UI entries live beside English in the
+[core UI tables](../../src/engine/i18n/strings/) and the feature `strings.js` files under
+[src/game/](../../src/game/). This section records the recurring decisions; it does not duplicate
+all 398 distinct content names. If a row differs from the current dictionary, the dictionary wins.
+
+### 7.1 Style and layout
+
+- **Voice.** Use natural Korean fantasy-RPG dialogue and keep the speaker's tone: an elder, child,
+  guard and merchant need not share one speech level. Narration stays concise; choices are short
+  phrases in the player's voice. Translate the joke or intention without adding story facts.
+- **Names.** Transliterate personal and settlement names consistently; translate descriptive
+  place names where the dictionaries do so. Keep a rank or title when the English includes it,
+  and use the bare name when it does not. The same English name has the same Korean spelling in
+  every table, including names used inside unmarked prose.
+- **Spacing.** Keep Korean spaces, including spaces in names such as `길잡이 돌` and `옛 채석장`.
+  Korean uses the CJK font roles but wraps names at spaces and retains those spaces when words
+  share a line. Wrapped UI text keeps words together where they fit; an overlong word may still
+  wrap. Do not remove spaces to imitate Japanese or Chinese name wrapping.
+- **Markup and variables.** Apply §2.1: preserve the source keys, English `source`, `${…}` values,
+  key hints, gold spans, sign line breaks and arrows. Translate the words inside `{…}` using the
+  same Korean term. With an arbitrary inserted name, a whole phrase such as `획득: ${item}` avoids
+  choosing a particle that only fits one final syllable. Do not translate inside a variable.
+- **Latin text.** Keep HP, MP, SP, XP, Lv, G, key names, digits, Luminati, 2.5D and three.js in
+  Latin script. Hangul uses Noto Sans KR 500/700/900; the font source and loading rules are in
+  [I18N.md §5](I18N.md#5-fonts).
+
+### 7.2 Shared names and UI terms
+
+| English | Korean |
+|---|---|
+| Emberfall | 엠버폴 |
+| Gildhaven | 길드헤이븐 |
+| Starfall Vale | 별내림 골짜기 |
+| Cinderwatch Pass | 신더워치 고개 |
+| Brightwater Crossing | 브라이트워터 나루 |
+| Willowmere | 윌로미어 |
+| Signpost | 이정표 |
+| Villager | 마을 주민 |
+| Waystone | 길잡이 돌 |
+| Traveler | 여행자 |
+| Warden | 수호자 |
+| Healing Draught | 회복 물약 |
+| Journal | 일지 |
+| Quests · Items | 퀘스트 · 아이템 |
+| Party | 파티 |
+| Tactics · Presets · Rules | 전술 · 행동 방침 · 행동 규칙 |
+| Pip | 핍 |
+| Bram | 브램 |
+| Sela | 셀라 |
+| Sister Ilse | 일제 수녀 |
+| Rook | 룩 |
+| Cinderheart | 신더하트 |
+| Fenna | 페나 |
+| Kit | 키트 |
+| Rosalind | 로절린드 |
+| Tamsin | 탐신 |
+| Tilda | 틸다 |
+| Wren | 렌 |
+| The Old Quarry | 옛 채석장 |
+| The Windmill | 풍차 |
+
+Use `npm run i18n:check -- --lang=ko --strict --complete` after changing a Korean term or line.
+The checker compares shared terms and UI names, source changes, key coverage, values and markup;
+it does not judge tone or word choice, so review the Korean prose as well.

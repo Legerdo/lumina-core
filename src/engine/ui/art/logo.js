@@ -124,7 +124,7 @@ const ABOVE = 4;
  * shorthand): Jersey 10 at its own pixel size (capitals 10 px: one bit each), then the CJK faces and
  * the system's for what Jersey lacks. Jersey 10 is in the Latin font set every language loads.
  */
-export const LOGO_FALLBACK_FONT = `400 ${56 / 3}px "Jersey 10", "Noto Sans JP", "Noto Sans SC", sans-serif`;
+export const LOGO_FALLBACK_FONT = `400 ${56 / 3}px "Jersey 10", "Noto Sans JP", "Noto Sans SC", "Noto Sans KR", sans-serif`;
 
 /** The outline and the drop per scale (G's: 2 and 3 at scale 3, 1 and 1 at scale 1). */
 const GILD = Object.freeze({ 3: [2, 3], 2: [2, 2], 1: [1, 1] });
@@ -513,19 +513,24 @@ export function textLogo(text, font, scale = 3, gap = 1, plain = false, marks = 
  * The logo fonts per language (G's LOGO_FONT): [font, scale, gap, plain, marks] for
  * `textLogo`. Japanese: DotGothic16 at 16 px, Scale3x, the voicing marks redrawn; Chinese: Noto
  * Sans SC 900 at 62 art px, one bit per art pixel, no bands.
- * @type {Readonly<Record<'ja'|'zh', [string, number, number, boolean, boolean]>>}
+ * @type {Readonly<Record<'ja'|'zh'|'ko', [string, number, number, boolean, boolean]>>}
  */
-export const LOGO_FONT = Object.freeze({ ja: ['400 16px DotGothic16', 3, 1, false, true], zh: ['900 62px "Noto Sans SC"', 1, 4, true, false] });
+export const LOGO_FONT = Object.freeze({
+  ja: ['400 16px DotGothic16', 3, 1, false, true],
+  zh: ['900 62px "Noto Sans SC"', 1, 4, true, false],
+  ko: ['900 62px "Noto Sans KR"', 1, 4, true, false],
+});
 
 /**
  * The sizes `textLogoFit` steps down through, per language: [font px, scale]. Japanese keeps
  * DotGothic16 at its own 16 px (a dot face: smaller sizes lose its dots) and drops Scale3x to Scale2x,
  * then 1×; Chinese draws Noto Sans SC 900 smaller, one bit per art pixel.
- * @type {Readonly<Record<'ja'|'zh', readonly (readonly number[])[]>>}
+ * @type {Readonly<Record<'ja'|'zh'|'ko', readonly (readonly number[])[]>>}
  */
 const TEXT_LOGO_STEPS = Object.freeze({
   ja: Object.freeze([[16, 3], [16, 2], [16, 1]]),
   zh: Object.freeze([[62, 1], [54, 1], [46, 1], [40, 1]]),
+  ko: Object.freeze([[62, 1], [54, 1], [46, 1], [40, 1]]),
 });
 /** A CJK line may not start with these (small kana, the prolonged sound mark, closing punctuation). */
 const CJK_NO_START = /^[ー・、。，．：；！？」』）】〕〉》”’…‥々ゝゞヽヾぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ\-–—]/;
@@ -543,13 +548,13 @@ const CJK_GOOD_END = /[・·、，の之的とにへをで—–-]$/;
  * punctuation and never after opening punctuation; the two lines centred on one canvas. When nothing
  * fits, the narrowest. The face must be loaded first (`FontLoader.ensure`). U+200B is never drawn.
  * @param {string} text
- * @param {'ja'|'zh'|string} lang
+ * @param {'ja'|'zh'|'ko'|string} lang
  * @param {{ maxW?: number, lines?: number }} [o] maxW (default: no limit), lines: at most 1 or 2 (2)
  * @returns {{ canvas: HTMLCanvasElement, scale: number, size: number, lines: string[] }} the canvas,
  *   the scale and font px it was drawn at, its lines
  */
 export function textLogoFit(text, lang, { maxW = Infinity, lines = 2 } = {}) {
-  const L = lang === 'zh' ? 'zh' : 'ja';
+  const L = lang === 'ko' ? 'ko' : lang === 'zh' ? 'zh' : 'ja';
   const [font, , gap0, plain, marks] = LOGO_FONT[L];
   const size0 = parseFloat(/(\d+(?:\.\d+)?)px/.exec(font)?.[1] ?? '16');
   const fontOf = (/** @type {number} */ size) => font.replace(/\d+(?:\.\d+)?px/, `${size}px`);

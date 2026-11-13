@@ -1,0 +1,137 @@
+{
+  "format": "luminati-i18n",
+  "version": 3,
+  "lang": "ko",
+  "source": "levels/brightwater-crossing",
+  "extends": [],
+  "terms": {
+    "Brightwater Falls": "브라이트워터 폭포",
+    "Brightwater Square": "브라이트워터 광장",
+    "Elda": "엘다",
+    "Honey Bun": "꿀빵",
+    "Lily Pond": "수련 연못",
+    "Marigold": "메리골드",
+    "Miller's Hill": "방앗간지기의 언덕",
+    "Posy": "포지",
+    "Tamsin": "탐신",
+    "Tamsin's Farm": "탐신의 농장"
+  },
+  "units": {
+    "0D3209B803E7FE355A2B1CCD168B7BA3": {
+      "source": "↑ {Brightwater Square} · ↖ {Miller's Hill}\n← {Lily Pond} · → {Old Bridge} & {Tamsin's Farm}",
+      "target": "↑ {브라이트워터 광장} · ↖ {방앗간지기의 언덕}\n← {수련 연못} · → {옛 다리} 및 {탐신의 농장}"
+    },
+    "3C9FE01F9840813D4E19AD69E115EB01": {
+      "source": "Where the sails turn even when the wind forgets",
+      "target": "바람이 잠시 잊어도 풍차는 도는 곳"
+    },
+    "5AB72CC295E50B821D032E813D0DA85A": {
+      "source": "Brightwater Crossing",
+      "target": "브라이트워터 나루"
+    },
+    "5AC5727A78A1F7003BC12331CC256025": {
+      "source": "Someone has added, in smaller letters: \"Mind the chickens. They bite.\"",
+      "target": "누군가 작은 글씨를 덧붙였다. \"닭 조심. 뭅니다.\""
+    },
+    "5B0555EA280BE604C18901A94E112CB4": {
+      "source": "Will you rest until morning?",
+      "target": "아침까지 쉬시겠어요?"
+    },
+    "5D4C608E9B11E3174BB747B18DB78669": {
+      "source": "Most of them stay for supper. A few stay for good.",
+      "target": "대부분은 저녁을 먹고 가지요. 아예 눌러앉는 사람도 있고요."
+    },
+    "9BBD7F9867A75A7EBEDD3FEB1DD5A79D": {
+      "source": "Honey buns! Still warm from the oven, and sweet as a summer evening.",
+      "target": "꿀빵 사세요! 갓 구워 따끈하고, 여름 저녁처럼 달콤해요."
+    },
+    "9C64C16B2A9E91FD817820A7E22BA96A": {
+      "source": "Laughter and the smell of fresh bread spill out of the {Brightwater Inn}.",
+      "target": "{브라이트워터 여관}에서 웃음소리와 갓 구운 빵 냄새가 흘러나온다."
+    },
+    "47D30A1A59B6D4C8078E42137A1FFFC0": {
+      "source": "A loom clacks steadily inside. A note pinned to the door reads: {Back after supper}.",
+      "target": "안에서 베틀이 규칙적으로 달그락거린다. 문에 쪽지가 붙어 있다. {저녁 먹고 돌아옵니다}."
+    },
+    "80A5492CC78AB4B4BAF13DCBB0431AEA": {
+      "source": "Not yet",
+      "target": "아직은요"
+    },
+    "116AF332B2966622F1457B4193F64D83": {
+      "source": "The door is latched. Somewhere inside, a kettle begins to sing.",
+      "target": "문이 잠겨 있다. 안에서 주전자가 끓기 시작한다."
+    },
+    "883F946C3EABCC59097B7422B0E16F5D": {
+      "source": "Brightwater Crossing",
+      "target": "브라이트워터 나루"
+    },
+    "6762F22EDE152FCA73BDE8496B46392D": {
+      "source": "Flour dust on the doorstep and bread cooling on the sill. The miller is out chasing the wind.",
+      "target": "문 앞에는 밀가루가 흩어져 있고 창턱에서는 빵이 식고 있다. 방앗간지기는 바람을 쫓으러 나갔다."
+    },
+    "8004B99B75010DD7842359B48FE6F7D6": {
+      "source": "Climb the stairs to {Miller's Hill} at sunset — the falls turn to gold.",
+      "target": "해 질 무렵 {방앗간지기의 언덕}에 올라가 보세요. 폭포가 황금빛으로 물든답니다."
+    },
+    "9574F833055EBF04A955839AAB853E56": {
+      "source": "If you see one wandering off toward the river, give her a gentle nudge home, would you?",
+      "target": "강 쪽으로 어슬렁거리는 닭을 보면 살살 몰아서 집으로 보내 주실래요?"
+    },
+    "9814BEEF7A5CCA7A0D2DA8DCF330044B": {
+      "source": "Brightwater Crossing",
+      "target": "브라이트워터 나루"
+    },
+    "A30F3431C17B90A8624F879F1C0A80E6": {
+      "source": "Brightwater Crossing",
+      "target": "브라이트워터 나루"
+    },
+    "AC9E67E595E685BC7B72A4A5E07B304C": {
+      "source": "The hens have been laying like mad since the lantern festival.",
+      "target": "등불 축제가 끝난 뒤로 암탉들이 알을 엄청나게 낳네요."
+    },
+    "B6B764BBD99044ABC795EA1622B1DD19": {
+      "source": "Welcome to the {Brightwater Inn}! Soft beds, hot stew, and the river to sing you to sleep.",
+      "target": "{브라이트워터 여관}에 어서 오세요! 푹신한 침대와 뜨끈한 스튜, 강물의 자장가가 기다립니다."
+    },
+    "B650DD1538549F8BC514A7FCE3EAFBA5": {
+      "source": "Brightwater Crossing",
+      "target": "브라이트워터 나루"
+    },
+    "BCED3DC52BBA7B28AB5C1FB80C2EDB31": {
+      "source": "{Miller's Hill}. On a clear evening you can watch the falls turn gold from here.",
+      "target": "{방앗간지기의 언덕}. 맑은 저녁이면 여기서 폭포가 황금빛으로 물드는 모습을 볼 수 있다."
+    },
+    "BF9D563289EEC7810055EE893E899903": {
+      "source": "Welcome to {Brightwater Crossing}, traveler! The river has carried folk past our door for a hundred years.",
+      "target": "{브라이트워터 나루}에 오신 걸 환영해요, 여행자님! 백 년 동안 이 강을 따라 많은 이가 우리 집 앞을 지나갔지요."
+    },
+    "C6F7B45786845C6BEFB8346B90ECD5E4": {
+      "source": "A Riverside Hamlet",
+      "target": "강가의 작은 마을"
+    },
+    "C48F14BE0DC508603C0E515F702E9249": {
+      "source": "Where the river bends and the lanterns glow",
+      "target": "강물이 굽이치고 등불이 빛나는 곳"
+    },
+    "D1D2FA8512E14235C2B307FED23AEE96": {
+      "source": "The water is clear and cold. Far below, a copper coin glints.",
+      "target": "물은 맑고 차갑다. 저 깊은 곳에서 동전 하나가 반짝인다."
+    },
+    "E95A3F5BABA2F9EED93B5BC36B75F62E": {
+      "source": "Muddy boots by the door, and a chalk sign: {Fresh eggs — ask Tamsin}.",
+      "target": "문 옆에 진흙투성이 장화가 놓여 있고, 분필로 쓴 안내문이 보인다. {신선한 달걀 — 탐신에게 문의}."
+    },
+    "FA29C8B6012991008FA4F8738E3489EF": {
+      "source": "{Tamsin's Farm}. Fresh eggs daily.",
+      "target": "{탐신의 농장}. 날마다 신선한 달걀을 팝니다."
+    },
+    "FC5A04FC9EB4EF9EC84F6DF8251E0F3D": {
+      "source": "You make a small wish of your own.",
+      "target": "당신도 작은 소원을 하나 빈다."
+    },
+    "FF3D2F445771ABF2516E5134582D7F91": {
+      "source": "Rest until morning",
+      "target": "아침까지 쉴게요"
+    }
+  }
+}

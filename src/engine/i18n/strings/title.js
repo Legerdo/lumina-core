@@ -24,52 +24,22 @@
  * - `langSwitch` / `langBack`: the language row's hints while it has the focus (Enter Switch · Esc
  *   Back).
  */
-/** @type {import('../I18n.js').StringTable} */
-const table = {
-  en: {
-    name: 'Luminati',
-    pressAnyKey: 'Press any key',
-    credit: 'Luminati 2.5D Pixel-Art Engine · three.js',
-    chooseLevel: 'Choose a level',
-    travelTo: 'Travel to {label}',
-    prevLevel: 'Previous level',
-    nextLevel: 'Next level',
-    choose: 'Choose',
-    start: 'Start',
-    menu: 'Title menu',
-    language: 'Language',
-    langSwitch: 'Switch',
-    langBack: 'Back',
-  },
-  ja: {
-    name: 'Luminati',
-    pressAnyKey: '何かキーを押してください',
-    credit: 'Luminati 2.5D ピクセルアートエンジン・three.js',
-    chooseLevel: '行き先を選ぶ',
-    travelTo: '{label}へ向かう',
-    prevLevel: '前の行き先',
-    nextLevel: '次の行き先',
-    choose: '選択',
-    start: '決定',
-    menu: 'タイトルメニュー',
-    language: '言語',
-    langSwitch: '切り替え',
-    langBack: '戻る',
-  },
-  zh: {
-    name: 'Luminati',
-    pressAnyKey: '按任意键开始',
-    credit: 'Luminati 2.5D 像素艺术引擎 · three.js',
-    chooseLevel: '选择目的地',
-    travelTo: '前往{label}',
-    prevLevel: '上一个目的地',
-    nextLevel: '下一个目的地',
-    choose: '选择',
-    start: '开始',
-    menu: '标题菜单',
-    language: '语言',
-    langSwitch: '切换',
-    langBack: '返回',
-  },
-};
+import { defineStrings } from './define.js';
+
+// Columns: English, Japanese, Simplified Chinese, Korean.
+const table = defineStrings(['en', 'ja', 'zh', 'ko'], {
+  "name": ["Luminati", "Luminati", "Luminati", "Luminati"],
+  "pressAnyKey": ["Press any key", "何かキーを押してください", "按任意键开始", "아무 키나 누르세요"],
+  "credit": ["Luminati 2.5D Pixel-Art Engine · three.js", "Luminati 2.5D ピクセルアートエンジン・three.js", "Luminati 2.5D 像素艺术引擎 · three.js", "Luminati 2.5D 픽셀 아트 엔진 · three.js"],
+  "chooseLevel": ["Choose a level", "行き先を選ぶ", "选择目的地", "목적지 선택"],
+  "travelTo": ["Travel to {label}", "{label}へ向かう", "前往{label}", "{label} 여행 시작"],
+  "prevLevel": ["Previous level", "前の行き先", "上一个目的地", "이전 목적지"],
+  "nextLevel": ["Next level", "次の行き先", "下一个目的地", "다음 목적지"],
+  "choose": ["Choose", "選択", "选择", "선택"],
+  "start": ["Start", "決定", "开始", "시작"],
+  "menu": ["Title menu", "タイトルメニュー", "标题菜单", "타이틀 메뉴"],
+  "language": ["Language", "言語", "语言", "언어"],
+  "langSwitch": ["Switch", "切り替え", "切换", "변경"],
+  "langBack": ["Back", "戻る", "返回", "뒤로"],
+});
 export default table;

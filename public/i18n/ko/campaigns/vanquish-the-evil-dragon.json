@@ -1,0 +1,977 @@
+{
+  "format": "luminati-i18n",
+  "version": 3,
+  "lang": "ko",
+  "source": "campaigns/vanquish-the-evil-dragon",
+  "extends": [],
+  "terms": {
+    "Aldric": "알드릭",
+    "Ana the Fiddler": "바이올린 연주자 아나",
+    "Brannoc": "브래녹",
+    "Cinder Waystone": "잿불 길잡이 돌",
+    "Corwin": "코윈",
+    "Elder Hesk": "헤스크 장로",
+    "Fire over Sunhallow": "선할로우의 불길",
+    "Garrick": "개릭",
+    "Lower Sunhallow": "선할로우 하층 마을",
+    "Lyra": "리라",
+    "Mira": "미라",
+    "Old Joss": "조스 영감",
+    "Old Marta": "마르타 할머니",
+    "Pell": "펠",
+    "Rina": "리나",
+    "Sefa": "세파",
+    "Sister Seraphine": "세라핀 수녀",
+    "Slay the Ashen Tyrant": "잿빛 폭군 처치",
+    "Sunhallow": "선할로우",
+    "Sunhallow Square": "선할로우 광장",
+    "Sunstone": "태양석",
+    "Teo the Drummer": "북 연주자 테오",
+    "The Ashen Throne": "잿빛 왕좌",
+    "The Chasm Bridge": "협곡 다리",
+    "The Cinder Vents": "잿불 분기공",
+    "The Field of Bones": "뼈의 들판",
+    "The Old Watchtower": "옛 감시탑",
+    "The Pass Gate": "고갯길 관문",
+    "The Red Canyon": "붉은 협곡",
+    "The South Road": "남쪽 길",
+    "The Switchbacks": "굽잇길",
+    "The Trailhead": "등산로 입구",
+    "The Wyrmspine": "용의 등뼈",
+    "Tobin": "토빈",
+    "Upper Sunhallow": "선할로우 상층 마을",
+    "Vanquish the Evil Dragon": "악룡 토벌",
+    "Vorthrax": "보르스락스",
+    "Watchtower Waystone": "감시탑 길잡이 돌"
+  },
+  "units": {
+    "00A66FF2E312A2F79B76A9B4AC9A4AB4": {
+      "source": "Candles burn on every step of the temple tonight.",
+      "target": "오늘 밤 사원의 계단마다 촛불이 타오르고 있어요."
+    },
+    "0ABC0F74EB39E5325BC45EB1A4F4A599": {
+      "source": "Those horned brutes came down the pass road. The pass road!",
+      "target": "그 뿔 달린 괴물들이 고갯길로 내려왔어. 하필 그 고갯길로!"
+    },
+    "0BAA733E113F1B584EDE0A1FC14B8434": {
+      "source": "The temple! They are at the temple!",
+      "target": "사원이야! 놈들이 사원에 있어!"
+    },
+    "0C1EE9A8BAC63AAC220CC4EBB7455A34": {
+      "source": "The pack at the Granary has fallen · ${routed} of 7",
+      "target": "곡물창고의 무리를 처치했습니다 · ${routed}/7"
+    },
+    "0CA100FE15A0B934D02987F365B93A0C": {
+      "source": "I watched it fall from the upper town. A star coming down backwards, it was.",
+      "target": "윗마을에서 놈이 떨어지는 걸 봤지. 별이 거꾸로 추락하는 것 같았어."
+    },
+    "0CD94747E9EFEEFB435D3A29538E9F36": {
+      "source": "Peace, child. You ran through fire to find us. It will not be for nothing.",
+      "target": "진정하렴, 얘야. 우리를 찾으려고 불길을 뚫고 왔구나. 헛된 일로 만들지 않을게."
+    },
+    "0EA6D60508A76869045F1618FAA1AF2B": {
+      "source": "Dance with us! The dragon is dead and the night is young!",
+      "target": "함께 춤춰요! 용은 죽었고 밤은 아직 길어요!"
+    },
+    "0EA53F7DD2C0816F727D26B74C229BF3": {
+      "source": "The sisters are safe. The temple bell will ring for you tonight.",
+      "target": "수녀들은 무사해요. 오늘 밤 당신들을 위해 사원의 종이 울릴 거예요."
+    },
+    "0EB63BE99A2115313B665FA2363EDCF0": {
+      "source": "Golden hour. Of course it is golden hour. Every legend ends at golden hour.",
+      "target": "해 질 녘이네. 당연히 해 질 녘이지. 전설은 꼭 황금빛 노을 아래서 끝나니까."
+    },
+    "0F5B1484C875F5DF654431AE338E8B3B": {
+      "source": "Made with Luminati",
+      "target": "Luminati로 제작"
+    },
+    "0F5B1484C875F5DF654431AE338E8B3B.2": {
+      "source": "A 2.5D pixel-art engine on three.js",
+      "target": "three.js 기반 2.5D 픽셀 아트 엔진"
+    },
+    "1A890C7DB4CEACA68F6D9B6F0547EE4E": {
+      "source": "Please — you have swords! Monsters came down from the mountain at first light. They're tearing Sunhallow apart!",
+      "target": "제발요, 검을 가지고 계시잖아요! 동틀 무렵 괴물들이 산에서 내려왔어요. 선할로우를 쑥대밭으로 만들고 있어요!"
+    },
+    "1B6F11BF22C4B2D432C9E8F5CDBE385D": {
+      "source": "I watched its shadow fly north. Toward the Throne.",
+      "target": "북쪽으로 날아가는 그림자를 봤어. 왕좌 쪽이야."
+    },
+    "1B951AF2BBA697995084B8CD33D527F0": {
+      "source": "The pack at the Temple of the Dawn has fallen · ${routed} of 7",
+      "target": "여명 사원의 무리를 처치했습니다 · ${routed}/7"
+    },
+    "1C7AC917887097223F1AC160D1873B92": {
+      "source": "You're Sunhallow's heroes, then. I held this tower as long as I could.",
+      "target": "자네들이 선할로우의 영웅들이군. 나도 버틸 수 있을 만큼 이 탑을 지켰네."
+    },
+    "1F69566CBBE11D034A411D8610ADC370": {
+      "source": "— the Sunhallow watch",
+      "target": "— 선할로우 경비대"
+    },
+    "1FF82E7938400CBC83A49BAE53DC7B2C": {
+      "source": "↑ {The Wyrmspine} · {the Ashen Throne}",
+      "target": "↑ {용의 등뼈} · {잿빛 왕좌}"
+    },
+    "2A7EAF67383BEAC2DFD2948A3D957DB5": {
+      "source": "The pass road can wait — the packs cannot.",
+      "target": "고갯길은 기다려 준다. 저 무리들은 그렇지 않아."
+    },
+    "2D42CC16B352FF4193BDA56FFD6385CE": {
+      "source": "A waystone still glows",
+      "target": "아직 빛나는 길잡이 돌"
+    },
+    "2EA0504309ECA4AD2D1997214BB40742": {
+      "source": "A Luminati campaign",
+      "target": "Luminati 캠페인"
+    },
+    "2F06EB8EB13A574FAB708A26C3F024DE": {
+      "source": "Mira begged us to save Sunhallow: seven packs of monsters besiege its houses. Destroy every one of them.",
+      "target": "미라가 선할로우를 구해 달라고 간청했다. 일곱 무리의 괴물이 마을의 집들을 에워쌌다. 모두 처치하자."
+    },
+    "02FDA0408CF823F6647492A712441080": {
+      "source": "The baker's house still stands!",
+      "target": "제빵사의 집은 아직 멀쩡해!"
+    },
+    "3B53EA30DB69AD6728EC87D289BC4378": {
+      "source": "Seventy years I've danced at this bonfire, and never once for a dragon-slayer. Go on, pick up your feet!",
+      "target": "이 모닥불 앞에서 칠십 년을 춤췄지만, 용을 쓰러뜨린 사람을 위해 춘 적은 없었지. 자, 발을 들어 봐!"
+    },
+    "3C0CE21F6AA96CBA29ADDC21462EF356": {
+      "source": "The brood came down off the Throne like a rockslide. Little ones — but so many.",
+      "target": "왕좌에서 용의 새끼들이 산사태처럼 쏟아져 내려왔지. 작은 것들이었지만, 너무 많았어."
+    },
+    "3C09D341ACC39A29AB73DC63720B5EEE": {
+      "source": "The pack at the Vintner's House has fallen · ${routed} of 7",
+      "target": "포도주 상인의 집에 있는 무리를 처치했습니다 · ${routed}/7"
+    },
+    "3E110A8583F8396D41400E06999B2E0B": {
+      "source": "The road to the Wyrmspine",
+      "target": "용의 등뼈로 가는 길"
+    },
+    "3E06905200A89FC3D5A2185382D0BB95": {
+      "source": "The Ashen Throne. Vorthrax came down out of the sky to meet us.",
+      "target": "잿빛 왕좌. 보르스락스가 우리를 맞으러 하늘에서 내려왔다."
+    },
+    "3F8F9A8DB7270611173585EB4436E494": {
+      "source": "The water is low and full of ash. It will clear.",
+      "target": "물은 줄었고 재가 가득하다. 곧 맑아질 것이다."
+    },
+    "3FC6B2AE1E7A0CC6C1475B9D1A4F3FA6": {
+      "source": "of Sunhallow",
+      "target": "선할로우 출신"
+    },
+    "4BBECCAF0A9843667D853E023A608228": {
+      "source": "Something will. Something always does.",
+      "target": "분명 뭐가 막겠지. 늘 그렇잖아."
+    },
+    "4D975A8C0807FF1A35E187D3EAB77BCC": {
+      "source": "Frost Mage of Halvard",
+      "target": "할바르드의 냉기 마법사"
+    },
+    "4DB7B3E9FF1B904617ABFC3904F39D76": {
+      "source": "Sunhallow",
+      "target": "선할로우"
+    },
+    "4DC4E0257DABE66F50252F8DBFC5537D": {
+      "source": "That was the last of them. Listen — the beast knows it, too.",
+      "target": "마지막 놈이다. 들어 봐. 저 괴물도 알아챘군."
+    },
+    "4E97788679EFAE8CAB31E5CA5DC8BA90": {
+      "source": "The Climb at Golden Hour",
+      "target": "황금빛 노을 속의 등정"
+    },
+    "5B89F6C3FD1EEF2F62EE2D332028F55B": {
+      "source": "A toast — to the dragon. May his bones make a very fine fence.",
+      "target": "용을 위해 건배. 놈의 뼈로 멋진 울타리가 되기를."
+    },
+    "5B120EFA0ADB9DF8AB3CE28A47949C01": {
+      "source": "I'll keep down the road, like you said. Please — hurry!",
+      "target": "말씀하신 대로 길 아래에 있을게요. 제발 서둘러 주세요!"
+    },
+    "5BCE86FC68404546A48B01C049881B61": {
+      "source": "You did it! Not one of them left standing!",
+      "target": "해냈군요! 서 있는 놈이 하나도 없어요!"
+    },
+    "5D2ADAD52CEAC5CF413628DCCE7750E9": {
+      "source": "The pack at the Smithy has fallen · ${routed} of 7",
+      "target": "대장간의 무리를 처치했습니다 · ${routed}/7"
+    },
+    "5F5220BB3BBE33F0B8ACB197B5CDDDFF": {
+      "source": "Luminati 2.5D Pixel-Art Engine · three.js",
+      "target": "Luminati 2.5D 픽셀 아트 엔진 · three.js"
+    },
+    "5FDF7171655B85CA3FD7B2563395C421": {
+      "source": "They rang the temple bell for you. Did you hear it? The whole valley heard it.",
+      "target": "당신들을 위해 사원의 종을 울렸어요. 들었어요? 골짜기 전체가 들었답니다."
+    },
+    "5FF164F68AFAEA1F779EB16AED0A34B3": {
+      "source": "Not tonight. Tonight, Sunhallow dances.",
+      "target": "오늘 밤은 아니야. 오늘 밤에는 선할로우가 춤춘다."
+    },
+    "6B8A310E04E4A4EF955FDFA7D519CC06": {
+      "source": "The temple! They saved the temple!",
+      "target": "사원이야! 사원을 구했어!"
+    },
+    "06B8E48EFB16951DC5B08F3B767932AC": {
+      "source": "Easy breaths. One fight at a time.",
+      "target": "천천히 숨 쉬어요. 한 번에 한 싸움씩."
+    },
+    "6CA6E3FFE2EB3F4FA6C5DC2D2AEECF6B": {
+      "source": "Tonight the granary is open to all. Eat, eat! You've earned it ten times over.",
+      "target": "오늘 밤 곡물창고는 모두에게 열려 있네. 먹게, 먹어! 자네들은 열 배도 더 누릴 자격이 있어."
+    },
+    "6CF4459423679641DA362FF1BB5EA1A2": {
+      "source": "Seventy years in this village. Never seen the like. Thank you, dear.",
+      "target": "이 마을에서 칠십 년을 살았지만 이런 일은 처음이야. 고맙네, 젊은이."
+    },
+    "6D1F69C7B7DC7E6E1A610D8544E9154E": {
+      "source": "We're alive… thanks to you. All of us, thanks to you.",
+      "target": "살았어요… 당신들 덕분에요. 우리 모두 당신들 덕분에 살았어요."
+    },
+    "6EEE2211DF5CC46463943111A1817934": {
+      "source": "Rest by the stone if you need it. It still remembers how to heal.",
+      "target": "필요하면 돌 곁에서 쉬게. 아직 치유하는 법을 기억하고 있지."
+    },
+    "7C629DE166BF1EA9F3B68867B36CF0C0": {
+      "source": "Flanks! Left and right — and behind!",
+      "target": "측면이다! 왼쪽과 오른쪽, 뒤에도 있어!"
+    },
+    "8B34AEBD5608510792C2491581C8C5EE": {
+      "source": "The ground itself is burning. The Throne must be close.",
+      "target": "땅 자체가 타오르고 있어. 왕좌가 가까운 모양이야."
+    },
+    "8B98A6B3117220D29EF24866B4C4CEA0": {
+      "source": "Elder Hesk's house. The door is shut tight; the roof has held.",
+      "target": "헤스크 장로의 집이다. 문은 굳게 닫혔지만, 지붕은 버텨 냈다."
+    },
+    "8C2263DD7E7B487646D5277D0281EC5C": {
+      "source": "Brannoc, the front. Lyra, Seraphine, the flanks. Mira — get clear. We'll give you your village back.",
+      "target": "브래녹은 앞을 맡아. 리라와 세라핀은 양옆을. 미라, 물러서 있어. 마을을 되찾아 줄게."
+    },
+    "8E50F05CC3E48B99B719619E1925B851": {
+      "source": "Lead on",
+      "target": "앞장서요"
+    },
+    "8E371938CF6319DEFE548D573A3D708C": {
+      "source": "Before nightfall, then. We end this on the Ashen Throne.",
+      "target": "그럼 해 지기 전이다. 잿빛 왕좌에서 끝내자."
+    },
+    "9D1B3330A2C53AEBEDBF187F76E24399": {
+      "source": "Water! Bring water!",
+      "target": "물! 물을 가져와!"
+    },
+    "9DA6312C34CE8E6B313896291CDE9F92": {
+      "source": "The Ashen Throne lies at the top of the pass road. May the dawn light your way.",
+      "target": "잿빛 왕좌는 고갯길 꼭대기에 있네. 여명이 자네들의 길을 비추기를."
+    },
+    "09DF00D6AD11BBEC015DA801DA2CF8BA": {
+      "source": "I'll forge you a blade from one of its teeth. Two blades. A whole rack of them!",
+      "target": "놈의 이빨로 칼을 만들어 주겠네. 아니, 두 자루. 무기걸이를 꽉 채워 주지!"
+    },
+    "9EE808D7D4588C621C94A72E11484770": {
+      "source": "Still alive? Good. I hate breaking in new swordsmen.",
+      "target": "아직 살아 있나? 좋아. 새 검사를 길들이는 건 질색이거든."
+    },
+    "9F39B84997038AB24B4F19E0AAA2CA95": {
+      "source": "Shield of the Marches",
+      "target": "변경의 방패"
+    },
+    "9F60B8C551D0101FD3F56106315A062D": {
+      "source": "Seven packs — the granary, the smithy, the temple… And above it all, a dragon. No arrow can reach it. You see its shadow, then the fire falls.",
+      "target": "일곱 무리예요. 곡물창고, 대장간, 사원… 그 위에는 용까지 있어요. 화살도 닿지 않아요. 그림자가 보이면 곧 불이 쏟아져요."
+    },
+    "13C5088AA5BB6649FADC01129E7D0387": {
+      "source": "Sit, sit. The fire burns till dawn, and so will the dancing.",
+      "target": "앉게, 앉아. 불도 춤도 동틀 때까지 멈추지 않을 테니."
+    },
+    "13DAF0356CD6DDD6533573BE4CDC2F47": {
+      "source": "Sunhallow",
+      "target": "선할로우"
+    },
+    "19EEA82C21F95BB4BEC5EC2037861CF3": {
+      "source": "Golden Hour",
+      "target": "황금빛 노을"
+    },
+    "19EEA82C21F95BB4BEC5EC2037861CF3.2": {
+      "source": "The road to the Ashen Throne",
+      "target": "잿빛 왕좌로 가는 길"
+    },
+    "022C1D631753A65308E562012288BA6A": {
+      "source": "When I grow up I'm going to slay a dragon too. A small one, to start.",
+      "target": "나도 크면 용을 잡을 거예요. 처음에는 작은 놈부터요."
+    },
+    "25F95BCA52C0365C964031E841B8516C": {
+      "source": "Smoke on the road, smoke in the sky. And that was no thunder.",
+      "target": "길에도 연기, 하늘에도 연기. 방금 그건 천둥이 아니었어."
+    },
+    "26AE2B22E4A2780578FCDDD8BED4F7E6": {
+      "source": "Breathe, lass. How many, and where?",
+      "target": "숨부터 고르게, 아가씨. 몇 마리고 어디에 있나?"
+    },
+    "31D6E2BC8D44CDFEC876F73A75737C6F": {
+      "source": "The people of Sunhallow",
+      "target": "선할로우 사람들"
+    },
+    "31D6E2BC8D44CDFEC876F73A75737C6F.2": {
+      "source": "Mira · Elder Hesk · and every voice that cried for help",
+      "target": "미라 · 헤스크 장로 · 그리고 도움을 외친 모든 목소리"
+    },
+    "34E8FF8495EE8E772577036D01BFD1CE": {
+      "source": "Then they'll make their stand here. Hold together!",
+      "target": "그럼 여기서 우리를 막겠다는 거군. 대형을 유지해!"
+    },
+    "36E21D0129CEE382142A29CD3ACA4033": {
+      "source": "Chapter Two",
+      "target": "제2장"
+    },
+    "37A2D7748CCB611FCE49A93752431C72": {
+      "source": "The bonfire of the dragon-slayers",
+      "target": "용을 쓰러뜨린 이들의 모닥불"
+    },
+    "39B08DF9B72FDE0FA06B1176A60260B2": {
+      "source": "The lair of Vorthrax",
+      "target": "보르스락스의 둥지"
+    },
+    "45D4A06FBE94B66FF9D31FF4506A22DF": {
+      "source": "My inn — oh, my poor inn!",
+      "target": "내 여관, 아아, 불쌍한 내 여관!"
+    },
+    "45DE1952DB362D85F5674AC8AB920B8B": {
+      "source": "The upper town is clear!",
+      "target": "윗마을을 구했어!"
+    },
+    "46D46DBB33A04934CF49356C4F9C88C1": {
+      "source": "Saved you a honey cake. Well — I saved you half a honey cake.",
+      "target": "꿀 케이크를 남겨 뒀어요. 음, 반쪽만 남겨 뒀지만요."
+    },
+    "47E62CB940759FCB7FD901C5FBAA2C2F": {
+      "source": "We're alive… thanks to you. All of us, thanks to you.",
+      "target": "살았어요… 당신들 덕분에요. 우리 모두 당신들 덕분에 살았어요."
+    },
+    "50ABEEF792FE9C0D076810CA8DCB6B8F": {
+      "source": "Monsters came down from the Wyrmspine at dawn and are tearing Sunhallow apart, while a dragon circles overhead and hurls fire at the ground.",
+      "target": "새벽에 용의 등뼈에서 내려온 괴물들이 선할로우를 쑥대밭으로 만들고 있다. 그 위로 용이 맴돌며 땅에 불을 퍼붓는다."
+    },
+    "51C5868F68BAB12F59ECBBCDC7C6E8AE": {
+      "source": "Big. Why are they always so big?",
+      "target": "크네. 왜 항상 이렇게 큰 거야?"
+    },
+    "54DCAAB3ECB320F88D8B6BF3050079A7": {
+      "source": "They're in the forge!",
+      "target": "놈들이 대장간 안에 있어!"
+    },
+    "56F039E0F0BD461D625434D1790DECEC": {
+      "source": "Chapter One",
+      "target": "제1장"
+    },
+    "058B6425B947CF726E7AEFFF6B6AB005": {
+      "source": "We're alive… thanks to you. All of us, thanks to you.",
+      "target": "살았어요… 당신들 덕분에요. 우리 모두 당신들 덕분에 살았어요."
+    },
+    "60DDDEA56B2FE931ADFF8E5BDC0651A7": {
+      "source": "To Sunhallow. And to those who did not live to see tonight.",
+      "target": "선할로우를 위하여. 그리고 오늘 밤을 보지 못한 이들을 위하여."
+    },
+    "64A3F18229370664A7B27D7D7C442EE8": {
+      "source": "Both ends of the ledge! Back to back!",
+      "target": "바위턱 양쪽에서 온다! 등을 맞대!"
+    },
+    "65B8A2048C023291F225D43E291F30C0": {
+      "source": "Help us, please!",
+      "target": "도와주세요, 제발!"
+    },
+    "73F6C160468D02450C7EC25B2B3C615A": {
+      "source": "Up the ledge — more of them!",
+      "target": "바위턱 위에 더 있어!"
+    },
+    "74C7D09ED30B78182AAD14CB2A7E641B": {
+      "source": "Look at it! The whole village came out — even Old Marta is dancing!",
+      "target": "저것 좀 봐요! 온 마을이 나왔어요. 마르타 할머니까지 춤추시네요!"
+    },
+    "74E0FB5C1A1F7F9C74D1F311D4648103": {
+      "source": "The Wyrmspine",
+      "target": "용의 등뼈"
+    },
+    "77CB88A96281167396B40AF91C5B0BB0": {
+      "source": "Heat pours out of the smithy. The forge fire has spread to the rafters.",
+      "target": "대장간에서 열기가 쏟아져 나온다. 화덕의 불이 서까래까지 번졌다."
+    },
+    "78A33C6D8C54A25ADECF247C3DDB58EB": {
+      "source": "My mama said hide. I'm hiding! Is this good hiding?",
+      "target": "엄마가 숨으랬어요. 나 숨었어요! 잘 숨은 거 맞죠?"
+    },
+    "78BD033F74F5C861248FE73BD83C8307": {
+      "source": "Tactics…",
+      "target": "전술…"
+    },
+    "87D038A89E1CA3B3402FF545218D4DB8": {
+      "source": "Mama! Where are you?",
+      "target": "엄마! 어디 있어요?"
+    },
+    "89A4FE6FC5CEC9065D7FF22D08DA9AEE": {
+      "source": "Help! They're everywhere — run!",
+      "target": "도와줘요! 사방에 있어요. 도망쳐요!"
+    },
+    "89BC89D1F89445CB0E9A7DF4CBD06EA9": {
+      "source": "The Wyrmspine is north, up the pass road. Come back to us. Promise?",
+      "target": "용의 등뼈는 북쪽 고갯길 위에 있어요. 꼭 돌아오세요. 약속해 주실래요?"
+    },
+    "92C3DDFE2E88C58F0263526196CC0C54": {
+      "source": "Among the bones — they were waiting for us!",
+      "target": "뼈 사이에 있었어. 우릴 기다리고 있었군!"
+    },
+    "97CDCDE19C8509147DC56A5B0028072D": {
+      "source": "Vorthrax, the Ashen Tyrant",
+      "target": "잿빛 폭군 보르스락스"
+    },
+    "97CDCDE19C8509147DC56A5B0028072D.2": {
+      "source": "Slain on the Ashen Throne",
+      "target": "잿빛 왕좌에서 쓰러지다"
+    },
+    "98C06C4A7DBD2A9BA04A46838375B1CE": {
+      "source": "A dragon, then. And here I thought this would be a quiet errand.",
+      "target": "용이라. 조용히 끝날 심부름인 줄 알았는데."
+    },
+    "0137C5AFC629EDD267E66C201BC52A53": {
+      "source": "The Wyrmspine",
+      "target": "용의 등뼈"
+    },
+    "141D186CE79F6A50A026A32315B17A4A": {
+      "source": "Dance with us! The dragon is dead and the night is young!",
+      "target": "함께 춤춰요! 용은 죽었고 밤은 아직 길어요!"
+    },
+    "150D84F3B81EFC99060418A08EBFC45D": {
+      "source": "Oh, wonderful. All of them at once.",
+      "target": "아, 멋지네. 한꺼번에 전부라니."
+    },
+    "179F5787B15E344239DC5B4D8D2A5BAA": {
+      "source": "The End",
+      "target": "끝"
+    },
+    "205DB8DA3AAA4198D844D37D6FE863D5": {
+      "source": "I heard it land. The whole mountain heard it land.",
+      "target": "착지하는 소리를 들었어. 산 전체가 들었을 거야."
+    },
+    "241C2034C02F6F87863F10D9A0775F58": {
+      "source": "The Bonfire",
+      "target": "모닥불"
+    },
+    "292F1025543C4F7A11C1EA98182FAB30": {
+      "source": "Elder of Sunhallow",
+      "target": "선할로우의 장로"
+    },
+    "306B06EA9BD196209E53CE6ED0B64FCD": {
+      "source": "Dance with us! The dragon is dead and the night is young!",
+      "target": "함께 춤춰요! 용은 죽었고 밤은 아직 길어요!"
+    },
+    "362A6885707E7A8E138280145DA27D0B": {
+      "source": "We're alive… thanks to you. All of us, thanks to you.",
+      "target": "살았어요… 당신들 덕분에요. 우리 모두 당신들 덕분에 살았어요."
+    },
+    "383B79F8CEB7BEC86134637BAB0A6E1A": {
+      "source": "The pack at the Baker's House has fallen · ${routed} of 7",
+      "target": "제빵사의 집에 있는 무리를 처치했습니다 · ${routed}/7"
+    },
+    "426B271AFF9F3D0C4D6B804808ECABD2": {
+      "source": "Seventy years in this village. Never seen the like. Thank you, dear.",
+      "target": "이 마을에서 칠십 년을 살았지만 이런 일은 처음이야. 고맙네, 젊은이."
+    },
+    "452EBB6C7861C53088B071E7E2634BF7": {
+      "source": "The Bonfire",
+      "target": "모닥불"
+    },
+    "452EBB6C7861C53088B071E7E2634BF7.2": {
+      "source": "That night, in Sunhallow",
+      "target": "그날 밤, 선할로우에서"
+    },
+    "468C26D69EA571EAFBA4135BE5D0ACBB": {
+      "source": "The tower's stair has fallen in. Old arrows still stand in the walls.",
+      "target": "탑의 계단이 무너져 내렸다. 벽에는 아직 낡은 화살들이 박혀 있다."
+    },
+    "577FFAE687BD50B2258619C727FAC10F": {
+      "source": "Stay behind the steel. That's what it's for.",
+      "target": "방패 뒤에 있어. 그러라고 있는 거니까."
+    },
+    "606BF3DFE41E0E3633586D4BF9981DFA": {
+      "source": "The Wyrmspine",
+      "target": "용의 등뼈"
+    },
+    "620E71AF21DDB2DDCF5A0977BC315AFA": {
+      "source": "The granary — a whole winter's grain in there. Please!",
+      "target": "곡물창고가! 겨울 내내 먹을 곡식이 저 안에 있어요. 제발!"
+    },
+    "706C8CF8ECDC444432B8908B5D4EDEF3": {
+      "source": "Lead on",
+      "target": "앞장서요"
+    },
+    "829BD8D326FD9D2855F25782C4812E83": {
+      "source": "Lead on. I've got your back.",
+      "target": "앞장서. 뒤는 내가 지킬게."
+    },
+    "857ACF71C78AB9369CC49DAB145406C4": {
+      "source": "Someone has hung a lantern down the well. For luck, they say.",
+      "target": "누군가 우물 안에 등불을 매달았다. 행운을 빌기 위해서라고 한다."
+    },
+    "858FA58C2257BA54D03F72F867F9129E": {
+      "source": "Into the Wyrmspine",
+      "target": "용의 등뼈를 향하여"
+    },
+    "960A89778A18D9121A26A3CE17C82844": {
+      "source": "Scalekin, down the canyon! Hold the line!",
+      "target": "협곡 아래에 비늘족이다! 전선을 지켜!"
+    },
+    "999C1E704BE291310A5DEAB63EAC1756": {
+      "source": "The road up the Wyrmspine swarms with the dragon's brood. Climb to the Ashen Throne.",
+      "target": "용의 등뼈로 오르는 길에 용의 새끼들이 들끓는다. 잿빛 왕좌까지 올라가자."
+    },
+    "2115B9DED68EB4585310053C3610D61D": {
+      "source": "Look at the ridges — the brood is everywhere. He knows we are coming.",
+      "target": "능선을 봐. 용의 새끼들이 사방에 있어. 우리가 오는 걸 아는군."
+    },
+    "2469B28F8122D60E385629FCC3387ADF": {
+      "source": "My house holds, for now. Never mind an old man — save the others!",
+      "target": "내 집은 아직 버티고 있어. 늙은이는 신경 쓰지 말고 다른 이들을 구하게!"
+    },
+    "3223AFF0712B5BA9D616C1431EFDBC05": {
+      "source": "The water's all ash! We can't put anything out!",
+      "target": "물에 재가 가득해요! 아무것도 끌 수가 없어요!"
+    },
+    "4099F644DA571E1A4EABDD61C2B2C4AC": {
+      "source": "Wings — and teeth! Off the bridge, quickly!",
+      "target": "날개다, 이빨도! 다리에서 내려가, 빨리!"
+    },
+    "5590F926E8AA671DF356AE9590E53553": {
+      "source": "The temple — the sisters are still inside!",
+      "target": "사원이요! 수녀들이 아직 안에 있어요!"
+    },
+    "5668FA2BF7EA7BCF670BCB8DBF4779C1": {
+      "source": "The merchant hall is locked. Through a crack: bolts of cloth, untouched.",
+      "target": "상인 회관은 잠겨 있다. 틈으로 아무 손상 없는 천 두루마리들이 보인다."
+    },
+    "5903A7BC433DC15E9028206D9657750B": {
+      "source": "Over here! By the stone — it still works!",
+      "target": "이쪽이에요! 돌 곁으로 오세요. 아직 힘이 남아 있어요!"
+    },
+    "7634AAD28C36603D512A9E427789222E": {
+      "source": "Shield of the Marches",
+      "target": "변경의 방패"
+    },
+    "8484F3D5CF936371F696B200CEF7D7F0": {
+      "source": "Lead on",
+      "target": "앞장서요"
+    },
+    "8636FEE9686809A66D367E1E25C395B4": {
+      "source": "↓ {the Valley Road}",
+      "target": "↓ {골짜기 길}"
+    },
+    "25169D78910E3CD2361BF520298ECFFE": {
+      "source": "Sunhallow",
+      "target": "선할로우"
+    },
+    "32689CB60740028C8BA9C48A0B0C2C9F": {
+      "source": "The Sun & Sickle. The shutters are torn off and the sign is smoking.",
+      "target": "태양과 낫. 덧문이 뜯겨 나갔고 간판에서는 연기가 피어오른다."
+    },
+    "35869B5B5604CFD9BF706E65D4E6071F": {
+      "source": "Monster packs destroyed (${routed} of 7)",
+      "target": "처치한 괴물 무리 (${routed}/7)"
+    },
+    "52112FE76B556E11650B35A53679DA17": {
+      "source": "Dance with us! The dragon is dead and the night is young!",
+      "target": "함께 춤춰요! 용은 죽었고 밤은 아직 길어요!"
+    },
+    "66540A74AAEEF43D714FC5565258AB11": {
+      "source": "The granary door is split down the middle. Sacks of grain spill into the street.",
+      "target": "곡물창고 문이 가운데로 쩍 갈라졌다. 곡식 자루가 거리로 쏟아져 나왔다."
+    },
+    "93308FE7B87E821D388D53BF56AD0790": {
+      "source": "How shall I serve?",
+      "target": "무엇을 해 드릴까요?"
+    },
+    "96305DDF7F0A4BF0108754DD865B4751": {
+      "source": "Cleric of the Dawn",
+      "target": "여명의 성직자"
+    },
+    "99867B51504884DA39C72D8800FBFE64": {
+      "source": "He nests on the Ashen Throne, in the Wyrmspine — the mountains to the north. The old pass road climbs straight to it.",
+      "target": "북쪽 산맥인 용의 등뼈, 그곳의 잿빛 왕좌에 둥지를 틀었지. 옛 고갯길을 오르면 바로 닿을 걸세."
+    },
+    "270018ED58160A6B82ED59AAEE11D40C": {
+      "source": "Help! They're everywhere — run!",
+      "target": "도와줘요! 사방에 있어요. 도망쳐요!"
+    },
+    "413632AB30BCFC8F3A03C9A5CB1BABCF": {
+      "source": "The pack at the Sun & Sickle has fallen · ${routed} of 7",
+      "target": "태양과 낫의 무리를 처치했습니다 · ${routed}/7"
+    },
+    "495085D1F1D7D1BC3F0D45DF183A92F6": {
+      "source": "Vanquish the Evil Dragon",
+      "target": "악룡 토벌"
+    },
+    "862259CE60250FA38960FC27142B0F44": {
+      "source": "Waves of the brood weathered (${waves} of 6)",
+      "target": "버텨 낸 용의 무리 습격 (${waves}/6)"
+    },
+    "3526357A99028BEE1358BE5C0C6167E4": {
+      "source": "Bones. Old gold. More bones. Charming.",
+      "target": "뼈. 오래된 금. 또 뼈. 매력적이네."
+    },
+    "3684124DF102AE903016671118B76777": {
+      "source": "Half a day's walk. If nothing stops you.",
+      "target": "반나절 거리일세. 길을 막는 게 없다면."
+    },
+    "5206703B45C396BD1930DA16EB2BF007": {
+      "source": "Sunhallow",
+      "target": "선할로우"
+    },
+    "8235353B597A2421705A39B69094B695": {
+      "source": "Whatever comes, it comes through me first.",
+      "target": "무엇이 오든, 먼저 나를 넘어야 할 거야."
+    },
+    "012179548A3468E6B931B9E4D0C07BAE": {
+      "source": "The bridge holds. Mostly.",
+      "target": "다리는 버티고 있어. 대체로."
+    },
+    "66976960181302173DC81898C8E65301": {
+      "source": "The baker's oven held. Bread tomorrow — I swear it!",
+      "target": "빵집 화덕은 살아남았어. 내일은 빵이야. 맹세하지!"
+    },
+    "A5D7A72FD0D4E45FC2DB83AA7C9FD54E": {
+      "source": "Cleric of the Dawn",
+      "target": "여명의 성직자"
+    },
+    "A7F1EEA8AC26036B0B5DA73089978381": {
+      "source": "Fire over Sunhallow",
+      "target": "선할로우의 불길"
+    },
+    "A8EC2C2DB61B48B9E870C32F8BD3D799": {
+      "source": "I am here, Aldric. I will not fall behind.",
+      "target": "여기 있어요, 알드릭. 뒤처지지 않을게요."
+    },
+    "A9B64D9CD4C4AB2AB73A38EAF7B16615": {
+      "source": "Vanquish the Evil Dragon",
+      "target": "악룡 토벌"
+    },
+    "A9B64D9CD4C4AB2AB73A38EAF7B16615.2": {
+      "source": "A Luminati campaign",
+      "target": "Luminati 캠페인"
+    },
+    "A23F506612E158CFC46FBA99B0E98734": {
+      "source": "Vorthrax is slain. Tonight Sunhallow lights its bonfire.",
+      "target": "보르스락스가 쓰러졌다. 오늘 밤 선할로우는 모닥불을 밝힌다."
+    },
+    "A84F31109084A15AC1B7B5EC9528AE8F": {
+      "source": "The granary held. A whole winter's grain, saved by strangers.",
+      "target": "곡물창고가 버텼네. 낯선 이들이 겨울을 날 곡식을 구해 줬어."
+    },
+    "A556C246ECB9B43094C98DBB77C3D78B": {
+      "source": "Help! They're everywhere — run!",
+      "target": "도와줘요! 사방에 있어요. 도망쳐요!"
+    },
+    "A6431B4333E14EF08DCFDD58F3FF680D": {
+      "source": "The Wyrmspine",
+      "target": "용의 등뼈"
+    },
+    "AAAE20C90741A21BB962C5FB65FE5951": {
+      "source": "We're alive… thanks to you. All of us, thanks to you.",
+      "target": "살았어요… 당신들 덕분에요. 우리 모두 당신들 덕분에 살았어요."
+    },
+    "ADD927EBF8F86D78EB47AC94120A105D": {
+      "source": "Chapter Three",
+      "target": "제3장"
+    },
+    "AE18216E2B0A75794695F32A983644BC": {
+      "source": "The pack at the Herder's House has fallen · ${routed} of 7",
+      "target": "목동의 집에 있는 무리를 처치했습니다 · ${routed}/7"
+    },
+    "B2DEE2B607CECBCA06F89C81988DBC7E": {
+      "source": "The Wyrmspine",
+      "target": "용의 등뼈"
+    },
+    "B7DE5141E72EFCC7EAD2E9D3A222D2F6": {
+      "source": "The Wyrmspine",
+      "target": "용의 등뼈"
+    },
+    "B8C4ABD7F669F49EB5EBDCD76BFD488B": {
+      "source": "Out of my inn, you devils!",
+      "target": "내 여관에서 나가라, 이 악마들아!"
+    },
+    "B9F77B69A9D0FFEFB7D86F7733519EF3": {
+      "source": "Vorthrax",
+      "target": "보르스락스"
+    },
+    "B9F77B69A9D0FFEFB7D86F7733519EF3.2": {
+      "source": "The Ashen Tyrant",
+      "target": "잿빛 폭군"
+    },
+    "B22DA4B99D6EC706F4079CF3603B0376": {
+      "source": "Then let's not make it ours. Shields up from here on.",
+      "target": "그럼 우리 뼈는 남기지 말자고. 이제부터 방패 올려."
+    },
+    "B341CCA235E6F92E98FDC28C550D9FDA": {
+      "source": "Orders?",
+      "target": "명령은?"
+    },
+    "B500EA07E5DB0A4865636446ABAFC8DA": {
+      "source": "Sunhallow has burned before, and always been built again. But never, I think, with such a fire as this one.",
+      "target": "선할로우는 전에도 불탔지만 늘 다시 지어졌네. 하지만 이처럼 무서운 불은 처음인 것 같구먼."
+    },
+    "B909EB389F66020251215AEF84CFE91D": {
+      "source": "Dance with us! The dragon is dead and the night is young!",
+      "target": "함께 춤춰요! 용은 죽었고 밤은 아직 길어요!"
+    },
+    "B3638B3B3F31DD6AC7E0FFFB12B5FAB9": {
+      "source": "The Sun & Sickle: the roof leaks, the cellar is full. Drinks are free tonight.",
+      "target": "태양과 낫. 지붕에서는 비가 새지만 지하실은 술로 가득하다. 오늘 밤 술은 공짜다."
+    },
+    "B60180F864F5CE56B65295CC49CFBB9A": {
+      "source": "Faster? Faster! Sunhallow dances till the fire is ash!",
+      "target": "더 빠르게? 더 빠르게! 불이 재가 될 때까지 선할로우는 춤춘다!"
+    },
+    "BA6E65E01987013C9A8C7949808E42A4": {
+      "source": "Are they really all gone? Even the big horned ones?",
+      "target": "정말 다 사라졌나요? 그 커다란 뿔 달린 놈들까지요?"
+    },
+    "BB38AC134D9FCB0374635B91202F35B8": {
+      "source": "The Night of the Bonfire",
+      "target": "모닥불의 밤"
+    },
+    "BBCBBB49992C732216504DCD44DDFD4C": {
+      "source": "Help! They're everywhere — run!",
+      "target": "도와줘요! 사방에 있어요. 도망쳐요!"
+    },
+    "BCEBB889360FD743F47E824AF87F1B74": {
+      "source": "The light is with us. Lead, and I will mend what breaks.",
+      "target": "빛이 함께하고 있어요. 앞장서세요. 다친 곳은 제가 돌볼게요."
+    },
+    "BFA99A7C02160ECD6C686CFAFFBEBEF9": {
+      "source": "Go — and may the sun go with you!",
+      "target": "가게. 태양이 자네들과 함께하기를!"
+    },
+    "C9AF30A05BA1784006E6934C83CAFF67": {
+      "source": "Then let us go, and quickly.",
+      "target": "그럼 서둘러 가죠."
+    },
+    "C9E8AEB3BE1E9338B3A9C2C24EBBD93E": {
+      "source": "Light keep us. Light keep us all.",
+      "target": "빛이여, 저희를 지켜 주소서. 저희 모두를."
+    },
+    "C36C6B8E659DB913AD640234258AB7CE": {
+      "source": "For Sunhallow! Bring him down!",
+      "target": "선할로우를 위하여! 놈을 쓰러뜨려라!"
+    },
+    "C47D97460BE634A72562B3059F9AE519": {
+      "source": "Not while Sunhallow burns.",
+      "target": "선할로우가 불타는 동안에는 안 돼."
+    },
+    "C82D0CB7730B8B0585B36B6430F404F0": {
+      "source": "Sunhallow",
+      "target": "선할로우"
+    },
+    "C8976F8EC74EB6F9D2BCB76FB4E7C067": {
+      "source": "Shield's up, mace is heavy. We're ready.",
+      "target": "방패는 들었고 철퇴는 묵직해. 준비됐어."
+    },
+    "CB5E630C9C9CDD19081D1DF0C6B8C00C": {
+      "source": "Beneath the Dragon's Fangs",
+      "target": "용의 송곳니 아래"
+    },
+    "CB8C2B37AFBC52EBAF6ECF2F0C4CEE03": {
+      "source": "Slay Vorthrax, the Ashen Tyrant",
+      "target": "잿빛 폭군 보르스락스 처치"
+    },
+    "CDB134564626AE6CBA246C85DC2ECEFF": {
+      "source": "Best fire I've seen all year. And the only one I didn't have to put out.",
+      "target": "올해 본 불 중에 제일 좋군. 내가 끌 필요 없는 유일한 불이기도 하고."
+    },
+    "D0C712006873D4B57ACFDF9D5CC84C11": {
+      "source": "Hounds in my forge! Burning hounds! Get them out — I've only a hammer!",
+      "target": "내 대장간에 사냥개들이 있어! 불타는 사냥개들이야! 쫓아내 줘. 난 망치밖에 없어!"
+    },
+    "D4C5123249612DEDDC50E6D8A574DE8A": {
+      "source": "If you are about to say \"be careful\", I will freeze your boots to the road.",
+      "target": "조심하라는 말을 하려거든 관둬. 장화를 길바닥에 얼려 붙여 버릴 테니까."
+    },
+    "D9EA93507514C745645E723DFC92E581": {
+      "source": "The temple doors are barred from within. Someone inside is praying, loudly.",
+      "target": "사원 문은 안에서 빗장으로 잠겨 있다. 누군가 안에서 큰 소리로 기도한다."
+    },
+    "D9F87692CEA19720B4F679099EF23F94": {
+      "source": "Fire over Sunhallow",
+      "target": "선할로우의 불길"
+    },
+    "D81FB9B0C33426FCF6B3D2EA65605C20": {
+      "source": "Dragons, brood, a burning village. And they said this errand would be dull.",
+      "target": "용에, 그 새끼들에, 불타는 마을까지. 지루한 심부름이라더니."
+    },
+    "D434257AB33C41E6D7051339F285DBF2": {
+      "source": "My hands are cold, my temper is colder. Point me at something.",
+      "target": "내 손은 차갑고 성미는 더 차가워. 표적만 말해."
+    },
+    "D8804574555C16B4F612741900150AA7": {
+      "source": "Bless you — the grain is saved!",
+      "target": "축복받으세요. 곡식을 구했어요!"
+    },
+    "DA5661A50D87EF2C8FE5FAB34096BD5A": {
+      "source": "↓ {Sunhallow}",
+      "target": "↓ {선할로우}"
+    },
+    "DAC16BEB413434052FF48A2A87055420": {
+      "source": "Help! They're everywhere — run!",
+      "target": "도와줘요! 사방에 있어요. 도망쳐요!"
+    },
+    "DB8C69E907E9B3C25CB716EA8545357D": {
+      "source": "Elder Hesk named the dragon: Vorthrax, the Ashen Tyrant. The pass road north of Sunhallow climbs to his lair.",
+      "target": "헤스크 장로가 용의 이름을 알려 주었다. 잿빛 폭군 보르스락스. 선할로우 북쪽의 고갯길을 오르면 그 둥지에 닿는다."
+    },
+    "DB9FFD8B433F06F2A7E6DAEF80C46F0A": {
+      "source": "↑ {Sunhallow}",
+      "target": "↑ {선할로우}"
+    },
+    "DB626B812298E24D8FCA8D6D9A365660": {
+      "source": "Sunhallow will not forget this day, strangers. Nor the names of those who saved it.",
+      "target": "선할로우는 오늘을 잊지 않을 걸세, 나그네들이여. 마을을 구한 이들의 이름도."
+    },
+    "DCC724ED8A0E51E1F76FD11D5F70273D": {
+      "source": "Dance with us! The dragon is dead and the night is young!",
+      "target": "함께 춤춰요! 용은 죽었고 밤은 아직 길어요!"
+    },
+    "DDD9CE3E01C80F3577E107640BFF8109": {
+      "source": "Tactics…",
+      "target": "전술…"
+    },
+    "DF96C9C1B992DAD2A4DB1DE3D77BAAEC": {
+      "source": "Aye. Vorthrax, the Ashen Tyrant. My grandfather's grandfather saw him last, and lived to wish he hadn't.",
+      "target": "그래. 잿빛 폭군 보르스락스. 내 할아버지의 할아버지께서 마지막으로 보셨지. 살아남으셨지만, 보지 않았더라면 좋았을 거라 하셨어."
+    },
+    "DFA4AF5F9B2B47AD8B652FBEF7BC7D73": {
+      "source": "Dance with me! Come on — heroes are allowed to dance.",
+      "target": "나랑 춤춰요! 어서요. 영웅도 춤춰도 된다고요."
+    },
+    "E6C9C06CFC8F735CF2096710A61EA016": {
+      "source": "Help! They're everywhere — run!",
+      "target": "도와줘요! 사방에 있어요. 도망쳐요!"
+    },
+    "E6DCE726990AF04BDB63CA9ABBF6733B": {
+      "source": "Vorthrax, the Ashen Tyrant, nests on the Ashen Throne high in the Wyrmspine. End him before nightfall.",
+      "target": "잿빛 폭군 보르스락스는 용의 등뼈 높은 곳, 잿빛 왕좌에 둥지를 틀었다. 해가 지기 전에 처치하자."
+    },
+    "E6E32EA6E020BF64B32D0B0888D8DD9A": {
+      "source": "Behind my shield, all of you!",
+      "target": "모두 내 방패 뒤로!"
+    },
+    "E8E8C3ABEB49563BE96043238E7A00C7": {
+      "source": "They ran! They ran!",
+      "target": "도망갔어! 도망갔다고!"
+    },
+    "E7518C8049BC0A1363199E1B28250F0A": {
+      "source": "Strangers! The vintner's house — they're breaking in!",
+      "target": "여행자들! 포도주 상인의 집이야. 놈들이 부수고 들어가고 있어!"
+    },
+    "E9565BD85CE59177DF779E056D08B8A5": {
+      "source": "Tactics…",
+      "target": "전술…"
+    },
+    "E0098904C939D8FC666B6AC077CF4A57": {
+      "source": "Then we go now, while the light holds. No other village will burn.",
+      "target": "그럼 빛이 남아 있을 때 간다. 다른 마을이 불타게 두지는 않겠어."
+    },
+    "E883853BE8DBFAC22A2A734B4EC19907": {
+      "source": "Let him know. Up, and quickly.",
+      "target": "알게 둬. 위로 가자, 서둘러."
+    },
+    "EA60E680F32B8340616617158D8D436B": {
+      "source": "A song for the dragon-slayers? I have been saving one all day.",
+      "target": "용을 쓰러뜨린 영웅들을 위한 노래요? 하루 종일 아껴 둔 곡이 있지요."
+    },
+    "ED4DD9ED37639FFCC61C71C5BEC8220D": {
+      "source": "Frost Mage of Halvard",
+      "target": "할바르드의 냉기 마법사"
+    },
+    "EE1AA4A750A2D7796925DC99CF5D4760": {
+      "source": "My forge! Off with you, beasts!",
+      "target": "내 대장간! 꺼져라, 이 짐승들아!"
+    },
+    "EF04D1D00BDDE502194E6FECEEB6C524": {
+      "source": "The road is long and the light is short. Shall we?",
+      "target": "길은 멀고 해는 짧아요. 갈까요?"
+    },
+    "EF48E51BB8185316416510BDCF188805": {
+      "source": "Reach the Ashen Throne",
+      "target": "잿빛 왕좌에 도착하기"
+    },
+    "F0B85A69538332C7A476661FB2966B1D": {
+      "source": "Here a dragon fell, long ago",
+      "target": "오래전, 이곳에 용이 쓰러지다"
+    },
+    "F0D4DA37D3C6538EB00E9284AA192913": {
+      "source": "Breathe. Steady hands make steady blades.",
+      "target": "숨을 골라. 손이 흔들리지 않아야 칼도 흔들리지 않아."
+    },
+    "F1B1682A3002094D67395231AC3F3F96": {
+      "source": "They're gone. And my forge still stands. I owe you a sword, friend.",
+      "target": "다 갔군. 내 대장간도 멀쩡하고. 자네에게 칼 한 자루 빚졌네, 친구."
+    },
+    "F1B11147BC1C29E3C8059EB7B7DAE9B9": {
+      "source": "The Wyrmspine",
+      "target": "용의 등뼈"
+    },
+    "F3BB9774AD743C931A129CBBEA6BA428": {
+      "source": "We're alive… thanks to you. All of us, thanks to you.",
+      "target": "살았어요… 당신들 덕분에요. 우리 모두 당신들 덕분에 살았어요."
+    },
+    "F5EE082B62158FC0A83206B6D5CE6E26": {
+      "source": "VANQUISH THE EVIL DRAGON",
+      "target": "악룡 토벌"
+    },
+    "F9AF4DD7E2FA914E356348B030A39EC2": {
+      "source": "The forge is lit again. Tobin swears it burns brighter than before.",
+      "target": "대장간에 다시 불이 켜졌다. 토빈은 전보다 더 밝게 타오른다고 장담한다."
+    },
+    "F9FEB7FBDFEA269A9F57631900159C88": {
+      "source": "Save the thanks, Elder. That beast will be back — and hungrier.",
+      "target": "감사는 나중에 하시지요, 장로님. 저 짐승은 더 굶주린 채 돌아올 겁니다."
+    },
+    "F065E760FAB63334EF2429494D9DCCCB": {
+      "source": "Fire over Sunhallow",
+      "target": "선할로우의 불길"
+    },
+    "F116AE29D7523082A1C4899788432166": {
+      "source": "Robed devils, throwing fire at my inn! Don't just stand there — go!",
+      "target": "로브 입은 악마들이 내 여관에 불을 던져! 서 있지만 말고 가!"
+    },
+    "F179916A6802EFC6BC61505C37521BA9": {
+      "source": "The Wyrmspine",
+      "target": "용의 등뼈"
+    },
+    "F0979826AA6FE60EDB49B249A9D59A54": {
+      "source": "The elder's door stands open. Nobody is home: everyone is at the bonfire.",
+      "target": "장로의 문이 활짝 열려 있다. 집은 비었다. 모두 모닥불 곁에 모여 있다."
+    },
+    "FBDB8F0F4DBA6E80283D29347A555341": {
+      "source": "Aldric · Seraphine · Lyra · Brannoc",
+      "target": "알드릭 · 세라핀 · 리라 · 브래녹"
+    },
+    "FBDB8F0F4DBA6E80283D29347A555341.2": {
+      "source": "The heroes of Sunhallow",
+      "target": "선할로우의 영웅들"
+    },
+    "FCBA4448EEC04CB4A0A4D25E1E71E3B8": {
+      "source": "To all of you. Rest now. The night is yours.",
+      "target": "여러분 모두를 위하여. 이제 쉬어요. 오늘 밤은 여러분의 것이에요."
+    },
+    "FCCD221F499D87A273F31CBB2714679D": {
+      "source": "What now, fearless leader?",
+      "target": "이제 어떡할까, 용감한 대장?"
+    },
+    "FD8F5DFFBC1D0FF6AD3E6BE191F5A6F0": {
+      "source": "Lead on. I'll be the one behind you, saving your life.",
+      "target": "앞장서. 난 뒤에서 네 목숨이나 구해 줄 테니까."
+    },
+    "FF74106C4838048B918E3AD43185CA31": {
+      "source": "The Ashen Throne…",
+      "target": "잿빛 왕좌…"
+    }
+  }
+}

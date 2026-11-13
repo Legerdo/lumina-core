@@ -15,31 +15,15 @@
  * - `prompt.talk` the prompt's default label (`InteractPrompt.show(pos)` without one; the game
  *                 passes its own translated verbs)
  */
-/** @type {import('../I18n.js').StringTable} */
-const table = {
-  en: {
-    window: 'Dialogue',
-    choices: 'Choices',
-    portrait: 'Portrait of {name}',
-    next: 'More',
-    end: 'End',
-    'prompt.talk': 'Talk',
-  },
-  ja: {
-    window: '会話',
-    choices: '選択肢',
-    portrait: '{name}の肖像',
-    next: '次へ',
-    end: '終わり',
-    'prompt.talk': '話す',
-  },
-  zh: {
-    window: '对话',
-    choices: '选项',
-    portrait: '{name}的肖像',
-    next: '继续',
-    end: '结束',
-    'prompt.talk': '交谈',
-  },
-};
+import { defineStrings } from './define.js';
+
+// Columns: English, Japanese, Simplified Chinese, Korean.
+const table = defineStrings(['en', 'ja', 'zh', 'ko'], {
+  "window": ["Dialogue", "会話", "对话", "대화"],
+  "choices": ["Choices", "選択肢", "选项", "선택지"],
+  "portrait": ["Portrait of {name}", "{name}の肖像", "{name}的肖像", "{name}의 초상"],
+  "next": ["More", "次へ", "继续", "계속"],
+  "end": ["End", "終わり", "结束", "종료"],
+  "prompt.talk": ["Talk", "話す", "交谈", "대화"],
+});
 export default table;

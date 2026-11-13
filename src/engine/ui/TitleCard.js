@@ -164,7 +164,7 @@ export class TitleCard {
     if (fl) waits.push(fl.ensure(`${title}\n${subtitle}`));
     const L = typeLang();
     if (L !== 'en' && Object.hasOwn(LOGO_FONT, L) && !canLogo(title) && typeof document !== 'undefined' && document.fonts) {
-      const font = LOGO_FONT[/** @type {'ja'|'zh'} */ (L)][0];
+      const font = LOGO_FONT[/** @type {'ja'|'zh'|'ko'} */ (L)][0];
       waits.push((fl?.ready ?? Promise.resolve()).then(() => document.fonts.load(font, title)));
     } else if (fl && !canLogo(title)) waits.push(fl.ready);
     await Promise.all(waits.map((p) => p.catch(() => null)));

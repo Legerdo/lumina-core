@@ -19,7 +19,7 @@
  * reordered pages and repeated English (nothing moves), the UI glossary, Node safety, and the real
  * data: the shipped tables have no errors, no warnings and nothing untranslated, every unit the
  * extractor lists holds a text key in the data, and every unit and term comes back translated
- * through `loc` / `term` in Japanese and Chinese with no miss.
+ * through `loc` / `term` in Japanese, Chinese and Korean with no miss.
  *
  *   node tools/test-i18n.mjs [--verbose]
  *
@@ -1310,10 +1310,25 @@ begin('the real data');
 {
   // the shipped tables: no errors, no warnings; every
   // unit the extractor lists holds a text key in the data; every unit and term comes back translated
-  // through the real loader, with no miss, in ja and zh
+  // through the real loader, with no miss, in ja, zh and ko
   const ws = await loadWorkspace();
   const ui = await uiGlossary();
-  eq('the index lists every shipped table for ja and zh', ['ja', 'zh'].map((l) => [...(ws.index.languages.get(l) ?? [])].sort()), ['ja', 'zh'].map(() => ['campaigns/bells-of-evermere', 'campaigns/emberfall-interiors', 'campaigns/ferrymans-lantern', 'campaigns/vanquish-the-evil-dragon', 'common', 'levels/brightwater-crossing', 'levels/cinderwatch-pass', 'levels/emberfall', 'levels/gildhaven', 'levels/sample-hamlet', 'levels/starfall-vale']));
+  eq('the index lists every shipped table for ja, zh and ko', ['ja', 'zh', 'ko'].map((l) => [...(ws.index.languages.get(l) ?? [])].sort()), ['ja', 'zh', 'ko'].map(() => ['campaigns/bells-of-evermere', 'campaigns/emberfall-interiors', 'campaigns/ferrymans-lantern', 'campaigns/vanquish-the-evil-dragon', 'common', 'levels/brightwater-crossing', 'levels/cinderwatch-pass', 'levels/emberfall', 'levels/gildhaven', 'levels/sample-hamlet', 'levels/starfall-vale']));
+  // Unlike sameEnglish(), this compares the saved source byte-for-byte: no trimming, newline or
+  // Unicode normalization may hide a source/key change while a new language is added.
+  const koSourceChanges = [];
+  for (const id of ws.index.languages.get('ja') ?? []) {
+    try {
+      const read = (lang) => JSON.parse(fs.readFileSync(path.join(ROOT, 'public/i18n', lang, id + '.json'), 'utf8'));
+      const shape = (table) => ({
+        format: table.format, version: table.version, source: table.source, extends: table.extends,
+        terms: Object.keys(table.terms).sort(),
+        units: Object.keys(table.units).sort().map((key) => [key, table.units[key].source]),
+      });
+      if (!isDeepStrictEqual(shape(read('ko')), shape(read('ja')))) koSourceChanges.push(id);
+    } catch (error) { koSourceChanges.push(`${id}: ${error.message}`); }
+  }
+  eq('ko: original table identities, content keys and exact English sources preserved', koSourceChanges, []);
   ok('emberfall-interiors extends levels/emberfall', ws.closure.get('campaigns/emberfall-interiors')?.includes('levels/emberfall'), ws.closure.get('campaigns/emberfall-interiors'));
   ok('the source errors: none (no key with two Englishes in a table\'s own sources)', [...ws.sources.values()].every((s) => s.errors.length === 0), [...ws.sources].map(([id, s]) => [id, s.errors]));
   ok('the source warnings (quest texts saved filled in): none', sourceWarnings(ws.sources).length === 0, sourceWarnings(ws.sources));
@@ -1329,7 +1344,7 @@ begin('the real data');
     }
   }
   ok(`every unit the extractor lists holds its text key in the data: a GUID (a banner subtitle <GUID>.2), a code key in common (${keyed} units)`, unkeyed.length === 0 && keyed > 900 && keylessUnits(ws.sources).length === 0, unkeyed.slice(0, 5));
-  for (const lang of ['ja', 'zh']) {
+  for (const lang of ['ja', 'zh', 'ko']) {
     const rep = checkLanguage(ws, lang, { ui: ui.names });
     const n = (f) => rep.tables.reduce((s, t) => s + f(t), 0);
     eq(`${lang}: 0 errors, 0 warnings, nothing untranslated, changed or orphaned`, {
@@ -1366,7 +1381,7 @@ begin('the real data');
   const english = src.strings.filter((e) => (e.term ? term(e.text) : loc(e.key, e.text)) !== e.text);
   ok('no table installed: every one comes back as its English', english.length === 0 && contentInfo().lang === 'en', english.slice(0, 3));
   ok('the code\'s units: every loc() call of dialogue.js is in common', ws.sources.get('common').strings.some((e) => e.key?.startsWith('dlg.') && e.where.startsWith('src/game/dialogue.js')));
-  ok('every table file is listed in the index', ['ja', 'zh'].every((l) => tableFilesOf(l).every((id) => ws.index.languages.get(l)?.has(id))), ['ja', 'zh'].map((l) => tableFilesOf(l)));
+  ok('every table file is listed in the index', ['ja', 'zh', 'ko'].every((l) => tableFilesOf(l).every((id) => ws.index.languages.get(l)?.has(id))), ['ja', 'zh', 'ko'].map((l) => tableFilesOf(l)));
   // the CLI: no errors, no warnings
   const p = spawnSync(process.execPath, [path.join(ROOT, 'tools', 'check-i18n.mjs'), '--json'], { encoding: 'utf8' });
   let js = null;

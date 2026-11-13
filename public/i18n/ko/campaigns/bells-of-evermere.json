@@ -1,0 +1,2621 @@
+{
+  "format": "luminati-i18n",
+  "version": 3,
+  "lang": "ko",
+  "source": "campaigns/bells-of-evermere",
+  "extends": [],
+  "terms": {
+    "A Child's Drawing": "아이의 그림",
+    "Agathe": "아가테",
+    "Amberfield": "앰버필드",
+    "Barracks Waystone": "병영 길잡이 돌",
+    "Bell Street": "종 거리",
+    "Bessa": "베사",
+    "Brother Fallow": "팔로 수사",
+    "Bryn": "브린",
+    "Cherry Blossom": "벚꽃",
+    "Close Waystone": "들녘 길잡이 돌",
+    "Cob": "콥",
+    "Cobb": "코브",
+    "Corin": "코린",
+    "Court Waystone": "궁정 길잡이 돌",
+    "Day board": "날짜 게시판",
+    "Dilly": "딜리",
+    "Door Warden": "문 수호자",
+    "Ebba": "에바",
+    "Elin": "엘린",
+    "Evermere": "에버미어",
+    "Evermere Water": "에버미어 호수",
+    "Gilly": "길리",
+    "Gran Maud": "모드 할머니",
+    "Grandda's Coat": "할아버지의 외투",
+    "Grandda's Tuning Fork": "할아버지의 소리굽쇠",
+    "Harbour Row": "항구 거리",
+    "Hushguard": "침묵의 파수꾼",
+    "Jory": "조리",
+    "Linnet": "리넷",
+    "Mill Lane": "풍차 골목",
+    "Mill Lane Waystone": "풍차 골목 길잡이 돌",
+    "Mole's End Waystone": "방파제 끝 길잡이 돌",
+    "Mother Yarrow": "야로 수녀",
+    "Old Gullet": "올드 걸릿",
+    "Old Mabry": "메이브리 영감",
+    "Old Nettle": "네틀 할머니",
+    "Osmund": "오즈먼드",
+    "Osric": "오스릭",
+    "Quay Waystone": "부두 길잡이 돌",
+    "Red Leaf": "빨간 나뭇잎",
+    "Rimehart": "라임하트",
+    "Rimehart's Glade": "라임하트의 빈터",
+    "Rimeholt": "라임홀트",
+    "Saffy": "새피",
+    "Saltcombe": "솔트콤",
+    "Seashell": "조개껍데기",
+    "Shrine Waystone": "성소 길잡이 돌",
+    "Something for Dilly": "딜리에게 줄 선물",
+    "The Abbey of Amberfield": "앰버필드 수도원",
+    "The Barracks Ward": "병영 구역",
+    "The Bell Court": "종의 궁정",
+    "The Bell of Rest": "안식의 종",
+    "The Bells of Evermere": "에버미어의 종",
+    "The Blossomwood": "꽃피는 숲",
+    "The Churchyard": "교회 묘지",
+    "The Coast Road": "해안길",
+    "The Court Stair": "궁정 계단",
+    "The East Shore": "동쪽 호숫가",
+    "The Frost Gate": "서리의 문",
+    "The Frozen Bay": "얼어붙은 만",
+    "The Frozen Causeway": "얼어붙은 둑길",
+    "The Gorge Road": "협곡길",
+    "The Halloway Forge": "핼러웨이 주조소",
+    "The Harbour Basin": "항구 안쪽",
+    "The Harvest Close": "추수 들녘",
+    "The Harvest Mawkin": "추수 허수아비",
+    "The Hush Bell": "침묵의 종",
+    "The Hushed King": "침묵의 왕",
+    "The Inner Ward": "내성",
+    "The Last Waystone": "마지막 길잡이 돌",
+    "The Lighthouse Head": "등대 곶",
+    "The Long Stair": "긴 계단",
+    "The Mill Pond": "풍차 연못",
+    "The Outer Gate": "외성문",
+    "The Reeve's Farm": "촌장의 농장",
+    "The Shrine of Waking": "깨어남의 성소",
+    "The South Shore": "남쪽 호숫가",
+    "The Square": "광장",
+    "The Stopped Mills": "멈춘 풍차들",
+    "The Upper Town": "윗마을",
+    "The Upper Wood": "높은 숲",
+    "The Wayside Chimes": "길가의 작은 종들",
+    "The Woodcutters' Camp": "벌목꾼 야영지",
+    "The Year That Stopped": "멈춰 버린 한 해",
+    "Tin": "양철이",
+    "Valley Waystone": "골짜기 길잡이 돌",
+    "Wenna": "웨나",
+    "Wenna's Ledger": "웨나의 장부",
+    "Wenna's Receipt": "웨나의 영수증",
+    "Young Linnet": "어린 리넷"
+  },
+  "units": {
+    "0A1BD3CF803365531C305842E3D77136": {
+      "source": "The Year That Stopped",
+      "target": "멈춰 버린 한 해"
+    },
+    "0A4B3979A41D06EDBFC4DE0ADD62E5EE": {
+      "source": "The knight takes the old coat from her arms and lays it around her shoulders. Then it kneels.",
+      "target": "기사는 품에 안긴 낡은 외투를 받아 어깨에 둘러 준다. 그리고 무릎을 꿇는다."
+    },
+    "0A0024455200703DBC3AC72D1668DB85": {
+      "source": "That knight of yours is the best scarecrow Amberfield's ever had. Not one crow's touched the pie.",
+      "target": "네 기사는 앰버필드 역사상 최고의 허수아비야. 까마귀 한 마리도 파이에 손을 못 댔거든."
+    },
+    "0B9CE3B69B2985FA5AA4FDB5D855E1C4": {
+      "source": "Strike",
+      "target": "치기"
+    },
+    "0D01DD3A44EBD8CF92C0946E85481149": {
+      "source": "The Bellkeeper",
+      "target": "종지기"
+    },
+    "00D555ACFBBAD5C5A2E11F01CD4CC173": {
+      "source": "If it goes badly up there, I want it known I was the handsome one. Tell it bigger than it was. I would.",
+      "target": "위에서 일이 잘못되거든, 내가 잘생긴 쪽이었다는 건 꼭 알려 줘. 실제보다 좀 부풀려서. 나라면 그랬을 테니까."
+    },
+    "0DB5668DDCE3BDA407E640F76FE0B7DD": {
+      "source": "There's the wind! And — oh, lovely. There's what was in the fog.",
+      "target": "바람이다! 그리고... 아, 멋지군. 안개 속에 있던 녀석도 나왔네."
+    },
+    "0E9FB47A9A14C64F1AA0B859EDDFCFAB": {
+      "source": "The ice went! I was standing on it! Well — near it. Well — I saw it.",
+      "target": "얼음이 녹았어! 나 그 위에 있었는데! 아니... 근처에. 그러니까... 보긴 봤어."
+    },
+    "0EF5CCC2237E3F96A161E632A7045B11": {
+      "source": "The east bell! Did you bring me a leaf? A red one?",
+      "target": "동쪽 종이다! 나뭇잎 가져왔어? 빨간 거?"
+    },
+    "0F2A7434774AD2491564D2D7EF35291A": {
+      "source": "→ Amberfield, across the fields. The Bell of Harvest.",
+      "target": "→ 들판을 건너 앰버필드로. 추수의 종."
+    },
+    "0F6597ED174915F23FD974DAF331519A": {
+      "source": "Gran says flowers are like snow, only they come up instead of down.",
+      "target": "할머니가 꽃은 눈이랑 비슷하대. 아래로 내리는 대신 위로 솟는 거래."
+    },
+    "0F7210378F42294D5C770EFE808B3896": {
+      "source": "Ring",
+      "target": "울리기"
+    },
+    "0FE4D15FE45832EA626A2FA81CF68A84": {
+      "source": "Strike the hub",
+      "target": "축 치기"
+    },
+    "1BAFE622A8C45A61355C9E8C88B1B442": {
+      "source": "The great mould. He broke it open the night he left, and never said what he'd poured.",
+      "target": "거대한 거푸집. 할아버지는 떠나던 밤에 이걸 깨뜨렸다. 무엇을 부었는지는 끝내 말씀하지 않으셨다."
+    },
+    "1BCD40537F29C567C0E862DCA86272B4": {
+      "source": "The sails are turning. That's all this one has to give.",
+      "target": "날개가 돌아가네. 이 풍차가 줄 수 있는 건 여기까지야."
+    },
+    "1C5CBF3C6F13F124888912C9C2DB1615": {
+      "source": "Chatty as ever.",
+      "target": "여전히 말이 많네."
+    },
+    "1C99AD48427F6EB28C30C6E56B676B09": {
+      "source": "Saltcombe",
+      "target": "솔트콤"
+    },
+    "1CC4934F310A6F0A9033EA4EC8DCE731": {
+      "source": "I'm staying. That's the whole story.",
+      "target": "난 남을 거야. 그게 전부야."
+    },
+    "1E0B6408C33C8801184060A002876F4A": {
+      "source": "Once. The second was an accident.",
+      "target": "한 번. 두 번째는 사고였어."
+    },
+    "1E7A6587A8F2BCB93EDD700D47B23E71": {
+      "source": "Cut logs, stacked to the rafters. Seven winters of firewood, and still the cold comes in.",
+      "target": "서까래까지 쌓인 장작. 일곱 번의 겨울을 버틸 땔감이 있어도 추위는 여전히 스며든다."
+    },
+    "1E894796E57D0298A3F25FBA8859403A": {
+      "source": "That's the east road, then.",
+      "target": "그럼 동쪽 길로 가면 되겠네."
+    },
+    "1EF6CA4615A334008147BA3E4877EA55": {
+      "source": "The lodge is shut. Frost has grown over the latch like a second lock.",
+      "target": "오두막은 닫혀 있다. 걸쇠를 뒤덮은 서리가 또 하나의 자물쇠 같다."
+    },
+    "1F12C146BE96A587C5A3154F79312765": {
+      "source": "Snow on its pauldrons, frost in every joint. It has stood at the forge door every night for seven winters, and never once crossed the threshold.",
+      "target": "어깨 갑옷에는 눈이, 마디마다 서리가 끼어 있다. 일곱 번의 겨울 동안 매일 밤 주조소 문 앞에 서 있었지만, 문턱을 넘은 적은 한 번도 없다."
+    },
+    "02A7D8A78786BED13876D9C6B08D183C": {
+      "source": "A Waking Cake, fresh this morning. In case today's the day.",
+      "target": "오늘 아침 갓 구운 깨어남의 케이크야. 오늘이 그날일지도 모르잖아."
+    },
+    "2B950D4017D100E78A2A11853AB24B57": {
+      "source": "A sign: GONE TO EVERMERE. BACK WHEN THE TIDE IS.",
+      "target": "표지판: 에버미어에 다녀옵니다. 밀물이 돌아오면 돌아옵니다."
+    },
+    "2B8477359E1102F01F9C90859FB26030": {
+      "source": "Your knight's gone from the door, love. Gave me a turn this morning.",
+      "target": "얘야, 문 앞에 있던 네 기사가 없어졌더구나. 아침에 보고 얼마나 놀랐는지."
+    },
+    "2BCE368F30A851C752ADB1730B56FE7A": {
+      "source": "You rang it! Did you see one? A flower?",
+      "target": "종을 울렸구나! 봤어? 꽃 말이야!"
+    },
+    "2BF33C690D6A60A3CDFB3169E2FF088B": {
+      "source": "Amberfield's harvest stands frozen in the fields. Its abbey holds the Bell of Harvest.",
+      "target": "앰버필드의 곡식은 들판에서 얼어붙었다. 그곳 수도원에 추수의 종이 있다."
+    },
+    "2C0D8E087698C1BB49B364B941A4C0EE": {
+      "source": "I've seen the sea, you know. Twice. Once it was the wrong colour.",
+      "target": "나도 바다를 본 적 있어. 두 번이나. 한 번은 색이 잘못돼 있더라고."
+    },
+    "2C3C34B7ADDDFDB67F746A7944737CA5": {
+      "source": "Where the Hush Bell hangs",
+      "target": "침묵의 종이 매달린 곳"
+    },
+    "2C1629F4DC2EE2B87C89C7A22D3BD17B": {
+      "source": "Some nights the wall hums. Same note every time. Gets in your teeth.",
+      "target": "어떤 밤에는 벽이 웅웅 울려. 늘 같은 음이야. 이가 저릿저릿해져."
+    },
+    "2CF3CACF27EC95B0CBE789E27C9A70E0": {
+      "source": "Don't wait up.",
+      "target": "기다리지 말고 먼저 자."
+    },
+    "02D0F74A755B45E4E022B09E00525D04": {
+      "source": "Ow! I set it for a bear. A small bear.",
+      "target": "아야! 곰 잡으려고 놓은 건데. 작은 곰."
+    },
+    "2DD390B8865572D9797FA2DD4D27B678": {
+      "source": "Black bell, white fog, and then you, grey as a gull. What day is it?",
+      "target": "검은 종, 하얀 안개, 그러더니 갈매기처럼 잿빛이 된 네가 왔구나. 오늘이 며칠이지?"
+    },
+    "2DF742856727B48524022CF466530E8F": {
+      "source": "♪",
+      "target": "♪"
+    },
+    "2E913D91B0466EF9206E80C0AB1BFB0D": {
+      "source": "Bunks for forty, made up neat. The blankets have frozen to the frames.",
+      "target": "마흔 명의 침상이 단정히 정돈되어 있다. 담요는 침대 틀에 얼어붙었다."
+    },
+    "2EB9A2B11797FB373E2BE7D173449195": {
+      "source": "Amberfield",
+      "target": "앰버필드"
+    },
+    "2EBE7A5F1D9948B6805013AA7BD6FAE0": {
+      "source": "The Bellkeeper",
+      "target": "종지기"
+    },
+    "2EC69AEB831FEFFC7B012D5F72893726": {
+      "source": "She climbed that ladder steadier than I held it. Seven, and she's never seen a lantern lit for anything good.",
+      "target": "내가 사다리를 잡는 것보다 그 애가 오르는 게 더 든든하더군. 일곱 살이 되도록 좋은 일로 등불을 켜는 걸 한 번도 못 봤을 텐데."
+    },
+    "2ECC9E6AC5FF1E544B7DBC0F59FD19E6": {
+      "source": "The coat was Grandda's. The drawing was mine. The Bell of Harvest waits at the abbey.",
+      "target": "외투는 할아버지 것이고, 그림은 내가 그렸어. 추수의 종이 수도원에서 기다리고 있어."
+    },
+    "02F77C53E3F9DD4280E22BC0212B89AC": {
+      "source": "…It's so small. Gran said they'd be small. I didn't believe her.",
+      "target": "...정말 작네. 할머니가 작을 거라고 했는데, 안 믿었거든."
+    },
+    "3AFD02ABD1C1E2E51641CB537BD7E456": {
+      "source": "I've an invoice drawn up for whoever stopped the year. Lamp oil, one harbour, seven years of a brother. Itemised.",
+      "target": "한 해를 멈춘 자한테 보낼 청구서를 써 뒀어. 등유 값, 항구 하나, 오라버니의 칠 년. 항목별로 꼼꼼하게."
+    },
+    "3B0068974203C509A0DEA6766732C751": {
+      "source": "The Bell of Harvest hangs in the abbey belfry at Amberfield. The road leaves from the east shore, across the frozen lake.",
+      "target": "추수의 종은 앰버필드 수도원 종탑에 매달려 있다. 동쪽 호숫가에서 얼어붙은 호수를 건너면 갈 수 있다."
+    },
+    "3C27DC030C66BA101CA86CA0DFC277A2": {
+      "source": "So this is where the hammer lives. Smaller than I pictured. Warmer, too. Nobody's been properly warm since the ice.",
+      "target": "망치가 사는 곳이 여기구나. 생각보다 작네. 따뜻하기도 하고. 얼음이 덮인 뒤로 이렇게 제대로 따뜻한 곳은 없었어."
+    },
+    "3CD215FC2DC3067BF8EC72B0B9DF8DC2": {
+      "source": "Evermere",
+      "target": "에버미어"
+    },
+    "3CE1F5A49B795A9DE08446055B9FB443": {
+      "source": "The way up to the Close. Ringers first — remember.",
+      "target": "들녘으로 올라가는 길이군. 종을 울리는 녀석들부터 처리해. 잊지 마."
+    },
+    "3DFEE3ACF2425866EA197404D86E9336": {
+      "source": "The west bell! I put an extra egg in this morning's, for luck. Number 2,563.",
+      "target": "서쪽 종이구나! 오늘 아침 케이크에는 행운을 빌며 달걀을 하나 더 넣었지. 2,563번째란다."
+    },
+    "3E19DE93083AD15472BE2BB3D0D0915B": {
+      "source": "Poacher of the Blossomwood",
+      "target": "꽃피는 숲의 밀렵꾼"
+    },
+    "3ED3BF0BE31E7C1A012E0106B8F1B64D": {
+      "source": "↑ {Harbour Row} · {the Chapel Steps}",
+      "target": "↑ {항구 거리} · {예배당 계단}"
+    },
+    "3F9CB89BE6CF4DE49B7A5158831E4FE6": {
+      "source": "Harbour Master of Saltcombe",
+      "target": "솔트콤 항만장"
+    },
+    "4A4E11631D02F32D3775BFAD3BCCCE78": {
+      "source": "Evermere",
+      "target": "에버미어"
+    },
+    "04AE3745C99EA961528F19948D8DF7FB": {
+      "source": "He's up there. Grandda. He's been up there the whole time.",
+      "target": "저 위에 계셔. 할아버지 말이야. 줄곧 저 위에 계셨던 거야."
+    },
+    "4B9A2793E4D66F76C3AFA1482EAC6341": {
+      "source": "Truer again. Two notes of the four.",
+      "target": "소리가 더 맑아졌어. 네 음 중 두 음이 돌아왔구나."
+    },
+    "4B60B3676EF4A44C3887055771B18F8B": {
+      "source": "Day One",
+      "target": "첫날"
+    },
+    "4B94FDE9ADF44E03CA9A664D3194D811": {
+      "source": "Three beats, then the cold comes down. Anyone not by a fire went flat at the gate — I counted.",
+      "target": "세 번 울린 뒤에 냉기가 내려와. 불 곁에 없던 사람은 모두 문 앞에서 쓰러졌어. 내가 세어 봤지."
+    },
+    "4BF9BB5909038F123D8508B626DAFB7D": {
+      "source": "Wake, little blossom, the frost's letting go… Turn, little tide, bring the boats back to shore…",
+      "target": "깨어나라, 작은 꽃아, 서리가 풀린다... 돌아라, 작은 물결아, 배들을 기슭으로 데려오렴..."
+    },
+    "4C2A6703E1F2A8D5181742F314443D32": {
+      "source": "Go on. I'll find you.",
+      "target": "먼저 가. 찾아갈게."
+    },
+    "4C6D5EC1CFF8A67F52BEF4BAAB999C95": {
+      "source": "See the falls? Froze the night the bells stopped. Mid-pour. I was standing about where you are.",
+      "target": "폭포 보이지? 종이 멎던 밤에 그대로 얼었어. 쏟아지던 도중에. 난 네가 선 곳쯤에 있었지."
+    },
+    "4C11B998B3F8BB74246BF69804EA7ED2": {
+      "source": "I'll see what I can do, sparrow.",
+      "target": "어떻게든 해 보마, 작은 참새야."
+    },
+    "4C419B9939AD9AE35CD3E895A0414EC4": {
+      "source": "A seashell, Linnet. From the sea. South.",
+      "target": "조개껍데기 말이야, 리넷. 바다에서 가져온 거. 남쪽에 있잖아."
+    },
+    "04CA36F8E1E38D0207C44A890F23BE07": {
+      "source": "I asked him. I was ten, and Mam was cold, and I asked him not to let it be morning.",
+      "target": "내가 부탁했어. 열 살이었고, 엄마는 차가웠어. 아침이 오지 않게 해 달라고 부탁했어."
+    },
+    "4CAD349F5ACF46B61C222BF88420EF13": {
+      "source": "It's breathing. Frost, but breathing. It isn't the stag that's wrong — it's the cold in it.",
+      "target": "숨을 쉬고 있어. 서리에 덮였지만 숨을 쉬어. 잘못된 건 사슴이 아니라, 그 안에 깃든 추위야."
+    },
+    "4D498D01C89532B3A47CC71C42A553CE": {
+      "source": "The Bell of Tides",
+      "target": "조수의 종"
+    },
+    "4DE0AD811E9D04BE4E212EF383540099": {
+      "source": "Your knight's at the forge door again. Every night. You'd think it'd want a sit-down.",
+      "target": "네 기사가 또 주조소 문 앞에 있더라. 매일 밤 그래. 한 번쯤 앉고 싶을 법도 한데."
+    },
+    "4ED5735F6B25F30AA618A3402780F07C": {
+      "source": "One for Dilly.",
+      "target": "딜리에게 줄 것."
+    },
+    "5A88CF2F3BC3629F146ECE34F7AEFAA7": {
+      "source": "The Bell of Waking",
+      "target": "깨어남의 종"
+    },
+    "5A88CF2F3BC3629F146ECE34F7AEFAA7.2": {
+      "source": "Wake, little blossom, the frost's letting go",
+      "target": "깨어나라, 작은 꽃아, 서리가 풀린다"
+    },
+    "5B53A66D7B3DFCB22696BB8C87CFA118": {
+      "source": "The Bell of Tides",
+      "target": "조수의 종"
+    },
+    "5B53A66D7B3DFCB22696BB8C87CFA118.2": {
+      "source": "Turn, little tide, bring the boats back to shore",
+      "target": "돌아라, 작은 물결아, 배들을 기슭으로 데려오렴"
+    },
+    "5BE10955762EE8A1241BC9D7CFF0B253": {
+      "source": "The root bridge. I'd forgotten it was under there. So had the roots, I expect.",
+      "target": "뿌리 다리네. 저 밑에 있던 걸 잊고 있었어. 뿌리도 잊고 있었겠지."
+    },
+    "5C6A35E1BA9EFB59C776D1EE21FCA0D8": {
+      "source": "Nothing. Armour full of frost. Hit it hard enough and the cold lets go.",
+      "target": "아무것도 없어. 서리로 가득 찬 갑옷일 뿐이야. 세게 때리면 추위가 빠져나가."
+    },
+    "5C9CC45F3F6753C65C3667B99FD6EE2A": {
+      "source": "Empty armour, standing where it chose to stand. Blossom has settled in its open helm.",
+      "target": "스스로 고른 자리에 빈 갑옷이 서 있다. 열린 투구 안에 꽃잎이 내려앉았다."
+    },
+    "5CD43AA8DFC6E0BE2B25CA543BBFE101": {
+      "source": "That log's been stuck upstream since the first winter. I'd have charged you a toll to cross it.",
+      "target": "저 통나무는 첫겨울부터 상류에 걸려 있었어. 나라면 건너는 사람한테 통행료를 받았을걸."
+    },
+    "5CD8999AF6E57D25C75001BA27046F2C": {
+      "source": "Light",
+      "target": "불붙이기"
+    },
+    "5D05FFFEC6C4AE7C68BE9943E61052DF": {
+      "source": "Warmest I've been since the Blossomwood. Which was frozen.",
+      "target": "꽃피는 숲을 떠난 뒤로 가장 따뜻하네. 거긴 얼어붙어 있었지만."
+    },
+    "5D11B696F6241D99F268EBAD5CFF5A13": {
+      "source": "Linnet. I'm going up to the shrine to ring the Bell of Waking.",
+      "target": "리넷이야. 성소로 올라가 깨어남의 종을 울리려고 해."
+    },
+    "5E7E55F781922778EE7838EADABA5C5F": {
+      "source": "A red leaf next. Don't forget. I've written it on my hand.",
+      "target": "다음엔 빨간 나뭇잎이야. 잊지 마. 손바닥에 써 놨어."
+    },
+    "5E013A7011D4E45A2E6F370B7B0873A0": {
+      "source": "Corin Ashby — poacher, guide, last man in the Blossomwood. And that's a bell-founder's hammer, so you're the Halloway girl.",
+      "target": "코린 애슈비다. 밀렵꾼이자 길잡이, 꽃피는 숲의 마지막 사내지. 그건 종 장인의 망치로군. 네가 핼러웨이네 딸이구나."
+    },
+    "5E81C2912D4314C30E181314D9A8D0A2": {
+      "source": "The Citadel of Ice",
+      "target": "얼음 성채"
+    },
+    "5E8324F498F95B1A721C7F30CE6DCAC5": {
+      "source": "A red leaf",
+      "target": "빨간 나뭇잎"
+    },
+    "5EF55C0F1BADA46EA5CD682CDD055A76": {
+      "source": "It wants them in order. Those three notes — they're the start of Mam's song.",
+      "target": "순서대로 쳐야 해. 저 세 음은... 엄마 노래의 첫머리야."
+    },
+    "5F0B3236631FFABAA2EA2E8ECD53BE36": {
+      "source": "The stag? It goes up into the high wood every spring and comes down every autumn. Seven years it stood still. Now it's late, and it knows it.",
+      "target": "그 사슴? 봄마다 높은 숲으로 올라갔다가 가을이면 내려와. 칠 년을 꼼짝 않고 서 있었지. 이제 늦었다는 걸 저도 아는 거야."
+    },
+    "5F7A1DBA5E2DE7E91E6F38E7403BF2E0": {
+      "source": "That drift on the beach went with the ice. And there's a box under it. Finders keepers is a harbour rule, isn't it?",
+      "target": "해변의 눈더미가 얼음이랑 함께 사라졌어. 그 밑에 상자가 있더라고. 먼저 찾는 사람이 임자라는 게 항구의 규칙 맞지?"
+    },
+    "5F654F034973A7B308C4ED3CDBF04D4D": {
+      "source": "It tilts its helm, as if listening for something a long way off.",
+      "target": "먼 곳의 소리를 들으려는 듯 투구를 기울인다."
+    },
+    "6A6241E3C0ABA79A129D59744C6D1121": {
+      "source": "A Waking Cake for the first morning. And tomorrow I shall bake something else entirely. I don't know what. Isn't it marvellous?",
+      "target": "첫 아침을 위한 깨어남의 케이크란다. 내일은 전혀 다른 걸 구울 거야. 뭘 구울지는 모르겠어. 얼마나 근사한 일이니?"
+    },
+    "6ACA84A842ABA8CB935BDC7CB300475C": {
+      "source": "Seven winters, and nobody's dared touch it.",
+      "target": "일곱 번의 겨울 동안 아무도 감히 손대지 못했어."
+    },
+    "6B810FD127C9667831360F91317CD6D6": {
+      "source": "A flower. A real one. Not a paper one — Cobb made me a paper one and it doesn't count.",
+      "target": "꽃이야. 진짜 꽃. 종이꽃 말고. 코브가 종이꽃을 만들어 줬지만 그건 안 쳐."
+    },
+    "6C2AAA74F894F3938C5C9F9161A1DA88": {
+      "source": "↓ {Evermere}",
+      "target": "↓ {에버미어}"
+    },
+    "6C7BE6017D5D145A3D0C53C503195A8C": {
+      "source": "Kneel",
+      "target": "무릎 꿇기"
+    },
+    "6C250C869543A5049B80F53D972AACB5": {
+      "source": "I've lit the harbour lamp every night since the ice came. Two thousand five hundred and fifty-seven lamps. Somebody owes me for the oil.",
+      "target": "얼음이 찾아온 뒤로 매일 밤 항구 등불을 밝혔어. 2,557번이나. 누군가는 그 기름값을 내야 해."
+    },
+    "6CF9D02AF9FAD8B094F9D9EC85959A42": {
+      "source": "Seven winters ago the bells of the valley fell silent and the year stopped turning. Four Season Bells stand at its edges — Waking, Tides, Harvest, Rest — and they have to ring in that order. Grandda's hammer will have to do.",
+      "target": "일곱 번의 겨울 전, 골짜기의 종들이 침묵하고 한 해의 흐름이 멈췄다. 골짜기 끝자락의 네 계절의 종을 깨어남, 조수, 추수, 안식 순으로 울려야 한다. 할아버지의 망치에 의지해 보자."
+    },
+    "6D3AEA8FA4A947FF9F16FE6D7F02596F": {
+      "source": "They say Amberfield's mills are turning. Mine's next. She's next, isn't she?",
+      "target": "앰버필드 풍차가 돈다더라. 다음은 우리 풍차 차례지. 우리 애 차례도 오는 거지?"
+    },
+    "6DDEFF6713A87D214FEE2600B2FCA14F": {
+      "source": "The Bell of Tides",
+      "target": "조수의 종"
+    },
+    "6DEF30B7C55F5625C8CD3214F074B80A": {
+      "source": "You asked me for one more night, Linnet. I am a bell-founder. I made it last.",
+      "target": "넌 하룻밤만 더 달라고 했지, 리넷. 난 종을 만드는 사람이야. 그 밤이 끝나지 않게 만들었단다."
+    },
+    "6E14B357EF73D44E6D520FCC4376467A": {
+      "source": "Saltcombe. I came here once to sell a fox fur. The harbour master fined me for the smell.",
+      "target": "솔트콤이네. 여우 가죽을 팔러 한 번 왔었지. 항만장이 냄새난다고 벌금을 물리더라고."
+    },
+    "6EA3DEBB5AE2F0B313AC84C33956A6F1": {
+      "source": "♪ …turn, little tide… gold, little field… ♪",
+      "target": "♪ ...돌아라, 작은 물결아... 물들어라, 작은 들판아... ♪"
+    },
+    "6ECB2BF903918B9C3D251630CFDAF51E": {
+      "source": "♪",
+      "target": "♪"
+    },
+    "6F42793D49F87127B5EB32A4FD70F884": {
+      "source": "Light the fires first. Then them.",
+      "target": "불부터 밝혀. 그다음에 저 녀석들이야."
+    },
+    "07A4EE3EEB60D4F746547516ACD06F4B": {
+      "source": "Saltcombe's harbour master keeps a tally of what the frost has cost her harbour. She means to collect.",
+      "target": "솔트콤의 항만장은 서리가 항구에 입힌 피해를 장부에 적어 둔다. 반드시 받아 낼 생각이다."
+    },
+    "7B3105FA5CC8826F7F3B1D3B8AB9797E": {
+      "source": "Empty racks. Every halberd in Rimeholt is out walking.",
+      "target": "텅 빈 무기 걸이. 라임홀트의 미늘창이란 미늘창은 전부 밖을 돌아다니고 있다."
+    },
+    "7BBCB1C5FF4F14E75ABE71CDE53FC787": {
+      "source": "Somebody tuned these chimes. Bronze does what it was cast to do.",
+      "target": "누군가 이 작은 종들의 음을 맞춰 뒀어. 청동은 빚어진 대로 소리를 내지."
+    },
+    "7C08F75459B25A23376E95EBBBC275C4": {
+      "source": "It stood where I should have stood.",
+      "target": "내가 서 있어야 할 자리에 대신 서 있었어."
+    },
+    "7C9BE6D93A681C7BBAB95CCEE0FA2F00": {
+      "source": "HARBOUR OFFICE. Fees payable in advance. Complaints payable in advance.",
+      "target": "항만 사무소. 이용료는 선불입니다. 불만 접수료도 선불입니다."
+    },
+    "7C67DFA011C799CEBD216E7B35D6DC3C": {
+      "source": "No. That's what makes it a good price.",
+      "target": "아니. 그러니까 괜찮은 값이지."
+    },
+    "7CE552962EA419CEB73FAB0B2B44C2B0": {
+      "source": "That's a scarecrow. Why is it the size of a barn?",
+      "target": "저거 허수아비잖아. 왜 헛간만 한 거지?"
+    },
+    "7D4A25FCCCCCA4A36C35E2D8669E4F33": {
+      "source": "Salt. Mostly salt, and boats, and one very large fish.",
+      "target": "소금. 대부분 소금 냄새야. 배 냄새도 나고, 아주 커다란 물고기 한 마리 냄새도."
+    },
+    "7DD1EB07E3667F4EDF46980A6E78E33A": {
+      "source": "The Bell of Waking",
+      "target": "깨어남의 종"
+    },
+    "7DF35A3435EB352FD36EDF2F73F57730": {
+      "source": "If they still make them.",
+      "target": "아직도 만든다면 말이야."
+    },
+    "7E0C4F974B3332B9A0CD750F636F7489": {
+      "source": "I tell her what I remember. Flowers, rain, the smell of cut grass. Some of it I make up. She'll not know the difference till she sees it.",
+      "target": "내가 기억하는 걸 말해 줘. 꽃, 비, 풀을 베었을 때의 냄새. 가끔은 지어내기도 해. 직접 보기 전까진 모를 테니까."
+    },
+    "7E322B6DECBDB073A246B2896340F24E": {
+      "source": "Evermere",
+      "target": "에버미어"
+    },
+    "7E679B9BE19FD53D8F7DD11F6D5F875E": {
+      "source": "↓ {Evermere}",
+      "target": "↓ {에버미어}"
+    },
+    "7EBC68DE7043EF24FF8ECEB054E73414": {
+      "source": "♪ Turn, little tide… gold, little field… rest, little— ♪",
+      "target": "♪ 돌아라, 작은 물결아... 물들어라, 작은 들판아... 쉬어라, 작은... ♪"
+    },
+    "7FD449C7B89637130442527BAC6184DE": {
+      "source": "Where the Bell of Waking hangs",
+      "target": "깨어남의 종이 매달린 곳"
+    },
+    "7FEFD6C97E34C09471ACC7BD90BD86A0": {
+      "source": "I remember now, Mam. All of it. …I'm sorry.",
+      "target": "이제 기억났어, 엄마. 전부 다. ...미안해."
+    },
+    "8A4C30FD032ADB0934B69DBDCDF8CBB5": {
+      "source": "Grandda used to say a bell's only a question you can hear across a valley. So. Let's ask one.",
+      "target": "할아버지는 종이란 골짜기 건너편에서도 들을 수 있는 질문일 뿐이라고 하셨어. 그러니... 한 번 물어보자."
+    },
+    "8A4E2301E36F1838AFC85C8CA4D73143": {
+      "source": "Linnet! Gran says flowers are like snow, only they come up instead of down! Have you ever seen one?",
+      "target": "리넷! 할머니가 꽃은 눈이랑 비슷하대. 아래로 내리는 대신 위로 솟는 거래! 본 적 있어?"
+    },
+    "8ABC728EF6A18EE01EF7DA78045FBE60": {
+      "source": "Somebody had to ask.",
+      "target": "누군가는 물어봐야 했어."
+    },
+    "8ABEF7103A206AD615DCE984AD161CD8": {
+      "source": "Epilogue",
+      "target": "에필로그"
+    },
+    "8AF07846858D073603992A5FD1B28CDB": {
+      "source": "Hear the beat in it? That bell's been tuned against itself. On purpose.",
+      "target": "떨리는 소리 들려? 저 종은 제 음끼리 부딪치도록 조율돼 있어. 일부러 그런 거야."
+    },
+    "8B9F6CE4D810477B36E765533B5602B5": {
+      "source": "Three chimes rung, and the hill's still shut. Maybe it wants a fourth. Maybe it wants a fee.",
+      "target": "작은 종 셋을 다 울렸는데 언덕은 여전히 막혀 있네. 네 번째 음이 필요한가. 아니면 돈을 내야 하나."
+    },
+    "8B7140713D7B3F03DAAA0C3876A08987": {
+      "source": "Fish! Fresh fish! Well — fish. Seven years in a barrel of ice, they're fresher than I am.",
+      "target": "생선이요! 싱싱한 생선! 뭐... 생선은 맞아. 얼음통에서 칠 년을 보냈으니 나보단 싱싱할걸."
+    },
+    "8C8A82780AA07D50034408A5671373AD": {
+      "source": "Race you to the island! …Oh. You've got a hammer. Never mind.",
+      "target": "섬까지 누가 먼저 가나 경주하자! ...아. 망치를 들고 있네. 됐어."
+    },
+    "8CB15DD04B2B4A1CBD7D9295181ACA3F": {
+      "source": "Wake first. Then turn. Then gold. Even I've got it now.",
+      "target": "먼저 깨어나라. 다음엔 돌아라. 그다음엔 물들어라. 이제 나도 알겠네."
+    },
+    "8CFBAC24A255D3E73B10D39969C6EA92": {
+      "source": "Osmund Halloway's tuning fork. It gives one note, low and long. The Bellkeeper's.",
+      "target": "오즈먼드 핼러웨이의 소리굽쇠. 낮고 긴 음 하나를 낸다. 종지기의 음이다."
+    },
+    "8D22FDF53C381BF30FEF2F7152D5550D": {
+      "source": "Mind the snares. Some of them are mine, and the bears are getting clever.",
+      "target": "덫 조심해. 내 것도 섞여 있어. 요즘 곰들이 영리해지고 있거든."
+    },
+    "8DBE3B9598984C85983400097C46F4B8": {
+      "source": "Three chimes, three notes",
+      "target": "작은 종 셋, 음 셋"
+    },
+    "8DD9E2A4436CD063F424B39CED938A5C": {
+      "source": "Nobody believes you, do they?",
+      "target": "아무도 네 말을 안 믿지?"
+    },
+    "8E3D923EC94E733A88FB6B5074F41C34": {
+      "source": "In a neat harbour hand: \"One kraken, removed. Paid: no.\" Signed, M. Gale, Harbour Master.",
+      "target": "항만 장부 특유의 반듯한 글씨: \"크라켄 한 마리 처리. 대금 수령: 미완료.\" 서명: 항만장 M. 게일."
+    },
+    "8E632F51A3251E8043D25FEA0EE3E8AC": {
+      "source": "Inside, a kettle is already on. Mother Yarrow did not waste a minute.",
+      "target": "안에서는 벌써 주전자가 끓고 있다. 야로 수녀는 한순간도 허비하지 않았다."
+    },
+    "8F599DA5245E6FBC5701FBF6C0B5335C": {
+      "source": "J — strike · K — roll clear · L — lock on",
+      "target": "J — 공격 · K — 구르기로 피하기 · L — 대상 고정"
+    },
+    "9ACFB782784FAA85E3188A7960F14A41": {
+      "source": "My drift's gone — by the woodpile. I buried a little something under it, seven winters back.",
+      "target": "장작더미 옆 눈더미가 사라졌어. 일곱 번의 겨울 전에 그 밑에 작은 걸 묻어 뒀는데."
+    },
+    "9B3D185DB80B096A7CF8FB44DE2956E1": {
+      "source": "The Blossomwood",
+      "target": "꽃피는 숲"
+    },
+    "9BA22EB7888D8E6BACB5AAEFCE974080": {
+      "source": "Then ring your bell, bell-founder, and let's see what it does.",
+      "target": "그럼 종을 울려 봐, 종 장인. 무슨 일이 생기는지 보자고."
+    },
+    "9BC3BF38BD80F3B93FCF7C1338E0AD6F": {
+      "source": "The Bell of Waking",
+      "target": "깨어남의 종"
+    },
+    "9BDB2871BF9CD1FCC3D43C36854854DA": {
+      "source": "The door is barred from inside. Nobody has lifted the bar in seven years.",
+      "target": "문 안쪽에 빗장이 걸려 있다. 칠 년 동안 아무도 그 빗장을 들어 올리지 않았다."
+    },
+    "9C53A429FA9F6F5C163EBB4D1F4B948D": {
+      "source": "Afternoon, Brother! We're after the abbey bell, and I was just telling these two about the time I wrestled a—",
+      "target": "안녕하시오, 수사님! 수도원의 종을 찾고 있소. 마침 이 둘에게 내가 맨손으로 싸웠던 이야기를 하던 참인데..."
+    },
+    "9C96E1E4B4335BF4C8FA982A635454F8": {
+      "source": "Grandda's tuning fork hung on this hook every night of his life. It went where he went.",
+      "target": "할아버지는 평생 매일 밤 이 고리에 소리굽쇠를 걸어 두셨다. 어디에 가든 함께하던 물건이었다."
+    },
+    "9CDCF2E0B02058DB26CDA066DC9D4149": {
+      "source": "Saltcombe",
+      "target": "솔트콤"
+    },
+    "9D85FF4F5187435A7BEB3CA3A847B652": {
+      "source": "I'm going to let it be morning.",
+      "target": "이제 아침이 오게 할 거야."
+    },
+    "9D434A215332946B6AC8EFF76FEE5F34": {
+      "source": "A Hushguard: old belfry armour, empty, frost in every joint. It has stood here since the bells fell silent. The children dare each other to touch it.",
+      "target": "침묵의 파수꾼. 오래된 종탑 갑옷은 텅 비었고 마디마다 서리가 끼어 있다. 종들이 침묵한 뒤로 줄곧 여기에 서 있었다. 아이들은 서로 만져 보라며 담력을 겨룬다."
+    },
+    "9DA4B5E39A7EF5A88A86E4EB39724E35": {
+      "source": "All those mornings of practice. It's perfect. Somebody eat it before I cry.",
+      "target": "아침마다 연습한 보람이 있네. 완벽해. 나 울기 전에 누가 좀 먹어 줘."
+    },
+    "9E589A1EBEE54144FE0282E89CA0D42C": {
+      "source": "Go on home, bell-founder. And mind your knight. It listens better than any novice I ever had.",
+      "target": "이제 집으로 가렴, 종 장인아. 네 기사도 잘 챙기고. 내가 가르친 어떤 수련자보다 말귀를 잘 알아듣더구나."
+    },
+    "9EABED425E7E1F2CA6D6825ABB4FD93F": {
+      "source": "Break the ice",
+      "target": "얼음 깨기"
+    },
+    "9EE5E2E214770BC446FDFAF17EE74341": {
+      "source": "Saltcombe",
+      "target": "솔트콤"
+    },
+    "9F4DF2BAF87069CBB9B6BCAD1092E7CE": {
+      "source": "Old Gullet",
+      "target": "올드 걸릿"
+    },
+    "9F4DF2BAF87069CBB9B6BCAD1092E7CE.2": {
+      "source": "the Thing under the Bay",
+      "target": "만 아래 도사린 것"
+    },
+    "9F5F9FEFD10FE8BBDEB9F6131AB4C224": {
+      "source": "↑ {The Shrine of Waking}",
+      "target": "↑ {깨어남의 성소}"
+    },
+    "9F11F80674CB5FFB100BF6A4DC694CC0": {
+      "source": "Poacher of the Blossomwood",
+      "target": "꽃피는 숲의 밀렵꾼"
+    },
+    "09F537F550199E877066EA87BE66886B": {
+      "source": "Three mills, and not a breath of wind",
+      "target": "풍차는 셋, 바람은 한 점도"
+    },
+    "10BD03726AB2D361577E0BE0788A781D": {
+      "source": "♪",
+      "target": "♪"
+    },
+    "13CEA480233BF464D302967FEC21B555": {
+      "source": "Light",
+      "target": "불붙이기"
+    },
+    "14A74EAA4EF446BB873015B8A5A820AF": {
+      "source": "The year's stopped before, you know. For a fortnight, when I was small. We liked it.",
+      "target": "예전에도 한 해가 멈춘 적이 있단다. 내가 어릴 때 보름쯤. 우린 그게 좋았지."
+    },
+    "14D59A34FD84BEA25A29A190549AB73E": {
+      "source": "The well has been a solid block of ice since that night. Somebody has carved a face in it.",
+      "target": "그날 밤 이후 우물은 통째로 얼음덩어리가 되었다. 누군가 그 위에 얼굴을 새겨 놓았다."
+    },
+    "14E9EDA8F6EA59E821778B13FD3D5FE3": {
+      "source": "A child's drawing, folded small. Four bells in a row, and a fifth, coloured in black. Under it, in big uneven letters: SO MAM CAN STAY.",
+      "target": "작게 접힌 아이의 그림. 종 네 개가 나란히 있고, 다섯 번째 종은 검게 칠해져 있다. 그 아래 삐뚤빼뚤한 큰 글씨: 엄마가 함께 있을 수 있게."
+    },
+    "016AA5AD75753FB7D5E22A61418E3799": {
+      "source": "The Blossomwood",
+      "target": "꽃피는 숲"
+    },
+    "17A6BEE1DAA3B94C6E517CCEA04E08E2": {
+      "source": "Evermere",
+      "target": "에버미어"
+    },
+    "18DBDC855A6F04BA0FEA2A6665A9157E": {
+      "source": "Look at it. I couldn't have made this up. And I've made up a lot.",
+      "target": "저것 좀 봐. 나라도 이런 건 못 지어냈겠다. 별별 이야기를 다 지어냈지만."
+    },
+    "19A4D11A7AA183E473DA46070FD97761": {
+      "source": "A note on the door: \"Gone to ring at the knights. Back for vespers. — F.\" It has been there seven years.",
+      "target": "문에 붙은 쪽지: \"기사들에게 종을 울려 주러 감. 저녁 기도 전에는 돌아옴. — F.\" 칠 년째 붙어 있다."
+    },
+    "19B369BB50C7EF2ED8AC0B236D67F728": {
+      "source": "Seven years of names on the board by the door: the boats that went out the night the ice came.",
+      "target": "문 옆 게시판에는 칠 년째 이름들이 적혀 있다. 얼음이 찾아온 밤 출항했던 배들이다."
+    },
+    "19ED5DC70B7C4E1E9A80D0FD86572A8F": {
+      "source": "Poaching.",
+      "target": "밀렵."
+    },
+    "20B9DDF6C7DC55474ED0F7AF2E46E17C": {
+      "source": "The Blossomwood",
+      "target": "꽃피는 숲"
+    },
+    "21AFAEE1439FB49443C9D687FA92834A": {
+      "source": "Keeper of the Shrine",
+      "target": "성소지기"
+    },
+    "23B877B60FC9C3CBBEE760522A20DCA3": {
+      "source": "♪ Wake, little blossom, the frost's letting go… ♪",
+      "target": "♪ 깨어나라, 작은 꽃아, 서리가 풀린다... ♪"
+    },
+    "29E97E049DB1160476291D4F39DEA0B2": {
+      "source": "In chalk: THE WEST BELL RANG. AND THE SOUTH ONE.",
+      "target": "분필 글씨: 서쪽 종이 울렸다. 남쪽 종도."
+    },
+    "31EB4CC39944BA88758CA7B241863214": {
+      "source": "A red leaf from Amberfield.",
+      "target": "앰버필드의 빨간 나뭇잎."
+    },
+    "32B59BF6A9EE1A0EB4546AF648D43A92": {
+      "source": "EVERMERE — Day 2,570 of Winter.",
+      "target": "에버미어 — 겨울 2,570일째."
+    },
+    "32DDFC2EC0997564A819A5E478568A20": {
+      "source": "The Bell of Rest",
+      "target": "안식의 종"
+    },
+    "33EAEDDDB7FE6123F059CE4FD34269B4": {
+      "source": "Fishwife of Saltcombe",
+      "target": "솔트콤의 생선 장수"
+    },
+    "34DA4996007A2B5DF830D0F8BF36EFF6": {
+      "source": "In chalk, in a child's round hand: THE WEST BELL RANG.",
+      "target": "아이의 동글동글한 분필 글씨: 서쪽 종이 울렸다."
+    },
+    "36E9780688C941C4C23A630CE68A97BD": {
+      "source": "Barrels stacked to the rafters. Years of barrels, and nothing to put in them.",
+      "target": "서까래까지 쌓인 통들. 여러 해 동안 통만 쌓였고, 담을 것은 없다."
+    },
+    "38C1EFA47EE528EAD53518D787BB7A96": {
+      "source": "You've snow on your shoulders again.",
+      "target": "어깨에 또 눈이 쌓였네."
+    },
+    "039FD556D6244F582F2E1D92A25BA5CB": {
+      "source": "The Bell of Waking hangs in the shrine on the hill of the Blossomwood, west along the road from Bell Street. Spring is waiting under the snow there.",
+      "target": "깨어남의 종은 종 거리에서 서쪽으로 가면 나오는 꽃피는 숲 언덕의 성소에 매달려 있다. 그곳 눈 아래에서 봄이 기다린다."
+    },
+    "40F82067E96F9766A3F19C30D47AE685": {
+      "source": "The fishermen were right. I hate it when fishermen are right.",
+      "target": "어부들 말이 맞았어. 어부들 말이 맞을 땐 정말 싫다니까."
+    },
+    "41EAB4F305D21EDF3115F7DD9D5F2F27": {
+      "source": "Truer. As if it heard the west bell too.",
+      "target": "소리가 맑아졌어. 서쪽 종소리를 이것도 들었나 봐."
+    },
+    "43D30017A6A9D4BAF622046CD90B8C29": {
+      "source": "That's where I always stop.",
+      "target": "난 늘 여기서 멈춰."
+    },
+    "43EFB00CDA4EC57E0E7F608319DE438C": {
+      "source": "Seven years I've told that story about the man in the snow. Seven years of \"yes, Corin\". I'd like to be wrong, for once.",
+      "target": "눈 속의 남자 이야기를 칠 년이나 했어. 칠 년 동안 다들 \"그래, 코린\"이라고만 했지. 이번만은 내가 틀렸으면 좋겠어."
+    },
+    "43F507C10B304B1F9BA76396D3EF50C3": {
+      "source": "Mark me — it'll turn. I've a knee for weather, and it's itched since your first bell.",
+      "target": "내 말 믿어. 곧 돌게 될 거야. 내 무릎은 날씨를 아는데, 네가 첫 종을 울린 뒤로 계속 근질거렸어."
+    },
+    "44CB964823CCDFC7318399803DCE6221": {
+      "source": "I light them every evening. It's always evening. You do the sums.",
+      "target": "매일 저녁 불을 밝히지. 그런데 늘 저녁이야. 계산은 네가 해 봐."
+    },
+    "44F1465F1321D05FD3E4B03485176085": {
+      "source": "…That's the Rest note.",
+      "target": "...안식의 음이야."
+    },
+    "47AAEFE457C8657779D4293693F624BB": {
+      "source": "Of the Patience",
+      "target": "인내호 선원"
+    },
+    "047D5C57C1AB7BD09C3AD4E228F75AEC": {
+      "source": "Wall's gone, sun's up, nothing to watch. Might take up fishing. Nettle says she'll teach me. Heaven help me.",
+      "target": "벽은 무너지고 해는 떴으니 지킬 것도 없군. 낚시나 배워 볼까. 네틀이 가르쳐 준다는데. 하늘이 도와야겠어."
+    },
+    "049A69F7489D7E2A8C35501AEDD56832": {
+      "source": "Its helm is turned toward the square now. It was not, this morning.",
+      "target": "이제 투구가 광장을 향하고 있다. 아침에는 그러지 않았다."
+    },
+    "052C4EC1789CBB05F24B0EC9BE0EFE6C": {
+      "source": "Wenna tears the receipt in half, and in half again, and lets the pieces go with the petals.",
+      "target": "웨나는 영수증을 반으로, 다시 반으로 찢는다. 조각들이 꽃잎과 함께 흩날린다."
+    },
+    "52E02EFBF79016A95E5FA84127DD5E75": {
+      "source": "You hit a knight! With a hammer! Do it again, I wasn't looking at the start!",
+      "target": "기사를 쳤어! 망치로! 한 번 더 해 줘. 처음엔 못 봤단 말이야!"
+    },
+    "53F3BC108FCDB6B5644BF9D250BACDC0": {
+      "source": "Gold to the hedges. I rang this little bell for seven years so I'd not forget what that sound was for.",
+      "target": "울타리까지 황금빛으로 물들었구나. 그 소리가 무엇을 위한 건지 잊지 않으려고 칠 년 동안 이 작은 종을 울렸지."
+    },
+    "54C2BD4729D9E73E5ABD2F6C3152349A": {
+      "source": "When I'm big I'm going to see a summer. Gran says they're mostly flies, but I don't mind.",
+      "target": "난 크면 여름을 볼 거야. 할머니 말로는 대부분 파리라지만, 그래도 괜찮아."
+    },
+    "54FAB1EB76732B9DEF50B4DD22969F2D": {
+      "source": "Stowaways. Every one of you owes passage!",
+      "target": "밀항자들 같으니! 전부 뱃삯 내!"
+    },
+    "55DDAD84177B4A0DD947FF11B66FFE61": {
+      "source": "When you're ready, sparrow. I've waited seven years. I can wait a little longer.",
+      "target": "준비되면 말하렴, 작은 참새야. 칠 년을 기다렸는데, 조금 더는 기다릴 수 있지."
+    },
+    "56DBA1618D1132450691B66996A8C164": {
+      "source": "Wake, little blossom… turn, little tide… gold, little field. Wake, turn, gold.",
+      "target": "깨어나라, 작은 꽃아... 돌아라, 작은 물결아... 물들어라, 작은 들판아. 깨어나라, 돌아라, 물들어라."
+    },
+    "56EF80924F9FB924A7CA59CD459D4F58": {
+      "source": "The child lit the first one herself. Up the ladder before I'd found my boots.",
+      "target": "그 애가 첫 등불을 직접 켰어. 내가 장화를 찾기도 전에 사다리에 올라갔더라니까."
+    },
+    "57C9EA71E9EA6F449ADAD82F1B2D59BA": {
+      "source": "The way to the Bell Court",
+      "target": "종의 궁정으로 가는 길"
+    },
+    "58D553E8AAE21DE3185CAAC570886056": {
+      "source": "You're telling me somebody tuned a whole wood to a lullaby.",
+      "target": "누군가 숲 전체를 자장가에 맞춰 조율했다는 거야?"
+    },
+    "60A6B0ADC85AEB21359211AE210CEF11": {
+      "source": "And you've gone nowhere, you great lump.",
+      "target": "그런데 넌 어디에도 안 갔네, 이 덩치야."
+    },
+    "060AA0AA2D78104E3456A25B7468065B": {
+      "source": "A seashell",
+      "target": "조개껍데기"
+    },
+    "064BC9088C877D6CBC28115FACA7D8AE": {
+      "source": "Not yet. Not till I know what I'm going for.",
+      "target": "아직은 안 돼. 무엇을 위해 가는지 알기 전에는."
+    },
+    "64C8D4A471E1BD705C9E0E95CF9921AA": {
+      "source": "Sing her the end of it, Da.",
+      "target": "노래 끝을 불러 주세요, 아버지."
+    },
+    "64E136C097A63BDC0205CF01E5AC9EC8": {
+      "source": "Gran says when it's spring here I'm to make a crown of everything. You'll have to help. I don't know what everything is yet.",
+      "target": "여기에 봄이 오면 온갖 것으로 왕관을 만들라고 할머니가 그랬어. 도와줘야 해. 온갖 것들이 뭔지 아직 모르거든."
+    },
+    "64FC3FD52B22F0AFE74BCD1D05954EE0": {
+      "source": "Rimeholt",
+      "target": "라임홀트"
+    },
+    "65A88D3BE005F7EFDB9AF760C5A56F71": {
+      "source": "You set it on the road.",
+      "target": "길 위에 놨잖아."
+    },
+    "65B23B2E5D6952516B4BB5C7C0D4822B": {
+      "source": "I gave the tin knight flowers. It didn't say thank you, but it never says anything.",
+      "target": "양철 기사한테 꽃을 줬어. 고맙다는 말은 안 했지만, 원래 아무 말도 안 하잖아."
+    },
+    "65D304724366F31C28095DDF7DFE9D4A": {
+      "source": "A Hushguard: old belfry armour, empty, frost in every joint. It has stood here since the bells fell silent. The children dare each other to touch it.",
+      "target": "침묵의 파수꾼. 오래된 종탑 갑옷은 텅 비었고 마디마다 서리가 끼어 있다. 종들이 침묵한 뒤로 줄곧 여기에 서 있었다. 아이들은 서로 만져 보라며 담력을 겨룬다."
+    },
+    "68EA5F9C65545D93A37422D10BE97766": {
+      "source": "Evermere",
+      "target": "에버미어"
+    },
+    "69E7DE5F32A3D58CF53E8EF79352D3CB": {
+      "source": "Where the Bell of Harvest hangs",
+      "target": "추수의 종이 매달린 곳"
+    },
+    "70CF989EF6A799E22F8EDC077E4E1A88": {
+      "source": "Not forever. That's the point of them, I think.",
+      "target": "영원하진 않아. 그게 꽃이 좋은 이유인 것 같아."
+    },
+    "71C1A454071FCAF2CACE66704B195D0B": {
+      "source": "That's not a garrison. That's a choir.",
+      "target": "저건 수비대가 아니야. 합창단이지."
+    },
+    "71DAC091CB2141FF356B8F75C5D6CB92": {
+      "source": "The pilot's house. Her charts of the bay are pinned to the shutters — iced over, every one.",
+      "target": "도선사의 집. 덧문에 걸린 만의 해도가 모두 얼음에 덮여 있다."
+    },
+    "71FFBD8E462542C30069E8AAABE83EFE": {
+      "source": "Seven fires. I'll want a receipt.",
+      "target": "불 일곱 개. 영수증은 꼭 받아야겠어."
+    },
+    "72A2FBF531CF4221B09FC75CC6716603": {
+      "source": "A notice on the door: NO MEETING THIS WEEK. Under it, older: NO MEETING THIS WEEK.",
+      "target": "문에 붙은 공지: 이번 주 모임 없음. 그 밑의 오래된 공지: 이번 주 모임 없음."
+    },
+    "74F32A1A8BACC45E33ED8C11DC56A402": {
+      "source": "Linnet Halloway! Are you hurt? What were they?",
+      "target": "리넷 핼러웨이! 다친 데는 없니? 저것들은 뭐였어?"
+    },
+    "76C05E6714117FB1C96E60A5A63976F0": {
+      "source": "Chapter Three",
+      "target": "제3장"
+    },
+    "76F956738F4641B08FD47551D6BED1BB": {
+      "source": "The Miller",
+      "target": "방앗간 주인"
+    },
+    "77F24A99ED605420E44ED69C568081A2": {
+      "source": "Did you fight a kraken? Corin says you fought a kraken. Corin says a lot of things.",
+      "target": "크라켄이랑 싸웠어? 코린이 그랬다던데. 코린은 별별 이야기를 다 하잖아."
+    },
+    "78FBECA7343A580764580095F3FEB452": {
+      "source": "Two! Cobb lit that one. He says he's a professional and I'm not allowed.",
+      "target": "두 개야! 저건 코브가 켰어. 자기는 전문가라서 할 수 있고 나는 안 된대."
+    },
+    "78FEDF6FBE20D87558D56D3DA7D2E3A9": {
+      "source": "↑ {Mill Lane} · {the Abbey}",
+      "target": "↑ {풍차 골목} · {수도원}"
+    },
+    "79B76B8F81902D62640584C16746B4CD": {
+      "source": "…Morning, Tin.",
+      "target": "...안녕, 양철아."
+    },
+    "80BF0699C776168743F3D852221E5390": {
+      "source": "We sat down to eat, and the light never moved. The others went to Evermere when the cold set in. I stayed with the supper.",
+      "target": "저녁을 먹으려고 앉았는데 햇빛이 그대로였어. 추워지자 다른 사람들은 에버미어로 갔지. 나는 저녁상 곁에 남았어."
+    },
+    "81D559A7F86FABA4D2FDB349B4F2AE71": {
+      "source": "The Knight at the Forge Door",
+      "target": "주조소 문 앞의 기사"
+    },
+    "81FC2C42A7505E9DCA3E85E408966441": {
+      "source": "↑ {Saltcombe} · {the Harbour}",
+      "target": "↑ {솔트콤} · {항구}"
+    },
+    "81FDDB43603DDBB66AAAFF37E8963B1D": {
+      "source": "Harbour Master of Saltcombe",
+      "target": "솔트콤 항만장"
+    },
+    "83CFD61F06A11EA40B2AA0DB024E0A8D": {
+      "source": "The smell of fish has outlasted the fish. Impressive, in its way.",
+      "target": "생선은 없어졌는데 비린내는 살아남았다. 나름 대단하다."
+    },
+    "83F24B8DDE55326B7F44CEBDA36447D7": {
+      "source": "A blossom",
+      "target": "꽃 한 송이"
+    },
+    "84D112B1779C2E03DBADF29300695E2A": {
+      "source": "Evermere",
+      "target": "에버미어"
+    },
+    "86B0899198EEB58A980692EE944E6424": {
+      "source": "Seven years I sat in Evermere with my hands in my lap, listening for that bell. And then — there it was. Clear as morning.",
+      "target": "칠 년 동안 에버미어에서 두 손을 무릎에 올리고 그 종소리만 기다렸어. 그런데... 마침내 들리더구나. 아침처럼 맑게."
+    },
+    "86DE63212FF77A656B8AFBD1CE20DD21": {
+      "source": "The mills went still the same night. Hit one on the hub, if you've the arm for it. They always did need a kick to start.",
+      "target": "풍차도 같은 밤에 멈췄어. 힘이 되면 중심축을 한 번 쳐 봐. 원래도 한 번 걷어차 줘야 돌곤 했거든."
+    },
+    "87A6FDB06D91E4D4DF9B53E312B48180": {
+      "source": "Bar six nights I was down with the ague. I've billed myself for those.",
+      "target": "열병으로 앓아누운 엿새만 빼고. 그건 내 앞으로 청구했어."
+    },
+    "87AF15969B89071A82C97BFCE688D9D5": {
+      "source": "Noted. One confession, unpaid. I'll put it under sundries.",
+      "target": "기록했어. 고백 한 건, 미결제. 잡비로 넣어 둘게."
+    },
+    "88B2128415FA74F2D99FCEF67F2D263D": {
+      "source": "Where the Hushguard slept",
+      "target": "침묵의 파수꾼이 잠든 곳"
+    },
+    "88E9D082926A48D3E8B2774749B3C80F": {
+      "source": "You were ten. A debt that old, the harbour writes off. Ring it, love.",
+      "target": "넌 열 살이었어. 항구에서는 그만큼 오래된 빚은 없던 걸로 쳐. 울리렴, 얘야."
+    },
+    "88FB4D00085E583208F38489712C9775": {
+      "source": "Wake…",
+      "target": "깨어나라..."
+    },
+    "89BC687F1F0C92777F6DC5AE92FE9E48": {
+      "source": "It's wearing a coat. Who dresses a scarecrow in a good coat?",
+      "target": "외투를 입었네. 누가 허수아비한테 멀쩡한 외투를 입히지?"
+    },
+    "090DC39E99484B42CC5643E3CE63DEF9": {
+      "source": "Two bells. The ice on the gate's gone grey at the edges. Like a beard. Like mine.",
+      "target": "종이 둘이나 울렸군. 문을 덮은 얼음 가장자리가 희끗해졌어. 수염 같아. 내 수염처럼."
+    },
+    "92CDA0A8C9206C18CA57150084F31BC1": {
+      "source": "♪",
+      "target": "♪"
+    },
+    "92D227074CEF4B760BB744C82F42DCC2": {
+      "source": "Light",
+      "target": "불붙이기"
+    },
+    "93E991B0C77484FFCC34E40B79FF8F8A": {
+      "source": "No.",
+      "target": "아니."
+    },
+    "94D1394602282AC38DF05823F95FDACE": {
+      "source": "Thousands. White, mostly, and pink at the edges. They smell like a clean shirt.",
+      "target": "수천 송이였어. 대부분 하얗고 가장자리는 분홍빛이었지. 깨끗한 옷 냄새가 나더라."
+    },
+    "94E6664275A2C82FBF6BE8458B7A18DD": {
+      "source": "The bridge went in the first winter. Mind the edge.",
+      "target": "다리는 첫겨울에 무너졌어. 가장자리 조심해."
+    },
+    "94E21402652E5FF943820583F5B7F7E0": {
+      "source": "You're telling me somebody tuned a whole wood to a lullaby.",
+      "target": "누군가 숲 전체를 자장가에 맞춰 조율했다는 거야?"
+    },
+    "097A0D0E486470324A142517BA7C97AC": {
+      "source": "Rimehart",
+      "target": "라임하트"
+    },
+    "097A0D0E486470324A142517BA7C97AC.2": {
+      "source": "the Stag of the Waking Wood",
+      "target": "깨어나는 숲의 수사슴"
+    },
+    "97E63568D865FC653E9E7DF0319E9579": {
+      "source": "He's snuffing the fires! Light them again, quick!",
+      "target": "불을 끄고 있어! 빨리 다시 붙여!"
+    },
+    "98BBB980CB6FE551924F570995699C70": {
+      "source": "Did you see Wenna's face when that boat came in? Best thing I've seen since the ice came, and I've seen a bear in a hat.",
+      "target": "그 배가 들어올 때 웨나 표정 봤어? 얼음이 찾아온 뒤로 본 것 중 최고였어. 난 모자 쓴 곰도 본 적 있는데 말이야."
+    },
+    "172E878CF16AE475EC47DC927E57E0DA": {
+      "source": "The Bell of Tides is in the lighthouse at Saltcombe, south down the gorge road. The town dug the drift out the day the west bell rang.",
+      "target": "조수의 종은 남쪽 협곡길을 따라가면 나오는 솔트콤 등대에 있다. 서쪽 종이 울린 날, 마을 사람들이 눈더미를 파냈다."
+    },
+    "0192B7FC27B9794DB5753629EB12A42A": {
+      "source": "Still here, then.",
+      "target": "아직 여기 있었구나."
+    },
+    "199B35BC476DE7608EF1FA3B4D07BABD": {
+      "source": "Ring it",
+      "target": "종 울리기"
+    },
+    "215EA6A38C37EA8D4F7F2E11458765C2": {
+      "source": "The Blossomwood",
+      "target": "꽃피는 숲"
+    },
+    "225AAD957D3581370349D80E10CD3694": {
+      "source": "You all right?",
+      "target": "괜찮아?"
+    },
+    "238B06411F37B55DECE1ED3AE21F7720": {
+      "source": "A Hushguard: old belfry armour, empty, frost in every joint. It has stood here since the bells fell silent. The children dare each other to touch it.",
+      "target": "침묵의 파수꾼. 오래된 종탑 갑옷은 텅 비었고 마디마다 서리가 끼어 있다. 종들이 침묵한 뒤로 줄곧 여기에 서 있었다. 아이들은 서로 만져 보라며 담력을 겨룬다."
+    },
+    "304B7084D9F93D8A334737D9F7F9C373": {
+      "source": "The Bell of Rest waits at Rimeholt, at the head of the valley, past the Frost Gate. So does Grandda.",
+      "target": "안식의 종은 서리의 문 너머, 골짜기 맨 안쪽 라임홀트에서 기다린다. 할아버지도 그곳에 계신다."
+    },
+    "313F21D3F81E009299828C0B50FA481A": {
+      "source": "Tidy forge. Your grandfather kept accounts, I'd wager. A man who hangs every tool on its own hook keeps accounts.",
+      "target": "깔끔한 주조소네. 네 할아버지는 분명 장부도 쓰셨겠어. 연장마다 제 고리를 정해 걸어 두는 사람이 장부를 안 쓸 리 없지."
+    },
+    "333CBF51E114510EA1F5C6016294156F": {
+      "source": "Gold, little field, for the reapers are home… Rest, little year—",
+      "target": "물들어라, 작은 들판아, 추수꾼들이 돌아왔으니... 쉬어라, 작은 해야..."
+    },
+    "339D4BBA8CE8D7A3AB2706CEB34F9015": {
+      "source": "Evermere",
+      "target": "에버미어"
+    },
+    "345DC99ACF32A31FDC8D33EE6C07E1E3": {
+      "source": "Harbour Master of Saltcombe",
+      "target": "솔트콤 항만장"
+    },
+    "355EDDF570C24B01D0C381B29D482259": {
+      "source": "Luminati 2.5D Pixel-Art Engine · three.js",
+      "target": "Luminati 2.5D 픽셀 아트 엔진 · three.js"
+    },
+    "392DBC16E8539499B5818C6DC64DE74B": {
+      "source": "My hands shake on the hammer now. Yours don't. That's as it should be.",
+      "target": "이젠 망치를 쥐면 내 손은 떨리는구나. 네 손은 떨리지 않지. 그래야 하는 거란다."
+    },
+    "403AFDD6C72CF9BBE8DC76D50BFD16C8": {
+      "source": "The Prosper. Wool and brandy for Evermere, seven years overdue. I've a key for every hold in this harbour.",
+      "target": "번영호야. 에버미어로 갈 양모와 브랜디를 싣고 칠 년째 연착 중이지. 이 항구의 모든 화물칸 열쇠는 내게 있어."
+    },
+    "432C61663E40CED38D3A88290AF422C3": {
+      "source": "Nothing comes down through that ice. Nothing goes up. I watch it anyway.",
+      "target": "저 얼음을 뚫고 내려오는 것도, 올라가는 것도 없어. 그래도 지켜본다."
+    },
+    "439C6A299D3ACE8C0FE7856361DBB479": {
+      "source": "I make it seven. And two of the bell-ringers behind them.",
+      "target": "내가 세기로는 일곱이야. 그 뒤에 종을 울리는 녀석도 둘 있고."
+    },
+    "465AFEF623F6A4A90F8F31814C5D2DBC": {
+      "source": "♪ Wake, little blossom, the frog's letting go…",
+      "target": "♪ 깨어나라, 작은 꽃아, 개구리가 풀려난다..."
+    },
+    "469B748BA6043F77AEC3640A08978ED2": {
+      "source": "The 2,578 has been rubbed out with a mitten. Under it, in a child's round hand: SPRING!!!",
+      "target": "장갑으로 2,578을 문질러 지웠다. 그 아래 아이의 동글동글한 글씨: 봄이다!!!"
+    },
+    "469FA993835F3B9ADBBDC55DA7F7735A": {
+      "source": "Fog cleared, hedge open, knights behind it. I'll invoice the miller.",
+      "target": "안개가 걷히고 울타리가 열렸더니 기사가 있네. 방앗간 주인에게 청구해야겠어."
+    },
+    "470F892584693F79D0AE515108D6F3F1": {
+      "source": "I've closed the ledger. First time it's balanced since the ice. I don't know what to do with my evenings.",
+      "target": "장부를 마감했어. 얼음이 찾아온 뒤 처음으로 수지가 맞았네. 이제 저녁에 뭘 해야 할지 모르겠어."
+    },
+    "487DF1D93605F4337760EE4CA480315C": {
+      "source": "A bridge under the drift. Roots, grown across on purpose.",
+      "target": "눈더미 밑에 다리가 있었네. 뿌리가 일부러 건너편까지 자란 거야."
+    },
+    "488D27557FC7BE08CF800EDE36795954": {
+      "source": "Strike",
+      "target": "치기"
+    },
+    "492E37CE20A044CEC7004F8864407FEB": {
+      "source": "One brazier's worth of coal. Billed to the King.",
+      "target": "화로 하나를 밝힐 석탄. 왕 앞으로 청구."
+    },
+    "00492F4FD3DB19F280C3D5F186AE70F7": {
+      "source": "Up past the chimes, past the falls, past whatever's been living on that hill since the frost came. You'll want a guide.",
+      "target": "작은 종들을 지나고, 폭포를 지나서, 서리가 찾아온 뒤로 저 언덕에 사는 무언가도 지나야 하지. 길잡이가 필요할 거야."
+    },
+    "509F29F06F3A9242F5F201D878E5C6BF": {
+      "source": "You've grown, sparrow.",
+      "target": "많이 컸구나, 작은 참새야."
+    },
+    "512C27BC45EEF1EC3F90BE8E54D09E46": {
+      "source": "The sails are turning. That's all this one has to give.",
+      "target": "날개가 돌아가네. 이 풍차가 줄 수 있는 건 여기까지야."
+    },
+    "517A24795F30D4778EBE14FEFFF22C35": {
+      "source": "A crown of everything, when spring comes to Evermere.",
+      "target": "에버미어에 봄이 오면 온갖 것으로 만든 왕관을."
+    },
+    "535F5E04657D060D74FB309FABBF97A4": {
+      "source": "It's Grandda's coat. These burns on the cuffs — that's bell-metal. He never would wear gloves.",
+      "target": "할아버지 외투야. 소매 끝의 탄 자국... 종 쇳물이 튄 거야. 절대 장갑을 안 끼셨거든."
+    },
+    "543E2922D00DDA2E02981A7A1A50B7E3": {
+      "source": "Rimeholt",
+      "target": "라임홀트"
+    },
+    "554B85172ADD64DD6797F7DBF4E29325": {
+      "source": "Then they'll be wanting a founder.",
+      "target": "그럼 종 장인이 필요하겠네."
+    },
+    "560C98F7ACDC8BFD8B521E60855EFD9D": {
+      "source": "The Bell of Harvest",
+      "target": "추수의 종"
+    },
+    "561BE8996D1A052B4D6A891E92E4468A": {
+      "source": "Do you know what a bell's worth of bronze weighs?",
+      "target": "종 하나 만들 만큼의 청동이 얼마나 무거운지 알아?"
+    },
+    "575DF8030F6943FEEE753A17EF7B2CCB": {
+      "source": "There was a hollow behind the ice all along.",
+      "target": "얼음 뒤에 처음부터 빈 공간이 있었어."
+    },
+    "586A20A9A69FA2AE2E81316E1DAB0B5B": {
+      "source": "I know.",
+      "target": "알아."
+    },
+    "0592E5567DEFC9D48E693F88C18423FF": {
+      "source": "…Someone was singing.",
+      "target": "...누군가 노래하고 있었어."
+    },
+    "599F001E2C16AFD2F20ED5487FE55492": {
+      "source": "Every word of it's true. Most of the words, anyway.",
+      "target": "한 마디도 거짓말이 아니야. 뭐, 대부분은."
+    },
+    "609AD190C780A081FF5558A9B4B43630": {
+      "source": "A sprig of the Blossomwood's first blossom in seven years. Dilly has never seen one.",
+      "target": "꽃피는 숲에 칠 년 만에 처음 핀 꽃가지. 딜리는 이런 걸 한 번도 본 적 없다."
+    },
+    "611CDC4ED9EE6A8FBE304F1B275CF1BB": {
+      "source": "Evermere",
+      "target": "에버미어"
+    },
+    "649E39BA6C67E508C74DB47E41D50B91": {
+      "source": "Every spring, till I was ten. …I can't remember the colour.",
+      "target": "열 살 때까지는 봄마다 봤어. ...색이 기억나지 않네."
+    },
+    "698E7BC6E2982993DB1FF94F7161B297": {
+      "source": "Stay by the fire when it rings.",
+      "target": "종이 울리면 불 곁에 있어."
+    },
+    "709FB7D7A90330AED5F9E054D25DF6DC": {
+      "source": "Dilly's going to want one of these.",
+      "target": "딜리가 보면 하나 갖고 싶어 하겠네."
+    },
+    "713CF53905864BD5CFAC4B1A1B1B345A": {
+      "source": "The shrine gate is open. Something waits in the glade beneath the Bell of Waking.",
+      "target": "성소 문이 열렸다. 깨어남의 종 아래 빈터에서 무언가가 기다린다."
+    },
+    "740AB65949EB9E4AD7D84A944D012077": {
+      "source": "The Bell of Harvest",
+      "target": "추수의 종"
+    },
+    "740AB65949EB9E4AD7D84A944D012077.2": {
+      "source": "Gold, little field, for the reapers are home",
+      "target": "물들어라, 작은 들판아, 추수꾼들이 돌아왔으니"
+    },
+    "743F35A805B429B91E4990E00F215EC9": {
+      "source": "The Bell of Rest",
+      "target": "안식의 종"
+    },
+    "746E47ACEF4B918B04B218F87C1B9877": {
+      "source": "Still flat. Grandda could tune a bell by ear in an afternoon. Seven years, and I've got this far.",
+      "target": "아직 음이 낮아. 할아버지는 한나절이면 귀로 듣고 종의 음을 맞추셨는데. 난 칠 년이 지나도록 이 정도야."
+    },
+    "766AB64DB6E8B9D8B032102C87E1AEC6": {
+      "source": "Saltcombe",
+      "target": "솔트콤"
+    },
+    "772D2C8AF274AEC31E36E1DF5B6DB420": {
+      "source": "Its helm is turned toward the square now. It was not, this morning.",
+      "target": "이제 투구가 광장을 향하고 있다. 아침에는 그러지 않았다."
+    },
+    "800A126C13328C21C1B35D7D5E4B0D40": {
+      "source": "The harbour's got its master back. And I've an invoice to deliver, soon as I find out who it's made out to.",
+      "target": "항구에 항만장이 돌아왔어. 나도 전할 청구서가 하나 있고. 받을 사람이 누군지만 알아내면 돼."
+    },
+    "819E1018476644D60E4187E02F4B581E": {
+      "source": "Three bells. Number 2,578, iced. I've a feeling about tomorrow's. Don't you laugh.",
+      "target": "종이 셋이나 울렸구나. 2,578번째 케이크야. 설탕 장식도 했지. 내일 케이크는 느낌이 좋아. 웃지 마렴."
+    },
+    "833F681391E1D2AD5E2A00DC0432F871": {
+      "source": "Wenna says the chandler went to Evermere and married a baker. That can't be right. He hated bread.",
+      "target": "웨나 말로는 배 용품 장수가 에버미어로 가서 제빵사랑 결혼했대. 그럴 리가 없는데. 그 사람 빵을 싫어했거든."
+    },
+    "856FD4964EE8DE54EE6F761F32812B46": {
+      "source": "Call it settled.",
+      "target": "다 갚은 걸로 하자."
+    },
+    "897CE414424BF4CE46E938B236A65546": {
+      "source": "A loom clacks inside, slow and patient. Whatever it is, it is very long by now.",
+      "target": "안에서 베틀이 느리고 끈기 있게 달각거린다. 무엇을 짜든, 이제는 아주 길어졌을 것이다."
+    },
+    "897F867F4F12918B8C5CCB7E12EEEC6B": {
+      "source": "The Hushed King",
+      "target": "침묵의 왕"
+    },
+    "932B90DF47D1C4151A3EE116D54E4FDE": {
+      "source": "Dilly is seven. She has never seen a season. She wants something from each edge of the valley.",
+      "target": "딜리는 일곱 살이다. 계절을 본 적이 없다. 골짜기 끝자락마다 하나씩 선물을 가져다주자."
+    },
+    "950A443931569FD3A40D45CA8D780066": {
+      "source": "Ships. Stuck in the ice like flies in amber. Seven years, and not one of them has rotted.",
+      "target": "배들이 호박 속 파리처럼 얼음에 갇혔어. 칠 년이 지났는데 한 척도 썩지 않았네."
+    },
+    "953BC26134611DD23C5F61B16A5F25CE": {
+      "source": "Strike",
+      "target": "치기"
+    },
+    "1241E197947E267548E625A68DFB0336": {
+      "source": "You're quiet, Halloway. Quiet costs extra. Talk to me.",
+      "target": "말이 없네, 핼러웨이. 침묵에는 추가 요금이 붙어. 이야기해 봐."
+    },
+    "1415FC8BF825157FC3641C5ECF17A75F": {
+      "source": "Buds. Every one of them shut tight under the ice, like a casting left too long in the mould.",
+      "target": "꽃봉오리. 거푸집 안에 너무 오래 둔 주물처럼, 모두 얼음 밑에서 꼭 닫혀 있다."
+    },
+    "1613F1B0B9004A0A28790090D1365FE0": {
+      "source": "Ships in the ice, like flies in amber",
+      "target": "호박 속 파리처럼 얼음에 갇힌 배들"
+    },
+    "02169C44DD5953280A4B6161F051D6B3": {
+      "source": "Jory's asked after three girls who married other men and a dog that's dead. I tell him one a day. It's cheaper.",
+      "target": "조리는 다른 남자와 결혼한 아가씨 셋과 죽은 개 한 마리의 안부를 물었어. 하루에 하나씩 말해 주고 있지. 그 편이 싸게 먹히거든."
+    },
+    "2255AABC8C023C48DB9667A837B2D72F": {
+      "source": "The Bell of Harvest",
+      "target": "추수의 종"
+    },
+    "2365FCD2989A570FCE9EE61B45F41DAF": {
+      "source": "The Knight at the Forge Door",
+      "target": "주조소 문 앞의 기사"
+    },
+    "2875B9AA0906250FC41084810E5AFE00": {
+      "source": "Strike",
+      "target": "치기"
+    },
+    "2935D88BB2BDE520A75CCB8190A17D8A": {
+      "source": "Three bells! I've been practising on the well with a stick. Forty hits. It hasn't rung once.",
+      "target": "종이 셋이나 울렸어! 나도 막대기로 우물을 치며 연습했어. 마흔 번 쳤는데 한 번도 안 울리더라."
+    },
+    "3116F7320ED8FE64043636F3F519B6CF": {
+      "source": "…turn…",
+      "target": "...돌아라..."
+    },
+    "3532C9A803900A18EA6555655BCFC25C": {
+      "source": "That's not a smell. …Bring me a seashell next. From the sea. Gran says it's south.",
+      "target": "그건 냄새가 아니잖아. ...다음엔 조개껍데기 가져다줘. 바다에서. 할머니가 남쪽에 있대."
+    },
+    "4145B64221771864267D938BD0A3026A": {
+      "source": "Wake, little blossom… turn, little tide… gold, little field. Wake, turn, gold.",
+      "target": "깨어나라, 작은 꽃아... 돌아라, 작은 물결아... 물들어라, 작은 들판아. 깨어나라, 돌아라, 물들어라."
+    },
+    "4223E58F89782A19425DC7BB9D18316B": {
+      "source": "Somebody has to keep the places laid. When they come home, they'll want to know where to sit.",
+      "target": "누군가는 상을 차려 둬야지. 돌아왔을 때 어디 앉아야 할지는 알아야 하잖아."
+    },
+    "4347BE94BC45F96A7843EE7C92B1E25D": {
+      "source": "Sit down, sit down. The pie's seven years cold and still the best in the valley.",
+      "target": "앉아, 어서 앉아. 파이는 칠 년 동안 식었지만 여전히 골짜기에서 제일 맛있어."
+    },
+    "5000E7D86E0F2DCCA38711F22142D7C6": {
+      "source": "And you. The fox fur. I never forget a smell.",
+      "target": "그리고 너. 여우 가죽. 나는 냄새를 잊는 법이 없어."
+    },
+    "5013F6288CECF3AD033196A95FE183B9": {
+      "source": "Ringers first. The cantors mend the knights; a knight with no cantor is only armour with an opinion.",
+      "target": "종을 울리는 녀석들부터 처리해. 성가대원들이 기사들을 고치거든. 성가대원이 없으면 기사는 고집만 센 갑옷일 뿐이야."
+    },
+    "5126B7B45D255778283F5D335117CF25": {
+      "source": "A Hushguard: old belfry armour, empty, frost in every joint. It has stood here since the bells fell silent. The children dare each other to touch it.",
+      "target": "침묵의 파수꾼. 오래된 종탑 갑옷은 텅 비었고 마디마다 서리가 끼어 있다. 종들이 침묵한 뒤로 줄곧 여기에 서 있었다. 아이들은 서로 만져 보라며 담력을 겨룬다."
+    },
+    "5151E4E1C606ADE04FF776E2787390FE": {
+      "source": "Its helm is turned toward the square now. It was not, this morning.",
+      "target": "이제 투구가 광장을 향하고 있다. 아침에는 그러지 않았다."
+    },
+    "5163B39B69D17A5465B1506E8D38E46F": {
+      "source": "\"One kraken, removed. Paid: no.\"",
+      "target": "\"크라켄 한 마리 처리. 대금 수령: 미완료.\""
+    },
+    "5389D9D1D5313A08D16BCACEBD7F4585": {
+      "source": "Poacher of the Blossomwood",
+      "target": "꽃피는 숲의 밀렵꾼"
+    },
+    "5988FC0C5F702CB3F017085FC8E3F245": {
+      "source": "EVERMERE — Day 2,563 of Winter.",
+      "target": "에버미어 — 겨울 2,563일째."
+    },
+    "6570A326F80B077230E5E0C5C57A1F74": {
+      "source": "Ring",
+      "target": "울리기"
+    },
+    "6681ECAACC0E8D634CC7C7A24BE7BC05": {
+      "source": "Not for seven years.",
+      "target": "칠 년 동안은 아니었지."
+    },
+    "6973C4651E6115917B8C8C277302EE73": {
+      "source": "The Patience is home, and Jory with her, seven years late and not a day older. Wenna has an invoice for whoever stopped the year.",
+      "target": "인내호와 조리가 돌아왔다. 칠 년이나 늦었지만 하루도 늙지 않았다. 웨나는 한 해를 멈춘 자에게 줄 청구서를 준비했다."
+    },
+    "7008DBA72B1A6D4B4A07EE10CD714870": {
+      "source": "In chalk: THE WEST BELL RANG. AND THE SOUTH ONE. EAST TOO!!!",
+      "target": "분필 글씨: 서쪽 종이 울렸다. 남쪽 종도. 동쪽도!!!"
+    },
+    "7030E3380972BE09F1D2DB0FE51B04FD": {
+      "source": "Rimeholt",
+      "target": "라임홀트"
+    },
+    "7642E8B423D46DD9F8B20705C4A186AC": {
+      "source": "Dilly's Gran",
+      "target": "딜리의 할머니"
+    },
+    "7720B1DB5BD3D4E16EEB63BE7EAC8E8C": {
+      "source": "The Knight at the Forge Door",
+      "target": "주조소 문 앞의 기사"
+    },
+    "08093F5D1642708D5C648DDE7B6A9FC8": {
+      "source": "The west bell rang, and the wall up there sang back. Never heard it do that.",
+      "target": "서쪽 종이 울리자 위쪽 벽이 답하듯 노래했어. 그런 소리는 처음 들었지."
+    },
+    "8148ABB93CACFCBC67EF9220BBD7DA8A": {
+      "source": "The Lamplighter",
+      "target": "등불지기"
+    },
+    "8193F29D69F58F92C0130CF472E17C40": {
+      "source": "Amberfield",
+      "target": "앰버필드"
+    },
+    "8209A2432FBCBEC957D6F90157CCF12E": {
+      "source": "Evermere",
+      "target": "에버미어"
+    },
+    "8248F68E3290D73727BBCDD6650EE01D": {
+      "source": "For luck.",
+      "target": "행운을 빌며."
+    },
+    "8536EA6CF0CDAFDEA288FD947E2C785F": {
+      "source": "Harbour Master of Saltcombe",
+      "target": "솔트콤 항만장"
+    },
+    "8676E403060FB9B10A641DC7D96595EA": {
+      "source": "Its helm is turned toward the square now. It was not, this morning.",
+      "target": "이제 투구가 광장을 향하고 있다. 아침에는 그러지 않았다."
+    },
+    "9362FBDAEF5A313E4152F911ECA4BF85": {
+      "source": "Three lanterns. I've started a fourth. Optimism, the child calls it.",
+      "target": "등불이 셋이구나. 네 번째도 만들기 시작했지. 그 애는 그걸 낙관이라고 부르더라."
+    },
+    "9377D55DCBB2B23262FCE0FA13FC9C07": {
+      "source": "Bears use roads. Everybody uses roads. That's what makes them roads.",
+      "target": "곰도 길을 다녀. 다들 길을 다니지. 그러니까 길인 거야."
+    },
+    "9631D691C9E69DCE2A71726F95863BB4": {
+      "source": "Seven years that water's been holding its breath. Hark at it go.",
+      "target": "칠 년 동안 저 물이 숨을 참고 있었구나. 흐르는 소리 좀 들어 보렴."
+    },
+    "9825B9AA8C169E076ADE088FFCE3D27C": {
+      "source": "Strike the hub",
+      "target": "축 치기"
+    },
+    "12505E298F3B507C701F7D5253A4A668": {
+      "source": "Poacher of the Blossomwood",
+      "target": "꽃피는 숲의 밀렵꾼"
+    },
+    "21498CED57480762DB91B425B1709CC1": {
+      "source": "The grass is GREEN. Gran didn't make it up. Gran didn't make ANY of it up.",
+      "target": "풀이 초록색이야! 할머니가 지어낸 게 아니었어. 하나도 지어낸 게 아니었어!"
+    },
+    "21555E80C2D7514ECA86D777ED3EF7FE": {
+      "source": "Three lanterns. I've been telling that child stories about spring since she could talk. She likes yours better.",
+      "target": "등불이 셋이네. 그 애가 말문을 튼 뒤로 줄곧 봄 이야기를 해 줬는데, 네 이야기가 더 좋대."
+    },
+    "25644EE86D18D885FF660F35269B151A": {
+      "source": "We're in the middle. We go last.",
+      "target": "우리는 한가운데잖아. 마지막 차례야."
+    },
+    "28780D8D87E4D1DFD12FEF4D93E1346A": {
+      "source": "I stood at your door seven winters, and walked beside you from the abbey. Corin tells me you hit him with a hammer.",
+      "target": "일곱 번의 겨울 동안 네 문 앞에 서 있었고, 수도원에서부터 너와 함께 걸었지. 코린 말로는 네가 망치로 자기를 쳤다더구나."
+    },
+    "35936BB3F046552C85F0C8343196F79C": {
+      "source": "…Oh. There it is. Hello, dear. Does it eat cake?",
+      "target": "...어머. 저기 있네. 안녕, 얘야. 케이크도 먹니?"
+    },
+    "39772AB5249F1C71931530190C22ABE8": {
+      "source": "…That's not a bear.",
+      "target": "...저건 곰이 아닌데."
+    },
+    "43227DC6BF1126C52A705A7FF39AFE38": {
+      "source": "Tell her it's only one night.",
+      "target": "하룻밤뿐이라고 전해 줘."
+    },
+    "43465D418DAD6E4C29C5077C70D5E50F": {
+      "source": "The town has dug the gorge road out. The way south to Saltcombe is open.",
+      "target": "마을 사람들이 협곡길의 눈을 파냈다. 남쪽 솔트콤으로 가는 길이 열렸다."
+    },
+    "47013EEA9B37BF439B90E47E8EB30BC1": {
+      "source": "I'm the harbour master. Somebody has to keep the books.",
+      "target": "난 항만장이야. 누군가는 장부를 맡아야지."
+    },
+    "47978D2E3280E3440105C9C70687CD5E": {
+      "source": "I lit the second lantern. Professional job. The child's not allowed up ladders after the first one.",
+      "target": "두 번째 등불은 내가 켰어. 전문가 솜씨지. 첫 등불 이후로 그 애는 사다리에 못 올라가게 했거든."
+    },
+    "56500C6193C3B88C521991D3782F6FBF": {
+      "source": "I lit it! Gran held the ladder. We heard it, Linnet — all the way from the west!",
+      "target": "내가 켰어! 할머니가 사다리를 잡아 줬어. 종소리 들었어, 리넷! 저 멀리 서쪽에서부터!"
+    },
+    "63479C630960DA67F6C8315BF73A5D5F": {
+      "source": "—and begin it once more.",
+      "target": "...그리고 다시 시작하렴."
+    },
+    "67826EA6E47E350EC1AE61AC6CEBE38F": {
+      "source": "Tin strikes the fork on its gauntlet. One note, low and long. Linnet's hand goes to her throat, as if to catch it.",
+      "target": "양철이가 소리굽쇠를 손 갑옷에 두드린다. 낮고 긴 음 하나. 리넷은 그 음을 붙잡으려는 듯 목에 손을 가져간다."
+    },
+    "72552D8E133E0FD97AB5B4452C7DD4F3": {
+      "source": "Ice shove. Seen one put a wall across Saltcombe harbour in a night. Stand back.",
+      "target": "얼음 밀림 현상이야. 솔트콤 항구에 하룻밤 만에 벽을 세우는 걸 봤지. 물러서."
+    },
+    "073711B15C683E1DBD31D652BE6A6D7A": {
+      "source": "My brother's boat was out that night. If a bell brings the tide back, it brings the Patience back. Wait there.",
+      "target": "그날 밤 오라버니의 배가 나가 있었어. 종이 밀물을 되돌린다면 인내호도 돌아올 거야. 거기 기다려."
+    },
+    "75581EDEBCD5AA31DF354C812AA56EB4": {
+      "source": "Evermere",
+      "target": "에버미어"
+    },
+    "78331B0A43E778C9E008884CDDB7D900": {
+      "source": "A shell! It sounds like snow inside. Is the sea made of snow?",
+      "target": "조개껍데기다! 안에서 눈 소리가 나. 바다는 눈으로 만들어졌어?"
+    },
+    "78861D445BD30E77949546A44751EA1F": {
+      "source": "Seven years I've rung it at them. A bell-note stills them, for a breath. They listen.",
+      "target": "칠 년 동안 저 녀석들 앞에서 종을 울렸지. 종소리가 들리면 아주 잠깐 멈추거든. 귀를 기울이는 거야."
+    },
+    "89492D4F87079EEEE61130D48D8627A0": {
+      "source": "The press still holds its last load of apples — frozen solid, mid-squeeze.",
+      "target": "압착기에는 마지막으로 넣은 사과들이 그대로 있다. 즙을 짜던 도중 통째로 얼어붙었다."
+    },
+    "94260A22E0B97DD77B88ED41B0D9E2DC": {
+      "source": "Chapter One",
+      "target": "제1장"
+    },
+    "99628F533A34A8AF1764C846958DB01B": {
+      "source": "You can. And if you can't, I'll tell everyone you did. I'm very convincing.",
+      "target": "넌 할 수 있어. 못 하더라도 모두에게 네가 해냈다고 말해 줄게. 난 설득력이 아주 좋거든."
+    },
+    "246879FF036C873A1231B67A2DB36E3F": {
+      "source": "The Bell of Tides",
+      "target": "조수의 종"
+    },
+    "270097C7BFCA79464AEF7B38B645172C": {
+      "source": "— C. A.",
+      "target": "— C. A. 올림"
+    },
+    "299801CD3E66E30C1719A874CAC58D59": {
+      "source": "The Cider Wife",
+      "target": "사과주 장수"
+    },
+    "0316673FCCBD4D85BAEB1EA76123B2DF": {
+      "source": "That's number 2,557. I bake one every morning. One morning somebody's going to need it.",
+      "target": "2,557번째란다. 매일 아침 하나씩 굽지. 언젠가 누군가에게 필요한 아침이 올 거야."
+    },
+    "0342726C1B4B76C0F18FD49769330A4B": {
+      "source": "Ring",
+      "target": "울리기"
+    },
+    "417454C44BDB6E7088FB6D8480A2F892": {
+      "source": "Seven years they've stood about this town like coat-stands, and you go and ring the bell at them.",
+      "target": "칠 년 동안 옷걸이처럼 마을에 서 있던 녀석들한테 네가 가서 종을 울려 버렸구나."
+    },
+    "511494E2794D3D3C9F2C6A375248685F": {
+      "source": "Light",
+      "target": "불붙이기"
+    },
+    "554430D00A6E2E189A2C4EB7602A2E52": {
+      "source": "Day One",
+      "target": "첫날"
+    },
+    "705686EDCF6F3EBE08F482FD1C90383A": {
+      "source": "Oil, wicks, and a ledger. Every night for seven years, one tally mark: a lamp lit. The last page is nearly full.",
+      "target": "기름, 심지, 장부. 칠 년 동안 매일 밤 등불을 켤 때마다 금을 하나씩 그었다. 마지막 장도 거의 찼다."
+    },
+    "711552E98201E05A84B73813073677A0": {
+      "source": "The road to the Shrine of Waking climbs through the Blossomwood, where three wayside chimes stand frozen in the snow.",
+      "target": "깨어남의 성소로 가는 길은 꽃피는 숲을 따라 오른다. 길가에는 작은 종 세 개가 눈 속에 얼어 있다."
+    },
+    "716633E638E6147138DC7F9A9CDA31FE": {
+      "source": "A cracked bell can be recast. It's still the same bronze.",
+      "target": "금이 간 종은 다시 부으면 돼. 청동은 그대로니까."
+    },
+    "760182A5066A2C943F44F9C89484242F": {
+      "source": "Rimeholt",
+      "target": "라임홀트"
+    },
+    "798741E0D6A92A3A7F3E173F58C9A72B": {
+      "source": "Doesn't even blink. Best one we've ever had.",
+      "target": "눈 하나 깜빡 안 해. 지금껏 본 중 최고야."
+    },
+    "816035CD9279065DAEA62356DF6D2628": {
+      "source": "Observing. Black as a boot, that night, and a man came up the north road through the storm — tall, a long coat, striking something on his hand. A little fork. Ting. Ting.",
+      "target": "관찰 중이었어. 그날 밤은 장화처럼 시커멓지. 한 남자가 폭풍을 뚫고 북쪽 길로 올라왔어. 키가 크고 긴 외투를 입었는데, 손에 뭘 자꾸 두드리더군. 작은 소리굽쇠였어. 딩. 딩."
+    },
+    "821534D762A56BA3E20D92A87EBE7850": {
+      "source": "Harbour's closed. Has been since the ice came in. There's a fee for asking.",
+      "target": "항구는 폐쇄됐어. 얼음이 들어온 뒤로 계속. 물어보는 데도 요금이 붙어."
+    },
+    "849001DCF931D284B7F8B98369C63667": {
+      "source": "The Bell of Rest",
+      "target": "안식의 종"
+    },
+    "863689DAE37C2D39A923DA2A933F16F4": {
+      "source": "The Bell of Harvest",
+      "target": "추수의 종"
+    },
+    "0887007CA2AED877783D809519A9D2AC": {
+      "source": "A hut of split logs. Snares hang from every peg — and one rabbit, frozen in mid-escape.",
+      "target": "쪼갠 통나무로 지은 오두막. 고리마다 올가미가 걸려 있고, 도망치던 순간 얼어붙은 토끼도 한 마리 있다."
+    },
+    "4026794A8E0CB3B624EEAFA2A611EDBB": {
+      "source": "A draught for the road? Brother Fallow blesses them. I mostly just bottle them.",
+      "target": "길에서 쓸 물약은 어때? 팔로 수사가 축복해 줘. 나는 주로 병에 담기만 하지."
+    },
+    "4091270AAA5DC37007FACF0C452F1C61": {
+      "source": "I'll be at the square, sparrow. There's something I should have given you a long time ago.",
+      "target": "광장에 있으마, 작은 참새야. 오래전에 네게 줬어야 할 게 있단다."
+    },
+    "4349824F9AEF41164555A3836B2191CF": {
+      "source": "Rimeholt",
+      "target": "라임홀트"
+    },
+    "6566875B293A95FDC8A339400AE6D075": {
+      "source": "I'll take you. For a bell's worth of bronze.",
+      "target": "데려다줄게. 대신 종 하나 만들 만큼의 청동을 줘."
+    },
+    "8022428E64A4AFBAE670D68B7FA08634": {
+      "source": "Here — first thing the tide brought in. For luck.",
+      "target": "여기. 밀물이 처음 밀어다 준 거야. 행운을 빌어."
+    },
+    "09350883BA9EB471D3749215F3D3EAB9": {
+      "source": "Seven years of grain, never threshed. It smells of a summer nobody had.",
+      "target": "칠 년 동안 탈곡하지 못한 곡식. 아무도 누리지 못한 여름의 냄새가 난다."
+    },
+    "16514465F679A4C83DD9A19C9DDE2C2D": {
+      "source": "Somebody tuned these chimes. Bronze does what it was cast to do.",
+      "target": "누군가 이 작은 종들의 음을 맞춰 뒀어. 청동은 빚어진 대로 소리를 내지."
+    },
+    "22603117AA5C0F15647A4243E824A5B7": {
+      "source": "The south bell! Is the sea real? Is it bigger than the lake?",
+      "target": "남쪽 종이다! 바다는 진짜 있어? 호수보다 커?"
+    },
+    "23941854A3C4DD17F5C50D492ABC75D1": {
+      "source": "A seashell from Saltcombe, from the sea.",
+      "target": "솔트콤 바다에서 가져온 조개껍데기."
+    },
+    "27982778F2FEC5F58540700F08321189": {
+      "source": "I keep looking at the sea and waiting for it to stop again. Silly. It's only water.",
+      "target": "자꾸 바다를 보면서 또 멈추는 게 아닐까 기다리게 돼. 바보 같지. 그냥 물인데."
+    },
+    "32018271A8F5AC0865D05E3D9A1BB023": {
+      "source": "The Bells of Evermere",
+      "target": "에버미어의 종"
+    },
+    "32018271A8F5AC0865D05E3D9A1BB023.2": {
+      "source": "A tale of the year that stopped",
+      "target": "한 해가 멈춰 버린 이야기"
+    },
+    "45770347C5F136C279CEFD49663E43F3": {
+      "source": "The chapel is cold. Seven rows of candles, all of them lit.",
+      "target": "예배당은 차갑다. 일곱 줄의 촛불이 모두 켜져 있다."
+    },
+    "61924768EAFE34937C1A7F273B5637B8": {
+      "source": "Itemise it. He likes a thing done properly.",
+      "target": "항목별로 적어. 할아버지는 꼼꼼하게 하는 걸 좋아하시거든."
+    },
+    "66461843AFE2664B2C921FD3BFC01A5A": {
+      "source": "Grandda said the Bell of Waking was tuned to open them. Let's see if he was right.",
+      "target": "할아버지는 깨어남의 종이 꽃을 피우는 음으로 조율됐다고 하셨어. 정말인지 보자."
+    },
+    "74160077D540C32C80F7463EA219995A": {
+      "source": "The stream's talking under the ice by the wheel. First time since that night. I put my ear to it.",
+      "target": "물레방아 옆 얼음 밑에서 시냇물이 속삭이고 있어. 그날 밤 이후 처음이야. 귀를 대고 들어 봤지."
+    },
+    "350018980D955E0E1A1A5092E01786EF": {
+      "source": "The drift's gone off the cellar hatch. Cider wife won't miss a bottle. Or a chest.",
+      "target": "지하실 덮개 위 눈이 사라졌어. 사과주 장수도 한 병쯤 없어진 건 모를 거야. 상자 하나쯤도."
+    },
+    "809169588BB3D3371E0DE3034F34D3D5": {
+      "source": "I came up to see the spring for myself. Wenna says I owe her for the cart.",
+      "target": "내 눈으로 봄을 보려고 올라왔어. 웨나가 수레삯을 내라더라."
+    },
+    "893752004B8B34A915A9DC57882D9500": {
+      "source": "The lake's full of fish that think it's still the night it froze. I'll not tell them if you won't.",
+      "target": "호수엔 아직도 얼던 밤인 줄 아는 물고기가 가득해. 네가 말 안 하면 나도 말 안 할게."
+    },
+    "9235568619BECB49EDB7A7D70A9B250F": {
+      "source": "Bound in ice for seven winters",
+      "target": "일곱 번의 겨울 동안 얼음에 갇힌 곳"
+    },
+    "80893500187C4AE13EE9DE1E015EF6A6": {
+      "source": "That's three. A blossom, a shell and a leaf. Gran says there's one more season, and it's ours.",
+      "target": "이제 세 개야. 꽃, 조개껍데기, 나뭇잎. 할머니 말로는 계절이 하나 더 남았고, 그건 우리 거래."
+    },
+    "18527884915869FF396699D79F20C094": {
+      "source": "Go out",
+      "target": "밖으로 나가기"
+    },
+    "981331532385267FCFF012F36F9E741A": {
+      "source": "♪ Gold, little field, for the reapers are home…",
+      "target": "♪ 물들어라, 작은 들판아, 추수꾼들이 돌아왔으니..."
+    },
+    "A1D1B93B614FB60F13173CBB66BC68D0": {
+      "source": "Light",
+      "target": "불붙이기"
+    },
+    "A2E780479F13F4047FDA9A3AA4846B73": {
+      "source": "The mills? Strike the hub. Old Mabry swears by it, and he's been wrong about everything else.",
+      "target": "풍차? 중심축을 쳐 봐. 메이브리 영감이 장담하더라. 다른 건 전부 틀렸지만."
+    },
+    "A5E7DCA4A3EBA090DC9C731BC1276937": {
+      "source": "Amberfield. Monks and mills. I've never stolen from a monk. Never had the chance.",
+      "target": "앰버필드. 수도사와 풍차의 고장이지. 수도사 물건을 훔친 적은 없어. 기회가 없었거든."
+    },
+    "A6CD5251D2F661EBDA47FD458C780444": {
+      "source": "Two bells! I've started icing them. That's how hopeful I am. Number 2,570, with a cherry on.",
+      "target": "종이 둘이나 울렸구나! 이젠 설탕 장식도 올리고 있어. 그만큼 희망이 생긴 거지. 2,570번째에는 체리도 얹었단다."
+    },
+    "A9AD547D9D339510D93AAFFC877A0AEE": {
+      "source": "The armour kneels where it fell, empty. There is frost on the inside of the helm, and nothing else.",
+      "target": "갑옷은 쓰러진 자리에 무릎을 꿇고 있다. 속은 텅 비었다. 투구 안에는 서리뿐, 그 밖에는 아무것도 없다."
+    },
+    "A9D958C695E55ABA805D2B36293954D8": {
+      "source": "Your grandfather tuned the wayside chimes, you know. Wake, Turn, Gold. He said a wood should learn the song before the children did.",
+      "target": "길가의 작은 종들을 조율한 건 네 할아버지란다. 깨어나라, 돌아라, 물들어라. 아이들보다 먼저 숲이 그 노래를 배워야 한다고 하셨지."
+    },
+    "A18A2DB919CDDFAAF5404A31CE4E091C": {
+      "source": "Ring",
+      "target": "울리기"
+    },
+    "A20F4207AE3917B6EEC765E1E09C8FAE": {
+      "source": "Night, Tin.",
+      "target": "잘 자, 양철아."
+    },
+    "A35B690E123986136AC7631FB5B917D0": {
+      "source": "Go and see them all. Then come and find me with your mother.",
+      "target": "가서 전부 보고 오렴. 그런 다음 엄마와 함께 날 찾아오너라."
+    },
+    "A66E6B8AA98E46539EC217B4E302E7D4": {
+      "source": "A maple leaf from Amberfield, red as a forge. Dilly has never seen one fall.",
+      "target": "앰버필드의 단풍잎. 용광로처럼 붉다. 딜리는 낙엽을 본 적이 없다."
+    },
+    "A95F8AB9D69D11385A29AE6EC3F6C1AC": {
+      "source": "The year turns in order. Waking, Tides, Harvest, Rest — four bells, one at each edge of the valley, and each one frees its own edge into the season it was holding.",
+      "target": "한 해는 순서대로 흐른다. 깨어남, 조수, 추수, 안식. 골짜기 네 끝의 종이 울리면 각 지역은 갇혀 있던 계절로 풀려난다."
+    },
+    "A300BD460FD79E1DDC003EA758B9DFBC": {
+      "source": "Three notes true. The last is the one I could never hold.",
+      "target": "세 음은 제 소리를 찾았어. 마지막 음은 내가 끝내 잡지 못했던 음이야."
+    },
+    "A340FB352262BD0347C3FC026679EAEA": {
+      "source": "There's something in the pocket.",
+      "target": "주머니에 뭔가 있어."
+    },
+    "A364DCAF2E21D80785F46186F0751B2E": {
+      "source": "…Well. That's an answer.",
+      "target": "...그래. 답은 들었네."
+    },
+    "A515B41BA4A729AF6C2EEA33804899D4": {
+      "source": "Never been up this far. The deer won't come past the steps.",
+      "target": "이렇게 높은 곳까지 온 건 처음이야. 사슴도 저 계단 위로는 안 가거든."
+    },
+    "A03699D465D583DFC8F0A102D0B1D5D4": {
+      "source": "Poacher of the Blossomwood",
+      "target": "꽃피는 숲의 밀렵꾼"
+    },
+    "A9250F38913DF9946C7FCD4430DBA047": {
+      "source": "Last chance for anyone to confess they've been lying this whole time…",
+      "target": "지금까지 전부 거짓말이었다고 털어놓을 마지막 기회야..."
+    },
+    "A312636FFFB6EE5BDA93C239903045EE": {
+      "source": "The Gate Watch",
+      "target": "성문 파수꾼"
+    },
+    "A5383901E0EDA69A4DE530AB6F0DF339": {
+      "source": "♪ Rest, little year — and begin it once more.",
+      "target": "♪ 쉬어라, 작은 해야. 그리고 다시 시작하렴."
+    },
+    "A36113719C4A35B52E5459A5F64546BC": {
+      "source": "The gorge road. Seven winters of drift.",
+      "target": "협곡길. 일곱 번의 겨울이 쌓인 눈더미."
+    },
+    "AA8FE585E5A1A1A6CB2AF960C4C831C4": {
+      "source": "All that lamp oil. The harbour master down at Saltcombe counts hers, I hear. Every lamp.",
+      "target": "저 많은 등유라니. 솔트콤 항만장은 등불을 하나하나 센다더라. 단 하나도 빼놓지 않고."
+    },
+    "AA9F16CB048532F5377C0F72CE368408": {
+      "source": "Is it true there was a colour called green? Not pine green. Grass green.",
+      "target": "초록이라는 색이 있었다는 게 정말이야? 소나무 초록 말고. 풀의 초록."
+    },
+    "AC0A3F898B7EE9F3C0883025CCFED5BD": {
+      "source": "Seven winters of a wrong note, then. And a whole valley made to hold it.",
+      "target": "결국 잘못된 음 하나가 일곱 번의 겨울 동안 울린 거군. 골짜기 전체가 그 음을 붙잡아 두고."
+    },
+    "AC6CC94754A080DC4E7181FDF0F2899D": {
+      "source": "Reeve of Amberfield",
+      "target": "앰버필드의 촌장"
+    },
+    "ACBEF0AF3EEE61CEB0A498A676374551": {
+      "source": "The Blossomwood",
+      "target": "꽃피는 숲"
+    },
+    "AD7BFC4A78831391914EC70315FC4563": {
+      "source": "♪",
+      "target": "♪"
+    },
+    "AD875033023A8E2C00EC0083316BE36D": {
+      "source": "One kraken, removed. Paid: no. …Give it here.",
+      "target": "크라켄 한 마리 처리. 대금 수령: 미완료. ...이리 줘 봐."
+    },
+    "AED6980CFFCF82861ADF3B526C96D7BC": {
+      "source": "Saltcombe",
+      "target": "솔트콤"
+    },
+    "AF3C47DF8ED4F6DAB63D1003B1E920C6": {
+      "source": "Oh, that's lovely. I'm never leaving this spot.",
+      "target": "아, 좋다. 난 이제 여기서 한 발짝도 안 움직일 거야."
+    },
+    "AF59E643A09EBE93A87374FC4CF35BE2": {
+      "source": "Every knight carried a piece of my winter. That one carried the piece that was sorry.",
+      "target": "기사들은 저마다 내 겨울의 한 조각을 품고 있었단다. 저 기사는 미안해하는 마음을 품고 있었지."
+    },
+    "AFA066954FB0D36FB92A71DB09C9A5CD": {
+      "source": "A rota on the door: the night watch, every night, for seven years. Nobody has crossed a name off.",
+      "target": "문에 붙은 당번표. 칠 년 동안 매일 밤의 야간 경계 순서다. 아무도 이름을 지우지 않았다."
+    },
+    "AFD5691D92F07763AFF92EFB355DC0F1": {
+      "source": "Is it… dead?",
+      "target": "...죽은 거야?"
+    },
+    "B0BE1480C30F38910ED2E903F8874225": {
+      "source": "It's a knight. It's with us. It doesn't do crows.",
+      "target": "기사야. 우리 편이고. 까마귀 쫓는 일은 안 해."
+    },
+    "B0F2DAA3FC939EDBDD9CAAF35AB38631": {
+      "source": "The Frost Gate. Ice to the sky — and it hums, when the wind's in the north.",
+      "target": "서리의 문. 얼음이 하늘까지 닿아 있지. 북풍이 불면 웅웅 울려."
+    },
+    "B1AC7C9F63DC86D1D71A80B65FE164C8": {
+      "source": "The nets are frozen into one grey block. Somebody has chalked FEE PAID on it.",
+      "target": "그물들이 회색 덩어리 하나로 얼어붙었다. 누군가 그 위에 분필로 요금 납부 완료라고 썼다."
+    },
+    "B02F99B82A2DC6BCD1B1CB5B4A2981DE": {
+      "source": "Evermere",
+      "target": "에버미어"
+    },
+    "B2FC135B7BB2A14B542681492B200030": {
+      "source": "Of the Patience",
+      "target": "인내호 선원"
+    },
+    "B4FB92F7139B652CB2DE0F58EC72D132": {
+      "source": "Light",
+      "target": "불붙이기"
+    },
+    "B5A59EC0C9AC1A32A8ADB2F3B465CB23": {
+      "source": "→ {The Quay} · {the Mole}",
+      "target": "→ {부두} · {방파제}"
+    },
+    "B6B647CAB383E61BC67D2C7FB998B7DC": {
+      "source": "Two bells, Mam. There's a harbour master who fights with a door. You'd have liked her.",
+      "target": "종이 두 개야, 엄마. 문짝을 들고 싸우는 항만장도 만났어. 엄마도 좋아했을 거야."
+    },
+    "B6CF6999294FB8A61FD60DDA96D2AC22": {
+      "source": "Two thousand five hundred and fifty-seven lamps, one a night, for a brother's boat. Wenna has joined us — and taken her office door.",
+      "target": "오라버니의 배를 기다리며 매일 밤 하나씩 밝힌 등불 2,557개. 웨나가 사무소 문짝을 들고 동행하기로 했다."
+    },
+    "B7BE46C717662040775B9E003B3014E2": {
+      "source": "The Year Turns",
+      "target": "한 해가 다시 흐른다"
+    },
+    "B7E1A25F42CD61A7A6C088BDF402D0EA": {
+      "source": "…A fork.",
+      "target": "...소리굽쇠."
+    },
+    "B8DEE2E8F453574811B029A91A3A5F9A": {
+      "source": "↓ {Evermere}",
+      "target": "↓ {에버미어}"
+    },
+    "B16E332170ED6A8300B6DBE5EA913CBA": {
+      "source": "Corin Ashby knows the wood. The chimes come first, he says — the shrine gate has not opened since the frost.",
+      "target": "코린 애슈비는 숲을 잘 안다. 그가 말하길 작은 종들부터 울려야 한다. 서리가 찾아온 뒤로 성소 문은 한 번도 열리지 않았다."
+    },
+    "B45E50C4C2DF502F4823E1AA6B258963": {
+      "source": "I've been as far south as Saltcombe twice. Once on purpose.",
+      "target": "남쪽 솔트콤까지 두 번 가 봤어. 한 번은 일부러 갔고."
+    },
+    "B46BDB964B7EBA772004680E5613CD75": {
+      "source": "Under that, very large, the chalk snapped halfway: EAST TOO!!!",
+      "target": "그 밑에 엄청나게 크게 쓴 글씨. 중간에 분필이 부러진 흔적이 있다: 동쪽도!!!"
+    },
+    "B53BCCC22D84A636F2176772E707AEC5": {
+      "source": "Tell it it's welcome to the field any year it likes.",
+      "target": "언제든 원하면 들판에 와도 된다고 전해 줘."
+    },
+    "B62D023B2ECB2ACE9AFF770EB0B8825D": {
+      "source": "The Knight at the Forge Door",
+      "target": "주조소 문 앞의 기사"
+    },
+    "B63DD723BF57243D39782CDAD8D8B2A6": {
+      "source": "We sat down to eat, and the light never moved.",
+      "target": "저녁을 먹으려고 앉았는데 햇빛이 그대로였어."
+    },
+    "B76B1678CB663E647EFD819231D9A414": {
+      "source": "Chapter Four",
+      "target": "제4장"
+    },
+    "B78B2DC684DFCA249608AA5407CD0DE7": {
+      "source": "Will you bring me a flower? A real one?",
+      "target": "꽃 가져다줄래? 진짜 꽃?"
+    },
+    "B87F147A588C90093704A1C2D0DFADCB": {
+      "source": "But there are cantors in the fields now — hollow things in choir robes, ringing bells of their own. When a cantor rings, the knights mend.",
+      "target": "그런데 이제 들판에 성가대원들이 있어. 성가대 옷을 입은 텅 빈 것들이 제 종을 울리지. 성가대원이 종을 울리면 기사들이 고쳐져."
+    },
+    "B148D7EFEBB045D47C03369F1FBFD5EE": {
+      "source": "♪",
+      "target": "♪"
+    },
+    "B199C28A378FDC953A0DDE206F45E4AC": {
+      "source": "Warm through the door: cinnamon, and something burning slightly.",
+      "target": "문틈으로 온기와 계피 향이 새어 나온다. 무언가 조금 타는 냄새도."
+    },
+    "B215E4DA49F9F4BC0FA7768DB9400FFF": {
+      "source": "The west road to the Blossomwood is open.",
+      "target": "꽃피는 숲으로 향하는 서쪽 길이 열렸다."
+    },
+    "B224E32F31E88C7B9B8CB4CE8D915E60": {
+      "source": "Go on, Bellkeeper. Wake them.",
+      "target": "자, 종지기야. 깨워 주렴."
+    },
+    "B547B7BAD7FAF6D97E378BA3646C4CB5": {
+      "source": "Chalked under it, in a child's round hand: THE WEST BELL RANG.",
+      "target": "그 아래 아이의 동글동글한 분필 글씨: 서쪽 종이 울렸다."
+    },
+    "B0572A49F32280DAF0356A29E78D86A8": {
+      "source": "Where the Bells Fell Silent",
+      "target": "종들이 침묵한 곳"
+    },
+    "B730A2AE01E985FFF1857DD8BD57D627": {
+      "source": "Seven years in Evermere sleeping on my sister's floor. You've no idea what she snores like.",
+      "target": "에버미어에서 칠 년 동안 누이네 바닥에서 잤지. 그 애 코골이는 들어 보기 전엔 몰라."
+    },
+    "B2074D4B3CA3577442F3A7C748761760": {
+      "source": "There. Gone back down where it came from. And you'll want a receipt for that.",
+      "target": "됐어. 왔던 곳으로 다시 내려갔네. 이건 영수증이 필요하겠어."
+    },
+    "B4910E6AB5D191A266341B7619EC8339": {
+      "source": "Strike the hub",
+      "target": "축 치기"
+    },
+    "B7791C4A3430B5BDE3B058FE98817FEE": {
+      "source": "Light",
+      "target": "불붙이기"
+    },
+    "B8360F956A4D40E37B2D211F71CA9865": {
+      "source": "Sit a moment. You've brought the spring up a hill; you can rest your legs.",
+      "target": "잠깐 앉으렴. 언덕 위로 봄을 데려왔으니 다리도 쉬게 해 줘야지."
+    },
+    "B52988BD981613DBDEDBC260AD425B98": {
+      "source": "Mam's shawl. Some nights I can hear the song she sang me, right up to the last line. Then nothing.",
+      "target": "엄마의 숄. 어떤 밤에는 엄마가 불러 주던 노래가 들린다. 마지막 구절 직전까지. 그다음은 아무것도."
+    },
+    "B871383F89D9EB9C3C23BD7DC3A29DBD": {
+      "source": "Rimeholt",
+      "target": "라임홀트"
+    },
+    "B5541274245C003745AEA7FD5C225EBA": {
+      "source": "Day One",
+      "target": "첫날"
+    },
+    "B18768369826AF629B3C0BDB85CE95B9": {
+      "source": "The Knight at the Forge Door",
+      "target": "주조소 문 앞의 기사"
+    },
+    "BABF7D43C2ABD5CA5C40DB7AE9ED93DA": {
+      "source": "A tale of the year that stopped",
+      "target": "한 해가 멈춰 버린 이야기"
+    },
+    "BADFAAC259ADCB428DC70B74616F86FF": {
+      "source": "One kraken, removed. Paid: no. The lighthouse is up the cliff stair.",
+      "target": "크라켄 한 마리 처리. 대금 수령: 미완료. 등대는 절벽 계단 위에 있어."
+    },
+    "BC07C54F2887B183ADABA4BEF220D24A": {
+      "source": "Harbour Master of Saltcombe",
+      "target": "솔트콤 항만장"
+    },
+    "BC808E4453575F099BE08F1204038C0E": {
+      "source": "A shield, if you like. I'll want that back.",
+      "target": "원한다면 방패로 써. 나중에 돌려줘야 해."
+    },
+    "BCC34966A6604F5F0E1719464C4D6229": {
+      "source": "The Frost Gate. Seven winters thick.",
+      "target": "서리의 문. 일곱 번의 겨울만큼 두꺼운 얼음."
+    },
+    "BCD89318AC14CEC01D4367BF1A069601": {
+      "source": "Three chimes rung, and the hill's still shut. Maybe it wants a fourth. Maybe it wants a fee.",
+      "target": "작은 종 셋을 다 울렸는데 언덕은 여전히 막혀 있네. 네 번째 음이 필요한가. 아니면 돈을 내야 하나."
+    },
+    "BCF0A6F1BF293FB10175D431EA247295": {
+      "source": "The citadel at the head of the valley",
+      "target": "골짜기 맨 안쪽의 성채"
+    },
+    "BD81AA8799F6D6B835644ACE5E766438": {
+      "source": "Abbey bell's up the hill, past the mills. They've not turned since. Nor has anything.",
+      "target": "수도원 종은 풍차를 지나 언덕 위에 있어. 그날 이후 풍차도 멈췄지. 다른 모든 것처럼."
+    },
+    "BDCB9E047375BA1BCBA72655E3FF703A": {
+      "source": "Listen. Hear that creak? She's turning. She's turning!",
+      "target": "들어 봐. 삐걱거리는 소리 들려? 돌아가고 있어. 돌아간다고!"
+    },
+    "BE4C35F88F1D6CAAB12049824E78CEA6": {
+      "source": "Don't let it be morning, Grandda. Please.",
+      "target": "아침이 오지 않게 해 줘, 할아버지. 제발."
+    },
+    "BE363A294AB868D7CBE98D4F75704A92": {
+      "source": "Linnet! LINNET! Look at my crown!",
+      "target": "리넷! 리넷! 내 왕관 좀 봐!"
+    },
+    "BEAC09F49B5A38FAF8CD511FF5C65FFA": {
+      "source": "One ridge, removed. I'll put it on the account.",
+      "target": "얼음 둔덕 하나 제거. 장부에 올려야겠어."
+    },
+    "BF3F630A881569C982792909A5A3E15D": {
+      "source": "That's a mooring fee, that is. And that one. And you, with the face.",
+      "target": "너, 정박료 내. 저 녀석도. 그 얼굴 달린 너도."
+    },
+    "BF019AE9C109FC59C17C58021946CD0C": {
+      "source": "The stream heard it. Well. There's my bridge.",
+      "target": "시냇물도 들었네. 그래. 내 다리가 생겼군."
+    },
+    "BF862A40610621DE09F2998FC3135346": {
+      "source": "♪ Turn, little tide, bring the boats back to shore…",
+      "target": "♪ 돌아라, 작은 물결아, 배들을 기슭으로 데려오렴..."
+    },
+    "BFFE86F15EB58B2D9B297090FC24A433": {
+      "source": "♪",
+      "target": "♪"
+    },
+    "C0C63D0FBE6F6F1EC5EC20CC4D4973B9": {
+      "source": "Three chimes rung, and the hill's still shut. Maybe it wants a fourth. Maybe it wants a fee.",
+      "target": "작은 종 셋을 다 울렸는데 언덕은 여전히 막혀 있네. 네 번째 음이 필요한가. 아니면 돈을 내야 하나."
+    },
+    "C2B45788C7CC702B17E993273B07AAE8": {
+      "source": "Take a slice for the road. …No? Nobody ever does. The crows won't touch them any more either.",
+      "target": "가는 길에 한 조각 가져가. ...싫다고? 다들 그래. 이제는 까마귀도 안 건드리더라."
+    },
+    "C2BDA73F59AAB05390800403A687A956": {
+      "source": "Rimeholt",
+      "target": "라임홀트"
+    },
+    "C4A51D895A57E22C298716C09CDE9C84": {
+      "source": "Gone nowhere? We came round the head in a fog so thick you could lean on it. Last thing I saw before it closed — old Halloway, up on the north road, ringing a bell black as a kettle.",
+      "target": "어디에도 안 갔다고? 기대도 될 만큼 짙은 안개 속에서 곶을 돌아왔어. 안개가 닫히기 전 마지막으로 본 건... 북쪽 길 위의 핼러웨이 영감이었지. 주전자처럼 새까만 종을 울리고 있었어."
+    },
+    "C04D4E2B0B8BDD6B38DE80F489DA9A40": {
+      "source": "I told you. I told everyone.",
+      "target": "내가 말했잖아. 모두에게 말했어."
+    },
+    "C9F570528C76606DFAD3408D9B3DE347": {
+      "source": "Rest, little year—",
+      "target": "쉬어라, 작은 해야..."
+    },
+    "C24B250B6F2CB96ABB31816F1C4568A4": {
+      "source": "Nobody moors in the basin. Not since my father's day. The fishermen say there's something under it.",
+      "target": "항만 안쪽에는 아무도 배를 대지 않아. 아버지 때부터 그랬어. 어부들 말로는 그 밑에 무언가 있다더군."
+    },
+    "C41BAE39479C4C203E8FB58172E98B05": {
+      "source": "Bigger than the lake. It doesn't stop. It just goes on till it's sky.",
+      "target": "호수보다 커. 끝이 없어. 하늘이 될 때까지 쭉 이어져."
+    },
+    "C41DCA6C0830624ED3CC5F6FA6862D30": {
+      "source": "Works on novices too.",
+      "target": "수련자들한테도 잘 통해."
+    },
+    "C43DB7419EA3FAD33C695C56A5AE9BE6": {
+      "source": "The Knight at the Forge Door",
+      "target": "주조소 문 앞의 기사"
+    },
+    "C53D0A77E8BEB23290C70089F7B8F29C": {
+      "source": "Light",
+      "target": "불붙이기"
+    },
+    "C69DC76944273D4BCA15572C4BCDA9F1": {
+      "source": "Now bring me a leaf. A red one. Gran says they go red before they fall, like they're embarrassed.",
+      "target": "이제 나뭇잎 가져다줘. 빨간 거. 할머니가 그러는데 떨어지기 전에 부끄러운 것처럼 빨개진대."
+    },
+    "C82BC35FF4CF17162EA69BE759787420": {
+      "source": "The year has turned, and spring has come to Evermere. Grandda has gone to sit with Mam in the churchyard.",
+      "target": "한 해가 다시 흐르고, 에버미어에도 봄이 왔다. 할아버지는 교회 묘지로 엄마 곁에 앉으러 가셨다."
+    },
+    "C94D8E6407589853F2052A5E0113DE56": {
+      "source": "I should go and sit with your mother. Seven years, and I never once went.",
+      "target": "이제 네 엄마 곁에 가 앉아야겠구나. 칠 년 동안 한 번도 가지 않았어."
+    },
+    "C94DB1844E241C2B1E57AF7F34C124B8": {
+      "source": "First pressing in seven years. It's a bit sharp. So am I.",
+      "target": "칠 년 만에 처음 짠 사과주야. 좀 톡 쏘지. 내 성격도 그렇고."
+    },
+    "C573BB3E8EB4BFE7CA73F85FC246CF33": {
+      "source": "Her sails haven't turned since that night. I grease her every week anyway. You never know.",
+      "target": "그날 밤 이후 풍차 날개가 돌지 않아. 그래도 매주 기름칠을 하지. 혹시 모르잖아."
+    },
+    "C2180CC8B7356A3185F1C6A343D1D9A4": {
+      "source": "Something walks in the Harvest Close at dusk. Which is always, now. It wears a coat.",
+      "target": "해 질 무렵 추수 들녘을 걷는 무언가가 있어. 이젠 언제나 해 질 무렵이지만. 외투를 입고 있더군."
+    },
+    "C5900A5C01904326D4422451BA9FEBEA": {
+      "source": "And the Hushguard came out of the snow behind him. Dozens. Following the note like hounds after a horn. North, the lot of them.",
+      "target": "그 뒤 눈 속에서 침묵의 파수꾼들이 나왔어. 수십이나. 사냥 나팔을 따르는 개들처럼 그 음을 따라갔지. 전부 북쪽으로."
+    },
+    "C6154AC2C81DC921458ED3F97ACE307D": {
+      "source": "West first. The Bell of Waking.",
+      "target": "서쪽부터. 깨어남의 종이야."
+    },
+    "CACE10EE2E10FC321EA162ED128878DE": {
+      "source": "A tale of the year that stopped",
+      "target": "한 해가 멈춰 버린 이야기"
+    },
+    "CB5B2B9AC74F95DF33C9C54590868975": {
+      "source": "Here. It's yours. It always was going to be.",
+      "target": "자. 네 거란다. 처음부터 네 것이 될 물건이었지."
+    },
+    "CB275E1E80F35C8A12A67898064AB304": {
+      "source": "Listen to that. Running water. I'd forgotten it had a voice.",
+      "target": "들어 봐. 물 흐르는 소리야. 물에도 목소리가 있다는 걸 잊고 있었네."
+    },
+    "CBA8AAFAE8F84F7DFA701E3AC658B088": {
+      "source": "Every bell in the valley just rang at once, and you look like somebody stood on your foot.",
+      "target": "방금 골짜기의 모든 종이 한꺼번에 울렸는데, 넌 누가 발이라도 밟은 표정이네."
+    },
+    "CBB5DCF7684798A96421E1CB23ABC172": {
+      "source": "Nobody came running. Good.",
+      "target": "달려오는 녀석은 없네. 좋아."
+    },
+    "CBD99F3126D6E1EAE9DDDECDF258F844": {
+      "source": "Every fire's out — stand in your own bell's ring, Linnet!",
+      "target": "불이 다 꺼졌어! 네 종소리의 원 안에 서, 리넷!"
+    },
+    "CC7A7DF3429A0959D9CC1F7AB49FC317": {
+      "source": "Gull Steps, clear again. My father carried his lamps up these every evening for forty years.",
+      "target": "갈매기 계단이 다시 열렸네. 아버지는 마흔 해 동안 매일 저녁 저 계단으로 등불을 날랐지."
+    },
+    "CCC14D19110C7F59E2265EBC29E06B82": {
+      "source": "…It's very good.",
+      "target": "...정말 맛있네."
+    },
+    "CD709F5A1B5B3DAEEA60B015A41BEEA5": {
+      "source": "One bell. It's blossom out west, Mam. Pink and white. You'd have picked an armful.",
+      "target": "종이 하나 울렸어, 엄마. 서쪽엔 꽃이 피었어. 분홍색과 흰색이야. 엄마라면 한 아름 꺾었겠지."
+    },
+    "CDF64CE00F013692428A8B42DB6B57D7": {
+      "source": "Wake, little blossom… turn, little tide… gold, little field. Wake, turn, gold.",
+      "target": "깨어나라, 작은 꽃아... 돌아라, 작은 물결아... 물들어라, 작은 들판아. 깨어나라, 돌아라, 물들어라."
+    },
+    "CDF301EFAD5DBE32E6A364B6FE0F3B07": {
+      "source": "Ice shove. The whole lake's been leaning on this shore since the freeze. I'd need a crowbar the size of a mast.",
+      "target": "얼음 밀림 현상이야. 얼어붙은 뒤로 호수 전체가 이 기슭을 밀어 왔어. 돛대만 한 지렛대가 있어야겠는걸."
+    },
+    "CE2F936AC804510CBC4CFE43C14549BE": {
+      "source": "Seven years? It was Tuesday a minute ago. Is old Penhallow still at the chandlery? He owes me a rope.",
+      "target": "칠 년이라고? 조금 전까지 화요일이었는데. 펜핼로 영감은 아직 배 용품 가게에 있나? 나한테 밧줄 하나 빚졌는데."
+    },
+    "CE7D29B1ECCD2E75D89C39A332A39882": {
+      "source": "Poacher of the Blossomwood",
+      "target": "꽃피는 숲의 밀렵꾼"
+    },
+    "CF2770A5D6429679A2E2041A08A6DD4F": {
+      "source": "Grandda is waiting at the square's bell.",
+      "target": "할아버지가 광장의 종 앞에서 기다리신다."
+    },
+    "CFB32D4804DE00323E42DF50CC76D4D4": {
+      "source": "First morning I've not had to light a lamp. I don't know what to do with my hands.",
+      "target": "등불을 안 밝혀도 되는 첫 아침이구나. 이 손을 어디에 둬야 할지 모르겠어."
+    },
+    "CFE86E0686036212E208534ECDC52C1A": {
+      "source": "Light",
+      "target": "불붙이기"
+    },
+    "D0D35BECE39151DB5AAA8E0B7FCEC0D8": {
+      "source": "So. Ringers first. Then the knights. Then supper.",
+      "target": "좋아. 종 울리는 녀석들부터. 다음은 기사들. 그다음엔 저녁밥."
+    },
+    "D2F2C5C6DA5420D07CB357A758D2D0EC": {
+      "source": "Morning, Mam. …Evening. It's always evening.",
+      "target": "좋은 아침이야, 엄마. ...아니, 저녁이지. 언제나 저녁이야."
+    },
+    "D2FDA1811A9BFCF9EF5FFCF1365137E4": {
+      "source": "Amberfield",
+      "target": "앰버필드"
+    },
+    "D3A1AC1923D32E31C187569D15886AEF": {
+      "source": "Hymn sheets frozen to the lectern. Every hymn on them is the same four notes, backwards.",
+      "target": "찬송가 악보들이 독서대에 얼어붙었다. 모두 같은 네 음을 거꾸로 부르는 노래다."
+    },
+    "D3B8664BA79247879A41BB6D3919EED8": {
+      "source": "♪",
+      "target": "♪"
+    },
+    "D3ED560EF41FDAD7285F40C6A2170AAF": {
+      "source": "Strike",
+      "target": "치기"
+    },
+    "D8E2694E8837AA82A1281352194E4B9C": {
+      "source": "When that bell goes, stand by a fire. I'm not paying to dig anyone out.",
+      "target": "저 종이 울리면 불 곁에 서. 누굴 파내는 데 돈 쓸 생각은 없어."
+    },
+    "D9CC38F740773E0C22D7AC1BA48BE5AD": {
+      "source": "Amberfield",
+      "target": "앰버필드"
+    },
+    "D9EE575DF5D3DFF1288A5ED48C22C053": {
+      "source": "No? Just me, then.",
+      "target": "아무도 없어? 그럼 나만 그렇네."
+    },
+    "D51D3552B3C0F62E81F69F0FE6CA2D5A": {
+      "source": "Draughts too, if you're hurt. Wenna makes me keep them. Says it's a harbour regulation. It isn't.",
+      "target": "다쳤으면 물약도 있어. 웨나가 늘 두라고 해서. 항구 규정이라는데 그런 규정은 없어."
+    },
+    "D75A2671AFE331FEBE0CFC12EE85E33F": {
+      "source": "Told you it'd turn.",
+      "target": "돌게 될 거라고 했잖아."
+    },
+    "D83C4A097BBE5D3E1E6412BE96523E7D": {
+      "source": "EVERMERE — Day 1 of Spring.",
+      "target": "에버미어 — 봄 첫날."
+    },
+    "D83C7F1FCE4E049A94B295B1354931F5": {
+      "source": "When I was a girl the sun went backwards for a whole afternoon. Nobody else noticed. Typical.",
+      "target": "내가 소녀였을 때 어느 오후 내내 해가 거꾸로 간 적이 있어. 아무도 눈치 못 챘지. 늘 그런 식이야."
+    },
+    "D404E3B636D6A135372C009549CF1FC8": {
+      "source": "Look! A crown of everything! A blossom, a shell, a red leaf — and a snowdrop, so winter doesn't feel left out.",
+      "target": "봐! 온갖 것으로 만든 왕관이야! 꽃, 조개껍데기, 빨간 나뭇잎... 그리고 겨울이 서운하지 않게 설강화도."
+    },
+    "D724AB7DB72A9DB188242386269828EE": {
+      "source": "Got you, you thieving—",
+      "target": "잡았다, 이 도둑..."
+    },
+    "D981DCF8160EB16D5976E042862A2EA1": {
+      "source": "♪ Wake, little blossom… ♪",
+      "target": "♪ 깨어나라, 작은 꽃아... ♪"
+    },
+    "D8281F683C5E2A76E35A4233104168D5": {
+      "source": "Seven years I watched that wall, and I'd have sworn nothing could shift it. Mind how you go up there.",
+      "target": "칠 년 동안 저 벽을 지켜봤어. 무엇으로도 못 움직일 거라고 장담했는데. 올라갈 때 조심해."
+    },
+    "D9530D721D44A5757B7F3F7A47EA96E8": {
+      "source": "Light",
+      "target": "불붙이기"
+    },
+    "D85354E12B619DA8AF38F9AC6347E316": {
+      "source": "↓ The gorge road to Saltcombe. The Bell of Tides.",
+      "target": "↓ 솔트콤으로 가는 협곡길. 조수의 종."
+    },
+    "D838037F0C3A5672E04F0CCE85461DD3": {
+      "source": "The west bell, was it? Then I'll have flour on my hands by summer. Mark me.",
+      "target": "서쪽 종이었나? 그럼 여름이 되면 내 손에도 밀가루가 묻겠군. 두고 봐."
+    },
+    "DA4BDD1373FB0C2E68FBC8D42DA2AC4D": {
+      "source": "You've gone grey, Wenna.",
+      "target": "머리가 희어졌구나, 웨나."
+    },
+    "DAF04985981766DDD055A12B007999DF": {
+      "source": "Seven years she asked me what green smelled like. I said wait. I'm glad I said wait.",
+      "target": "칠 년 동안 그 애가 초록은 무슨 냄새냐고 물었어. 기다리라고 했지. 기다리라고 하길 잘했어."
+    },
+    "DAFBF9B2DD4A76C1FB2AD2D62E4183ED": {
+      "source": "It's RED. Is it hot? It looks hot. …It's not hot.",
+      "target": "빨갛다! 뜨거워? 뜨거워 보여. ...안 뜨겁네."
+    },
+    "DD74520AB8B1FC3DF3FBC738E2302271": {
+      "source": "My hands shake now. A Bellkeeper wants steady hands.",
+      "target": "이제 내 손은 떨리는구나. 종지기는 손이 흔들리지 않아야 하지."
+    },
+    "DDEBFC4723BDE1BEDAD2DE4A906ACB71": {
+      "source": "Evermere",
+      "target": "에버미어"
+    },
+    "DE3F3EC766413A5A0897DBC8E3C563C1": {
+      "source": "EVERMERE — Day 2,557 of Winter.",
+      "target": "에버미어 — 겨울 2,557일째."
+    },
+    "DE388EAE297F476D7F130A7536A1FC33": {
+      "source": "Ring the Bell of Harvest?",
+      "target": "추수의 종을 울릴까?"
+    },
+    "DED0335C0D54F7B6C2175A490FEDDF84": {
+      "source": "The sails are turning. That's all this one has to give.",
+      "target": "날개가 돌아가네. 이 풍차가 줄 수 있는 건 여기까지야."
+    },
+    "DF3F5E7CD09EAE9265217AB62B129193": {
+      "source": "Evermere",
+      "target": "에버미어"
+    },
+    "DFA5B1CC79AEFD66267D5911FD5FE263": {
+      "source": "The bells are broken, girl. Everyone knows that.",
+      "target": "종은 고장 났어, 얘야. 다들 아는 사실이야."
+    },
+    "DFD121A62F2D508DAA15AEFAADC11730": {
+      "source": "The three chimes ring the first notes of Mam's song. Strike them in its order: Wake, Turn, Gold.",
+      "target": "작은 종 세 개는 엄마 노래의 첫 음들을 낸다. 노래 순서대로 치자. 깨어나라, 돌아라, 물들어라."
+    },
+    "E1DD52EE89296FD0473F1A61205DAADE": {
+      "source": "They're all red over there. Red and gold, the whole field. Like the forge, but quiet.",
+      "target": "저쪽은 온통 빨개. 들판 가득 빨강과 황금빛이야. 주조소 같지만 조용해."
+    },
+    "E1FAC7E383054A75AB00207F90175C66": {
+      "source": "I've come to ring the Bell of Tides.",
+      "target": "조수의 종을 울리러 왔어."
+    },
+    "E3B5E40D6C00F1D035D0DF371E4426C4": {
+      "source": "The reeve's door stands open, as it has for seven years. The supper is outside, where the light was.",
+      "target": "촌장의 집 문은 칠 년 전부터 열려 있다. 저녁상은 밖에, 햇빛이 비치던 자리에 놓여 있다."
+    },
+    "E4D5ECE328FD596C7C9216DC359997C0": {
+      "source": "Can I keep it forever? Will it stay?",
+      "target": "영원히 간직해도 돼? 그대로 있을까?"
+    },
+    "E4E4A845BF63FE0F217893CC22BEA39B": {
+      "source": "Light",
+      "target": "불붙이기"
+    },
+    "E5F24F5335E9233AD1E4EE373D963EFB": {
+      "source": "Mam's gone, Grandda. She was gone before morning.",
+      "target": "엄마는 떠났어, 할아버지. 아침이 오기 전에 이미 떠났어."
+    },
+    "E8E0D6F502FDA3D9627B1A08D1CB5BA3": {
+      "source": "Evermere",
+      "target": "에버미어"
+    },
+    "E9A8E8834A2C8AD8C396D43B4CA6DDC5": {
+      "source": "I'm keeping a tally. You'll want to be on the right side of it.",
+      "target": "난 전부 기록하고 있어. 좋은 쪽에 이름을 올리는 게 좋을 거야."
+    },
+    "E22A14C192445854C990E3E4F7DE63F0": {
+      "source": "No mooring past the second bollard. — W. Gale",
+      "target": "두 번째 계선주 너머 정박 금지. — W. 게일"
+    },
+    "E24A0C67E11B8A78DBF5BE8D84483A6D": {
+      "source": "It wants them in order. Those three notes — they're the start of Mam's song.",
+      "target": "순서대로 쳐야 해. 저 세 음은... 엄마 노래의 첫머리야."
+    },
+    "E40FB6AE2E22C8C5F6F7C3665A0E965A": {
+      "source": "Tin's armour stands beside the grave, empty. Blossom drifts down into its open helm.",
+      "target": "양철이의 빈 갑옷이 무덤 곁에 서 있다. 열린 투구 안으로 꽃잎이 내려앉는다."
+    },
+    "E41FF83703E8F311BF0F60BC990DB8FF": {
+      "source": "Oh, look, Cob — they've brought us a new mawkin. Isn't it handsome?",
+      "target": "어머, 저기 봐, 콥. 새 허수아비를 데려왔네. 참 잘생기지 않았어?"
+    },
+    "E55E79392C7F912BFD2D9645A670267F": {
+      "source": "Does it… want something?",
+      "target": "뭔가... 바라는 게 있나?"
+    },
+    "E64B939984B18583F629BC387A01B1EA": {
+      "source": "Four bells in a row and a fifth, coloured in black. Underneath, in a child's letters: SO MAM CAN STAY.",
+      "target": "나란히 선 종 네 개와 검게 칠한 다섯 번째 종. 그 아래 아이의 글씨: 엄마가 함께 있을 수 있게."
+    },
+    "E98ECCF8CC3D6FA70FB7C2F849A7008A": {
+      "source": "Osmund Halloway's old work coat, taken off the Harvest Mawkin. Bell-metal burns on both cuffs.",
+      "target": "추수 허수아비에게서 벗긴 오즈먼드 핼러웨이의 낡은 작업 외투. 양쪽 소매 끝에 종 쇳물이 튄 자국이 있다."
+    },
+    "E341E44CD2E349322EEF6863C2459B7A": {
+      "source": "Visitors. First since the ice. Morwenna Gale, harbour master — that'll be a landing fee.",
+      "target": "손님이네. 얼음이 덮인 뒤로 처음이야. 항만장 모르웨나 게일이야. 상륙료를 내야 해."
+    },
+    "E681A93C063F7C1CF959F2A19C901BFB": {
+      "source": "The charcoal burner's hut. His last fire is still laid in the hearth, seven years unlit.",
+      "target": "숯꾼의 오두막. 마지막으로 준비한 장작이 난로 안에 그대로 있다. 칠 년째 불을 붙이지 못한 채."
+    },
+    "E958F3371E9FBB0A490214C5F5FECD01": {
+      "source": "A flower from the Blossomwood. A real one.",
+      "target": "꽃피는 숲에서 가져온 꽃. 진짜 꽃."
+    },
+    "E984A15A67FFD2403F4F49DB028F156F": {
+      "source": "It suits you.",
+      "target": "잘 어울리네."
+    },
+    "E1533CF9F0C8667CB6AEC6D60788565C": {
+      "source": "The chapter house. Seven years of hymn sheets, frozen to the lectern in the middle of a verse.",
+      "target": "수도원의 회의실. 칠 년 전 찬송가 악보들이 구절 한가운데에서 멈춘 채 독서대에 얼어붙었다."
+    },
+    "E3773BBE7CE3A524AAD30298DA89DCC0": {
+      "source": "Oh, I'm crying anyway.",
+      "target": "아, 그래도 눈물이 나네."
+    },
+    "E6227FBE1FF966E1FD5C9098BF7A7A1B": {
+      "source": "…I can't",
+      "target": "...못 하겠어"
+    },
+    "E7134DE65A4DC2BE6BB76D82B6C2A82C": {
+      "source": "A knight walked right past the forge last night. I hid. Bravely.",
+      "target": "어젯밤 기사가 주조소 바로 앞을 지나갔어. 난 숨었지. 용감하게."
+    },
+    "E9382E034A2573A229EBE3449E3C9A9B": {
+      "source": "Like the forge but quiet. …I'm going to think about that all night.",
+      "target": "주조소 같지만 조용하다니. ...밤새 그 말을 생각하게 될 것 같아."
+    },
+    "E37241BA0350421355EF582FE3ACD683": {
+      "source": "Chapter Two",
+      "target": "제2장"
+    },
+    "E46835437C28C7ED7A3FAADC06D681B4": {
+      "source": "Kneel",
+      "target": "무릎 꿇기"
+    },
+    "E74454985700C6CE7FFFE8E8708F76E0": {
+      "source": "Still rings true. That's something.",
+      "target": "아직 소리는 맑네. 그나마 다행이야."
+    },
+    "EAD917F85C36B5780E9B6213D67EE5DB": {
+      "source": "EVERMERE — Day 2,578 of Winter.",
+      "target": "에버미어 — 겨울 2,578일째."
+    },
+    "EAF1BD5552BB72CFD50B98F1766D4666": {
+      "source": "Somebody tuned these chimes. Bronze does what it was cast to do.",
+      "target": "누군가 이 작은 종들의 음을 맞춰 뒀어. 청동은 빚어진 대로 소리를 내지."
+    },
+    "EB11CE4472C89F18CE52D3F19DC3E466": {
+      "source": "Last Monk of Amberfield",
+      "target": "앰버필드의 마지막 수사"
+    },
+    "EBD9CDE2ED88AE432127AF31F2910307": {
+      "source": "I asked after Mabli Price all morning. Married a cooper. Three children. Seven years, and I still had a ribbon for her in my pocket.",
+      "target": "아침 내내 매블리 프라이스 안부를 물었어. 나무통 장인과 결혼해서 아이가 셋이라더군. 칠 년이 지났는데도 내 주머니엔 그 애에게 줄 리본이 있었어."
+    },
+    "EC687273F040CDDE5AA00CEA092B599C": {
+      "source": "Light",
+      "target": "불붙이기"
+    },
+    "ECA6686FC3EF005C92D620D6A5BB0AE9": {
+      "source": "Rimeholt",
+      "target": "라임홀트"
+    },
+    "ECB1EAC05E1951F03E414BCDA8DC1CE5": {
+      "source": "Twelve places, eleven empty. And a pie nobody's cut. That's a supper owed.",
+      "target": "열두 자리 중 열한 자리가 비었어. 파이도 아무도 자르지 않았고. 못 치른 저녁밥 한 끼네."
+    },
+    "ECD7392B607A140D2C267C2970EBCCFA": {
+      "source": "Ring",
+      "target": "울리기"
+    },
+    "ECF73D07A42FEB4A899FB272063FC88C": {
+      "source": "Empty. A kettle on a cold hob, and the gulls nesting in the chimney.",
+      "target": "텅 비었다. 식은 화덕 위에 주전자가 놓여 있고, 굴뚝에는 갈매기들이 둥지를 틀었다."
+    },
+    "EDD6FD65FF7C7F0B608EC9857814373F": {
+      "source": "Then we'll go up and have a word with him. I've brought the ledger.",
+      "target": "그럼 올라가서 한마디 하자고. 장부도 가져왔어."
+    },
+    "EDFDF44E8B014473C9ECF6E81E7F6911": {
+      "source": "Light",
+      "target": "불붙이기"
+    },
+    "EE16976A0DC2C406F68B818DAF33A8AE": {
+      "source": "THE MOLE",
+      "target": "방파제"
+    },
+    "EE3741554F67E93541275855FD39CDBC": {
+      "source": "Tin?",
+      "target": "양철아?"
+    },
+    "EFA64D82760CE69E89E0D382383017CE": {
+      "source": "Petals in my hair. Seven years of snow and now petals. I'll never get them out.",
+      "target": "머리카락에 꽃잎이 끼었어. 칠 년 동안은 눈이더니 이젠 꽃잎이네. 다 떼 내려면 끝이 없겠어."
+    },
+    "F0D8B412F04865D451794A85C8075066": {
+      "source": "The Harvest Mawkin",
+      "target": "추수 허수아비"
+    },
+    "F0D8B412F04865D451794A85C8075066.2": {
+      "source": "Keeper of the Frozen Field",
+      "target": "얼어붙은 들판의 지킴이"
+    },
+    "F0D43513A63A76CA7EBFFDF6D48D5501": {
+      "source": "It stood at our door every night. Seven years.",
+      "target": "매일 밤 우리 문 앞에 서 있었어. 칠 년 동안."
+    },
+    "F1B0D320FDAB17D323E48D3C0F0E78B8": {
+      "source": "Look at it. Gold to the hedges. I'd forgotten wheat could move.",
+      "target": "저것 좀 봐. 울타리까지 황금빛이야. 밀이 움직인다는 걸 잊고 있었네."
+    },
+    "F1BB36DB36B73C6C2B5E121F77FF279F": {
+      "source": "There. Warm iron.",
+      "target": "됐어. 따뜻한 쇠가 됐네."
+    },
+    "F1D94AF5443D52A52239E4BB504F88FC": {
+      "source": "Whatever he is up there, he's your family. I'll bill him gently.",
+      "target": "저 위에서 무엇이 되었든 네 가족이잖아. 청구는 살살 할게."
+    },
+    "F2A634E386184E0C09282B0833C380C7": {
+      "source": "THE BELLS OF EVERMERE",
+      "target": "에버미어의 종"
+    },
+    "F002B37EE197632642B6550D70B858A4": {
+      "source": "They say the fish at Saltcombe come the size of carts. I'll believe it once I've told it myself.",
+      "target": "솔트콤에는 수레만 한 물고기가 있다더군. 그 이야기를 내가 직접 하고 나면 믿어야겠어."
+    },
+    "F5BDED5DAD00A70909787A400425235F": {
+      "source": "The Bell of Waking",
+      "target": "깨어남의 종"
+    },
+    "F5DBA860AAC125350AA588D826EE32B6": {
+      "source": "Prologue",
+      "target": "프롤로그"
+    },
+    "F6BD78DBF013D57C10CF593116882BB7": {
+      "source": "And then the abbey bell, clear across the valley, and we all just — got up and walked home.",
+      "target": "그런데 수도원 종소리가 골짜기를 가로질러 맑게 들려왔어. 그래서 우리는 그냥... 일어나 집으로 걸어갔지."
+    },
+    "F6EA5DE509F7F52D6AF9DBCBD60ED1AD": {
+      "source": "Wake, turn, gold. The gate heard it. Up the hill, then.",
+      "target": "깨어나라, 돌아라, 물들어라. 문이 들었네. 그럼 언덕으로 가자."
+    },
+    "F7FFD77E037C4ED2CDAB865C79D9C9B2": {
+      "source": "Mam's shawl. I remember the last line now. I'll sing it to her when it's morning.",
+      "target": "엄마의 숄. 이제 마지막 구절이 기억난다. 아침이 오면 엄마에게 불러 드려야지."
+    },
+    "F8AAD04566E53CA4F1A7248C1C9ABB81": {
+      "source": "It is not.",
+      "target": "아닌데."
+    },
+    "F8CCE1D4465146A3E0F3C0605F1BCD2A": {
+      "source": "A spiral shell the first tide in seven years brought to Saltcombe's quay. Dilly has never heard the sea in one.",
+      "target": "칠 년 만의 첫 밀물이 솔트콤 부두로 밀어온 나선형 조개껍데기. 딜리는 조개껍데기 속 바다 소리를 들어 본 적 없다."
+    },
+    "F9BFB8171FC5D6CFB215F98AB284F329": {
+      "source": "The Bell of Rest",
+      "target": "안식의 종"
+    },
+    "F9BFB8171FC5D6CFB215F98AB284F329.2": {
+      "source": "Rest, little year — and begin it once more",
+      "target": "쉬어라, 작은 해야. 그리고 다시 시작하렴"
+    },
+    "F046F5EE58867A352AE2050955577CE7": {
+      "source": "Where the Bell of Tides hangs",
+      "target": "조수의 종이 매달린 곳"
+    },
+    "F48DC95D1282E7B3B721D3FE454C1545": {
+      "source": "I taught your grandfather to ring. Left hand on the rope, right hand on your heart. He never listened.",
+      "target": "네 할아버지에게 종 울리는 법을 가르쳐 준 건 나야. 왼손은 밧줄에, 오른손은 가슴에. 도통 말을 듣지 않았지."
+    },
+    "F50C2BA1A68135E546A8ADC2C503B082": {
+      "source": "A handbell. Does it work on the Hushguard?",
+      "target": "손종이네. 침묵의 파수꾼에게도 통할까?"
+    },
+    "F65F145CDC71A1F171798C77182B55DB": {
+      "source": "It wasn't dead. It was waiting.",
+      "target": "죽은 게 아니었어. 기다리고 있었던 거야."
+    },
+    "F68ACB2367A80AEAB158B3D784779064": {
+      "source": "Brother Fallow's lesson: the cantors ring and the knights mend. Silence the ringers first. The mills' fog closes the lane to the abbey.",
+      "target": "팔로 수사의 가르침. 성가대원이 종을 울리면 기사들이 고쳐진다. 종을 울리는 녀석들부터 잠재워야 한다. 풍차의 안개가 수도원으로 가는 골목을 막고 있다."
+    },
+    "F88AE9FACD647FBD931A91EDC70112DB": {
+      "source": "Tin looks at Linnet for a long moment. Then it reaches out and straightens her collar.",
+      "target": "양철이는 리넷을 한참 바라본다. 그리고 손을 뻗어 옷깃을 바로잡아 준다."
+    },
+    "F9500EFA5B1D79F15154E6662CFEDA7C": {
+      "source": "The Baker",
+      "target": "제빵사"
+    },
+    "F9876DAFEF7CA4920BCC2916CE0597B9": {
+      "source": "Saltcombe",
+      "target": "솔트콤"
+    },
+    "F41439BE9912BF2F3859B6055130D96F": {
+      "source": "You're telling me somebody tuned a whole wood to a lullaby.",
+      "target": "누군가 숲 전체를 자장가에 맞춰 조율했다는 거야?"
+    },
+    "F50585B18917057D65FA1A1ED122ECB6": {
+      "source": "→ {The Cider Press}",
+      "target": "→ {사과 압착기}"
+    },
+    "FA3AE77F8AA8EB66AE9885418D30B797": {
+      "source": "The east road. Not before the Bell of Tides.",
+      "target": "동쪽 길이야. 조수의 종을 울린 뒤에 가자."
+    },
+    "FB3E2248685742C1CF347027B647EAC6": {
+      "source": "It wants them in order. Those three notes — they're the start of Mam's song.",
+      "target": "순서대로 쳐야 해. 저 세 음은... 엄마 노래의 첫머리야."
+    },
+    "FC12155D0DB6571A60A5D6DD7FE51B01": {
+      "source": "↓ {Evermere}",
+      "target": "↓ {에버미어}"
+    },
+    "FD0F7FE452D9709216526BB1D6470249": {
+      "source": "Rimeholt",
+      "target": "라임홀트"
+    },
+    "FD3A13996E4175F5C39D00831FF0FA56": {
+      "source": "Somebody inside is arguing with a kettle, and winning.",
+      "target": "안에서 누군가 주전자와 말다툼을 벌이고 있다. 이기고 있는 모양이다."
+    },
+    "FD8F4E015A4CFAD000E9CC5171EC4DD0": {
+      "source": "Iron's iron. Hit it till it rings — then hit what's underneath.",
+      "target": "쇠는 쇠야. 울릴 때까지 두드려. 그다음엔 그 안에 있는 걸 쳐."
+    },
+    "FDEA8BAD70B2261D1BC1A9ADE381F441": {
+      "source": "EVERMERE — Day 2,578 of Winter.",
+      "target": "에버미어 — 겨울 2,578일째."
+    },
+    "FE2DE483BD18969F483626DC958DE005": {
+      "source": "← The Blossomwood. The Bell of Waking.",
+      "target": "← 꽃피는 숲. 깨어남의 종."
+    },
+    "FE37BF36B57F989710F72D520AB90C9D": {
+      "source": "Through the door: a fiddle, badly tuned, and somebody laughing anyway.",
+      "target": "문 너머에서 음이 맞지 않는 바이올린 소리가 들린다. 그래도 누군가는 웃고 있다."
+    },
+    "FF5F5ED5134FE573FD832C95791EADBC": {
+      "source": "Night, Tin.",
+      "target": "잘 자, 양철아."
+    },
+    "FF7C628C654C9B791592CC71F852D85A": {
+      "source": "Then we light our own. Brazier iron holds its heat. It only wants a spark.",
+      "target": "그럼 우리가 직접 불을 밝히면 돼. 쇠 화로는 열을 오래 품어. 불씨만 있으면 돼."
+    },
+    "FF75BC0872302ED8CA938AC6B7082D8D": {
+      "source": "Under it, in a lamplighter's careful capitals: AND THE SOUTH ONE.",
+      "target": "그 아래 등불지기가 또박또박 적은 큰 글씨: 남쪽 종도."
+    },
+    "FF6295EACFB1674D27FD32955138ED0D": {
+      "source": "CLOSED FOR THE SEASON. The season has lasted seven years.",
+      "target": "이번 계절에는 휴업. 이 계절은 칠 년째 이어지고 있다."
+    }
+  }
+}

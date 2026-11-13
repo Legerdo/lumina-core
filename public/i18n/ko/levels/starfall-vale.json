@@ -1,0 +1,1016 @@
+{
+  "format": "luminati-i18n",
+  "version": 3,
+  "lang": "ko",
+  "source": "levels/starfall-vale",
+  "extends": [],
+  "terms": {
+    "Amberpine Heights": "앰버파인 고지",
+    "Ansel Birchwood": "안셀 버치우드",
+    "Barleycorn Farm": "발리콘 농장",
+    "Barnaby Crumb": "바너비 크럼",
+    "Bramble Hollow": "가시덤불 골짜기",
+    "Chapel Row": "예배당 거리",
+    "Dunstan Flint": "던스턴 플린트",
+    "Emberwood": "잉걸불 숲",
+    "Festival Ribbon": "축제 리본",
+    "Finn Ashdown": "핀 애시다운",
+    "Garrick Ironwell": "개릭 아이언웰",
+    "Goldenfield Farms": "골든필드 농장지대",
+    "Goldenfield Orchard": "골든필드 과수원",
+    "Grandmother Isolde": "이졸데 할머니",
+    "Hearthwick": "하스윅",
+    "Hearthwick Square": "하스윅 광장",
+    "Hollis Barleycorn": "홀리스 발리콘",
+    "Kestrel": "케스트럴",
+    "Lake Mirrormere": "미러미어 호수",
+    "Lark Silverstring": "라크 실버스트링",
+    "Lumen Lookout": "루멘 전망대",
+    "Marigold Fenn": "매리골드 펜",
+    "Marlow Tench": "말로 텐치",
+    "Master Casimir Vey": "카지미르 베이 선생",
+    "Mayor Aldous Bramblecote": "알더스 브램블코트 시장",
+    "Mirror Falls": "거울 폭포",
+    "Mirrormere Landing": "미러미어 선착장",
+    "Moonpetal Tea": "달꽃차",
+    "Mount Lumen": "루멘 산",
+    "Old Gorse": "고스 영감",
+    "Old Lumen": "옛 루멘",
+    "Old Nell": "넬 할머니",
+    "Old Thistle": "시슬 영감",
+    "Paper Lantern": "종이 등불",
+    "Poppy": "포피",
+    "Professor Ptolemy Marrow": "톨레미 매로 교수",
+    "Quentin Fairweather": "퀜틴 페어웨더",
+    "Reedmouth": "리드머스",
+    "Rowan the Wayfarer": "방랑자 로언",
+    "Saffi": "사피",
+    "Sergeant Hobb Vane": "호브 베인 하사",
+    "Signor Orsino": "오르시노 선생",
+    "Silverspring": "은빛샘",
+    "Sister Amarantha": "아마란사 수녀",
+    "Southgate": "남문",
+    "Starbloom Garland": "별꽃 화환",
+    "Stargazer's Steps": "별지기의 계단",
+    "Starlight Bun": "별빛 빵",
+    "Tamsin Bloom": "탐신 블룸",
+    "Tansy": "탠지",
+    "The Foothills": "산기슭",
+    "The Hidden Glade": "숨겨진 숲터",
+    "The High Terrace": "고지대",
+    "The Lumen Observatory": "루멘 천문대",
+    "The Meadowlands": "초원",
+    "The North Shore": "북쪽 호숫가",
+    "The Old Quarry": "옛 채석장",
+    "The South Beach": "남쪽 모래사장",
+    "The Three Sisters": "세 자매",
+    "The Troupe Camp": "극단 야영지",
+    "The Windmill": "풍차",
+    "Warden Ivo": "수호자 이보",
+    "Wendel the Miller": "방앗간지기 웬델",
+    "Wick Reed": "윅 리드",
+    "Woodcutter's Camp": "나무꾼 야영지"
+  },
+  "units": {
+    "0DFA00025042B02BE4699A2777D4D015": {
+      "source": "I have dropped eleven coins. Nothing yet. I think the stars are shy. Or saving up.",
+      "target": "동전을 열한 개나 넣었는데 아직 아무 일도 없어. 별들이 부끄러운가 봐. 아니면 돈을 모으고 있거나."
+    },
+    "0E5E99320A92575653FC0B91DD624744": {
+      "source": "A brass plate on the door: \"M. CASIMIR VEY — ASTRONOMER. If out, look up.\"",
+      "target": "문의 황동 명패: \"카지미르 베이 선생 — 천문학자. 부재중이면 위를 보시오.\""
+    },
+    "0E48F6FF1BBD4A8473A703316BD525BE": {
+      "source": "Starfall Vale",
+      "target": "별내림 골짜기"
+    },
+    "0FA07868D7AB8114661ED4EF5F6C136C": {
+      "source": "Ever seen a star up close?",
+      "target": "별을 가까이서 본 적 있나?"
+    },
+    "1ACE894205CA103D374F4D59C459A5E3": {
+      "source": "Not now",
+      "target": "지금은 됐어요"
+    },
+    "1C3FAD24F741C1856CBFAF043DAC41CF": {
+      "source": "Starfall Vale",
+      "target": "별내림 골짜기"
+    },
+    "1E2EDB4E9B1D0F564558DF63ECB69748": {
+      "source": "The old well still stands. They say it hums on Starfall night. I have brought a notebook, just in case it hums something important.",
+      "target": "오래된 우물은 아직도 멀쩡하다네. 별내림 밤이면 웅웅 노래한다지. 중요한 노래일지도 몰라서 수첩을 가져왔어."
+    },
+    "1E92CC9DB40801916B6440722C57A9F4": {
+      "source": "A child's drawing is pinned to the door: a very large star falling on a very small house. It is labelled \"OURS\".",
+      "target": "아이의 그림이 문에 붙어 있다. 아주 큰 별이 아주 작은 집으로 떨어지는 그림이다. 집에는 \"우리 집\"이라고 쓰여 있다."
+    },
+    "2ACBE2349BB3AA46AC03E0767947798F": {
+      "source": "The roof of the vale",
+      "target": "골짜기의 지붕"
+    },
+    "02AD3D1FDE31A324ACEF2BB898FC00B8": {
+      "source": "A hammer rings inside — clang, clang, pause, clang — like a heartbeat with opinions.",
+      "target": "안에서 망치가 울린다. 쨍, 쨍, 잠깐 쉬고, 쨍. 제법 고집 있는 심장박동 같다."
+    },
+    "2B5ED563A816AB2C7FC93BDED17BDCFD": {
+      "source": "Have you been up to see {Master Casimir} at the observatory?",
+      "target": "천문대의 {카지미르 선생}을 만나 봤는가?"
+    },
+    "2B08BCEDB9472689E9FE30B10BA20CF5": {
+      "source": "Do you believe it?",
+      "target": "그 이야기를 믿으세요?"
+    },
+    "2BCBDEAB299339AE7CF98389445D97BC": {
+      "source": "{The Three Sisters}. Eldest, middle, youngest — stand still and you can hear them bicker.",
+      "target": "{세 자매}야. 맏이, 둘째, 막내. 가만히 서 있으면 서로 티격태격하는 소리가 들린다네."
+    },
+    "2D2D81264F5094E166FA61CFF5869342": {
+      "source": "The Meadowlands",
+      "target": "초원"
+    },
+    "3A1E5FA96A2BE21A1ABE0387D5DB005D": {
+      "source": "Halt! Name and business— ah. Festival guest. You have the look: slightly lost, faintly hopeful.",
+      "target": "멈춰라! 이름과 용건을… 아, 축제 손님이군. 딱 티가 나지. 조금 길을 잃었고, 조금 기대에 찬 얼굴이야."
+    },
+    "3A99EDC1120D828C034152B623F053BC": {
+      "source": "↑ {The Old Quarry} · → {Hearthwick}\n↓ {Emberwood} · ↖ the {windmill}",
+      "target": "↑ {옛 채석장} · → {하스윅}\n↓ {잉걸불 숲} · ↖ {풍차}"
+    },
+    "3AA09E536EA5A1801F6F8A8339E7D7A4": {
+      "source": "The sleeping stars?",
+      "target": "잠든 별들이요?"
+    },
+    "3B4455D28471C078C6D3BC5397DC953C": {
+      "source": "Lake Mirrormere",
+      "target": "미러미어 호수"
+    },
+    "3BAB669CE2E52181A873385E4C13ABB6": {
+      "source": "Here's hoping. If one lands in this fire, though, it's mine. Those are the rules.",
+      "target": "그러길 바라네. 그래도 이 모닥불에 떨어지는 별은 내 거야. 규칙이 그렇거든."
+    },
+    "3BEC30ABF77FDED7E9E777292C5862A3": {
+      "source": "Welcome, welcome to {Hearthwick}! You have arrived on the best night of the year, traveller — tonight is the {Starfall Festival}.",
+      "target": "어서 오세요, {하스윅}에 잘 오셨습니다! 일 년 중 가장 좋은 밤에 오셨군요, 여행자님. 오늘 밤은 {별내림 축제}랍니다."
+    },
+    "3CD5A6B8AD2A03477E2DF46AD90EA220": {
+      "source": "I came to Starfall to find a fallen star, sell it and retire. Then I saw the lake at dusk and forgot all about selling anything.",
+      "target": "떨어진 별을 찾아 팔고 은퇴하려고 여기 왔어. 그런데 해 질 무렵 호수를 보고 나니, 뭘 팔겠다는 생각은 싹 잊어버렸지."
+    },
+    "3E2A4EE33D86B935CAE8A6433710B5A2": {
+      "source": "A sign in the window: \"Festival shoes mended while you dance. Please stop dancing first.\"",
+      "target": "창가의 안내문: \"춤추시는 동안 축제용 구두를 수선해 드립니다. 먼저 춤을 멈춰 주세요.\""
+    },
+    "3E243862FD37C83F2305C3F43F274A8B": {
+      "source": "Pines above the mirror",
+      "target": "거울 위의 소나무"
+    },
+    "3F6CA22FD73E286623ED2101B97D6EE8": {
+      "source": "Don't step on that! Oh — it's just moss. Carry on. I am mapping the ruins of {Old Lumen}, the first town in the vale.",
+      "target": "그거 밟지 말게! 아, 이끼였군. 가던 길 가게. 나는 골짜기의 첫 마을인 {옛 루멘}의 유적 지도를 그리고 있다네."
+    },
+    "3F6E7B1B8DA15CF835040CB95AE9C2C7": {
+      "source": "Lake Mirrormere",
+      "target": "미러미어 호수"
+    },
+    "3FE25B8097E6A4C4FDB210D737A1E995": {
+      "source": "The barn smells of hay and patience. A cow regards you with polite indifference, then goes back to her thoughts.",
+      "target": "헛간에는 건초 냄새와 느긋함이 배어 있다. 소 한 마리가 정중한 무관심으로 당신을 바라보다 다시 생각에 잠긴다."
+    },
+    "4AF8BC2AD5F3CDAEA1288073D042C24E": {
+      "source": "Not today",
+      "target": "오늘은 됐어요"
+    },
+    "4B7EC6BB6BDE6A30C016F8693A36680B": {
+      "source": "Mind the flour, friend — it gets everywhere this week. I found some in my eyebrows this morning. Both of them.",
+      "target": "밀가루 조심하게, 친구. 이번 주에는 안 묻는 데가 없어. 오늘 아침엔 눈썹에서도 나왔다니까. 양쪽 다."
+    },
+    "04B0667D9098FA8B4958807FD859906D": {
+      "source": "Moonpetal tea, dearie. The petals only open under starlight, so I pick them at night. My knees have filed a complaint.",
+      "target": "달꽃차란다. 별빛 아래에서만 꽃잎이 열려서 밤에 따야 하지. 내 무릎은 벌써 항의서를 냈어."
+    },
+    "4BCB7C3D8AEC3C6553B5BC4223C91512": {
+      "source": "From here you can see the whole of {Mirrormere}. Come back after dark: when the stars wake, the lake lights up as if someone spilled the sky into it.",
+      "target": "여기서는 {미러미어}가 한눈에 보인다네. 어두워지면 다시 와 보게. 별들이 깨어나면 누군가 하늘을 쏟아부은 것처럼 호수가 빛나지."
+    },
+    "4D43E2F55DF38D36595F2008AF71C566": {
+      "source": "A cup, please",
+      "target": "한 잔 주세요"
+    },
+    "4E753E48D821C00EBDC9EA784062B2EA": {
+      "source": "Ribbons, charms and fortunes, my friend! The fortunes are free. The ribbons, alas, are also free — it is festival night and I am feeling generous.",
+      "target": "리본과 부적, 운세가 있습니다! 운세는 공짜예요. 리본도, 이런, 공짜랍니다. 축제의 밤이라 마음이 너그러워졌거든요."
+    },
+    "4E50068FD4DB6D5985ABC0C3CCEF232A": {
+      "source": "One garland",
+      "target": "화환 하나요"
+    },
+    "4E803357D1C762911989AF2F32456EA7": {
+      "source": "If I catch her before the first star falls, I get a wish. Gran says that's not how wishes work. Gran hasn't met Duchess.",
+      "target": "첫 별이 떨어지기 전에 잡으면 소원을 빌 수 있어. 할머니는 소원이 그런 게 아니라지만, 할머니는 공작 부인을 만나 본 적 없잖아."
+    },
+    "4EE7ADEF3DA0A2B4CB6FA9DBCE288910": {
+      "source": "Hearthwick",
+      "target": "하스윅"
+    },
+    "4F0F765CFBBA596C1325C00C8A4AC7EA": {
+      "source": "Just looking",
+      "target": "구경만 할게요"
+    },
+    "5C78C0AE4FD837C3A602965CC8219627": {
+      "source": "Then climb the stairs north of the farm to the {Old Quarry}. Best view of the western sky, if you don't mind a little dust in your tea.",
+      "target": "그럼 농장 북쪽 계단을 올라 {옛 채석장}으로 가게. 차에 먼지가 조금 들어가도 괜찮다면, 서쪽 하늘을 보기엔 거기가 최고야."
+    },
+    "5CA57A9506100487E55804178C43A6CF": {
+      "source": "Same as you, maybe",
+      "target": "아마 당신과 같겠죠"
+    },
+    "5D32ACD8C42A704F748467E53031FC88": {
+      "source": "No answer — then, from somewhere behind you: \"I'm not in. Try the stones.\"",
+      "target": "대답이 없다. 그러다 등 뒤 어딘가에서 목소리가 들린다. \"나 없네. 돌들에게 물어보게.\""
+    },
+    "5DAC94AAA71475F84143AB02B0CBEB1C": {
+      "source": "Mount Lumen",
+      "target": "루멘 산"
+    },
+    "6A89CD88CA8E727641B1670A0294ED08": {
+      "source": "{The Hidden Glade}. Please knock. There is no door. Knock anyway.",
+      "target": "{숨겨진 숲터}. 노크해 주세요. 문은 없습니다. 그래도 노크해 주세요."
+    },
+    "6A93A4A7BAB970A2EE9769DBC5158A0F": {
+      "source": "→ {Lake Mirrormere}\n← the {Wandering Lanterns} troupe",
+      "target": "→ {미러미어 호수}\n← {떠돌이 등불} 극단"
+    },
+    "6B3DE4199F9EC1A2A1A98E66ED841F4A": {
+      "source": "Where are you headed afterwards?",
+      "target": "축제 뒤에는 어디로 가세요?"
+    },
+    "6E6FBFCF2F5F70C750089AD2B41DBE25": {
+      "source": "The {Star Cairn}. Every pilgrim adds a stone. Nobody remembers who added the first one, but everybody agrees it was a very good stone.",
+      "target": "{별 돌무덤}이라네. 순례자마다 돌 하나를 얹지. 맨 처음 누가 올렸는지는 잊었어도, 아주 좋은 돌이었다는 데는 모두 동의해."
+    },
+    "6EB6043AB1AC780ED1ED5AB271C792ED": {
+      "source": "A Luminati 2.5D showcase · three.js",
+      "target": "Luminati 2.5D 시연 · three.js"
+    },
+    "6FB3F55C0A2809653C73C1445E7AEAB6": {
+      "source": "The well of {Old Lumen}. They say it never ran dry, even in the long drought.",
+      "target": "{옛 루멘}의 우물이다. 긴 가뭄에도 한 번도 마르지 않았다고 한다."
+    },
+    "7AAFB937E748055D69AA1F5F684CC3AD": {
+      "source": "This one is called {Where the Stars Come Home}. I wrote it on the shore of Mirrormere, the year the lake lit up so bright the fish got sunburnt.",
+      "target": "이 곡의 이름은 {별들이 돌아오는 곳}이에요. 호수가 너무 밝게 빛나서 물고기들마저 햇볕에 탄 해에, 미러미어 호숫가에서 썼죠."
+    },
+    "7B6FC316451D7237F98326DF13E1DB45": {
+      "source": "An axe leans by the door, polished to a mirror shine. A sign underneath: \"Do not touch the axe. The axe knows.\"",
+      "target": "거울처럼 반짝이게 닦은 도끼가 문 옆에 기대어 있다. 그 밑의 팻말: \"도끼를 만지지 마시오. 도끼는 다 압니다.\""
+    },
+    "7B78406A2897796359B4FCB6BFD484DE": {
+      "source": "Fresh fish, old stories",
+      "target": "싱싱한 물고기와 오래된 이야기"
+    },
+    "7CB3BAEA19E6F0C73EDACEFE744C1F0E": {
+      "source": "There's an old glade south-west of here, down the steps past the big trees. The {hermit} lives there. Knock politely. Knock twice if you have brought biscuits.",
+      "target": "여기서 남서쪽, 큰 나무들을 지나 계단을 내려가면 오래된 숲터가 있어. {은둔자}가 사는 곳이지. 공손히 노크하게. 과자를 가져갔다면 두 번 두드리고."
+    },
+    "7F712BA35B6CBF71ACF95ADE10CF20C0": {
+      "source": "They built it up here to be closer to the sky. Then the winters reminded them why nobody lives closer to the sky, and they moved down to the river and called it {Hearthwick}.",
+      "target": "하늘과 가까워지려고 이 높은 곳에 마을을 지었지. 겨울을 겪고 나서야 사람들이 왜 하늘 가까이 안 사는지 깨닫고, 강가로 내려가 {하스윅}이라 이름 붙였다네."
+    },
+    "8A9AC302DAECF68B93D3884A28535A59": {
+      "source": "Nobody answers. A cat on the windowsill regards you with the calm of a creature who owns the house.",
+      "target": "아무도 대답하지 않는다. 창턱의 고양이가 집주인다운 태연함으로 당신을 바라본다."
+    },
+    "8C342BA8CE9BD1E8526AB1A8D87983E1": {
+      "source": "↙ {The Hidden Glade}\n→ {The Meadowlands} · ↑ {Goldenfield Farms}",
+      "target": "↙ {숨겨진 숲터}\n→ {초원} · ↑ {골든필드 농장지대}"
+    },
+    "8D2C49A3BE26ABBB015270527F75584B": {
+      "source": "↑ {Mirrormere Landing} · ← {The Meadowlands}\n↓ the {South Beach}",
+      "target": "↑ {미러미어 선착장} · ← {초원}\n↓ {남쪽 모래사장}"
+    },
+    "9A798FDDF43F36431C148A43810F486E": {
+      "source": "Mount Lumen",
+      "target": "루멘 산"
+    },
+    "9AEB194D5E8BF2C7598E818663B12050": {
+      "source": "One lantern, freshly folded?",
+      "target": "갓 접은 등불 하나 드릴까요?"
+    },
+    "9B9C2275E7480B5E05248E930494EE7C": {
+      "source": "Shh! I'm catching {Duchess Feathers}. She's the fat one. She's also the fastest, which is SO unfair.",
+      "target": "쉿! {깃털 공작 부인}을 잡는 중이야. 저 뚱뚱한 닭 말이야. 제일 빠른 것도 쟤라니, 너무 불공평하지 않아?"
+    },
+    "09B6815F334955712847988C75F17F09": {
+      "source": "Our Stargazer. Follow the {King's Road} north, up the stairs past the falls. He will tell you when the first star is due. He has never once been wrong. Late, occasionally. Never wrong.",
+      "target": "우리 별지기라네. {왕의 길}을 따라 북쪽으로 가서, 폭포 너머 계단을 오르게. 첫 별이 언제 떨어질지 알려 줄 거야. 한 번도 틀린 적 없지. 가끔 늦기는 해도, 틀리지는 않아."
+    },
+    "9F849D2EEBB60D18AF6913BA653EC18F": {
+      "source": "Peace be with you. Our little chapel keeps the {Star Register}: every star that has fallen on the vale, written down by candlelight.",
+      "target": "평화가 함께하길. 저희 작은 예배당은 {별 기록부}를 보관합니다. 골짜기에 떨어진 모든 별을 촛불 아래에서 기록하지요."
+    },
+    "9FF822CAB5E97FB97D5A022A011D7525": {
+      "source": "These stones mark where the first star fell, before the vale had a name. It didn't land here, mind — it landed in the lake — but the stones were stubborn about it and stayed anyway.",
+      "target": "이 돌들은 골짜기에 이름이 생기기도 전, 첫 별이 떨어진 곳을 기념한다네. 사실 여기 말고 호수에 떨어졌지만, 돌들이 워낙 고집이 세서 그냥 눌러앉았지."
+    },
+    "026ACB0DFB52013076319BBB77DCD946": {
+      "source": "A notice is nailed to the door: \"{STARFALL FESTIVAL} — lanterns on the lake after dusk. Wishes at your own risk. — Mayor Bramblecote\"",
+      "target": "문에 공지가 못으로 박혀 있다. \"{별내림 축제} — 해가 진 뒤 호수에 등불을 띄웁니다. 소원은 본인 책임으로 비십시오. — 브램블코트 시장\""
+    },
+    "37DCEB5F13F74C81FA737E7D1B103297": {
+      "source": "Hearthwick",
+      "target": "하스윅"
+    },
+    "40A4B999AEAB5888EBB134EF2F712DC9": {
+      "source": "Maybe later",
+      "target": "나중에요"
+    },
+    "41C3E1B063E489E83B16B21AF9C7ECFA": {
+      "source": "The {Meadowlands} are south of the bridge. The travelling troupe has camped by the road; their bard has played the same song for three days. It is growing on me. Like moss.",
+      "target": "다리 남쪽이 {초원}이오. 유랑 극단이 길가에 야영 중인데, 그쪽 음유시인이 같은 노래만 사흘째 부르고 있지. 점점 정이 붙어. 이끼처럼."
+    },
+    "42F50CBACCFC2F00A93BB8488CD5C5F9": {
+      "source": "Careful down here. The quarry is older than the town, and half as polite.",
+      "target": "이 아래에선 조심해. 채석장은 마을보다 오래됐고, 인심은 그 절반만큼도 좋지 않으니까."
+    },
+    "43E4464EBD48A7F55751E76A66AC9C74": {
+      "source": "Shh — you'll scare the fish. Or I will. I have been talking to them all afternoon.",
+      "target": "쉿, 물고기가 놀라겠어. 아니, 내가 놀라게 하려나. 오후 내내 물고기들한테 말을 걸고 있었거든."
+    },
+    "44A44474679A27BAE6F12E319172FB28": {
+      "source": "The goats won't come down tonight. They know. Animals always know when the sky is about to do something foolish.",
+      "target": "오늘 밤은 염소들이 내려오지 않아. 녀석들도 아는 거야. 하늘이 엉뚱한 짓을 하기 전에는 동물들이 먼저 알아채지."
+    },
+    "45F75AF9FD30C1DB9720E0C82BE60067": {
+      "source": "Ruins of the first town",
+      "target": "첫 마을의 유적"
+    },
+    "46E87544BA04754C482C0F6322D852C0": {
+      "source": "Will you watch tonight?",
+      "target": "오늘 밤 보실 건가요?"
+    },
+    "47D7D9A607E70D4517BE7D22C0FEC787": {
+      "source": "The smell of smoked trout drifts under the door. Somebody inside is mending a net and humming the {Starfall} song, badly.",
+      "target": "문틈 아래로 훈제 송어 냄새가 새어 나온다. 안에서는 누군가 그물을 기우며 {별내림} 노래를 흥얼거린다. 썩 잘 부르지는 못한다."
+    },
+    "48C413C9E6E1A8C523C39A679F1D0769": {
+      "source": "Mind the dog. {Biscuit} is friendly, but she herds anything that moves. Including, last spring, the mayor.",
+      "target": "개를 조심하게. {비스킷}은 순하지만 움직이는 건 뭐든 몰고 다니거든. 지난봄에는 시장까지 몰았지."
+    },
+    "54FD8586F00EF5C4AF4F0BEFEB4B9E12": {
+      "source": "The {Lumen Observatory}. Built to watch the sky; these days it mostly watches the weather.",
+      "target": "{루멘 천문대}다. 하늘을 관측하려고 지었지만, 요즘은 주로 날씨만 살피는 곳이 되었다."
+    },
+    "56AC0103C6A6EB0FAA7FA6FB5EA64159": {
+      "source": "Somewhere new",
+      "target": "새로운 곳으로요"
+    },
+    "56C9AA1B379C127A4D1A776374ADA7A9": {
+      "source": "Evenin'. Or mornin'. Time goes funny in the woods. The leaves fall, I split logs, the leaves fall some more.",
+      "target": "좋은 저녁이군. 아니, 아침인가. 숲에서는 시간이 이상하게 흘러. 낙엽이 지고, 내가 장작을 패고, 낙엽이 좀 더 지지."
+    },
+    "58AFFCC7C0FC9B2767210A6D9EAACA51": {
+      "source": "A note pinned to the door: \"Gone fishing. If I am not back, I have caught something big. Send help. Or a bigger net.\"",
+      "target": "문에 붙은 쪽지: \"낚시 갔습니다. 돌아오지 않으면 큰 걸 잡은 겁니다. 사람을 보내 주세요. 아니면 더 큰 그물을요.\""
+    },
+    "61A8B53742FC54A7A0311BF501D071F6": {
+      "source": "Where the stars sleep",
+      "target": "별들이 잠드는 곳"
+    },
+    "62F8A10CB01AC5B2EBC7FCE8FFA65904": {
+      "source": "Pull up a log. The fire is warm and the company is... well, it's me, so it's adequate.",
+      "target": "통나무 하나 끌어와 앉게. 불도 따뜻하고 말벗도… 뭐, 나니까 그럭저럭 괜찮겠지."
+    },
+    "68FBCD95703D686E87B15B30809C96FC": {
+      "source": "The farm well. The bucket comes up with cold water, a leaf and a very surprised beetle.",
+      "target": "농장의 우물이다. 양동이를 끌어 올리니 찬물과 나뭇잎 하나, 몹시 놀란 딱정벌레 한 마리가 딸려 나온다."
+    },
+    "72C70C90F17F5E9A1EDB21CC3D373FF5": {
+      "source": "Lake Mirrormere",
+      "target": "미러미어 호수"
+    },
+    "74E17DE8AA0A3CA218EC8AAA82638830": {
+      "source": "→ {Mirrormere Landing} · the {East Road}\n↑ the {Chapel of the Fallen Stars}",
+      "target": "→ {미러미어 선착장} · {동쪽 길}\n↑ {떨어진 별의 예배당}"
+    },
+    "80AD716F99DBEA5E52B0F3CECBA08B9E": {
+      "source": "Emberwood",
+      "target": "잉걸불 숲"
+    },
+    "84A5BB0DE0158BBB62A8562701E32F56": {
+      "source": "Of course",
+      "target": "물론이죠"
+    },
+    "84FEC9B9525347C8578B5879127B3E3F": {
+      "source": "Goldenfield Farms",
+      "target": "골든필드 농장지대"
+    },
+    "85B950DCBD836EBFC75066699B63C094": {
+      "source": "Ducks have left very muddy footprints all over the doorstep. The ducks, apparently, live here now.",
+      "target": "문턱이 오리의 진흙 발자국으로 뒤덮여 있다. 아무래도 이제 오리들이 사는 집인가 보다."
+    },
+    "92F8F73BA84A6C29CB8EA12A48BC8591": {
+      "source": "↑ the {Lumen Observatory} · ← {Lumen Lookout}\n→ the {Amberpine} stair",
+      "target": "↑ {루멘 천문대} · ← {루멘 전망대}\n→ {앰버파인} 계단"
+    },
+    "113B7E3329E0EE282A29CAE59612116D": {
+      "source": "Lanterns! Paper lanterns! Half the vale floats one on {Lake Mirrormere} after dusk, and the sleeping stars rise to see who is knocking — or so the song goes.",
+      "target": "등불! 종이 등불이에요! 해가 지면 골짜기 사람들 절반이 {미러미어 호수}에 등불을 띄우고, 잠든 별들이 누가 두드리나 보러 떠오른대요. 노래에서는 그렇다네요."
+    },
+    "154DC2BEE441D0EE6F2DF4616FF04FE1": {
+      "source": "{The Heron Spit}. The herons were here first. They would like that noted.",
+      "target": "{왜가리 모래톱}. 왜가리들이 먼저 살던 곳이다. 꼭 밝혀 두라고 한다."
+    },
+    "217F3F1DAC8C6DBA915824014C609BF0": {
+      "source": "Stand clear of the forge, friend. The sparks don't care who you are, and neither, frankly, do I until I have finished this hinge.",
+      "target": "화덕에서 좀 떨어지게, 친구. 불티는 상대가 누군지 가리지 않아. 솔직히 나도 이 경첩을 다 만들 때까지는 마찬가지고."
+    },
+    "220B11EB408BC69E176693522AC9EBEE": {
+      "source": "Caught nothing but an old boot and a very philosophical frog. The fish are all watching the sky tonight. Can't say I blame them.",
+      "target": "낡은 장화 한 짝과 철학에 심취한 개구리밖에 못 잡았어. 오늘 밤은 물고기들도 하늘만 보고 있나 봐. 뭐, 그럴 만하지."
+    },
+    "256DAFC24340089B6171D84B3264DF08": {
+      "source": "{Grandmother Isolde} at the lake says the stars sleep under the water. That's silly. Stars can't swim. ...Can they?",
+      "target": "호숫가의 {이졸데 할머니}는 별들이 물속에서 잔대. 말도 안 돼. 별은 수영 못 하잖아. …할 수 있나?"
+    },
+    "289E51EF13D0109F26B18CA582D7D6F5": {
+      "source": "Evening. Barley's in, hay's stacked, and the dog has been brushed for the festival. We are as ready as we will ever be.",
+      "target": "좋은 저녁이군. 보리는 거뒀고, 건초도 쌓았고, 축제에 맞춰 개도 빗겨 줬지. 이만하면 준비는 다 됐어."
+    },
+    "318BCEE5A9CC0477EC26C18D9437FD94": {
+      "source": "↑ {Hearthwick} · {The Meadowlands}\nWelcome to {Starfall Vale}!",
+      "target": "↑ {하스윅} · {초원}\n{별내림 골짜기}에 오신 것을 환영합니다!"
+    },
+    "319FCAD38FA5659A243FC85CEEBF85FF": {
+      "source": "Off to watch the stars later?",
+      "target": "나중에 별 보러 갈 건가?"
+    },
+    "371FAF12058368CADC98F93D544B4102": {
+      "source": "Listen tonight, when the stars fall. Everything in the vale hums along — the lake, the woods, even the mayor, if he has had enough cider.",
+      "target": "오늘 밤 별들이 떨어질 때 귀 기울여 보게. 골짜기의 모든 것이 함께 웅웅 노래하니까. 호수도, 숲도, 사과주를 충분히 마셨다면 시장까지도."
+    },
+    "456AB981D2C847D5BEAFF4BD6D3E9CAA": {
+      "source": "The forest that remembers autumn",
+      "target": "가을을 기억하는 숲"
+    },
+    "475C18E13567DE140463391A27183706": {
+      "source": "Grandmother Isolde says the sleeping stars are right under us. Twenty years I have fished here and never hooked one. Probably for the best. Imagine the paperwork.",
+      "target": "이졸데 할머니는 우리 바로 아래에 잠든 별들이 있다지. 여기서 이십 년을 낚시했는데 한 번도 못 낚았어. 잘된 일인지도 몰라. 신고할 서류가 얼마나 많겠나."
+    },
+    "501F52546AAAC2567AE398CC789C856B": {
+      "source": "Sit, listen — this one's for you.",
+      "target": "앉아서 들어요. 이번 곡은 당신에게 바칠게요."
+    },
+    "532DB31F542950E5855DA18BE34956EE": {
+      "source": "A note on the door: \"Out lighting lamps. Back when they are all lit. (Forty-one, if you are counting. I am.)\"",
+      "target": "문에 붙은 쪽지: \"가로등 켜러 갑니다. 다 켜면 돌아옵니다. (세어 보실 거면 마흔한 개입니다. 저는 세고 있거든요.)\""
+    },
+    "559A014F66FF99F7284C9B8CC0E085A0": {
+      "source": "...No?",
+      "target": "…못 봤어?"
+    },
+    "693A686960C5649D9C31F9E6AC82EEF9": {
+      "source": "A ribbon for luck?",
+      "target": "행운의 리본 하나 드릴까요?"
+    },
+    "706D44D317653D4A7702ED5375252154": {
+      "source": "I will stay up",
+      "target": "아직 안 잘래요"
+    },
+    "754F4883C04F8CCB59012CC174AA93B7": {
+      "source": "Not yet",
+      "target": "아직이요"
+    },
+    "811D3F9E6E45EBF0B070887D0F55097D": {
+      "source": "The market town of the vale",
+      "target": "골짜기의 장터 마을"
+    },
+    "882DECD570F4E0506E54B747F977F94D": {
+      "source": "You want the story. Everyone does, on Starfall. Very well: the stars that fell into {Mirrormere} long ago never went out. They sleep on the lakebed, curled up like cats in a sunbeam.",
+      "target": "이야기가 듣고 싶구나. 별내림 밤이면 누구나 그렇지. 좋아. 옛날 {미러미어}에 떨어진 별들은 꺼지지 않았단다. 햇볕을 쬐는 고양이처럼 몸을 웅크리고 호수 바닥에서 잠들어 있지."
+    },
+    "897FBC745F7F920AB81F7F15ADB8BA6E": {
+      "source": "Garrick mended my pick, did he? Tell him the star-glass is real. And that he still owes me a hinge.",
+      "target": "개릭이 내 곡괭이를 고쳤다고? 별유리는 정말 있다고 전해 줘. 그리고 아직 경첩 하나도 빚지고 있다고."
+    },
+    "946AB726D106167F2C7047A33E2DA5AA": {
+      "source": "Starblooms from the {Meadowlands}! Folk wear a garland on Starfall night, so the stars know who their friends are.",
+      "target": "{초원}에서 꺾은 별꽃이에요! 별내림 밤에 화환을 쓰면, 별들이 누가 자기 친구인지 알아본대요."
+    },
+    "2084CFCB800661395201BD23CA4FF76F": {
+      "source": "I don't hunt on Starfall, mind. Tonight the forest belongs to the fireflies. After dusk the whole {Emberwood} glows like the embers of a hearth.",
+      "target": "하지만 별내림 밤에는 사냥하지 않아. 오늘 밤 숲은 반딧불이들의 것이거든. 해가 지면 {잉걸불 숲} 전체가 화롯불처럼 빛나지."
+    },
+    "2209C5E5D98D9DCA88F50F5E8433DB66": {
+      "source": "Those falls there — the {Three Sisters}, we call them. Eldest at the top, youngest at the bottom, and all three of them talking at once.",
+      "target": "저 폭포들을 {세 자매}라고 부른다네. 맨 위가 맏이, 맨 아래가 막내지. 셋 다 한꺼번에 재잘거리고 있어."
+    },
+    "2608FB4C4DF4B7B1499B31DB4647F679": {
+      "source": "Folded every one myself. I have not felt my thumbs since Tuesday.",
+      "target": "전부 내가 직접 접었죠. 화요일부터는 엄지손가락에 감각이 없어요."
+    },
+    "2807D64D0AA3D6F68CA574ABC6BA30AF": {
+      "source": "Where the first stones were cut",
+      "target": "첫 돌을 캐낸 곳"
+    },
+    "4347CCC5B1D7E3236833424BDDEE97CB": {
+      "source": "Welcome to the {Starlight Inn}! Every bed is spoken for tonight — but I always keep one aired for a traveller with tired feet.",
+      "target": "{별빛 여관}에 잘 오셨어요! 오늘 밤은 모든 침대가 예약됐지만, 발이 지친 여행자를 위해 하나는 늘 비워 두죠."
+    },
+    "4753A7AD8C7701195E87BE68A161DF93": {
+      "source": "Flowers as far as the lantern-light",
+      "target": "등불이 닿는 곳까지 피어난 꽃"
+    },
+    "5962EC0B20B85870E26681723B675965": {
+      "source": "↑ {Amberpine Heights} · the {Mirror Falls}\n↓ {Mirrormere Landing}",
+      "target": "↑ {앰버파인 고지} · {거울 폭포}\n↓ {미러미어 선착장}"
+    },
+    "6822CB7253C407C35B58F82BDD1D73A4": {
+      "source": "Three hundred and twelve, as of last year. Most of them fell into {Lake Mirrormere}. The old folk say the lake keeps them, sleeping under the water until they are needed.",
+      "target": "지난해까지 삼백열두 개입니다. 대부분 {미러미어 호수}로 떨어졌지요. 어르신들은 호수가 그 별들을 품고, 필요할 때까지 물속에서 재운다고 하세요."
+    },
+    "6911C20DA3EB66921509E65B96703E2B": {
+      "source": "The mill is turning sweetly tonight. The wind always picks up before a Starfall — my brother says that's nonsense. My brother also says the dog understands poetry.",
+      "target": "오늘 밤은 풍차가 잘도 도는군. 별내림 전에는 꼭 바람이 세져. 형은 헛소리라지만, 개가 시를 이해한다고 믿는 사람 말을 곧이곧대로 들을 수 있나."
+    },
+    "7086A07F817AEF846A37CB323A268A1C": {
+      "source": "See the glittery bits in the stone? {Star-glass}. You find it wherever a star has struck the ground. I keep a jar of it at home. My wife calls it a jar of gravel. We agree to disagree.",
+      "target": "돌 속의 반짝이는 조각이 보이나? {별유리}야. 별이 땅에 떨어진 곳에는 꼭 있지. 집에 한 병 모아 놨어. 아내는 자갈 한 병이라지만. 서로 생각이 다른 걸 어쩌겠나."
+    },
+    "7711BE4B5A0D889AE8E3A5159F432B7C": {
+      "source": "{The Wishing Oak}. Folk tie a ribbon here and make a wish, and tell nobody — especially not the oak. It gossips.",
+      "target": "{소원의 참나무}다. 사람들은 여기에 리본을 매고 소원을 빈 뒤, 아무에게도 말하지 않는다. 특히 참나무에는 말하지 않는다. 수다쟁이니까."
+    },
+    "8059D48A5913D73694A253E282C38812": {
+      "source": "Goldenfield Farms",
+      "target": "골든필드 농장지대"
+    },
+    "8746C98EBE452B11884058277E0AC1A3": {
+      "source": "The King's Road, to the lowlands.\nSomeone has chalked underneath: \"The festival is the OTHER way.\"",
+      "target": "저지대로 이어지는 왕의 길.\n누군가 아래에 분필로 써 놓았다. \"축제는 반대쪽입니다.\""
+    },
+    "9181F1DC6F734B50BBA3066952DA95B8": {
+      "source": "The Wandering Lanterns",
+      "target": "떠돌이 등불"
+    },
+    "9710CAE94EB4C9E27F7E0651DEFB4628": {
+      "source": "Hm. A visitor. The stones told me someone would come. Well — one of them did. The others are sulking.",
+      "target": "음, 손님이군. 돌들이 누가 올 거라고 하더니. 뭐, 그중 하나만 말했지만. 나머지는 토라져 있어."
+    },
+    "013150F8A905426988C848B0396A082C": {
+      "source": "The clack of a loom stops, then starts again. Someone is weaving star patterns into a festival banner, and losing count.",
+      "target": "베틀 소리가 멈췄다가 다시 시작된다. 누군가 축제 깃발에 별무늬를 짜 넣다 단수를 놓친 모양이다."
+    },
+    "34531A4B094016EC8D58D8094328CF7F": {
+      "source": "Mount Lumen",
+      "target": "루멘 산"
+    },
+    "38197F5982A25F1101EA49484F9BDD7F": {
+      "source": "Where the Stars Come Home",
+      "target": "별들이 돌아오는 곳"
+    },
+    "40942E73FB16F37EA297B3F2B19D09C9": {
+      "source": "My granddad swore a star once landed in this very field. Grew the tallest wheat you ever saw. Tasted of pepper, mind. We don't talk about the pepper.",
+      "target": "우리 할아버지는 바로 이 밭에 별이 떨어진 적 있다고 맹세하셨지. 살면서 본 적 없는 키 큰 밀이 자랐대. 맛은 후추 맛이었다더군. 후추 얘기는 안 하기로 했어."
+    },
+    "41355D85A01810C835CA5D0CD7ADE2AD": {
+      "source": "← {Emberwood} · the {Woodcutter's Camp}\n↑ {Hearthwick}",
+      "target": "← {잉걸불 숲} · {나무꾼 야영지}\n↑ {하스윅}"
+    },
+    "61788FBFB3590A667847A044029B3F28": {
+      "source": "Hearthwick",
+      "target": "하스윅"
+    },
+    "74977C1A2CD64477E4405E54164ABF56": {
+      "source": "The Old Quarry",
+      "target": "옛 채석장"
+    },
+    "86209CCFA26FDDDD2A5179CE83ADA3DA": {
+      "source": "Where the first star is remembered",
+      "target": "첫 별을 기억하는 곳"
+    },
+    "94733ABFA8B67FA2186440BEE23A38E9": {
+      "source": "I'll take one",
+      "target": "하나 주세요"
+    },
+    "99193E58E7D1C0C3A6A239AD19799D72": {
+      "source": "Mount Lumen",
+      "target": "루멘 산"
+    },
+    "193523A3A17273597772A40591F6E33D": {
+      "source": "{Mirror Falls}. Do not lean. The lake has enough stars.",
+      "target": "{거울 폭포}. 몸을 내밀지 마세요. 호수에는 이미 별이 충분합니다."
+    },
+    "497299B3C009F12D0BE51AED1972766D": {
+      "source": "Mount Lumen",
+      "target": "루멘 산"
+    },
+    "521111E5FC5E42C8DEAF75E64902EB34": {
+      "source": "→ {Hearthwick}\n← {Goldenfield Farms}",
+      "target": "→ {하스윅}\n← {골든필드 농장지대}"
+    },
+    "0795021BE8E94940357356518BAA438C": {
+      "source": "Go and see for yourself after dark. And ask {Grandmother Isolde} at the fishing hamlet — she has watched them rise more times than I have counted stars. Well. Nearly.",
+      "target": "어두워지면 직접 가 보게. 어촌의 {이졸데 할머니}에게도 물어보고. 내가 별을 센 횟수보다 더 많이 별들이 떠오르는 걸 보셨을 테니. 음, 거의 그만큼은."
+    },
+    "805814A0BEA2677F1C6286ABDD899FB9": {
+      "source": "Someone is practising the festival song on a tin whistle. They have reached the difficult bit. They are staying there.",
+      "target": "누군가 틴 휘슬로 축제 노래를 연습하고 있다. 어려운 부분에 다다랐고, 거기서 벗어나지 못하고 있다."
+    },
+    "0962939D3646BB01590EA04EA9A2F24E": {
+      "source": "Do you know the old story? About the lake?",
+      "target": "호수에 얽힌 옛이야기를 아니?"
+    },
+    "972854F0C6238E9CC135D2D5AB117224": {
+      "source": "→ {Mount Lumen} terrace\n↓ {Goldenfield Farms}",
+      "target": "→ {루멘 산} 고지대\n↓ {골든필드 농장지대}"
+    },
+    "978553B39420D78D555349B799785FE3": {
+      "source": "The stair below drops to the {North Shore}. Watch your step on the ledge — the pines have roots like tripwires.",
+      "target": "아래 계단은 {북쪽 호숫가}로 이어져. 벼랑길에서 발밑을 조심하게. 소나무 뿌리가 덫줄처럼 걸려 있으니까."
+    },
+    "1042600CF07E5FDA016511B9BAF8867D": {
+      "source": "I think I do",
+      "target": "아는 것 같아요"
+    },
+    "2230528B45E0CF4D45ABDFDA6959EAC7": {
+      "source": "The Plateau",
+      "target": "고원"
+    },
+    "3106298C17186AB32ED1A0B3E7559664": {
+      "source": "Mount Lumen",
+      "target": "루멘 산"
+    },
+    "04642867C246E81BD77E1F7792E1F3B5": {
+      "source": "Not yet",
+      "target": "아직이요"
+    },
+    "33507844A37FC970DBF0330356F15A38": {
+      "source": "Candlelight flickers behind the chapel door. Inside, a quill scratches away — someone is writing down the stars.",
+      "target": "예배당 문 뒤로 촛불이 일렁인다. 안에서는 깃펜이 사각거린다. 누군가 별들을 기록하고 있다."
+    },
+    "59546320C6C819C4ED8D8E43D64D5709": {
+      "source": "The millwheel was taken down years ago, but the house still smells of flour and river water.",
+      "target": "물레방아는 몇 해 전에 떼어 냈지만, 집에는 아직 밀가루와 강물 냄새가 남아 있다."
+    },
+    "70240823BFE2DEB00E7A0EB5B87944F8": {
+      "source": "Once a year the sky over the vale lets go of a few stars. Where they land is anyone's guess. Mostly the lake. Once, regrettably, my hat.",
+      "target": "일 년에 한 번, 골짜기 위 하늘이 별 몇 개를 놓아준답니다. 어디에 떨어질지는 아무도 모르죠. 대개는 호수지만, 안타깝게도 한 번은 제 모자에 떨어졌어요."
+    },
+    "6444751773126C9B72D836C211B073F3": {
+      "source": "The water is so still tonight you could read your fortune in it. Mine says: more bait.",
+      "target": "오늘 밤 물결은 너무 잔잔해서 운세도 비칠 것 같아. 내 운세에는 이렇게 써 있군. 미끼를 더 가져올 것."
+    },
+    "A4A3B20FC833C4EEECB02A5371148279": {
+      "source": "Home of the Stargazer",
+      "target": "별지기의 집"
+    },
+    "A5B9A361F7DA2071FCD91B230700A5C9": {
+      "source": "Laughter, a fiddle and the smell of honey cake spill out of the {Starlight Inn}.",
+      "target": "{별빛 여관}에서 웃음소리와 바이올린 선율, 꿀 케이크 냄새가 흘러나온다."
+    },
+    "A05BF78CC8A5986F06297193176AD0F7": {
+      "source": "The Market Town",
+      "target": "장터 마을"
+    },
+    "A6C51F26B409C4F0B9696F8C2015CD7E": {
+      "source": "Yes, please",
+      "target": "네, 주세요"
+    },
+    "A07E26A27568A943A3AE990640B85C0C": {
+      "source": "{Starlight Buns}! Honey, cinnamon and a sugar star on top. Folk eat one when the lake first lights up. Tradition also says three beforehand, to be safe.",
+      "target": "{별빛 빵}이에요! 꿀과 계피를 넣고 설탕으로 만든 별을 얹었죠. 호수가 처음 빛날 때 하나씩 먹는답니다. 혹시 모르니 그 전에 세 개 더 먹는 것도 전통이고요."
+    },
+    "A7EB212B80AB6D2940DC97D346A8B125": {
+      "source": "Yes, please",
+      "target": "네, 주세요"
+    },
+    "A8A23E6CED4261FF959C6D43A04D70A2": {
+      "source": "Belief is a lantern, friend. It does not change the dark — it only lets you see a little further into it.",
+      "target": "믿음은 등불과 같네, 친구. 어둠을 바꾸지는 못해도 그 속을 조금 더 멀리 보게 해 주지."
+    },
+    "A30E5A0DC4EEAE64FD185D103B436AF7": {
+      "source": "Two voices argue inside about whether stars are hot. Neither of them has touched one. Both of them are certain.",
+      "target": "안에서 두 사람이 별이 뜨거운지를 놓고 다투고 있다. 둘 다 만져 본 적은 없지만, 둘 다 확신에 차 있다."
+    },
+    "A84F6F57249BBE4A982A397DB8CD4374": {
+      "source": "Maybe tonight",
+      "target": "오늘 밤에는 볼지도요"
+    },
+    "A696C2EF88384B9CCB5245FF294F2B2D": {
+      "source": "↑ {The Old Quarry} · ↖ the ruins of {Old Lumen}\nMind the edges. The edges do not mind you.",
+      "target": "↑ {옛 채석장} · ↖ {옛 루멘} 유적\n가장자리를 조심하세요. 가장자리는 당신을 조심해 주지 않습니다."
+    },
+    "A846A0921A0FAA99E15EEDBAB8999C6F": {
+      "source": "Amberpine Heights",
+      "target": "앰버파인 고지"
+    },
+    "A1999DB9AD04C2EEF27AFF3509A58D98": {
+      "source": "Fishing nets hang drying by the door. The cottage smells pleasantly of tar and toast.",
+      "target": "문 옆에 그물이 널려 말라 가고 있다. 오두막에서는 타르와 구운 빵 냄새가 기분 좋게 난다."
+    },
+    "A577237FECD8F8D5113D666D224715EB": {
+      "source": "Lake Mirrormere",
+      "target": "미러미어 호수"
+    },
+    "A648343A493B46B163D55B25733FF8EB": {
+      "source": "Press any key",
+      "target": "아무 키나 누르세요"
+    },
+    "AA0A4C89C68DBDF951AC21FB33490D31": {
+      "source": "The Meadowlands",
+      "target": "초원"
+    },
+    "AA8761CFC869C26D3BC3C2F0273B3372": {
+      "source": "Folk tie them to the old stones in the {Emberwood} glade and make a wish. The hermit pretends to disapprove. He is secretly delighted.",
+      "target": "사람들은 {잉걸불 숲}의 숲터에 있는 오래된 돌에 리본을 매고 소원을 빌어요. 은둔자는 못마땅한 척하지만, 속으로는 아주 좋아하죠."
+    },
+    "AE1C22FABD945E48745728A6954CBDBF": {
+      "source": "You found the {Mirror Falls}. Most folk never climb this far — they stop at the observatory and stare at the Stargazer.",
+      "target": "{거울 폭포}를 찾았군. 대부분은 여기까지 올라오지 않아. 천문대에서 멈춰 서서 별지기만 바라보지."
+    },
+    "AE3FBF3D259F72A2AF715BBBCABAD8C8": {
+      "source": "The farmhouse door is ajar. Inside, someone is singing to a pie. The pie does not seem to mind.",
+      "target": "농가의 문이 살짝 열려 있다. 안에서 누군가 파이에게 노래를 불러 준다. 파이도 싫지는 않은 눈치다."
+    },
+    "AE65A7C74999DC5A00C288E4EC611CD5": {
+      "source": "The {South Beach}. The best seat in the vale for the far side of the sky.",
+      "target": "{남쪽 모래사장}이다. 하늘 저편을 보기에는 골짜기에서 가장 좋은 자리다."
+    },
+    "AF0B42DACE30D7860465BF59AE61E9BD": {
+      "source": "Tell me",
+      "target": "들려주세요"
+    },
+    "B3B147B6B99A7B2AE39318E474B6B6BE": {
+      "source": "{Signor Orsino} says I dance like a comet. I have decided that is a compliment.",
+      "target": "{오르시노 선생}은 제가 혜성처럼 춤춘대요. 칭찬으로 받아들이기로 했어요."
+    },
+    "B6E90A59AE0922E0ADE5F581D1D541BC": {
+      "source": "↑ the {Observatory} on {Mount Lumen}\n↓ {Hearthwick} · ← the {Three Sisters}",
+      "target": "↑ {루멘 산}의 {천문대}\n↓ {하스윅} · ← {세 자매}"
+    },
+    "B70E4A7F62BFB17645570545DFDA4394": {
+      "source": "Mushrooms of every colour hang drying under the eaves. A note: \"The red ones are for looking at. NOT for soup.\"",
+      "target": "처마 아래 갖가지 색의 버섯이 널려 말라 간다. 쪽지에는 이렇게 쓰여 있다. \"빨간 것은 관상용. 수프에 넣지 말 것.\""
+    },
+    "BB3B453E1013782F09E79C4035332432": {
+      "source": "{Old Lumen} — the first town in the vale. Abandoned when the winters won the argument.",
+      "target": "{옛 루멘} — 골짜기의 첫 마을. 겨울과의 실랑이에서 진 뒤 버려졌다."
+    },
+    "BC4E6917900ADE238217853A2CDDE7A8": {
+      "source": "Three falls, one river",
+      "target": "세 폭포와 하나의 강"
+    },
+    "BDA67C5C565D2BAB6A94625B94E564C1": {
+      "source": "Settles the stomach, calms the nerves and keeps a body awake for the falling stars. Also excellent for gossip.",
+      "target": "속을 달래고 마음을 가라앉히며, 별이 떨어질 때까지 잠을 쫓아 주지. 수다 떨 때도 아주 좋고."
+    },
+    "BE63FD3574BFE8BC24ABEF3E035C902A": {
+      "source": "The old well of {Hearthwick}. Coins glint far below — wishes from a hundred festivals.",
+      "target": "{하스윅}의 오래된 우물이다. 저 깊은 곳에서 동전들이 반짝인다. 백 번의 축제 동안 쌓인 소원들이다."
+    },
+    "BFDBFA7A80B3B3464704A415BF4FF508": {
+      "source": "Starfall Vale",
+      "target": "별내림 골짜기"
+    },
+    "C1A9DF852698659EBA326EBBAAA6F04D": {
+      "source": "From where?",
+      "target": "어디에서요?"
+    },
+    "C9A1C2C426ACC964D39B3BA4B43872BE": {
+      "source": "Where the Stars Come Home",
+      "target": "별들이 돌아오는 곳"
+    },
+    "C9C8717AE6AF0A0F0A5C8555349BE013": {
+      "source": "Ha! Wherever the road goes, I'd wager we'll both be back next year, pretending we just happened to be passing.",
+      "target": "하! 길이 어디로 이어지든, 우린 내년에도 여기 돌아올 거야. 둘 다 그냥 지나가던 길이었다는 척하면서."
+    },
+    "C18E9AEA065F1420C495C5B7CEBA11BD": {
+      "source": "Sister Amarantha keeps a little bell up in the chapel rafters. My grandmother forged it from a fallen star. Or from a cooking pot. Depends which uncle you ask.",
+      "target": "아마란사 수녀가 예배당 들보에 작은 종을 하나 걸어 뒀지. 우리 할머니가 떨어진 별로 벼렸어. 아니면 냄비였나. 어느 삼촌에게 묻느냐에 따라 달라."
+    },
+    "C213E24C6947E5E6D3AACD47EF77C55A": {
+      "source": "Hollyhocks nod by the door. A voice inside calls, \"If that is the tax man, we are all out, including me.\"",
+      "target": "문 옆에서 접시꽃들이 고개를 까딱인다. 안에서 목소리가 들린다. \"세금 걷으러 왔다면 아무도 없소! 나까지 전부 외출 중이오!\""
+    },
+    "C569F3FA4CDBEF51073E66E3E2050826": {
+      "source": "Long ago a whole river of stars fell into {Lake Mirrormere}. They did not burn out. They sleep there still, and every Starfall a few of them wake and glimmer up through the water, to answer the sky.",
+      "target": "아주 오래전, 별들이 강물처럼 {미러미어 호수}로 쏟아졌어. 그 빛은 꺼지지 않았지. 별들은 아직도 그곳에서 잠들고, 별내림 밤이면 몇 개씩 깨어나 물속에서 빛나며 떠올라 하늘에 답한단다."
+    },
+    "C602D78F6FC94F5645B0426BF6EF5351": {
+      "source": "Starfall Vale",
+      "target": "별내림 골짜기"
+    },
+    "C968CAED7D1F5584DD80A8747C065CB8": {
+      "source": "Above Mirrormere",
+      "target": "미러미어 위에서"
+    },
+    "C77740731F7069C268FDDCAC50652EEA": {
+      "source": "Half the vale is in town for the festival. The other half is pretending not to be, so they can arrive late and complain about the crowds.",
+      "target": "골짜기 사람들 절반이 축제를 보러 마을에 왔지. 나머지 절반은 안 온 척하고 있어. 늦게 나타나서는 사람이 많다고 투덜대려고."
+    },
+    "CAABA84ED9D3CE4F525B424E0B144E32": {
+      "source": "{Bramble Hollow}. Blackberries in autumn, nettles the rest of the year, and the quietest seat for the stars.",
+      "target": "{가시덤불 골짜기}. 가을에는 검은딸기가, 나머지 계절에는 쐐기풀이 자라는 곳. 별을 보기에는 가장 조용한 자리다."
+    },
+    "CB95EAC1016166D3A3000ABCB329F87E": {
+      "source": "Going up to see the Stargazer? Take the steps on the east side of the upland to the terrace. Saves you the long way round through town.",
+      "target": "별지기를 만나러 올라가나? 언덕 동쪽 계단을 타고 고지대로 올라가게. 마을을 가로질러 길게 돌아가지 않아도 돼."
+    },
+    "CD39132DC8B9622DE99866671A2E81A0": {
+      "source": "Mount Lumen",
+      "target": "루멘 산"
+    },
+    "CE0C3582AF6814678EB0FA1317E1191B": {
+      "source": "The hamlet well. The water tastes faintly of the lake, and faintly of starlight — whatever that tastes like. Cold, mostly.",
+      "target": "작은 마을의 우물이다. 물에서 희미한 호수 맛과 별빛 맛이 난다. 별빛이 어떤 맛인지는 몰라도, 대체로 차갑다."
+    },
+    "CEAFB4559847288F486FAF2B95474786": {
+      "source": "Emberwood",
+      "target": "잉걸불 숲"
+    },
+    "CFC23628B5B4120050CF850FC1F0322E": {
+      "source": "The door is warm to the touch. Behind it: cinnamon, burnt sugar and a very busy oven.",
+      "target": "만져 보니 문이 따뜻하다. 그 뒤로 계피와 탄 설탕 냄새, 그리고 쉴 틈 없는 오븐의 열기가 느껴진다."
+    },
+    "CFD6D171A2D39EE0AFE51841FC434A0C": {
+      "source": "Who is he?",
+      "target": "누구인가요?"
+    },
+    "D4C76D037C937A5C8681BA5BE157DB77": {
+      "source": "Welcome, welcome! The {Wandering Lanterns}, at your service. I'm {Lark} — the one with the lute and the questionable singing voice.",
+      "target": "어서 오세요! {떠돌이 등불}이 모시겠습니다. 저는 {라크}예요. 류트를 들고, 노래 실력은 조금 수상한 쪽이죠."
+    },
+    "D5F8244B512F86B790882133DAAA9E1D": {
+      "source": "Do you hear them singing?",
+      "target": "별들이 노래하는 소리가 들리니?"
+    },
+    "D6F1A974DCA4542A32668FFBB57BA687": {
+      "source": "The tower door is propped open with a very old book. Up the winding stair, a brass telescope points at the sky, patient as a heron.",
+      "target": "탑의 문은 아주 오래된 책으로 받쳐 열어 두었다. 나선계단 위에서는 황동 망원경이 왜가리처럼 끈기 있게 하늘을 바라본다."
+    },
+    "D026A77A45529345191B984BCE952B67": {
+      "source": "Every Starfall I build the big bonfire for the troupe. Three cartloads. Their bard sings me a song about it. It is mostly about my axe.",
+      "target": "별내림 축제마다 내가 극단의 큰 모닥불을 쌓아 줘. 장작 세 수레 분량이지. 그네 음유시인은 답례로 노래를 불러 주는데, 대부분 내 도끼 얘기야."
+    },
+    "D53ABED74A51362EF65BA35C7F555033": {
+      "source": "A garland, then?",
+      "target": "화환 하나 드릴까요?"
+    },
+    "D86C5E2EDEAAEB5FD37292707417118A": {
+      "source": "{Lumen Lookout}. On a clear night you can count every roof in {Hearthwick}. Please don't; it upsets the Stargazer.",
+      "target": "{루멘 전망대}. 맑은 밤이면 {하스윅}의 지붕을 하나하나 셀 수 있습니다. 세지는 말아 주세요. 별지기가 언짢아합니다."
+    },
+    "D7089951D64A599E3D2F74653B41C6C0": {
+      "source": "The stair east of here climbs to the {Observatory}. Mind the switchbacks. The last fellow who ran up them is still telling everyone about it.",
+      "target": "여기서 동쪽 계단을 오르면 {천문대}야. 지그재그로 꺾이는 길을 조심해. 마지막으로 뛰어 올라간 친구는 아직도 만나는 사람마다 그 얘기를 하지."
+    },
+    "D30536927442ABAB40FA56EDB95C5103": {
+      "source": "Quiet. There's a stag in the birches that has been giving me the slip since summer. I think it's winning.",
+      "target": "조용히. 자작나무 숲에 여름부터 날 따돌리는 사슴이 있어. 아무래도 녀석이 이기는 중이야."
+    },
+    "DAB364AB3D35F5ECBD6116A5FC583460": {
+      "source": "You make one of your own. Something in the deep water glimmers back. Probably a coin. Probably.",
+      "target": "당신도 소원을 하나 빈다. 깊은 물속에서 무언가 화답하듯 반짝인다. 아마 동전일 것이다. 아마도."
+    },
+    "DABFCC722E26639488746F687177D268": {
+      "source": "Care for one? Still warm.",
+      "target": "하나 드실래요? 아직 따뜻해요."
+    },
+    "DE8E1F060F96E41A7C31B993D0AD12A3": {
+      "source": "Starfall Vale",
+      "target": "별내림 골짜기"
+    },
+    "E1C53C2A9B8630E75EF12616B4101478": {
+      "source": "↑ {Observatory} — by the switchbacks\n→ {Amberpine Heights} · ← {Three Sisters}",
+      "target": "↑ {천문대} — 지그재그 오르막길\n→ {앰버파인 고지} · ← {세 자매}"
+    },
+    "E2A66330A23ED5EE29125475347B7D3C": {
+      "source": "Ah — a visitor, and on Starfall night! Mind the stones. The old observatory has been falling down for three hundred years; it is in no particular hurry.",
+      "target": "오, 별내림 밤에 손님이 오셨군! 돌을 조심하게. 이 오래된 천문대는 삼백 년째 무너지는 중이야. 딱히 서두르지는 않지만."
+    },
+    "E9AB4ED2FF882BFD015382E29C24A8E6": {
+      "source": "No, thank you",
+      "target": "괜찮아요"
+    },
+    "E63F5A2133DF473C76B3081A9466ECF0": {
+      "source": "Quite a view, isn't it? The whole vale laid out like a quilt, with the {Silverrun} stitching it together.",
+      "target": "경치가 제법이지? 골짜기 전체가 이불처럼 펼쳐지고, {은빛내}가 그 사이를 꿰매고 있잖아."
+    },
+    "E260C07F7DF28E753BFFE36EC1BABE78": {
+      "source": "Oh! You caught me mid-twirl. I'm practising the {Star Dance} — every step is a star falling. The spinning part is the lake. Or dizziness. It's hard to tell.",
+      "target": "앗! 한창 도는 중에 오셨네요. {별의 춤}을 연습하고 있어요. 발걸음 하나하나가 떨어지는 별이죠. 빙글 도는 부분은 호수고요. 아니면 어지럼증이거나. 구별하기 어렵네요."
+    },
+    "E591F09AF8D87A51A4894295A75F806C": {
+      "source": "The old shaft. Nobody knows how deep it goes. Someone dropped a pebble in last spring; they are still listening.",
+      "target": "오래된 수직갱이다. 얼마나 깊은지 아는 사람은 없다. 지난봄 누군가 조약돌을 떨어뜨렸는데, 아직도 귀를 기울이고 있다."
+    },
+    "E4382AF22301C5E4950C8AC7B9E98B3E": {
+      "source": "Tired already? Rest now and you will sleep right through the stars, mind.",
+      "target": "벌써 피곤하세요? 지금 쉬면 별이 떨어지는 동안 내내 잠들어 있을 텐데요."
+    },
+    "E622322056531E94BE0380E6EA22AB12": {
+      "source": "Keep to the paths after dark. The {Emberwood} is lovely by day and full of opinions by night.",
+      "target": "어두워지면 길을 벗어나지 말게. {잉걸불 숲}은 낮에는 아름답지만, 밤에는 할 말이 많아지는 곳이거든."
+    },
+    "EA358A79F6D01053294826E9E57FEE66": {
+      "source": "Stars are just rocks",
+      "target": "별도 그냥 돌일 뿐이에요"
+    },
+    "EB5CF4091E47AEE238103293C41D7523": {
+      "source": "Something inside goes tick, tock, whirr, clunk. Then, faintly: \"Oh, bother.\"",
+      "target": "안에서 똑딱똑딱, 윙윙, 덜컥 소리가 난다. 이어 작은 목소리가 들린다. \"아이고, 이런.\""
+    },
+    "EC544CED2E660DDE35447F17D6378F9F": {
+      "source": "Rest until morning",
+      "target": "아침까지 쉴게요"
+    },
+    "EC1161AEAA6A0CE52CCCDE2F2FB7127A": {
+      "source": "If I stay awake",
+      "target": "잠들지 않는다면요"
+    },
+    "EEBEEA45F7CCDF9F74DC1AC8F0D634B8": {
+      "source": "← the {Mount Lumen} plateau\n↓ {Mirror Falls} · the {North Shore}",
+      "target": "← {루멘 산} 고원\n↓ {거울 폭포} · {북쪽 호숫가}"
+    },
+    "EFC827BC35902C3FEAD75C55AB8BFD48": {
+      "source": "I am counting the sky. When {the Lantern of Lyra} climbs over the peak, the stars begin to fall. Tonight, just after dusk — unless the sky is feeling shy.",
+      "target": "나는 하늘을 세고 있네. {리라의 등불}이 산봉우리 위로 올라오면 별들이 떨어지기 시작하지. 오늘 밤은 해가 진 직후일 거야. 하늘이 수줍어하지만 않는다면."
+    },
+    "F0FD20175C86C79D9AC97FFD9AAB913B": {
+      "source": "I have walked a hundred roads, but I always come back for Starfall. Something about this place makes the sky feel closer.",
+      "target": "수많은 길을 걸었지만, 별내림 때면 늘 돌아오게 돼. 이곳에 있으면 어쩐지 하늘이 더 가까이 느껴지거든."
+    },
+    "F4E194C24812545590DB408F6F1D7593": {
+      "source": "↑ {Mount Lumen} · the {Observatory}\n← {Goldenfield Farms} · → {Lake Mirrormere}\n↓ {Southgate} · {The Meadowlands}",
+      "target": "↑ {루멘 산} · {천문대}\n← {골든필드 농장지대} · → {미러미어 호수}\n↓ {남문} · {초원}"
+    },
+    "F6CCD2C1B3D29214F240A032B67D7FC8": {
+      "source": "The end of the {Long Pier} is the best seat in the vale, after dusk. And nobody rows out to the little island — that glow is the stars' own.",
+      "target": "해가 진 뒤에는 {긴 선착장} 끝이 골짜기에서 제일 좋은 자리야. 작은 섬으로는 아무도 노를 저어 가지 않지. 그 빛은 온전히 별들의 것이니까."
+    },
+    "F9C43FCEE3A9B760E4199EDC21F71603": {
+      "source": "Lean close and you can hear it: a low hum, like somebody far below practising a very old song.",
+      "target": "가까이 몸을 기울이자 소리가 들린다. 저 깊은 곳에서 누군가 아주 오래된 노래를 연습하는 듯한, 낮은 울림이다."
+    },
+    "F16E1F42297C3BE1E812467CDE363DFD": {
+      "source": "I danced with the {Wandering Lanterns} troupe once. Then I discovered I like sleeping in the same bed twice. Their camp is down the {King's Road}, south of the river.",
+      "target": "나도 한때 {떠돌이 등불} 극단에서 춤췄다네. 그러다 같은 침대에서 이틀 연속 자는 게 좋다는 걸 알았지. 그들의 야영지는 강 남쪽, {왕의 길} 아래로 내려가면 있어."
+    },
+    "F17FB9F0A5705BC1D46A54F4D2FDA22A": {
+      "source": "Goldenfield Farms",
+      "target": "골든필드 농장지대"
+    },
+    "F4924FB6A31E1625F48F830C94B451CA": {
+      "source": "{Mirrormere Landing} — fresh fish, old stories.\n← {Hearthwick} · ↓ {Reedmouth}",
+      "target": "{미러미어 선착장} — 싱싱한 물고기와 오래된 이야기.\n← {하스윅} · ↓ {리드머스}"
+    },
+    "F994863613D857C4E095246A6287C7D2": {
+      "source": "A cup for the road?",
+      "target": "가는 길에 차 한 잔 하겠니?"
+    },
+    "FA6AE27D0B683C63A9D63F99871489ED": {
+      "source": "Barley, windmills and wishes",
+      "target": "보리와 풍차, 그리고 소원"
+    },
+    "FA213CCEF58D7E0C86473A6D42AC8447": {
+      "source": "Sit, sit. My bones are older than the pier, and the pier creaks less.",
+      "target": "앉아, 앉아. 내 뼈는 선착장보다 오래됐는데, 삐걱거리는 건 선착장 쪽이 덜하구나."
+    },
+    "FAE53A1EC7C4810D2FFBCC5FE259BCD7": {
+      "source": "STARFALL VALE",
+      "target": "별내림 골짜기"
+    },
+    "FAE76398F5AFC2988473B2F00173D653": {
+      "source": "Did you know? If you drop a coin in the well on Starfall night, a star comes up instead of water.",
+      "target": "알고 있어? 별내림 밤에 우물에 동전을 넣으면 물 대신 별이 올라온대."
+    },
+    "FC0C88F11F9351CFB9D6E0F8B97863E2": {
+      "source": "I wouldn't miss it",
+      "target": "꼭 볼 거예요"
+    },
+    "FDA63A8E3CF500DAF7EBBFCFEA21F1FC": {
+      "source": "↑ {Amberpine Heights}\n↓ the {North Shore} of {Mirrormere}",
+      "target": "↑ {앰버파인 고지}\n↓ {미러미어}의 {북쪽 호숫가}"
+    },
+    "FE9B897048B8EE2FE920A8BE6A271D92": {
+      "source": "When the sky calls, they answer — little lights rising under the water. I saw it first when I was younger than you, and every year since, and I weep every time. Don't tell the fishermen.",
+      "target": "하늘이 부르면 별들은 답한단다. 작은 빛들이 물속에서 떠오르지. 너보다 어릴 때 처음 봤고, 그 뒤로 해마다 봤는데, 볼 때마다 눈물이 나. 어부들한텐 말하지 마렴."
+    },
+    "FECA43310EEE799CCDF071D042CD5ACF": {
+      "source": "A pie cools on the windowsill, guarded by a very serious cat drawn in chalk on the wall.",
+      "target": "창턱에서 파이가 식고 있다. 벽에 분필로 그린 아주 엄숙한 고양이가 파이를 지킨다."
+    },
+    "FF1D2FE40A35CC0ABB012FDCF17578E5": {
+      "source": "If you're off to the {Old Quarry}, tell {Dunstan} his pickaxe is mended. And that I've stopped believing his stories about star-glass. Mostly.",
+      "target": "{옛 채석장}에 간다면, {던스턴}에게 곡괭이를 고쳤다고 전해 주게. 별유리 얘기도 이제 안 믿는다고 하고. 거의 안 믿는다고."
+    },
+    "FFAB362261B2D809157ED37ADFDD27AD": {
+      "source": "I'd like to",
+      "target": "그러고 싶어요"
+    },
+    "FFF52B51D1166610E9A83AE84F147DA9": {
+      "source": "Somebody inside is arguing, very cheerfully, about which star will fall first.",
+      "target": "안에서 누군가 어떤 별이 먼저 떨어질지 아주 즐겁게 논쟁하고 있다."
+    }
+  }
+}

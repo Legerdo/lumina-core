@@ -1,0 +1,94 @@
+{
+  "format": "luminati-i18n",
+  "version": 3,
+  "lang": "ko",
+  "source": "levels/sample-hamlet",
+  "extends": [],
+  "terms": {
+    "Honey Cake": "꿀 케이크",
+    "Mira": "미라",
+    "Mirror Pond": "거울 연못",
+    "Old Fen": "펜 영감",
+    "Orchard Terrace": "과수원 언덕",
+    "Tilda": "틸다",
+    "Willowmere Green": "윌로미어 풀밭"
+  },
+  "units": {
+    "1FF85A1D38837A784793090E0101751B": {
+      "source": "Your reflection looks back — a little tired, but content.",
+      "target": "수면에 비친 당신이 마주 본다. 조금 피곤하지만 만족스러운 얼굴이다."
+    },
+    "4E3BB0DABEE484E854B827AC8942E231": {
+      "source": "Where the old trees keep watch",
+      "target": "오래된 나무들이 지켜보는 곳"
+    },
+    "5C81F5E3A97DF5D50F7E6EED058E4CB5": {
+      "source": "They are lovely",
+      "target": "참 예쁘네요"
+    },
+    "6F9832E8CB1D0529263EEE53AE820187": {
+      "source": "The water is clear and very cold.",
+      "target": "물은 맑고 무척 차갑다."
+    },
+    "33EAF2513D234466BB483DF284F59F46": {
+      "source": "Willowmere",
+      "target": "윌로미어"
+    },
+    "62B2F944CF63F488D9D0F218138EB6ED": {
+      "source": "Warm light and the clink of mugs behind the door. The inn is full tonight.",
+      "target": "문틈으로 따뜻한 빛과 잔 부딪치는 소리가 새어 나온다. 오늘 밤 여관은 만실이다."
+    },
+    "77DB2D458E068F03BA0E6499B7D32576": {
+      "source": "The carrots are late this year.",
+      "target": "올해는 당근이 늦는구먼."
+    },
+    "797FBC173A238590359D94F832AD4CED": {
+      "source": "Not yet",
+      "target": "아직은요"
+    },
+    "5490C902CAED9FC7B1CDD98782F33083": {
+      "source": "A Hamlet by the Pond",
+      "target": "연못가의 작은 마을"
+    },
+    "A47E05FC78C1F220DB7D1ED373ECE401": {
+      "source": "Willowmere",
+      "target": "윌로미어"
+    },
+    "ADFE3FBED1E5C791B3B73D5F287B555B": {
+      "source": "Willowmere",
+      "target": "윌로미어"
+    },
+    "BD9A34F0CE250BD9CD7868103140D73D": {
+      "source": "Mind the chickens. They think the road is theirs.",
+      "target": "닭을 조심하게. 길이 제 것인 줄 알아."
+    },
+    "C5B5464DE1D002F30114396B4D3B5540": {
+      "source": "Lavender hangs drying by the door. Someone inside is humming.",
+      "target": "문 옆에 라벤더를 널어 말리고 있다. 안에서 누군가 흥얼거린다."
+    },
+    "C05295C9556338B8414497490E72ACC2": {
+      "source": "Nobody answers. A cat flap swings gently in the breeze.",
+      "target": "아무도 대답하지 않는다. 고양이 출입문이 산들바람에 살랑거린다."
+    },
+    "D40B54AF1589FF5ECC22806E4908857D": {
+      "source": "Have you seen the fireflies over {Mirror Pond}?",
+      "target": "{거울 연못} 위의 반딧불이를 보셨나요?"
+    },
+    "DA8FA51D93705ABF189185DF0ABF52BB": {
+      "source": "Come back after dark — they are brightest then.",
+      "target": "어두워지면 다시 와 보세요. 그때 가장 밝게 빛나거든요."
+    },
+    "E30C0ABFEFD45B0C51EB750012FF71DC": {
+      "source": "↑ {Orchard Terrace} · → {Mirror Pond}\n← {Rosehip Cottage}",
+      "target": "↑ {과수원 언덕} · → {거울 연못}\n← {로즈힙 오두막}"
+    },
+    "FC65E1D8812CC818600168FB88D7D41C": {
+      "source": "Fresh from the oven! Honey from the orchard hives.",
+      "target": "갓 구웠어요! 과수원 벌통에서 딴 꿀을 넣었답니다."
+    },
+    "FF1489A58488ABBA0794FAA6034591E5": {
+      "source": "Welcome to {Willowmere}! We are small, but the pond makes up for it.",
+      "target": "{윌로미어}에 어서 오세요! 작은 마을이지만, 연못만큼은 볼 만하답니다."
+    }
+  }
+}

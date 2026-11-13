@@ -13,7 +13,7 @@
  *                             names the entrance, else its player start)
  *     &level=local:<slot>&as=<id>   play a level from browser storage as level <id> of the
  *                             campaign (the editor's play-test of a campaign level)
- *   ?lang=en|ja|zh          the language of this page load (not saved; docs/specs/I18N.md §1) —
+ *   ?lang=en|ja|zh|ko       the language of this page load (not saved; docs/specs/I18N.md §1) —
  *                           else the player's saved choice, else English
  *   ?look=cinematic         the cinematic look, a film look on top of the diorama look, for every
  *                           level of the page (src/game/CinematicLook.js; docs/design/CINEMATIC_LOOK.md);
@@ -255,7 +255,7 @@ async function boot() {
  * for it. English loads nothing (the Latin set holds every glyph).
  * @param {import('./engine/ui/FontLoader.js').FontLoader} fonts
  * @param {import('./engine/i18n/ContentText.js').ContentTable[]} chain
- * @param {'en'|'ja'|'zh'} lang
+ * @param {'en'|'ja'|'zh'|'ko'} lang
  */
 function prefetchGlyphs(fonts, chain, lang) {
   if (!isCJK(lang) || typeof fonts?.ensure !== 'function') return;

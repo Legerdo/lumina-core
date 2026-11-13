@@ -1,0 +1,495 @@
+{
+  "format": "luminati-i18n",
+  "version": 3,
+  "lang": "ko",
+  "source": "levels/cinderwatch-pass",
+  "extends": [],
+  "terms": {
+    "Bram": "브램",
+    "Bramble Ruins": "가시덤불 폐허",
+    "Camp Waystone": "야영지 길잡이 돌",
+    "Captain Maren": "마렌 대장",
+    "Cinder Quarry": "잿불 채석장",
+    "Cinder Ridge": "잿불 능선",
+    "Cinderheart": "신더하트",
+    "Crossroads Waystone": "갈림길 길잡이 돌",
+    "Hollow Mire": "음침한 늪",
+    "Mossy Glade": "이끼 공터",
+    "Odo": "오도",
+    "Old Ironhide": "늙은 무쇠가죽",
+    "Pip": "핍",
+    "Quarry Waystone": "채석장 길잡이 돌",
+    "Rook": "룩",
+    "Sela": "셀라",
+    "Sister Ilse": "일제 수녀",
+    "The Caldera": "칼데라",
+    "The Crossroads": "갈림길",
+    "Waystone Camp": "길잡이 돌 야영지"
+  },
+  "units": {
+    "1DF4ABDBB5DBBD1EC7EF795B4C627B40": {
+      "source": "Tactics…",
+      "target": "전술…"
+    },
+    "1F806047FB25286E73049FAE6271A2CB": {
+      "source": "Your company's full. Come back for me if one of them heads home.",
+      "target": "일행이 다 찼네. 누가 집에 돌아가거든 날 찾으러 와."
+    },
+    "1F3683521B2873C3822A4EB4AF4EF2E9": {
+      "source": "Anything with a bow is mine. Anything bigger is yours.",
+      "target": "활 든 놈은 내 몫이야. 더 큰 놈들은 네가 맡아."
+    },
+    "2AB96FBA461EEB513D5157F3068F8F33": {
+      "source": "Then this is where I keep watch. Come back for me if the pass gets too loud.",
+      "target": "그럼 여기서 망을 볼게. 고개가 너무 시끄러워지면 날 찾으러 와."
+    },
+    "2B14F16C27CC71A692585028FC196BF3": {
+      "source": "Want a bow at your back?",
+      "target": "뒤에서 활로 받쳐 줄 사람이 필요해?"
+    },
+    "2EB4740DDE5409D0E365FD3F85C0875A": {
+      "source": "Walk with me",
+      "target": "함께 가요"
+    },
+    "2EE743EBABC224C0FD75B5A62FD8DF7B": {
+      "source": "Two roads up to the quarry from here, and neither of them is a stroll.",
+      "target": "여기서 채석장으로 가는 길은 둘이야. 어느 쪽도 산책길은 아니지."
+    },
+    "2F95B3238186C92CACA5CAE98C131CDF": {
+      "source": "Then I come. Keep close, and I will keep you whole.",
+      "target": "그럼 함께 가겠습니다. 가까이 계세요. 다치지 않게 돌봐 드리지요."
+    },
+    "03C50ED7A341FB54F16850B9761F6E3B": {
+      "source": "Goblins, archers and a shaman · Lv 7–8",
+      "target": "고블린, 궁수, 주술사 · Lv 7–8"
+    },
+    "4F191E9FD2DD3CD2212C108E5189D0FA": {
+      "source": "A note is nailed under the knocker: \"Gone up the pass. Back when the fires are out. — M.\"",
+      "target": "문고리 아래 쪽지가 못으로 박혀 있다. \"고개에 다녀옵니다. 불이 꺼지면 돌아올게요. — M.\""
+    },
+    "5ACB7051082D3C634C2783C56FF6F770": {
+      "source": "Since the old fire went out, the pass has been waking one hollow at a time. Slimes in the glade, goblins in the keep, and something up in the {Caldera} that breathes like a forge.",
+      "target": "옛 불이 꺼진 뒤로 고개 곳곳이 하나씩 깨어나고 있어. 공터에는 슬라임, 요새에는 고블린, 저 위 {칼데라}에는 대장간처럼 숨을 뿜는 무언가가 있지."
+    },
+    "5B60791C083D8D25208AC32D263A18BE": {
+      "source": "Good. I was just getting my eye in.",
+      "target": "좋아. 막 감이 잡히던 참이야."
+    },
+    "5C3B0FA594F6CAE966FD7C63ACD110BD": {
+      "source": "Still here. Still shooting straw.",
+      "target": "여전히 여기야. 여전히 짚이나 쏘고 있지."
+    },
+    "6A2F8BF42950530CDE9F158B4C782983": {
+      "source": "Keeper of the Waystones",
+      "target": "길잡이 돌의 지킴이"
+    },
+    "6B2C07265ED982853AC786B83CAB6BBD": {
+      "source": "How do you want this spear?",
+      "target": "이 창으로 뭘 하면 될까?"
+    },
+    "6CB0BA76A75A3E90756716D894687402": {
+      "source": "About time! Keep them off me and I'll keep them off you.",
+      "target": "이제야 말이 통하네! 놈들이 나한테 못 붙게 해 줘. 네 쪽은 내가 맡을게."
+    },
+    "6D105117F878802C111FBF262781289C": {
+      "source": "Whetstones, ironbark tonic, a warding charm or two — the watch pays me in stories, so the rest of you pay in gold.",
+      "target": "숫돌, 강철나무 강장제, 수호 부적까지 있네. 경비대는 이야기로 값을 치르니, 다른 손님들은 금화로 내 줘야겠어."
+    },
+    "6DE4979AD67B3F093F9553504EB6AD03": {
+      "source": "Part ways",
+      "target": "헤어져요"
+    },
+    "6DEAF0C973B50D3189E68132F69C2A5E": {
+      "source": "← the {Bramble Ruins} · → the {Hollow Mire}\nBoth roads climb to the {Cinder Quarry}.\n↓ {Waystone Camp}",
+      "target": "← {가시덤불 폐허} · → {음침한 늪}\n두 길 모두 {잿불 채석장}으로 이어집니다.\n↓ {길잡이 돌 야영지}"
+    },
+    "07C88C46628D99FA038B203C9ADB80BC": {
+      "source": "Lead on",
+      "target": "앞장서요"
+    },
+    "8ACCA028CE8535347332690C2F088B6B": {
+      "source": "The pass has grown too loud for one blade. Let me walk with you, and I will mend what it breaks.",
+      "target": "고개가 칼 한 자루로 감당하기에는 너무 소란스러워졌어요. 함께 가게 해 주세요. 다친 곳은 제가 돌봐 드릴게요."
+    },
+    "8B26F108297E582856B903A5F2D6CE0A": {
+      "source": "Not yet",
+      "target": "아직은요"
+    },
+    "8C46D85B94B8A1B277E2FCFC441F9F4D": {
+      "source": "A Luminati 2.5D action demo · three.js",
+      "target": "Luminati 2.5D 액션 데모 · three.js"
+    },
+    "8CC94438B5BBBE413EBC1979C5D5A0AB": {
+      "source": "And the molten pools he leaves behind burn for as long as you stand in them. Step out, then step back in to swing.",
+      "target": "그리고 놈이 남긴 용암은 서 있는 내내 몸을 태워. 먼저 빠져나왔다가, 다시 들어가서 휘둘러."
+    },
+    "8F4E0C5438B01DBA7565EBDCDCD2BB5F": {
+      "source": "Yes, part ways",
+      "target": "네, 여기서 헤어져요"
+    },
+    "9A1C61457FC9AD06F9061A80ADF213F0": {
+      "source": "Rook joined your party · G: Tactics",
+      "target": "룩이 파티에 합류했습니다 · G: 전술"
+    },
+    "9BBF3CACB61645CBD5781129AB447EE1": {
+      "source": "Lead on.",
+      "target": "앞장서."
+    },
+    "9E45D52A449FAD97DB0E57F5EC183B9D": {
+      "source": "CINDERWATCH PASS",
+      "target": "신더워치 고개"
+    },
+    "12DBD3F4C43FB7FAE873BCB3F19C6C99": {
+      "source": "Lead on",
+      "target": "앞장서요"
+    },
+    "17EC0C765E5EC25A8DAC5F96ED5BF3EA": {
+      "source": "Take me up the pass and I'll pick off whatever's shooting at you. Keep the big ones busy; I'll do the rest.",
+      "target": "날 고개로 데려가. 널 쏘는 놈들을 하나씩 잡아 줄게. 큰 놈들만 붙잡아 둬. 나머진 내 몫이야."
+    },
+    "18CD39E9EF5BC399322696C682347560": {
+      "source": "Your lead, traveller.",
+      "target": "앞장서, 여행자."
+    },
+    "21B5C26CAE28C414EC5A7DEAAF671231": {
+      "source": "Here? You sure?",
+      "target": "여기서? 정말?"
+    },
+    "25DD14E81148884AEF68EE5A81C17834": {
+      "source": "Lead on",
+      "target": "앞장서요"
+    },
+    "27F2F6B91FDEB37C5DFCE083549EE3E1": {
+      "source": "The stones are listening. Walk on.",
+      "target": "돌들이 귀를 기울이고 있어요. 가시지요."
+    },
+    "31E0CAA5FAF377DF9E8B0113C46F1F38": {
+      "source": "Shall my spear walk with you?",
+      "target": "내 창이 필요해?"
+    },
+    "34C8703B101F29F94B929FF65899B5D6": {
+      "source": "Warden of the Cinderwatch",
+      "target": "신더워치의 수호자"
+    },
+    "54D918597FA484790D3D9D787C648E76": {
+      "source": "Easy, traveller. Sela, of the Cinderwatch — the watch keeps this stone, and today the watch is me.",
+      "target": "진정해, 여행자. 난 신더워치의 셀라야. 경비대가 이 돌을 지키고 있지. 오늘은 내가 경비대고."
+    },
+    "60DD1CCFD877D98F624F98A3C0CDA715": {
+      "source": "Here? You're sure?",
+      "target": "여기서? 확실해?"
+    },
+    "68EB89CAA17EB5DCAE4846C249911A20": {
+      "source": "Part ways",
+      "target": "헤어져요"
+    },
+    "73ABFF2781242AD7E7DC27E5B025A2FD": {
+      "source": "Here? Are you certain?",
+      "target": "여기서요? 정말 그러시겠어요?"
+    },
+    "73E613A8359C803871A988C23AD46906": {
+      "source": "Sister Ilse joined your party · G: Tactics",
+      "target": "일제 수녀가 파티에 합류했습니다 · G: 전술"
+    },
+    "74ADF2248DB896AAA5BA7C0BA14647B7": {
+      "source": "Then it's the two of us. I'll keep to your heels — tell me how you want me fighting, and that's how I'll fight.",
+      "target": "그럼 우리 둘이네. 바짝 따라갈게. 어떻게 싸우면 될지 말만 해."
+    },
+    "76CFA3415DB52EB2558AAE6CAF2FDCC9": {
+      "source": "Cinderwatch Pass",
+      "target": "신더워치 고개"
+    },
+    "78A40C637A79F58CB35077DD48ECEDEC": {
+      "source": "Walk with me",
+      "target": "함께 가요"
+    },
+    "80BFBA37F8B042B1E98561BAD094025B": {
+      "source": "Straw dummies and a warm fire · Safe",
+      "target": "짚 허수아비와 따뜻한 모닥불 · 안전"
+    },
+    "94EA0028B8100E8C7D28B17ECC49A0AB": {
+      "source": "Walk with me",
+      "target": "함께 가요"
+    },
+    "148F1EF65795185F71AFA891775EC47B": {
+      "source": "No — stay with me",
+      "target": "아뇨, 함께 있어요"
+    },
+    "239AB5B7EACCA3FF63F6CB9314A0C227": {
+      "source": "Bats, slimes and a shaman · Lv 6–7",
+      "target": "박쥐, 슬라임, 주술사 · Lv 6–7"
+    },
+    "479E3369D64BB5161A9C3183897DD58E": {
+      "source": "Where the Old Fires Wake",
+      "target": "옛 불길이 깨어나는 곳"
+    },
+    "501A5ACC04A8BF8BCA32A7D4228F5CF3": {
+      "source": "Where the Old Fires Wake",
+      "target": "옛 불길이 깨어나는 곳"
+    },
+    "528C36CF5C27D8BE8DBA96495448C863": {
+      "source": "Then the watch marches with you. I'll keep to your heels — tell me how you want me fighting, and that's how I'll fight.",
+      "target": "그럼 경비대도 함께 가지. 바짝 따라갈게. 어떻게 싸우면 될지 말만 해."
+    },
+    "0751A222ADC1767D11A61D1FDF4E7B2D": {
+      "source": "West, the ruins — archers on the walls, and a blade-smith's cache up on the ledge. Whoever carries that blade hits harder.",
+      "target": "서쪽 폐허에는 성벽 위의 궁수들과, 바위턱 위에 검 장인이 숨겨 둔 물건이 있어. 그 검을 들면 공격이 더 강해지지."
+    },
+    "765BB6859D2461D2DEF0EA32623E46E9": {
+      "source": "That's Cinderheart up there. You break the rock — I'll keep you standing.",
+      "target": "저 위에 신더하트가 있어. 바위는 네가 깨. 넌 내가 버티게 해 줄게."
+    },
+    "806E150DDC7B6C5B05EEFF0F5348CF68": {
+      "source": "Rook, scout of the Cinderwatch. The captain has me minding the camp while the whole pass goes mad.",
+      "target": "신더워치의 정찰병 룩이야. 고개 전체가 난리인데 대장은 나더러 야영지나 지키라더군."
+    },
+    "813CD58D47C644A953211244B2A3C3AE": {
+      "source": "Not yet",
+      "target": "아직은요"
+    },
+    "833F290FC00ABA221D57A9F1EA6DF945": {
+      "source": "Quiver's full. Point me at something.",
+      "target": "화살통은 가득해. 표적만 말해."
+    },
+    "0835E199F2848FEDA93A30141C4A04A4": {
+      "source": "Shall I walk with you?",
+      "target": "함께 걸을까요?"
+    },
+    "05914B6673EDC076B257D0CAD2AFCAED": {
+      "source": "Fair enough. I'll watch the road from here.",
+      "target": "그러지 뭐. 여기서 길을 지켜볼게."
+    },
+    "6905A12E2BF8CCA3D81E30D55DF6D434": {
+      "source": "Yes, part ways",
+      "target": "네, 여기서 헤어져요"
+    },
+    "6919B52A9CC30FA33D99B75553A462E6": {
+      "source": "The keep's door is rusted shut. Goblin scrawl covers the timbers: a very bad drawing of a very big rock man, and an arrow pointing north.",
+      "target": "요새 문은 녹슬어 꼼짝도 하지 않는다. 나무판에는 고블린의 낙서가 가득하다. 아주 커다란 바위 인간을 아주 서툴게 그린 그림과 북쪽을 가리키는 화살표다."
+    },
+    "07116A6A7ADCE521EA065EF4326ACAE5": {
+      "source": "Back from the road? The pass will not wait for you to heal — but I can heal you as you go.",
+      "target": "돌아오셨군요? 고개는 상처가 낫기를 기다려 주지 않아요. 하지만 제가 함께 가며 치료해 드릴 수는 있지요."
+    },
+    "7627DF60A0EDD44A86742170DA1DF527": {
+      "source": "Every step up, the pass gets louder.",
+      "target": "올라갈수록 고개가 더 시끄러워지네."
+    },
+    "09176F94FFF086AB8A0478C0D30E3FD9": {
+      "source": "Boars on the lip — they charge in straight lines. I'll stay at your shoulder.",
+      "target": "가장자리에 멧돼지들이 있어. 곧장 돌진해 오지. 네 곁을 지킬게."
+    },
+    "16152C6F8C5125A4AA97762D84ECC406": {
+      "source": "Cinderwatch Pass",
+      "target": "신더워치 고개"
+    },
+    "37554CEF2F7326B9BABE00323417CD17": {
+      "source": "Cinderwatch Pass",
+      "target": "신더워치 고개"
+    },
+    "49939CCA5D6EBC44D07C38A9A723C481": {
+      "source": "Your call, traveller.",
+      "target": "네 결정이야, 여행자."
+    },
+    "903676CD514DC9690543CE7D9521231F": {
+      "source": "No — stay with me",
+      "target": "아뇨, 함께 있어요"
+    },
+    "952558C7641506B4AB60FFB4250B8EE2": {
+      "source": "Yes, part ways",
+      "target": "네, 여기서 헤어져요"
+    },
+    "3200572EBE4B3D9AEE0BB27E520B2088": {
+      "source": "The lodge door is barred from inside. Someone is snoring in there — steadily, like a drum keeping time for a march.",
+      "target": "산장의 문은 안에서 빗장으로 잠겨 있다. 누군가 안에서 행군의 박자를 맞추는 북처럼 규칙적으로 코를 곤다."
+    },
+    "4809641C8FF3C741A64392B7404BE905": {
+      "source": "The nearest stone will know where I am. Go gently.",
+      "target": "가까운 돌이 제가 있는 곳을 알 거예요. 부디 무사히 가세요."
+    },
+    "5839654DF48D5A83FBDDB41095C3E290": {
+      "source": "East, the mire — bats over the water, and something that hardens the heart out on the islet. Both roads meet again on the {quarry lip}.",
+      "target": "동쪽 늪에는 물 위를 나는 박쥐들과, 작은 섬에서 심장을 굳세게 해 주는 물건이 있지. 두 길은 {채석장 가장자리}에서 다시 만나."
+    },
+    "6336343E6CD1CAAA0C738B90082177C1": {
+      "source": "Cinderwatch Pass",
+      "target": "신더워치 고개"
+    },
+    "8376826FF01B0B73B1FF876D3C50A33E": {
+      "source": "Three already walk at your back. Go with the stones' blessing, and come for me if one of them turns home.",
+      "target": "이미 세 분이 뒤를 따르고 있군요. 돌들의 축복이 함께하기를. 누군가 집으로 돌아가면 저를 찾아 주세요."
+    },
+    "A5AEAD3E8E60EC0941A43384120CD8ED": {
+      "source": "↑ the {Cinder Quarry} · the {Caldera}\n↓ the {Hollow Mire} · {The Crossroads}",
+      "target": "↑ {잿불 채석장} · {칼데라}\n↓ {음침한 늪} · {갈림길}"
+    },
+    "A13C34DDF782036D2BF5255590EC11DB": {
+      "source": "Cinderwatch Pass",
+      "target": "신더워치 고개"
+    },
+    "A82D0E6392F14AD7B32F252640340F24": {
+      "source": "Your company's full, traveller. If one of them heads home, the stone and I will still be here.",
+      "target": "일행이 다 찼네, 여행자. 누가 집에 돌아가거든 찾아와. 나도 이 돌도 여기 있을 테니."
+    },
+    "A41051B7A4620F91A12D428B6A488A98": {
+      "source": "Not yet",
+      "target": "아직은요"
+    },
+    "AB679A9CB09D1A595C516F1473537C35": {
+      "source": "Should you fall, the stone you last woke calls you back to it — lighter in the purse, but whole.",
+      "target": "쓰러지면 마지막으로 깨운 돌이 당신을 불러 돌아오게 해요. 지갑은 가벼워져도 몸은 멀쩡할 거예요."
+    },
+    "ABA9A4704A2302335B933DBE540116A1": {
+      "source": "Lead on, then.",
+      "target": "그럼 앞장서."
+    },
+    "AD0B93B1D38819D9148BB5B4278AB1E8": {
+      "source": "How shall I serve?",
+      "target": "무엇을 해 드릴까요?"
+    },
+    "AD737096AAC8A67FE3884848C3280506": {
+      "source": "Archers on the walls. The ones with bows are mine.",
+      "target": "성벽 위에 궁수들이 있어. 활 든 놈들은 내 몫이야."
+    },
+    "ADB0B7840B9ED517F107470406C3246F": {
+      "source": "Lead on.",
+      "target": "앞장서세요."
+    },
+    "B875CFF344AC05F7736228F519AF5F9A": {
+      "source": "When he smashes the ground, rings of fire roll out. Don't run from them. Roll through them — toward him.",
+      "target": "놈이 땅을 내리치면 불의 고리가 퍼져 나가. 도망치지 마. 고리를 뚫고 놈 쪽으로 굴러."
+    },
+    "B4690431AA00A6B361FF605A172C1B2A": {
+      "source": "Tactics…",
+      "target": "전술…"
+    },
+    "BB53CE50E961BEF626C50940E3EED6F1": {
+      "source": "Ironhide boars and archers · Lv 8",
+      "target": "무쇠가죽 멧돼지와 궁수 · Lv 8"
+    },
+    "BBD4D81E2999A620A80AE33D8A5B3454": {
+      "source": "The waystones remember the last traveller who came near. Walk close, and the crystal will know you.",
+      "target": "길잡이 돌은 마지막으로 다가온 여행자를 기억해요. 가까이 가면 수정이 당신을 알아볼 거예요."
+    },
+    "BFEE313B0F7FC3EA0DCBD2A0586957C0": {
+      "source": "What's the plan?",
+      "target": "작전이 뭐야?"
+    },
+    "C5A3480B339D06B1101BD0D4197447B1": {
+      "source": "Cinderheart… Stay within my reach, and I will keep you whole.",
+      "target": "신더하트… 제 손이 닿는 곳에 계세요. 제가 지켜 드릴게요."
+    },
+    "C53E49744D06BFE7AD83B46F73EA98D2": {
+      "source": "Press any key",
+      "target": "아무 키나 누르세요"
+    },
+    "C874C41F20BEEB3F1785B0ED0D868FEC": {
+      "source": "Suit yourself. I'll be here, shooting straw.",
+      "target": "마음대로 해. 난 여기서 짚이나 쏘고 있을게."
+    },
+    "C40694E163258BD89E13EB65CBA1C128": {
+      "source": "The stones will keep me. Come back when you need mending.",
+      "target": "돌들이 저를 지켜 줄 거예요. 치료가 필요하면 돌아오세요."
+    },
+    "D0F07D90B7A22ED883300464C6D275FC": {
+      "source": "Back again. The {Caldera} hasn't come any closer.",
+      "target": "또 왔네. {칼데라}가 가까워진 것도 아닌데."
+    },
+    "D4495716787AB1CDDC383EA4CAA60283": {
+      "source": "Cinderwatch Pass",
+      "target": "신더워치 고개"
+    },
+    "DAD1F3620027AB99A77311A1F5567B13": {
+      "source": "A stone can keep itself. If you mean to climb to the {Caldera}, I'd rather be climbing with you.",
+      "target": "돌은 혼자서도 잘 버텨. {칼데라}에 오를 생각이라면 나도 함께 오르고 싶어."
+    },
+    "DB7EC5B2B1E4FCCEE1B58962D34CC64D": {
+      "source": "↑ the {Mossy Glade} · {The Crossroads}\nBeyond: the {Cinder Quarry} and the {Caldera}.",
+      "target": "↑ {이끼 공터} · {갈림길}\n그 너머: {잿불 채석장}과 {칼데라}."
+    },
+    "DDDA8166397B7FC9B99346F7D64335F6": {
+      "source": "I am with you, traveller.",
+      "target": "함께할게요, 여행자님."
+    },
+    "E0A4A9813095DD85A7D188678D7E3919": {
+      "source": "Part ways",
+      "target": "헤어져요"
+    },
+    "E6B551CC8A46019FD72CAE1F3B0273A1": {
+      "source": "Sela joined your party · G: Tactics",
+      "target": "셀라가 파티에 합류했습니다 · G: 전술"
+    },
+    "E7D613D4B57621AFC48EE3CA9AA96E7E": {
+      "source": "The watch keeps its last stores up here — draughts, whetstones, tonic. Coin for the cause, and they are yours.",
+      "target": "경비대의 마지막 물자가 여기 있어. 회복 물약, 숫돌, 강장제. 대의를 위해 금화를 내면 가져가게."
+    },
+    "E347C036F0CEB68F8A4366AE82D9E52E": {
+      "source": "Cinderheart's awake in the {Caldera}. When he lowers his head and paws the stone, get a brazier between you — bait the charge into it and he'll stagger long enough for a proper beating.",
+      "target": "{칼데라}의 신더하트가 깨어났어. 머리를 낮추고 땅을 긁으면 너와 놈 사이에 화로를 둬. 화로로 돌진하게 유인하면, 한바탕 두들길 만큼 오래 휘청거릴 거야."
+    },
+    "E860F1D99214C8930069DC6E3FBA24E2": {
+      "source": "Cinderwatch Pass",
+      "target": "신더워치 고개"
+    },
+    "EB3312FE867710DFD66D58C2B4CF914B": {
+      "source": "Slimes and goblins · Lv 2",
+      "target": "슬라임과 고블린 · Lv 2"
+    },
+    "EDA227F6F891C0B444139D5BB49A672F": {
+      "source": "Bruised? Stay where my light can reach you.",
+      "target": "다치셨나요? 제 빛이 닿는 곳에 계세요."
+    },
+    "EF9F263B8A2753D32224C152DAC0E679": {
+      "source": "Still on your feet? Good.",
+      "target": "아직 서 있네? 좋아."
+    },
+    "F0EB49DB71AD989F2698ABFEFC07B978": {
+      "source": "Good. I'd have followed you anyway.",
+      "target": "좋아. 어차피 따라갈 생각이었어."
+    },
+    "F43B4158E7AB475A27CE88E9D0DCF251": {
+      "source": "No — stay with me",
+      "target": "아뇨, 함께 있어요"
+    },
+    "F46A8BB2503C801625CA9F4AF88C2CF3": {
+      "source": "Then I'll keep the stone warm. You know where to find me.",
+      "target": "그럼 여기서 돌이나 데우고 있을게. 어디로 오면 될지는 알지?"
+    },
+    "F05259E38F4E18D71F68B3C8D771CBE9": {
+      "source": "Cinderwatch Pass",
+      "target": "신더워치 고개"
+    },
+    "F054678FFA77C3E533BB8AC5C96975F4": {
+      "source": "Tactics…",
+      "target": "전술…"
+    },
+    "F403445709004892BEB78F13C0A7C838": {
+      "source": "Where the Old Fires Wake",
+      "target": "옛 불길이 깨어나는 곳"
+    },
+    "FA1C6A7EE4448CDA9E129D197A8E6232": {
+      "source": "Healing Draughts! Glade honey, cold spring water and something I promised my grandmother never to name.",
+      "target": "회복 물약 사세요! 공터에서 딴 꿀에 차가운 샘물, 그리고 할머니께 절대 이름을 말하지 않겠다고 약속한 재료를 넣었지."
+    },
+    "FBA45B69E587F4EA3CB1EE56F934E849": {
+      "source": "Scout of the Cinderwatch",
+      "target": "신더워치의 정찰병"
+    },
+    "FD6CB96117B742410E45A922C9576567": {
+      "source": "↑ {The Caldera}. Cinderheart sleeps within.\nBait his charge into a brazier; roll through his fire rings, toward him; step out of the magma.",
+      "target": "↑ {칼데라}. 신더하트가 잠들어 있습니다.\n화로로 돌진을 유인하고, 불의 고리는 놈 쪽으로 굴러 통과하세요. 용암에서는 벗어나세요."
+    },
+    "FE00689C4289C44EAF9EAE88AC2624FA": {
+      "source": "Rest at a stone and your wounds close. The creatures of the pass return to their haunts as well, mind. Nothing is free up here — not even sleep.",
+      "target": "돌 곁에서 쉬면 상처가 아물어요. 다만 고개의 생물들도 제 소굴로 돌아오지요. 여기서는 공짜가 없어요. 잠조차도요."
+    },
+    "FE580912FF46BD2513D7302B84A6499B": {
+      "source": "Goblins on the ruin walls, bats over the mire, archers on every ledge — and me down here, shooting straw.",
+      "target": "폐허 성벽에는 고블린, 늪 위에는 박쥐, 바위턱마다 궁수. 그런데 난 여기서 짚이나 쏘고 있네."
+    },
+    "FF094CD2FD5115F8510DE66EB7929682": {
+      "source": "Then I stay.",
+      "target": "그럼 남겠어요."
+    }
+  }
+}
