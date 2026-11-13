@@ -1313,7 +1313,9 @@ begin('the real data');
   // through the real loader, with no miss, in ja, zh and ko
   const ws = await loadWorkspace();
   const ui = await uiGlossary();
-  eq('the index lists every shipped table for ja, zh and ko', ['ja', 'zh', 'ko'].map((l) => [...(ws.index.languages.get(l) ?? [])].sort()), ['ja', 'zh', 'ko'].map(() => ['campaigns/bells-of-evermere', 'campaigns/emberfall-interiors', 'campaigns/ferrymans-lantern', 'campaigns/vanquish-the-evil-dragon', 'common', 'levels/brightwater-crossing', 'levels/cinderwatch-pass', 'levels/emberfall', 'levels/gildhaven', 'levels/sample-hamlet', 'levels/starfall-vale']));
+  const shipped = ['campaigns/bells-of-evermere', 'campaigns/emberfall-interiors', 'campaigns/ferrymans-lantern', 'campaigns/vanquish-the-evil-dragon', 'common', 'levels/brightwater-crossing', 'levels/cinderwatch-pass', 'levels/emberfall', 'levels/gildhaven', 'levels/sample-hamlet', 'levels/starfall-vale'];
+  eq('the index lists every shipped table for ja and zh', ['ja', 'zh'].map((l) => [...(ws.index.languages.get(l) ?? [])].sort()), ['ja', 'zh'].map(() => shipped));
+  eq('the index lists every shipped table for ko', [...(ws.index.languages.get('ko') ?? [])].sort(), [...shipped, 'levels/aurelis'].sort());
   // Unlike sameEnglish(), this compares the saved source byte-for-byte: no trimming, newline or
   // Unicode normalization may hide a source/key change while a new language is added.
   const koSourceChanges = [];

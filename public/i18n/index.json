@@ -20,6 +20,7 @@
     "ko": {
       "tables": [
         "common",
+        "levels/aurelis",
         "levels/brightwater-crossing",
         "levels/cinderwatch-pass",
         "levels/emberfall",

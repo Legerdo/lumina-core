@@ -1,0 +1,646 @@
+{
+  "format": "luminati-i18n",
+  "version": 3,
+  "lang": "ko",
+  "source": "levels/aurelis",
+  "extends": [],
+  "terms": {
+    "Aldous": "알도우스",
+    "Aldwin": "알드윈",
+    "Aurelis": "오렐리스",
+    "Bastien": "바스티앵",
+    "Bertrand": "베르트랑",
+    "Bram": "브램",
+    "Caelan": "케일런",
+    "Captain Ewan": "이완 대장",
+    "Cassia": "카시아",
+    "Celestine": "셀레스틴",
+    "Cloudsilk Scarf": "구름비단 스카프",
+    "Corvin": "코르빈",
+    "Dorian": "도리안",
+    "Elowen": "엘로웬",
+    "Evander": "에반더",
+    "Halcyon": "할시온",
+    "Halden": "할덴",
+    "Ignatius": "이그나티우스",
+    "Isolde": "이졸데",
+    "Jar of Sky Honey": "하늘 꿀단지",
+    "Juniper": "주니퍼",
+    "Lady Aurelia": "아우렐리아 여사",
+    "Linnea": "린네아",
+    "Liora": "리오라",
+    "Lumen": "루멘",
+    "Maelis": "마엘리스",
+    "Marchetta": "마르케타",
+    "Marisol": "마리솔",
+    "Noor": "누르",
+    "Old Hettie": "헤티 할머니",
+    "Ondine": "온딘",
+    "Oriel": "오리엘",
+    "Ottoline": "오톨린",
+    "Peregrine": "페레그린",
+    "Phineas": "피니어스",
+    "Pip": "핍",
+    "Quillon": "퀼론",
+    "Rowan": "로언",
+    "Sabine": "사빈",
+    "Seraphel": "세라펠",
+    "Signpost": "이정표",
+    "Solenne": "솔렌",
+    "Sorrel": "소럴",
+    "Tamsin": "탐신",
+    "The Arrival Dais": "도착의 단",
+    "The Arrival Terrace": "도착의 테라스",
+    "The Aster Viaduct": "아스터 고가교",
+    "The Athenaeum": "아테네움",
+    "The Athenaeum Viaduct": "아테네움 고가교",
+    "The Cathedral of the Dawn Halo": "새벽 후광 대성당",
+    "The Cloister Terrace": "회랑 테라스",
+    "The Court of Charts": "천문도 안뜰",
+    "The Court of Radiance": "광채의 안뜰",
+    "The Dawn Lookout": "새벽의 전망대",
+    "The Dawn Viaduct": "새벽의 고가교",
+    "The Eastern Crystal Islet": "동쪽 수정 섬",
+    "The Eastern Islet Span": "동쪽 섬 연결교",
+    "The Eastern Rill": "동쪽 샛길수로",
+    "The Flower Terraces": "꽃 테라스",
+    "The Gardens of Aster": "아스터 정원",
+    "The Grand Stair": "대계단",
+    "The Grand Viaduct": "대고가교",
+    "The Lantern Market": "등불 시장",
+    "The Lantern Quay": "등불 선착장",
+    "The Lantern Viaduct": "등불의 고가교",
+    "The Morning Span": "아침의 다리",
+    "The Morning Terrace": "아침의 테라스",
+    "The Observatory": "천문대",
+    "The Pendant Lookout": "팬던트 전망대",
+    "The Pond of Aster": "아스터 연못",
+    "The Quay Span": "선착장 다리",
+    "The Sanctum Isle": "성소 섬",
+    "The South Lookout": "남쪽 전망대",
+    "The Terraces of Dawn": "새벽의 테라스",
+    "The Western Crystal Islet": "서쪽 수정 섬",
+    "The Western Islet Span": "서쪽 섬 연결교",
+    "The Western Rill": "서쪽 샛길수로",
+    "Tobin": "토빈",
+    "Vale": "베일",
+    "Vesper": "베스퍼",
+    "Warden Brisk": "수호자 브리스크",
+    "Wren": "렌",
+    "Yselle": "이셀"
+  },
+  "units": {
+    "1AD5397DA9848848645C3EDBAA41453D": {
+      "source": "Cloudsilk! Spun from the morning mist off the east rim. Light as a sigh, warm as a rumour.",
+      "target": "구름비단이에요! 동쪽 절벽가에서 피어오르는 아침 안개로 자아냈답니다. 한숨처럼 가볍고 소문처럼 따스하지요."
+    },
+    "1AE72D0CAD735FCE107E0D90DA538398": {
+      "source": "The Gardens of Aster",
+      "target": "아스터 정원"
+    },
+    "1BAE55590869683875CABA33656BE029": {
+      "source": "The Arrival Terrace",
+      "target": "도착의 테라스"
+    },
+    "1C01184B0510C9283FBBCD2E5FAB20C9": {
+      "source": "Aurelis",
+      "target": "오렐리스"
+    },
+    "1F3E9CEDF75E34FDA32288B22A2FE2D8": {
+      "source": "Walk the middle; the wind likes the rails",
+      "target": "중앙으로 걸으시오. 난간에는 바람이 붑니다"
+    },
+    "2A962C39BA5D3530DCC1B4ACC7C5C209": {
+      "source": "↑ The Western Crystal Islet",
+      "target": "↑ 서쪽 수정 섬"
+    },
+    "2C5DCE25A10483AC8433CC733E3A6570": {
+      "source": "The Hall of Charts holds every map ever drawn of the islands. Every island drifts a hand's width a year, so every map is wrong. We keep them anyway: they are beautifully wrong.",
+      "target": "천문도 전각에는 지금까지 그려진 모든 부유섬 지도가 보관되어 있습니다. 모든 섬은 일 년에 손바닥 너비만큼씩 떠다니니, 모든 지도가 틀린 셈이지요. 그래도 보관해 둔답니다. 너무나 아름답게 틀려 있으니까요."
+    },
+    "2E9B1B8CFAE7E3E7C325096331FD8D6F": {
+      "source": "Under the court turns the {Keelsigil}, the great circle that holds the Sanctum Isle aloft. Lean over the south rail and you can see it glow.",
+      "target": "안뜰 아래에서는 성소 섬을 하늘 높이 띄워두는 거대한 마법진인 {용골문양}이 회전하고 있습니다. 남쪽 난간 너머로 몸을 기울여 보면 빛나는 모습을 볼 수 있어요."
+    },
+    "3E45A49C557102CFCD6A511EE4490752": {
+      "source": "The beam above us is the {Lumen}, the city's heart-light. If it ever dims, every bell in Aurelis will ring. So far that has only happened when the bell-ringers dozed off.",
+      "target": "우리 머리 위에 솟은 빛기둥은 도시의 심장불인 {루멘}입니다. 만약 저 빛이 흐려지면 오렐리스의 모든 종이 울리게 되어 있지요. 지금까지는 타종수들이 깜빡 졸았을 때 말고는 울린 적이 없지만요."
+    },
+    "03E48C6CAD613E9853FA00E87569B440": {
+      "source": "Skiff Captain, retired",
+      "target": "퇴역 비행정 선장"
+    },
+    "3E81E50E54065915FEC572C5CE07245B": {
+      "source": "Maps, stars and the Lumen Library",
+      "target": "지도, 별, 그리고 루멘 도서관"
+    },
+    "3F80F6190D2D5CEB2514425E1DCF6768": {
+      "source": "I guard the stair. The stair has never once tried to leave, so I think I am doing well.",
+      "target": "계단을 지키고 있습니다. 계단이 한 번도 딴 곳으로 도망치려 한 적이 없으니, 제 임무를 꽤 잘 해내고 있는 셈이죠."
+    },
+    "03FB23349057713E1D26AAA51CC85762": {
+      "source": "The mist comes up thickest here at dawn. The weaver pays me for it in honey, and I pay the honey-sellers in compliments.",
+      "target": "새벽녘에는 이곳의 안개가 가장 짙게 피어오른답니다. 방직공은 안갯값을 꿀로 쳐주고, 저는 꿀장수들에게 칭찬으로 값을 치르지요."
+    },
+    "4BF043921DF1E006A08E25C147674F67": {
+      "source": "Aurelis",
+      "target": "오렐리스"
+    },
+    "4E0E2033C725AC5E71C44EDAA8F4284D": {
+      "source": "Archivist of the Athenaeum",
+      "target": "아테네움 기록관"
+    },
+    "4FAAF2CE7C4CF4418839A18B81E9DC05": {
+      "source": "↑ The Observatory",
+      "target": "↑ 천문대"
+    },
+    "5D5857C1CC131B3ADEC215427E7CD4E8": {
+      "source": "There are four thousand books in the Lumen Library, and I have read the one about cats seven times.",
+      "target": "루멘 도서관에는 사천 권의 책이 있는데, 고양이에 관한 책은 벌써 일곱 번이나 읽었어요."
+    },
+    "5E77016C8839D729CBAFC0FA298099B8": {
+      "source": "Bell-ringer",
+      "target": "타종수"
+    },
+    "6A024BFFA027637DB560646786194B83": {
+      "source": "Welcome to the Cathedral of the Dawn Halo. Nine hundred years ago the first halo was lit over its spire, and the Sanctum rose with the sun.",
+      "target": "새벽 후광 대성당에 오신 것을 환영합니다. 구백 년 전 첨탑 위에 첫 번째 후광이 켜지며, 태양과 함께 성소가 떠올랐지요."
+    },
+    "6AADFAE7687022629D545303ED2FB358": {
+      "source": "The Crystal Islets",
+      "target": "수정 섬"
+    },
+    "6E2016E478B64D63612EEE7AD7804F92": {
+      "source": "Cloudsilk, starglass and honey from below",
+      "target": "구름비단, 별유리, 그리고 아래 세상의 꿀"
+    },
+    "7B8F43473EBA285D710C4B42A50E4FE5": {
+      "source": "The Sanctum Isle",
+      "target": "성소 섬"
+    },
+    "7D55C8677905DF68C5D1CD3632ED8422": {
+      "source": "Maps! Every one of them slightly wrong, and every one of them wonderfully cheap. The Athenaeum throws them out; I give them a second chance.",
+      "target": "지도입니다! 하나같이 조금씩 틀려 있고, 하나같이 놀라울 정도로 저렴하지요. 아테네움에서 내다 버린 것들이지만, 제가 두 번째 기회를 주는 거랍니다."
+    },
+    "07F27764315DFC002BE6B8BAD45C144C": {
+      "source": "Pilgrim",
+      "target": "순례자"
+    },
+    "8CDFB6359B4BD8932ECCF7886A115903": {
+      "source": "The Crystal Islets",
+      "target": "수정 섬"
+    },
+    "8DF3F01BB4287AF9DEC119719FC5E89D": {
+      "source": "I am writing a poem about the pond. The pond reflects the sky, and the sky reflects nothing at all, so the poem is going to be very short.",
+      "target": "연못에 관한 시를 쓰고 있습니다. 연못은 하늘을 비추고 하늘은 아무것도 비추지 않으니, 시는 아주 짧아질 것 같군요."
+    },
+    "8F12F7A0110B60E21CB4332E0E8D1015": {
+      "source": "Aurelis",
+      "target": "오렐리스"
+    },
+    "9AAB03ECD1FE5AAA6F5D1F59DA0EDB36": {
+      "source": "Crystal-tuner",
+      "target": "수정 조율사"
+    },
+    "09AF79B3AC0D27BC61A395BD894D5EF4": {
+      "source": "The Sanctum Isle",
+      "target": "성소 섬"
+    },
+    "9BFF9DD7EA06376FE2E135D367740038": {
+      "source": "We were married under the halo by the pond. It turned the whole time. Very romantic, and very dizzying.",
+      "target": "우리는 연못가 후광 아래에서 결혼식을 올렸어요. 식이 진행되는 내내 후광이 빙글빙글 돌았지요. 아주 낭만적이면서도 어지러웠답니다."
+    },
+    "9C4ED5D2CB25D0378B8733D048443DA2": {
+      "source": "High Luminar of the Dawn Halo",
+      "target": "새벽 후광의 대루미나르"
+    },
+    "09C704C025364E0E41EA5AF53834C342": {
+      "source": "Keeper of the Grand Stair",
+      "target": "대계단 지기"
+    },
+    "9D7E133557B57EE66563C342F3F97D87": {
+      "source": "A Luminati 2.5D sky city · three.js",
+      "target": "Luminati 2.5D 스카이 시티 · three.js"
+    },
+    "9D24179647806FE25C6365C7893CAF39": {
+      "source": "Four steps to the Cathedral of the Dawn Halo, each of them polished by nine hundred years of slippers. Go up; the Luminar likes visitors.",
+      "target": "새벽 후광 대성당까지 네 계단 남았습니다. 아홉 세기 동안 수많은 슬리퍼가 닳도록 밟고 지나가 반들반들하지요. 올라가 보세요. 루미나르님은 손님을 반기시니까요."
+    },
+    "13C223E2D85C82300A4477E761C513F2": {
+      "source": "My kite got away! It is blue, with a gold star on it. The wind took it west, toward the Gardens of Aster.",
+      "target": "내 연이 날아가 버렸어요! 금색 별이 그려진 파란 연인데, 바람을 타고 서쪽 아스터 정원 쪽으로 날아가 버렸단 말이에요."
+    },
+    "16D1D882E679C7A6160E03DEF420D4EF": {
+      "source": "The halo will not come down, and I will not go up, so there it stays until the wind changes its mind.",
+      "target": "후광은 내려오지 않을 테고, 나도 올라갈 생각은 없으니, 바람의 마음이 바뀔 때까지는 저대로 놓아둘 수밖에 없겠지요."
+    },
+    "21B3F8C82AC50EF127FDA685E38621EC": {
+      "source": "Court Guard",
+      "target": "궁정 경비병"
+    },
+    "22BEB15A28C9CADF0EC31C5E107E48F4": {
+      "source": "Head Gardener of Aster",
+      "target": "아스터 수석 정원사"
+    },
+    "23BC5A7EB21C4578A19E95327AB7F2F9": {
+      "source": "The obelisk that keeps the Gardens aloft",
+      "target": "정원을 공중에 띄워두는 오벨리스크"
+    },
+    "27D67D50CDC8071AE0497DBBBB348674": {
+      "source": "← The Terraces of Dawn     → The Lantern Quay",
+      "target": "← 새벽의 테라스     → 등불 선착장"
+    },
+    "29AF9C5FB2F33D56D2DE14CCBF66C3F3": {
+      "source": "→ The Sanctum Isle     ↓ The Terraces of Dawn",
+      "target": "→ 성소 섬     ↓ 새벽의 테라스"
+    },
+    "29F7107C5848440E607D28BA6BB77A87": {
+      "source": "The bells hang in the two belltowers. We ring them for the dawn, for weddings, and whenever the Luminar mislays her spectacles.",
+      "target": "종은 두 개의 종탑에 걸려 있습니다. 새벽을 맞이할 때, 결혼식이 열릴 때, 그리고 루미나르님이 안경을 어디 두셨는지 잃어버리셨을 때마다 종을 울리지요."
+    },
+    "31E65A14DA7A6F533EF38AF06880600B": {
+      "source": "North, past the clouds, stand the spires of Thessaly, our sister city. On clear nights we signal each other with mirrors. They mostly signal back: what?",
+      "target": "북쪽 구름 너머에는 우리의 자매 도시 테살리의 첨탑들이 솟아 있습니다. 맑은 밤이면 거울로 서로에게 신호를 보내곤 하지요. 저쪽에서는 대개 이런 답신을 보내오지만요. '뭐라고?'"
+    },
+    "34D6E75DD112816CEF4418E616F286D2": {
+      "source": "AURELIS",
+      "target": "오렐리스"
+    },
+    "36BF88F1DEF81F1220C7B7995067199C": {
+      "source": "Aurelis",
+      "target": "오렐리스"
+    },
+    "38A6755377D15BF9356E636C16F7998A": {
+      "source": "The Gardens of Aster",
+      "target": "아스터 정원"
+    },
+    "46C39A0312D3D89AB177335DD48247A9": {
+      "source": "Warden of the Gate",
+      "target": "관문의 수호자"
+    },
+    "50B0A96A8BCFCAE3C7743F87A965F1FE": {
+      "source": "Welcome to Aurelis, the City Above the Clouds",
+      "target": "구름 위의 도시 오렐리스에 오신 것을 환영합니다"
+    },
+    "52AF04D52378A3BB844AB7B7F870B604": {
+      "source": "The Sanctum Isle",
+      "target": "성소 섬"
+    },
+    "52FB1F157C019232ED572C5202024543": {
+      "source": "The City Above the Clouds",
+      "target": "구름 위의 도시"
+    },
+    "55CCFFA72818C2AA864FC06C5C42FDEF": {
+      "source": "Aurelis",
+      "target": "오렐리스"
+    },
+    "55E44075282DE6E5495206544E701135": {
+      "source": "Walk north between the {Obelisks of Morning} and take the {Grand Viaduct} to the Sanctum Isle. Mind the edges: the clouds are softer than they look, and a great deal farther down.",
+      "target": "{아침의 오벨리스크} 사이로 북쪽으로 걸어가 {대고가교}를 건너면 성소 섬에 닿습니다. 가장자리를 조심하세요. 구름은 보기보다 훨씬 부드럽고, 아득히 먼 아래에 있으니까요."
+    },
+    "59D51CCD75E03610467A4E231904C745": {
+      "source": "The Athenaeum",
+      "target": "아테네움"
+    },
+    "61C51FEAF9D870EC985434883A7CBC27": {
+      "source": "Nine hundred years of dawns",
+      "target": "구백 년의 새벽"
+    },
+    "61CFCEB3F602E677549D122DBAA50E6C": {
+      "source": "Welcome to the Gardens of Aster. Something blue is caught on the halo over the pond: a kite, I think, with a gold star on it.",
+      "target": "아스터 정원에 오신 것을 환영합니다. 연못 위 후광에 파란 무언가가 걸려 있더군요. 금빛 별이 그려진 연인 것 같아요."
+    },
+    "72A762B146FA3EF15DE11E693E576749": {
+      "source": "I have flown a skiff to every island you can see from here, and to three you cannot.",
+      "target": "여기서 보이는 모든 섬으로 비행정을 몰아보았고, 보이지 않는 섬 세 곳으로도 몰아보았소."
+    },
+    "78E54C9FBD9149DC95CA286A3805589F": {
+      "source": "Aurelis",
+      "target": "오렐리스"
+    },
+    "082C71CA45EEE6CAA7D7EB7375D83B1E": {
+      "source": "Aurelis",
+      "target": "오렐리스"
+    },
+    "84A381CAC5418CE6C9735CBDB6DE5378": {
+      "source": "The rotunda is where we say goodbye to people going down. It is also where we say hello to them coming back, so on balance it is a cheerful sort of place.",
+      "target": "원형 회랑은 아래로 내려가는 사람들에게 작별 인사를 건네는 곳이에요. 다시 돌아오는 사람들에게 반갑게 인사하는 곳이기도 하니, 결국엔 꽤 유쾌한 장소인 셈이죠."
+    },
+    "087C3FAA624E16E69F78A5C37AA1E912": {
+      "source": "When I was a boy the Dawn Halo turned the other way. Either that, or I spent my boyhood standing on my head. One of the two.",
+      "target": "내가 어렸을 땐 새벽 후광이 반대 방향으로 돌았었는데. 아니면 어린 시절 내내 물구나무서기를 하고 다녔던 건지도 모르지. 둘 중 하나겠지."
+    },
+    "91D88C943453130C87E4DE435DE15A4B": {
+      "source": "My brother says if you drop a pebble off the Arrival Terrace it lands on a goat in the Groundlands. I have dropped forty. That is a lot of goats.",
+      "target": "우리 형이 그러는데, 도착의 테라스에서 조약돌을 떨어뜨리면 지상의 염소 등에 떨어진대요. 벌써 마흔 개나 떨어뜨렸는데 말이죠. 그럼 염소가 정말 많은가 봐요."
+    },
+    "91D249C442EA493FCA1725FB5A406E89": {
+      "source": "Welcome to Aurelis, the City Above the Clouds. You are standing on the Arrival Dais; the sigil under your feet is the one that brought you up.",
+      "target": "구름 위의 도시, 오렐리스에 오신 것을 환영합니다. 지금 서 계신 곳은 도착의 단입니다. 발아래의 문양이 여러분을 이곳으로 올려보낸 문양이지요."
+    },
+    "91F487F7D83301EE4D5CF3AB6AF17118": {
+      "source": "Our cat sleeps on the warmest step in the whole city. It moves one step at a time with the sun.",
+      "target": "우리 집 고양이는 도시 전체에서 가장 따뜻한 계단 위에서 낮잠을 자요. 해의 움직임에 맞추어 한 번에 한 계단씩 이동한답니다."
+    },
+    "91F4888839B2364A904EABC8C92D85FC": {
+      "source": "Every lute in Aurelis is tuned to the {Keelstone}, the great crystal that hangs under the Sanctum Isle. Lay your ear on the court floor and you will hear it hum.",
+      "target": "오렐리스의 모든 류트는 성소 섬 아래에 걸려 있는 거대한 수정인 {용골석}에 음을 맞춘답니다. 안뜰 바닥에 귀를 대보면 그 웅웅거리는 공명을 들을 수 있을 거예요."
+    },
+    "210CB2D8FD4A9EB846FEBA6992E9DB60": {
+      "source": "The City Above the Clouds",
+      "target": "구름 위의 도시"
+    },
+    "264C0F7422DA545469990A8FB56BCCF4": {
+      "source": "West over the little viaduct are the Terraces of Dawn; east, the Lantern Quay. Both are lovely. Only one sells honey.",
+      "target": "작은 고가교를 건너 서쪽에는 새벽의 테라스가, 동쪽에는 등불 선착장이 있습니다. 둘 다 아름다운 곳이지요. 꿀을 파는 곳은 한 곳뿐이지만요."
+    },
+    "282D1E4F833673E00B7F83238616A4AD": {
+      "source": "West over the rill and the Garden Viaduct lie the Gardens of Aster; east, the Athenaeum and its observatory. The Sanctum is the middle of everything, and it knows it.",
+      "target": "샛길수로와 정원 고가교를 건너 서쪽에는 아스터 정원이, 동쪽에는 아테네움과 천문대가 있습니다. 성소 섬은 모든 것의 중심이고, 스스로도 그 사실을 잘 알고 있지요."
+    },
+    "520F80C522668A2EEF169E13D72F44AA": {
+      "source": "Herald of Arrivals",
+      "target": "도착의 전령"
+    },
+    "542CD40F8292E7F23423390FA9C98282": {
+      "source": "Warden of the Gate",
+      "target": "관문의 수호자"
+    },
+    "584BFB4BBD043550FB0024990D58E214": {
+      "source": "The trick is never to look down. The other trick is never to look up. Look straight ahead and hum something cheerful.",
+      "target": "비결은 절대로 아래를 내려다보지 않는 것이오. 또 다른 비결은 절대로 위를 쳐다보지 않는 것이고. 그저 앞만 똑바로 바라보며 유쾌한 노래를 흥얼거리면 된다오."
+    },
+    "597B8B72F9AFDFA43F8E30675ED5BC0A": {
+      "source": "Acolyte",
+      "target": "견습 사제"
+    },
+    "609E210B2FFF440E7561FDFF284A289C": {
+      "source": "The Sanctum Isle",
+      "target": "성소 섬"
+    },
+    "679A41CA1506D6CEBD0BF587200C691C": {
+      "source": "Aurelis",
+      "target": "오렐리스"
+    },
+    "733AA345958A17F7451379FF2933E334": {
+      "source": "Press any key",
+      "target": "아무 키나 누르세요"
+    },
+    "738B96242692CAED2817D7409915DA5D": {
+      "source": "She said yes before the halo had gone round twice. I have counted every turn since.",
+      "target": "후광이 두 바퀴를 다 돌기도 전에 아내가 승낙했지요. 그 후로 후광이 돈 횟수를 매번 빠짐없이 세고 있답니다."
+    },
+    "792D02720DE10B5D5C128092F5161FA1": {
+      "source": "Court Guard",
+      "target": "궁정 경비병"
+    },
+    "849F6FD463C86355588547571A6C9E78": {
+      "source": "Halfway. From here the cathedral looks as if it stands on the clouds. It does not, of course. It stands on us.",
+      "target": "딱 중간이군요. 여기서 보면 대성당이 마치 구름 위에 서 있는 것처럼 보여요. 물론 구름 위에 서 있는 건 아니죠. 우리 위에 서 있는 거랍니다."
+    },
+    "861B8268E9921F9E8BB4287EFF2A83AF": {
+      "source": "Aurelis",
+      "target": "오렐리스"
+    },
+    "949BA491D40670EF5778D7BDDB369CAB": {
+      "source": "← The Gardens of Aster     → The Athenaeum",
+      "target": "← 아스터 정원     → 아테네움"
+    },
+    "2961D24E58A5B7808A5E5DD33E91DDBB": {
+      "source": "Aurelis",
+      "target": "오렐리스"
+    },
+    "3627DF7012601314AE10D760BFF82D81": {
+      "source": "The birds know me. They are only sparrows, but they are very well-mannered sparrows, and they never take more than their share of the crumbs.",
+      "target": "새들이 저를 알아본답니다. 참새에 불과하지만 아주 예의 바른 참새들이라, 결코 자기 몫 이상의 빵 부스러기를 탐내지 않지요."
+    },
+    "5327DCD7197DC41C53B0CF0B2A5ABB79": {
+      "source": "Mist-gatherer",
+      "target": "안개 채집자"
+    },
+    "5376AD3E9B5E6D9061FB64BC8BF23148": {
+      "source": "Quay Warden",
+      "target": "선착장 수호자"
+    },
+    "5668B567C0AD505313210A5BE7176E0F": {
+      "source": "Walk the middle of the viaduct. The wind likes the rails.",
+      "target": "고가교 중앙으로 걸어가세요. 바람은 난간을 좋아하니까요."
+    },
+    "7822AC6376E7175C9DDC7D6CA8CC5F51": {
+      "source": "Honey from the lower world, carried up by skiff. Bees will not fly this high, the cowards.",
+      "target": "비행정으로 실어 온 아랫세상의 꿀입니다. 벌들은 이렇게 높은 곳까지는 날아오지 않거든요. 겁쟁이 녀석들 같으니."
+    },
+    "8919A19E94634EF94D62B88448C3A131": {
+      "source": "This obelisk keeps the Gardens of Aster aloft. I tune it every morning with a silver fork and a great deal of patience.",
+      "target": "이 오벨리스크가 아스터 정원을 공중에 띄워두고 있습니다. 매일 아침 은제 조율용 소리굽쇠와 엄청난 인내심으로 조율하고 있지요."
+    },
+    "25106A1B7966AAA311BA8A24BD4DAAF3": {
+      "source": "Cypresses, flowers and a halo over the pond",
+      "target": "사이프러스, 꽃, 그리고 연못 위의 후광"
+    },
+    "42477F20A7123404E16397D33E31082B": {
+      "source": "The rills run from under the cathedral terrace and off the edge of the island. Nobody knows where the water comes from, and nobody minds, which is the Aurelian way.",
+      "target": "수로의 물은 대성당 테라스 아래에서 흘러나와 섬의 가장자리 너머로 떨어집니다. 이 물이 어디서 오는지는 아무도 모르고, 아무도 신경 쓰지 않지요. 그게 바로 오렐리스 방식이랍니다."
+    },
+    "77324F169BBA9BB85938902195C989AF": {
+      "source": "↑ The Cathedral of the Dawn Halo",
+      "target": "↑ 새벽 후광 대성당"
+    },
+    "686807BC3186755F389D3A6B3465874B": {
+      "source": "Painter",
+      "target": "화가"
+    },
+    "06497937C7E3D2039E89A5E759FE6FC8": {
+      "source": "From here you can watch the clouds pass under the city like a slow white river. I have been watching for forty years. It has not once run dry.",
+      "target": "여기서는 구름이 느릿한 흰 강물처럼 도시 아래를 흐르는 모습을 바라볼 수 있소. 사십 년 동안 지켜보았지만, 한 번도 마른 적이 없었지."
+    },
+    "7852639281865868A84504CE9798B786": {
+      "source": "Gardener",
+      "target": "정원사"
+    },
+    "A9C96F0AE371522CB916695282419037": {
+      "source": "I polish the gold. All of it: every finial, every halo seam. By the time I reach the last one, the first needs doing again.",
+      "target": "금빛 장식들을 닦고 있습니다. 전부 다요. 모든 꼭대기 장식과 후광의 이음매 하나하나까지요. 마지막 조각을 다 닦을 때쯤이면 첫 조각을 다시 닦아야 한답니다."
+    },
+    "A30E0DC5C0E5896B2E58A4B303D7729A": {
+      "source": "Poet",
+      "target": "시인"
+    },
+    "A215A42338E20E27B4C4D3E8FEC95941": {
+      "source": "Mind the skiffs. There are none today. Mind the absence of skiffs.",
+      "target": "비행정을 조심하십시오. 오늘은 한 척도 없지만요. 비행정이 없다는 사실을 조심하시라는 뜻입니다."
+    },
+    "A5653A21CB4B1F566FC5C456C8B3B031": {
+      "source": "The heart of Aurelis",
+      "target": "오렐리스의 심장"
+    },
+    "A8601A3109810BDE97DEDAC3BCBA85DD": {
+      "source": "I come every morning to watch the crystal turn. It has never turned the same way twice. I have written it all down, in eleven volumes.",
+      "target": "수정이 회전하는 모습을 보려고 매일 아침 찾아옵니다. 단 한 번도 똑같은 방식으로 돈 적이 없었지요. 저는 그 모든 걸 열한 권의 책에 빠짐없이 기록해 두었습니다."
+    },
+    "A56291FADFF66A51D34B34FE73241242": {
+      "source": "The eastern obelisk sings a little sharper than the western. We call that character.",
+      "target": "동쪽 오벨리스크는 서쪽 것보다 조금 더 날카로운 고음으로 노래해요. 우리는 그걸 '개성'이라고 부르지요."
+    },
+    "A65443DFF2C8862094025AF505CDA365": {
+      "source": "Astronomer of the Athenaeum",
+      "target": "아테네움 천문학자"
+    },
+    "A700260EB0A1FE4850C8E7E193482795": {
+      "source": "The City Above the Clouds",
+      "target": "구름 위의 도시"
+    },
+    "AC2489EA9007F8090C4E099AA00A3785": {
+      "source": "Cloudsilk Weaver",
+      "target": "구름비단 방직공"
+    },
+    "ACCA6DC99ABA43847801AFD2DB22CF8C": {
+      "source": "Crystal-tuner",
+      "target": "수정 조율사"
+    },
+    "ADDE010B505FDE7C2EDAFC5E06F4485A": {
+      "source": "We are called the Terraces of Dawn because the sun reaches us first. We are very smug about it.",
+      "target": "우리는 태양이 가장 먼저 닿기 때문에 새벽의 테라스라고 불린답니다. 우린 그 사실에 꽤 자부심을 느끼고 있지요."
+    },
+    "AF2652D3BFCA9BDC33751A395C0B856B": {
+      "source": "They say the Court of Radiance was laid out by starlight: every gold star in the floor lies under the star it is named for.",
+      "target": "광채의 안뜰은 별빛에 맞추어 설계되었다고 해요. 바닥의 모든 금빛 별들은 그 별이 본뜬 진짜 별의 바로 아래에 자리잡고 있답니다."
+    },
+    "B5CB88A04D32743A6394E0319AF5C872": {
+      "source": "The Arrival Terrace",
+      "target": "도착의 테라스"
+    },
+    "B9A552538BC1FC0664EAE003D5A1E501": {
+      "source": "The Keelstone under the Sanctum hums a perfect A. Every instrument in the city is tuned to it, which is why our music is so agreeable.",
+      "target": "성소 섬 아래의 용골석은 완벽한 A(라) 음으로 웅웅거립니다. 도시의 모든 악기가 그 음에 맞추어 조율되기에 우리의 음악이 이토록 아름답게 어우러지는 것이지요."
+    },
+    "B81F66B98EF80A86BF0EE6B067982DC6": {
+      "source": "The Sanctum Isle",
+      "target": "성소 섬"
+    },
+    "B895D233F9F5B120F99C90BF62C51707": {
+      "source": "I am studying why the islands float. Current theory: very politely.",
+      "target": "섬들이 왜 공중에 떠 있는지 연구하는 중입니다. 현재까지의 가설은, 아주 정중하기 때문이라는 거군요."
+    },
+    "B7102CCBCFCD4DCA26800103E08DBE55": {
+      "source": "Where the sun reaches first",
+      "target": "태양이 가장 먼저 닿는 곳"
+    },
+    "C861D1A8349BF31ACAC9D805480F6E43": {
+      "source": "I came all the way up from the Groundlands to see the Halo turn. It was worth every step. Well, every step of the lift.",
+      "target": "후광이 회전하는 모습을 보려고 저 아래 지상에서 여기까지 먼 길을 올라왔습니다. 걸어온 한 걸음 한 걸음이 아깝지 않더군요. 뭐, 정확히는 승강기에 서 있던 시간이었지만요."
+    },
+    "CBF3B78CE93D67BCBFACC5D4E9F357B8": {
+      "source": "↓ The Arrival Terrace",
+      "target": "↓ 도착의 테라스"
+    },
+    "CC3A2094DBD9B4524DC98CDFC3A34089": {
+      "source": "The Sanctum Isle",
+      "target": "성소 섬"
+    },
+    "CC485F8A1C4D209DEAD76FB68B6C8933": {
+      "source": "The Athenaeum",
+      "target": "아테네움"
+    },
+    "CD8AD5FAF4EA4D1950815AEB3004F883": {
+      "source": "Aurelis",
+      "target": "오렐리스"
+    },
+    "CD82294EB7EB0B8EE8DB859B2F363982": {
+      "source": "↑ The Grand Viaduct · the Sanctum Isle",
+      "target": "↑ 대고가교 · 성소 섬"
+    },
+    "CE0ECD5A5AB499F611952FA8F280440D": {
+      "source": "Starglass, fresh from the Crystal Islets. Hold it to your eye and the clouds go clear. Mostly.",
+      "target": "수정 섬에서 갓 가져온 별유리입니다. 눈에 대어보면 구름 너머가 훤히 들여다보이지요. 대부분은요."
+    },
+    "D2BF6D7F85BF4A42FD62087D294C28B3": {
+      "source": "← The Sanctum Isle     ↓ The Lantern Quay",
+      "target": "← 성소 섬     ↓ 등불 선착장"
+    },
+    "D06EC311DEC313FD971A4359C86F2E96": {
+      "source": "Aurelis",
+      "target": "오렐리스"
+    },
+    "D7E4F8A558827457F9AEE8A98B79D0FB": {
+      "source": "Elowen says I may go on the flower terraces as long as I do not step on anything purple. Nothing up there is purple. I checked very carefully.",
+      "target": "엘로웬 아줌마가 보라색 식물만 밟지 않는다면 꽃 테라스에 가도 좋다고 하셨어요. 그런데 위에는 보라색인 게 하나도 없더라고요. 아주 꼼꼼히 확인해 봤거든요."
+    },
+    "D41A5680CBE5BE798463F418679FE0C7": {
+      "source": "Aurelis",
+      "target": "오렐리스"
+    },
+    "D827B68BC996D7FEE4F4021A9E773C62": {
+      "source": "I paint the clouds under the city. By the time I finish one, it has turned into another, so I have painted a great many clouds and never the same one twice.",
+      "target": "도시 아래에 깔린 구름을 그리고 있어요. 하나를 다 그릴 때쯤이면 이미 다른 모양으로 변해 있어서, 수많은 구름을 그렸지만 단 한 번도 같은 구름을 그린 적이 없답니다."
+    },
+    "DB2FDC436E6F97F5E08484DE0DCE74AC": {
+      "source": "My family has watched the dawn from this terrace for eleven generations. The view has not changed. The neighbours have.",
+      "target": "우리 가문은 십일 대째 이 테라스에서 새벽을 맞이해 왔습니다. 풍경은 조금도 변하지 않았지만, 이웃들은 바뀌었지요."
+    },
+    "E4FB5EDDDA17F9BFD8B764CD7AEB4059": {
+      "source": "Aurelis",
+      "target": "오렐리스"
+    },
+    "E87BFF835EAEAB5074A54FA0CFF59C04": {
+      "source": "Look north through the {Gate of the North}. On a clear day you can see the spires of Thessaly over the clouds.",
+      "target": "{북쪽의 관문} 너머 북쪽을 바라보세요. 맑은 날이면 구름 위로 솟은 테살리의 첨탑들을 볼 수 있답니다."
+    },
+    "E197559B338769BF2DC96F56A798AC8D": {
+      "source": "Aurelis",
+      "target": "오렐리스"
+    },
+    "EB3E755F5B6B8BE88ED26DF04EB47299": {
+      "source": "First time up? Me too. The lift-sigil spun me round nine times and set me down facing the wrong way.",
+      "target": "위로 올라온 건 처음이신가요? 저도 그래요. 승강 문양이 저를 아홉 바퀴나 뱅뱅 돌리더니 반대 방향을 보게 내려놓더군요."
+    },
+    "EF984B99B7035A7CCEAE143C50E6A0B5": {
+      "source": "The Sanctum Isle",
+      "target": "성소 섬"
+    },
+    "F0AC082528E1310EEE974C57ACF43A5D": {
+      "source": "Cypresses grow straight up here. With nothing to lean on, they simply reach.",
+      "target": "사이프러스 나무는 이곳에서 곧게 위로만 자라납니다. 기댈 곳이 아무것도 없으니, 그저 하늘을 향해 곧장 뻗어 나갈 뿐이지요."
+    },
+    "F3F140E556ED6315D5A6304B22EEB1AC": {
+      "source": "Keeper of the South Lookout",
+      "target": "남쪽 전망대 지기"
+    },
+    "F348D0CFEB19AE82A89962A74BAD6268": {
+      "source": "The Obelisks of Morning catch the first light before anything else in Aurelis. We stand guard between them. It is mostly a matter of standing.",
+      "target": "아침의 오벨리스크는 오렐리스의 어느 곳보다 먼저 첫 새벽빛을 받습니다. 우리는 그 사이에서 경계를 서지요. 사실 대부분은 그냥 서 있는 일이지만요."
+    },
+    "F794B5CAFF31F12123EFFDDDC25CC087": {
+      "source": "The crystals hum if you are quiet. That one hums flat. Do not tell it.",
+      "target": "조용히 귀를 기울이면 수정들이 웅웅거리는 소리가 들려요. 저기 있는 수정은 음이 좀 플랫(반음 낮게)되어 있네요. 쟤한테는 비밀로 해주세요."
+    },
+    "FA96E18806319445D4D82DAAF3EE5040": {
+      "source": "Bard of the Court",
+      "target": "궁정의 음유시인"
+    },
+    "FB41EB9720B14D7C5E83401F7C90A1BB": {
+      "source": "The Lantern Quay",
+      "target": "등불 선착장"
+    },
+    "FBCA3C3BB0EE51A4F884F1B15339D70F": {
+      "source": "Down in the Groundlands they say Aurelis is held up by wishes. Up here they say it is held up by maths. I am keeping an open mind.",
+      "target": "저 아래 지상에서는 오렐리스가 소원의 힘으로 떠 있다고들 해요. 여기서는 수학의 힘으로 떠 있다고 하고요. 저는 양쪽 다 열어두고 생각 중입니다."
+    },
+    "FBFD05896B3FE6BF2AEBF283F050AC93": {
+      "source": "The obelisk that sings a little sharp",
+      "target": "약간 높은 음으로 노래하는 오벨리스크"
+    },
+    "FD3A7AEBA2FD2A4DB76CED155AF84191": {
+      "source": "The Lantern Quay",
+      "target": "등불 선착장"
+    },
+    "FE0C9BCB625D37EEC7ADA89E064BE3AB": {
+      "source": "The Cathedral of the Dawn Halo",
+      "target": "새벽 후광 대성당"
+    },
+    "FEFCBDBF9C152EE2F3D0B210DA160680": {
+      "source": "The Terraces of Dawn",
+      "target": "새벽의 테라스"
+    }
+  }
+}
