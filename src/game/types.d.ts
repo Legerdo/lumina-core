@@ -78,12 +78,6 @@ declare module './party/types.js' {
   }
 }
 
-declare global {
-  interface Window {
-    /** The party core's check helpers (sandbox/party_follow.js; `party.follow*.json`). */
-    PF?: typeof import('../../sandbox/party_follow.js').default;
-  }
-}
 
 declare module './World.js' {
   interface World {

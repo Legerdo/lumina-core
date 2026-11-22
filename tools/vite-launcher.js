@@ -227,7 +227,6 @@ export function launcherHtml(list, { dev = false } = {}) {
       '<h2 id="dev-h">Development</h2>',
       '<p class="lu-lead">Served by the dev server only — not part of a build.</p>',
       '<div class="lu-actions">',
-      '<a class="lu-btn" href="sandbox/index.html">Module sandboxes</a>',
       '<a class="lu-btn" href="docs/INTRODUCTION.md">Documentation</a>',
       '</div></section>');
   }
